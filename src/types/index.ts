@@ -20,7 +20,21 @@ export type ToolId =
   | 'calculator'
   | 'games'
   | 'convert-documents'
-  | 'engineering-suite';
+  | 'engineering-suite'
+  | 'engineering-data'
+  | 'engineering-math'
+  | 'engineering-units'
+  | 'engineering-code'
+  | 'engineering-diagrams'
+  | 'engineering-cad'
+  | 'engineering-lubrication'
+  | 'engineering-fluid'
+  | 'engineering-thermal'
+  | 'engineering-structures'
+  | 'engineering-motors'
+  | 'engineering-instrumentation'
+  | 'engineering-concrete'
+  | 'office-suite';
 
 export interface ToolMetadata {
   id: ToolId;

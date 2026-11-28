@@ -39,19 +39,33 @@ const TOOLS: ToolItem[] = [
   { id: 'spreadsheet', title: 'Gabungkan Excel atau CSV', description: 'Gabungkan tabel dan hapus baris duplikat.', group: 'Dokumen' },
   { id: 'code-generator', title: 'Buat QR atau barcode', description: 'Buat kode dari teks atau tabel.', group: 'Dokumen' },
   { id: 'mail-merge', title: 'Buat dokumen massal', description: 'Isi template Word dari data Excel atau CSV.', group: 'Dokumen' },
+  { id: 'office-suite', title: 'Office Suite', description: 'Buat dokumen, spreadsheet, dan presentasi.', group: 'Office Suite' },
   { id: 'media', title: 'Kompres audio atau video', description: 'Kompres, potong, atau ekstrak audio dari video.', group: 'Media' },
   { id: 'calculator', title: 'Kalkulator ilmiah', description: 'Hitung dengan fungsi ilmiah dan riwayat.', group: 'Lainnya' },
   { id: 'games', title: 'Permainan', description: 'Mainkan Sudoku, 2048, dan Zip.', group: 'Lainnya' },
-  { id: 'engineering-suite', title: 'Engineering & Technical Suite', description: 'Visualizer data, numerik, payload, diagram, mekanika, dan teknik elektro/sipil.', group: 'Engineering Suite' },
+  { id: 'engineering-data', title: 'Grafik Data', description: 'Ubah file tabel jadi grafik yang mudah dibaca.', group: 'Engineering' },
+  { id: 'engineering-math', title: 'Kalkulator Rumus', description: 'Hitung grafik dan persamaan dengan contoh siap pakai.', group: 'Engineering' },
+  { id: 'engineering-units', title: 'Konversi Satuan', description: 'Samakan satuan suhu, energi, tekanan, dan lainnya.', group: 'Engineering' },
+  { id: 'engineering-code', title: 'Bantu Kode & Data', description: 'Rapikan JSON, bandingkan teks, dan ubah format data.', group: 'Engineering' },
+  { id: 'engineering-diagrams', title: 'Buat Diagram', description: 'Mulai dari template lalu sesuaikan diagram.', group: 'Engineering' },
+  { id: 'engineering-cad', title: 'Lihat Model 3D / CAD', description: 'Seret file model ke sini untuk melihatnya.', group: 'Engineering' },
+  { id: 'engineering-lubrication', title: 'Pelumas', description: 'Cari perkiraan pelumas yang cocok untuk suhu kerja.', group: 'Engineering' },
+  { id: 'engineering-fluid', title: 'Aliran & Hidrolik', description: 'Coba hitung aliran pipa atau ukuran silinder.', group: 'Engineering' },
+  { id: 'engineering-thermal', title: 'Panas & Pendingin', description: 'Perkirakan kebutuhan panas dan pendinginan.', group: 'Engineering' },
+  { id: 'engineering-structures', title: 'Balok & Roda Gigi', description: 'Lihat perkiraan beban balok dan ukuran transmisi.', group: 'Engineering' },
+  { id: 'engineering-motors', title: 'Motor & Listrik', description: 'Perkirakan kebutuhan daya motor dan listrik.', group: 'Engineering' },
+  { id: 'engineering-instrumentation', title: 'Sensor & Elektronika', description: 'Bantu baca sinyal sensor dan hitung rangkaian dasar.', group: 'Engineering' },
+  { id: 'engineering-concrete', title: 'Beton & Besi', description: 'Bantu perkiraan campuran beton dan berat besi.', group: 'Engineering' },
 ];
 
 const GROUPS = [
   { name: 'Gambar', description: 'Kompres, bersihkan, atau ambil teks dari gambar.', icon: Image },
   { name: 'PDF', description: 'Gabungkan, rapikan, kompres, dan ubah halaman PDF.', icon: Files },
   { name: 'Dokumen', description: 'Konversi, olah tabel, dan buat dokumen.', icon: PanelsTopLeft },
+  { name: 'Office Suite', description: 'Buat dokumen, spreadsheet, dan presentasi.', icon: PanelsTopLeft },
   { name: 'Media', description: 'Kompres atau potong audio dan video.', icon: Film },
   { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
-  { name: 'Engineering Suite', description: 'Kalkulator teknik dan alat analisis lokal untuk berbagai disiplin.', icon: Wrench },
+  { name: 'Engineering', description: 'Kumpulan kalkulator dan alat visual yang gampang dicoba.', icon: Wrench },
 ];
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
@@ -60,6 +74,12 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   img2pdf: Images, pdf2img: FileImage, 'convert-documents': Files, ocr: FileSearch,
   watermark: Sparkles, protect: Shield, 'image-optimizer': Image, spreadsheet: Table2,
   'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'engineering-suite': Wrench,
+  'office-suite': PanelsTopLeft,
+  'engineering-data': Table2, 'engineering-math': Calculator, 'engineering-units': Wrench,
+  'engineering-code': QrCode, 'engineering-diagrams': PanelsTopLeft, 'engineering-cad': FileImage,
+  'engineering-lubrication': Sparkles, 'engineering-fluid': Minimize2, 'engineering-thermal': Image,
+  'engineering-structures': Files, 'engineering-motors': Shield, 'engineering-instrumentation': ScanText,
+  'engineering-concrete': Crop,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {

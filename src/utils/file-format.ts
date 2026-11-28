@@ -28,6 +28,20 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   games: { label: 'PLAY', color: 'media' },
   'convert-documents': { label: 'PDF / DOCX / XLSX', color: 'document' },
   'engineering-suite': { label: 'TECH', color: 'text' },
+  'engineering-data': { label: 'CSV / XLSX', color: 'spreadsheet' },
+  'engineering-math': { label: 'HITUNG', color: 'text' },
+  'engineering-units': { label: 'SATUAN', color: 'text' },
+  'engineering-code': { label: 'JSON / CSV', color: 'text' },
+  'engineering-diagrams': { label: 'DIAGRAM', color: 'document' },
+  'engineering-cad': { label: 'STL / DXF', color: 'document' },
+  'engineering-lubrication': { label: 'PELUMAS', color: 'text' },
+  'engineering-fluid': { label: 'ALIRAN', color: 'text' },
+  'engineering-thermal': { label: 'PANAS', color: 'text' },
+  'engineering-structures': { label: 'STRUKTUR', color: 'text' },
+  'engineering-motors': { label: 'MOTOR', color: 'text' },
+  'engineering-instrumentation': { label: 'SENSOR', color: 'text' },
+  'engineering-concrete': { label: 'BETON', color: 'text' },
+  'office-suite': { label: 'DOCX / XLSX / PPTX', color: 'document' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

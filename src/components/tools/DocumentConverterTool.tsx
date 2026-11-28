@@ -111,15 +111,15 @@ export function DocumentConverterTool() {
   );
 
   return (
-    <section className="mx-auto max-w-none space-y-8">
+    <section className="mx-auto max-w-4xl space-y-5">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl lg:text-5xl">Konversi Dokumen</h1>
-        <p className="mt-3 text-base leading-7 text-gray-500 sm:text-lg lg:text-xl">
+        <h1 className="text-lg font-bold text-gray-900 sm:text-xl">Konversi Dokumen</h1>
+        <p className="mt-1 text-xs leading-5 text-gray-500 sm:text-sm">
           Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain. File tetap di perangkat, kecuali saat kamu memilih konversi editable dengan OCR.
         </p>
       </header>
 
-      <div className="space-y-6 rounded-3xl border border-gray-200 bg-white p-5 shadow-md shadow-slate-900/5 sm:p-8 lg:p-12">
+      <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
         <div
           onDragOver={(event) => {
             event.preventDefault();
@@ -131,15 +131,15 @@ export function DocumentConverterTool() {
             setDragging(false);
             if (!busy) selectFile(event.dataTransfer.files[0]);
           }}
-          className={`rounded-2xl border-2 border-dashed px-5 py-12 text-center transition sm:py-16 lg:py-20 ${
+          className={`rounded-xl border-2 border-dashed px-5 py-10 text-center transition sm:py-12 ${
             dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-slate-50'
           }`}
         >
           <label className="block cursor-pointer">
-            <span className="text-base font-semibold text-gray-800 sm:text-lg lg:text-xl">
+            <span className="text-sm font-semibold text-gray-800 sm:text-base">
               {file ? file.name : 'Seret file ke sini atau pilih dari perangkat'}
             </span>
-            <span className="mt-2 block text-sm text-gray-500 sm:text-base">
+            <span className="mt-1 block text-xs text-gray-500 sm:text-sm">
           PDF, DOCX, XLSX, CSV, PPTX, JPG, PNG, atau WebP · Maksimal 50 MB
             </span>
             <input
@@ -150,13 +150,13 @@ export function DocumentConverterTool() {
               className="sr-only"
             />
           </label>
-          {file && <p className="mt-4 text-sm text-gray-500">
+          {file && <p className="mt-3 text-xs text-gray-500 sm:text-sm">
             {FORMAT_LABELS[sourceFormat === 'image' ? 'png' : sourceFormat ?? 'pdf']} · {formatBytes(file.size)}
           </p>}
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="space-y-2 text-sm font-semibold text-gray-600 sm:text-base">
+          <label className="space-y-1.5 text-xs font-semibold text-gray-600 sm:text-sm">
             Format hasil
             <select
               value={targetFormat}
@@ -167,7 +167,7 @@ export function DocumentConverterTool() {
                 else if (next === 'png') setMode('visual');
               }}
               disabled={busy}
-              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-4 text-base font-normal text-gray-800 sm:text-lg"
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-3 text-sm font-normal text-gray-800 sm:text-base"
             >
               {(Object.keys(FORMAT_LABELS) as ConversionFormat[]).map((format) => (
                 <option key={format} value={format} disabled={targetDisabled(format)}>
@@ -178,13 +178,13 @@ export function DocumentConverterTool() {
             </select>
           </label>
 
-          <label className="space-y-2 text-sm font-semibold text-gray-600 sm:text-base">
+          <label className="space-y-1.5 text-xs font-semibold text-gray-600 sm:text-sm">
             Cara konversi
             <select
               value={mode}
               onChange={(event) => setMode(event.target.value as ConversionMode)}
               disabled={busy || useCloudConvert || spreadsheetTarget || targetFormat === 'png'}
-              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-4 text-base font-normal text-gray-800 disabled:bg-gray-100 sm:text-lg"
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-3 text-sm font-normal text-gray-800 disabled:bg-gray-100 sm:text-base"
             >
               <option value="editable">Teks dan tabel editable</option>
               <option value="visual">Pertahankan tampilan halaman (1:1)</option>
@@ -192,14 +192,14 @@ export function DocumentConverterTool() {
           </label>
         </div>
 
-        <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm leading-7 text-blue-900 sm:p-6 sm:text-base">
+        <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900 sm:p-4 sm:text-sm sm:leading-6">
           <strong className="font-semibold">Pilih mode sesuai kebutuhan.</strong> Mode visual menjaga tampilan halaman sumber sedekat mungkin dengan 1:1,
           tetapi teks di dalam hasil berupa gambar. Mode editable mempertahankan teks dan tabel agar bisa disunting; tata letak kompleks dapat berubah.
           Untuk gambar atau PDF scan, teks editable dibaca melalui OCR API dan file dikirim ke layanan tersebut. Batas OCR saat ini 1 MB; mode visual tidak mengirim file untuk OCR.
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700">
-          <input type="checkbox" checked={useCloudConvert} onChange={(event) => setUseCloudConvert(event.target.checked)} disabled={busy} className="mt-1 size-4 accent-blue-600" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-700">
+          <input type="checkbox" checked={useCloudConvert} onChange={(event) => setUseCloudConvert(event.target.checked)} disabled={busy} className="mt-0.5 size-4 accent-blue-600" />
           <span><strong>Konversi dengan CloudConvert</strong><span className="block text-gray-500">{cloudQuota === null ? 'Sisa kuota: —' : `Sisa kuota: ${cloudQuota} kredit`}</span></span>
         </label>
 
@@ -221,7 +221,7 @@ export function DocumentConverterTool() {
           type="button"
           onClick={convert}
           disabled={!file || !sourceFormat || busy || targetDisabled(targetFormat)}
-          className="w-full rounded-2xl bg-blue-600 px-5 py-5 text-lg font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-xl"
+          className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
         >
           {busy ? 'Sedang mengonversi…' : `Konversi ke ${FORMAT_LABELS[targetFormat]}`}
         </button>
