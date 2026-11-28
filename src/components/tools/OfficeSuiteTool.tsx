@@ -1,16 +1,30 @@
-import { useState } from 'react';
-import { Download, FileText, Plus, Table2, Presentation, Trash2 } from 'lucide-react';
-import { Document, Packer, Paragraph, TextRun } from 'docx';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlignCenter, AlignLeft, Bold, Download, FileText, Italic, List, Plus,
+  Presentation, Table2, Trash2, Underline,
+} from 'lucide-react';
+import { Document, Packer, Paragraph, TextRun, type IRunOptions } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import * as XLSX from 'xlsx';
 
 type SuiteTab = 'docs' | 'sheets' | 'slides';
 interface Slide { title: string; body: string }
+type CellAddress = { row: number; col: number };
 
-const initialRows = Array.from({ length: 10 }, (_, row) =>
-  Array.from({ length: 6 }, (_, col) => row === 0 ? `Kolom ${col + 1}` : ''),
-);
-const initialSlides: Slide[] = [{ title: 'Presentasi baru', body: 'Tambahkan isi presentasi di sini.' }];
+const ROW_COUNT = 16;
+const COL_COUNT = 8;
+const FONT_OPTIONS = ['Arial', 'Calibri', 'Georgia', 'Times New Roman', 'Verdana'];
+const SLIDE_THEMES = {
+  Ocean: { accent: '2563EB', background: 'F8FAFC', text: '0F172A' },
+  Plum: { accent: '7C3AED', background: 'FAF5FF', text: '2E1065' },
+  Forest: { accent: '059669', background: 'F0FDF4', text: '064E3B' },
+  Sunset: { accent: 'EA580C', background: 'FFF7ED', text: '431407' },
+} as const;
+type SlideTheme = keyof typeof SLIDE_THEMES;
+
+function makeRows(): string[][] {
+  return Array.from({ length: ROW_COUNT }, () => Array.from({ length: COL_COUNT }, () => ''));
+}
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -21,27 +35,266 @@ function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function readDraft<T>(key: string, fallback: T): T {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) as T : fallback;
+  } catch { return fallback; }
+}
+
+function safeDocumentHtml(html: string): string {
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  const allowedTags = new Set(['P', 'DIV', 'BR', 'H1', 'H2', 'H3', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
+  parsed.body.querySelectorAll('*').forEach((element) => {
+    if (!allowedTags.has(element.tagName)) {
+      element.replaceWith(document.createTextNode(element.textContent ?? ''));
+      return;
+    }
+    Array.from(element.attributes).forEach((attribute) => {
+      if (!['style', 'face', 'color', 'size'].includes(attribute.name)) element.removeAttribute(attribute.name);
+      if (attribute.name === 'style') {
+        const safeStyles = attribute.value.split(';').filter((rule) => /^(font-family|font-size|color|text-align):\s*[\w#(),.\s"'-]+$/i.test(rule.trim()));
+        element.setAttribute('style', safeStyles.join(';'));
+      }
+    });
+  });
+  return parsed.body.innerHTML;
+}
+
+function columnName(index: number): string {
+  let value = index + 1;
+  let label = '';
+  while (value > 0) {
+    value -= 1;
+    label = String.fromCharCode(65 + value % 26) + label;
+    value = Math.floor(value / 26);
+  }
+  return label;
+}
+
+function parseAddress(address: string): CellAddress | null {
+  const match = address.toUpperCase().match(/^([A-Z]+)(\d+)$/);
+  if (!match) return null;
+  let col = 0;
+  for (const char of match[1]) col = col * 26 + char.charCodeAt(0) - 64;
+  return { row: Number(match[2]) - 1, col: col - 1 };
+}
+
+function calculateArithmetic(source: string): number {
+  const tokens = source.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[()+\-*/^]/gi) ?? [];
+  if (tokens.join('') !== source.replace(/\s/g, '')) throw new Error('Invalid formula');
+  let index = 0;
+  const primary = (): number => {
+    const token = tokens[index++];
+    if (token === '(') {
+      const value = expression();
+      if (tokens[index++] !== ')') throw new Error('Missing parenthesis');
+      return value;
+    }
+    const value = Number(token);
+    if (!Number.isFinite(value)) throw new Error('Invalid number');
+    return value;
+  };
+  const unary = (): number => tokens[index] === '-' ? (index += 1, -unary()) : tokens[index] === '+' ? (index += 1, unary()) : primary();
+  const power = (): number => {
+    const left = unary();
+    return tokens[index] === '^' ? (index += 1, left ** power()) : left;
+  };
+  const product = (): number => {
+    let value = power();
+    while (tokens[index] === '*' || tokens[index] === '/') {
+      const operator = tokens[index++];
+      const right = power();
+      value = operator === '*' ? value * right : value / right;
+    }
+    return value;
+  };
+  function expression(): number {
+    let value = product();
+    while (tokens[index] === '+' || tokens[index] === '-') {
+      const operator = tokens[index++];
+      const right = product();
+      value = operator === '+' ? value + right : value - right;
+    }
+    return value;
+  }
+  const result = expression();
+  if (index !== tokens.length || !Number.isFinite(result)) throw new Error('Invalid result');
+  return result;
+}
+
+function readCell(rows: string[][], row: number, col: number, visiting = new Set<string>()): number | string {
+  const address = `${columnName(col)}${row + 1}`;
+  const raw = rows[row]?.[col] ?? '';
+  if (!raw.startsWith('=')) {
+    const number = Number(raw);
+    return raw.trim() !== '' && Number.isFinite(number) ? number : raw;
+  }
+  if (visiting.has(address)) return '#SIKLUS';
+  const nextVisiting = new Set(visiting).add(address);
+  try {
+    let formula = raw.slice(1).toUpperCase().replace(/×/g, '*').replace(/÷/g, '/');
+    formula = formula.replace(/\b(SUM|AVERAGE|MIN|MAX|COUNT)\(([^()]*)\)/g, (_call, name: string, argumentsText: string) => {
+      const values: number[] = [];
+      for (const argument of argumentsText.split(',').map((value) => value.trim()).filter(Boolean)) {
+        const range = argument.match(/^([A-Z]+\d+):([A-Z]+\d+)$/);
+        const addresses = range ? (() => {
+          const start = parseAddress(range[1]);
+          const end = parseAddress(range[2]);
+          if (!start || !end) return [];
+          const cells: CellAddress[] = [];
+          for (let r = Math.min(start.row, end.row); r <= Math.max(start.row, end.row); r += 1) {
+            for (let c = Math.min(start.col, end.col); c <= Math.max(start.col, end.col); c += 1) cells.push({ row: r, col: c });
+          }
+          return cells;
+        })() : parseAddress(argument) ? [parseAddress(argument)!] : [];
+        if (addresses.length) {
+          for (const cell of addresses) {
+            const value = readCell(rows, cell.row, cell.col, nextVisiting);
+            if (value === '#SIKLUS') throw new Error('cycle');
+            const number = Number(value);
+            if (value !== '' && Number.isFinite(number)) values.push(number);
+          }
+        } else {
+          const number = Number(argument);
+          if (Number.isFinite(number)) values.push(number);
+        }
+      }
+      if (name === 'COUNT') return String(values.length);
+      if (name === 'AVERAGE') return String(values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
+      if (name === 'MIN') return String(Math.min(...values));
+      if (name === 'MAX') return String(Math.max(...values));
+      return String(values.reduce((sum, value) => sum + value, 0));
+    });
+    formula = formula.replace(/\b([A-Z]+\d+)\b/g, (_ref, address: string) => {
+      const cell = parseAddress(address);
+      if (!cell) return '0';
+      const value = readCell(rows, cell.row, cell.col, nextVisiting);
+      if (value === '#SIKLUS') throw new Error('cycle');
+      const number = Number(value);
+      return Number.isFinite(number) ? String(number) : '0';
+    });
+    return calculateArithmetic(formula);
+  } catch (error) {
+    return error instanceof Error && error.message === 'cycle' ? '#SIKLUS' : '#ERROR';
+  }
+}
+
+function exportDocBlocks(root: HTMLElement): Paragraph[] {
+  const makeRuns = (node: Node, inherited: IRunOptions = {}): TextRun[] => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ? [new TextRun({ ...inherited, text: node.textContent })] : [];
+    if (!(node instanceof HTMLElement)) return [];
+    const options: IRunOptions = {
+      ...inherited,
+      bold: inherited.bold || ['B', 'STRONG'].includes(node.tagName),
+      italics: inherited.italics || ['I', 'EM'].includes(node.tagName),
+      underline: inherited.underline || node.tagName === 'U' ? {} : inherited.underline,
+      font: node.style.fontFamily || node.getAttribute('face') || inherited.font,
+      color: (node.style.color || node.getAttribute('color'))?.replace('#', '') || inherited.color,
+      size: node.getAttribute('size') ? ([0, 16, 20, 24, 28, 36, 48, 72][Number(node.getAttribute('size'))] ?? inherited.size) : inherited.size,
+    };
+    if (node.tagName === 'BR') return [new TextRun({ ...options, break: 1 })];
+    return Array.from(node.childNodes).flatMap((child) => makeRuns(child, options));
+  };
+  const blocks = Array.from(root.childNodes);
+  const paragraphs = blocks.flatMap((node) => {
+    const text = node.textContent ?? '';
+    if (!text.trim() && node.nodeType === Node.TEXT_NODE) return [];
+    const options = node instanceof HTMLElement && /^H[1-3]$/.test(node.tagName)
+      ? { heading: node.tagName === 'H1' ? 'Heading1' as const : node.tagName === 'H2' ? 'Heading2' as const : 'Heading3' as const }
+      : {};
+    return [new Paragraph({ ...options, children: makeRuns(node).length ? makeRuns(node) : [new TextRun(' ')] })];
+  });
+  return paragraphs.length ? paragraphs : [new Paragraph(' ')];
+}
+
 export function OfficeSuiteTool() {
   const [tab, setTab] = useState<SuiteTab>('docs');
-  const [docTitle, setDocTitle] = useState('Dokumen baru');
-  const [docBody, setDocBody] = useState('Mulai menulis dokumen kamu di sini.');
-  const [rows, setRows] = useState<string[][]>(initialRows);
-  const [slides, setSlides] = useState<Slide[]>(initialSlides);
-  const [notice, setNotice] = useState('Perubahan tersimpan otomatis di sesi ini.');
+  const [docTitle, setDocTitle] = useState(() => readDraft('office.docs.title', 'Dokumen baru'));
+  const [docHtml, setDocHtml] = useState(() => safeDocumentHtml(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis. Pilih teks untuk mengubah huruf, ukuran, warna, atau perataan.</p>')));
+  const [rows, setRows] = useState<string[][]>(() => readDraft('office.sheets.rows', makeRows()));
+  const [selectedCell, setSelectedCell] = useState<CellAddress>({ row: 0, col: 0 });
+  const [slides, setSlides] = useState<Slide[]>(() => readDraft('office.slides.items', [{ title: 'Presentasi baru', body: 'Tambahkan isi presentasi di sini.' }]));
+  const [slideTheme, setSlideTheme] = useState<SlideTheme>(() => readDraft('office.slides.theme', 'Ocean'));
+  const [slideFont, setSlideFont] = useState(() => readDraft('office.slides.font', 'Aptos'));
+  const [notice, setNotice] = useState('Siap digunakan');
+  const [draggingSheet, setDraggingSheet] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('office.docs.title', JSON.stringify(docTitle));
+      localStorage.setItem('office.docs.html', JSON.stringify(safeDocumentHtml(docHtml)));
+      localStorage.setItem('office.sheets.rows', JSON.stringify(rows));
+      localStorage.setItem('office.slides.items', JSON.stringify(slides));
+      localStorage.setItem('office.slides.theme', JSON.stringify(slideTheme));
+      localStorage.setItem('office.slides.font', JSON.stringify(slideFont));
+    } catch { setNotice('Penyimpanan browser penuh. Unduh file agar aman.'); }
+  }, [docTitle, docHtml, rows, slides, slideTheme, slideFont]);
+
+  useEffect(() => {
+    if (tab === 'docs' && editorRef.current && editorRef.current.dataset.ready !== 'true') {
+      editorRef.current.innerHTML = docHtml;
+      editorRef.current.dataset.ready = 'true';
+    }
+  }, [tab, docHtml]);
 
   const exportDocx = async () => {
-    const paragraphs = docBody.split('\n').map((line) => new Paragraph({ children: [new TextRun(line || ' ')] }));
+    const paragraphs = exportDocBlocks(editorRef.current ?? document.createElement('div'));
     const blob = await Packer.toBlob(new Document({ sections: [{ children: paragraphs }] }));
     downloadBlob(blob, `${docTitle.trim() || 'dokumen'}.docx`);
-    setNotice('Dokumen berhasil diekspor ke DOCX.');
+    setNotice('Dokumen berhasil diunduh.');
+  };
+
+  const applyDocCommand = (command: string, value?: string) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false, value);
   };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
     setRows((current) => current.map((row, r) => row.map((cell, c) => r === rowIndex && c === colIndex ? value : cell)));
+    setSelectedCell({ row: rowIndex, col: colIndex });
+  };
+
+  const importSheet = async (file?: File) => {
+    if (!file) return;
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const range = XLSX.utils.decode_range(sheet['!ref'] ?? 'A1');
+      const data = Array.from({ length: range.e.r - range.s.r + 1 }, (_, rowIndex) =>
+        Array.from({ length: range.e.c - range.s.c + 1 }, (_, colIndex) => {
+          const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r + rowIndex, c: range.s.c + colIndex })];
+          return cell?.f ? `=${cell.f}` : String(cell?.v ?? '');
+        }),
+      );
+      if (!data.length) throw new Error('empty');
+      const width = Math.max(COL_COUNT, ...data.map((row) => row.length));
+      const nextRows = Array.from({ length: Math.max(ROW_COUNT, data.length) }, (_, row) =>
+        Array.from({ length: Math.min(width, 20) }, (_, col) => String(data[row]?.[col] ?? '')),
+      );
+      setRows(nextRows);
+      setSelectedCell({ row: 0, col: 0 });
+      setNotice(`${file.name} berhasil dibuka.`);
+    } catch {
+      setNotice('File tidak bisa dibuka. Coba file CSV atau Excel.');
+    }
   };
 
   const exportWorkbook = (type: 'xlsx' | 'csv') => {
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    const values = rows.map((row, r) => row.map((raw, c) => readCell(rows, r, c)));
+    const sheet = XLSX.utils.aoa_to_sheet(values);
+    rows.forEach((row, r) => row.forEach((raw, c) => {
+      if (raw.startsWith('=')) {
+        const address = XLSX.utils.encode_cell({ r, c });
+        const cell = sheet[address];
+        if (cell) {
+          cell.f = raw.slice(1);
+          const result = readCell(rows, r, c);
+          if (typeof result === 'number') cell.v = result;
+        }
+      }
+    }));
     if (type === 'csv') {
       downloadBlob(new Blob([XLSX.utils.sheet_to_csv(sheet)], { type: 'text/csv;charset=utf-8' }), 'lembar-kerja.csv');
     } else {
@@ -50,24 +303,25 @@ export function OfficeSuiteTool() {
       const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
       downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'lembar-kerja.xlsx');
     }
-    setNotice(`Spreadsheet berhasil diekspor ke ${type.toUpperCase()}.`);
+    setNotice(`Spreadsheet berhasil diunduh sebagai ${type.toUpperCase()}.`);
   };
 
   const exportSlides = async () => {
     const deck = new PptxGenJS();
+    const theme = SLIDE_THEMES[slideTheme];
     deck.layout = 'LAYOUT_WIDE';
     deck.author = 'Office Suite';
     slides.forEach((content) => {
       const slide = deck.addSlide();
-      slide.background = { color: 'F8FAFC' };
-      slide.addText(content.title || 'Tanpa judul', { x: 0.8, y: 0.8, w: 11.7, h: 1.2, fontFace: 'Aptos Display', fontSize: 32, bold: true, color: '0F172A', breakLine: false });
-      slide.addShape(deck.ShapeType.line, { x: 0.8, y: 2.1, w: 2.2, h: 0, line: { color: '2563EB', width: 3 } });
-      slide.addText(content.body || '', { x: 0.8, y: 2.6, w: 11.3, h: 3.8, fontFace: 'Aptos', fontSize: 20, color: '334155', breakLine: false, valign: 'top' });
+      slide.background = { color: theme.background };
+      slide.addText(content.title || 'Tanpa judul', { x: 0.8, y: 0.8, w: 11.7, h: 1.2, fontFace: slideFont, fontSize: 32, bold: true, color: theme.text, breakLine: false });
+      slide.addShape(deck.ShapeType.line, { x: 0.8, y: 2.1, w: 2.2, h: 0, line: { color: theme.accent, width: 3 } });
+      slide.addText(content.body || '', { x: 0.8, y: 2.6, w: 11.3, h: 3.8, fontFace: slideFont, fontSize: 20, color: theme.text, breakLine: false, valign: 'top' });
     });
     const output = await deck.write({ outputType: 'blob' });
     const blob = output instanceof Blob ? output : new Blob([output as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
     downloadBlob(blob, 'presentasi.pptx');
-    setNotice('Presentasi berhasil diekspor ke PPTX.');
+    setNotice('Presentasi berhasil diunduh.');
   };
 
   const tabs: { id: SuiteTab; label: string; icon: typeof FileText }[] = [
@@ -76,71 +330,63 @@ export function OfficeSuiteTool() {
     { id: 'slides', label: 'Slides', icon: Presentation },
   ];
 
+  const activeFormula = rows[selectedCell.row]?.[selectedCell.col] ?? '';
+  const displayCell = (row: number, col: number) => readCell(rows, row, col);
+
   return (
-    <section className="mx-auto max-w-6xl space-y-5">
-      <header>
-        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Office Suite</h1>
-        <p className="mt-1 text-sm text-gray-500">Buat dokumen, spreadsheet, dan presentasi langsung di browser.</p>
-      </header>
+    <section className="mx-auto max-w-6xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Office Suite</h1><p className="mt-1 text-sm text-gray-500">Dokumen, tabel, dan presentasi—langsung dari browser.</p></div>
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Tersimpan di perangkat</span>
+      </div>
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <nav className="flex gap-1 border-b border-gray-200 bg-gray-50 p-2" aria-label="Aplikasi Office Suite">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === id ? 'bg-white text-blue-700 shadow-sm ring-1 ring-gray-200' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}>
-              <Icon size={16} />{label}
-            </button>
-          ))}
+        <nav className="flex gap-1 border-b border-gray-200 bg-slate-50 p-2" aria-label="Aplikasi Office Suite">
+          {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === id ? 'bg-white text-blue-700 shadow-sm ring-1 ring-gray-200' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}><Icon size={16} />{label}</button>)}
           <span className="ml-auto hidden items-center pr-3 text-xs text-gray-500 sm:inline">{notice}</span>
         </nav>
 
-        {tab === 'docs' && (
-          <div className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input aria-label="Nama dokumen" value={docTitle} onChange={(event) => setDocTitle(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 outline-none focus:border-blue-400" />
-              <button type="button" onClick={exportDocx} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Download size={16} /> Ekspor DOCX</button>
+        {tab === 'docs' && <div className="bg-slate-100">
+          <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white p-3">
+            <input aria-label="Nama dokumen" value={docTitle} onChange={(event) => setDocTitle(event.target.value)} className="mr-auto min-w-48 flex-1 rounded-lg border border-transparent px-3 py-2 text-sm font-semibold text-gray-800 outline-none hover:border-gray-200 focus:border-blue-400" />
+            <select aria-label="Jenis huruf" onChange={(event) => applyDocCommand('fontName', event.target.value)} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">{FONT_OPTIONS.map((font) => <option key={font}>{font}</option>)}</select>
+            <select aria-label="Ukuran huruf" defaultValue="3" onChange={(event) => applyDocCommand('fontSize', event.target.value)} className="w-16 rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">{[['2', '10'], ['3', '12'], ['4', '14'], ['5', '18'], ['6', '24']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            <select aria-label="Gaya paragraf" defaultValue="P" onChange={(event) => applyDocCommand('formatBlock', `<${event.target.value}>`)} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700"><option value="P">Paragraf</option><option value="H1">Judul besar</option><option value="H2">Subjudul</option></select>
+            <div className="flex items-center rounded-md border border-gray-200 bg-white p-0.5">
+              {[[Bold, 'bold'], [Italic, 'italic'], [Underline, 'underline']].map(([Icon, command]) => <button key={command as string} type="button" title={command as string} onMouseDown={(event) => event.preventDefault()} onClick={() => applyDocCommand(command as string)} className="rounded p-1.5 text-gray-600 hover:bg-blue-50 hover:text-blue-700"><Icon size={15} /></button>)}
+              <button type="button" title="Daftar" onMouseDown={(event) => event.preventDefault()} onClick={() => applyDocCommand('insertUnorderedList')} className="rounded p-1.5 text-gray-600 hover:bg-blue-50 hover:text-blue-700"><List size={15} /></button>
+              <button type="button" title="Rata kiri" onMouseDown={(event) => event.preventDefault()} onClick={() => applyDocCommand('justifyLeft')} className="rounded p-1.5 text-gray-600 hover:bg-blue-50 hover:text-blue-700"><AlignLeft size={15} /></button>
+              <button type="button" title="Rata tengah" onMouseDown={(event) => event.preventDefault()} onClick={() => applyDocCommand('justifyCenter')} className="rounded p-1.5 text-gray-600 hover:bg-blue-50 hover:text-blue-700"><AlignCenter size={15} /></button>
+              <label title="Warna teks" className="flex size-8 cursor-pointer items-center justify-center rounded text-gray-600 hover:bg-blue-50"><span className="text-sm font-bold">A</span><input type="color" aria-label="Warna teks" className="absolute h-0 w-0 opacity-0" onChange={(event) => applyDocCommand('foreColor', event.target.value)} /></label>
             </div>
-            <textarea aria-label="Isi dokumen" value={docBody} onChange={(event) => setDocBody(event.target.value)} className="min-h-[420px] w-full resize-y rounded-xl border border-gray-200 bg-white p-6 text-sm leading-7 text-gray-800 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-50" placeholder="Tulis dokumen..." />
-            <p className="text-xs text-gray-500">Dokumen disusun sebagai teks dan paragraf sederhana. File DOCX dibuat saat diekspor.</p>
+            <button type="button" onClick={exportDocx} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"><Download size={14} /> Unduh DOCX</button>
           </div>
-        )}
+          <div className="max-h-[70vh] overflow-auto px-3 py-6 sm:px-8">
+            <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={() => { setDocHtml(safeDocumentHtml(editorRef.current?.innerHTML ?? '')); setNotice('Tersimpan otomatis.'); }} className="mx-auto min-h-[720px] max-w-[820px] rounded-sm bg-white px-10 py-12 text-[12pt] leading-7 text-gray-800 shadow-md outline-none sm:px-16" style={{ fontFamily: 'Arial' }} />
+          </div>
+        </div>}
 
-        {tab === 'sheets' && (
-          <div className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="text-sm font-semibold text-gray-900">Lembar kerja</h2><p className="text-xs text-gray-500">Klik sel untuk mengedit nilainya.</p></div>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => exportWorkbook('csv')} className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Ekspor CSV</button>
-                <button type="button" onClick={() => exportWorkbook('xlsx')} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Ekspor XLSX</button>
-              </div>
-            </div>
-            <div className="overflow-auto rounded-lg border border-gray-200">
-              <table className="min-w-[680px] border-collapse text-sm">
-                <thead><tr><th className="w-10 border-b border-r bg-gray-50 px-2 py-2 text-xs text-gray-400">#</th>{rows[0].map((_, col) => <th key={col} className="border-b border-r bg-gray-50 px-2 py-2 text-xs font-semibold text-gray-600">{String.fromCharCode(65 + col)}</th>)}</tr></thead>
-                <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}><th className="border-r border-b bg-gray-50 px-2 py-1 text-xs font-normal text-gray-400">{rowIndex + 1}</th>{row.map((cell, colIndex) => <td key={colIndex} className="border-r border-b p-0"><input aria-label={`Sel ${rowIndex + 1}, ${colIndex + 1}`} value={cell} onChange={(event) => updateCell(rowIndex, colIndex, event.target.value)} className={`h-9 w-full min-w-24 px-2 outline-none focus:bg-blue-50 ${rowIndex === 0 ? 'font-medium text-gray-800' : 'text-gray-700'}`} /></td>)}</tr>)}</tbody>
-              </table>
-            </div>
-            <button type="button" onClick={() => setRows((current) => [...current, Array.from({ length: 6 }, () => '')])} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:text-blue-800"><Plus size={16} /> Tambah baris</button>
+        {tab === 'sheets' && <div className="space-y-3 p-3 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-sm font-semibold text-gray-900">Lembar kerja</h2><p className="text-xs text-gray-500">Ketik angka atau rumus seperti =SUM(A1:A5).</p></div>
+            <div className="flex flex-wrap gap-2"><label className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Buka CSV / Excel<input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={(event) => void importSheet(event.target.files?.[0])} /></label><button type="button" onClick={() => exportWorkbook('csv')} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Unduh CSV</button><button type="button" onClick={() => exportWorkbook('xlsx')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">Unduh Excel</button></div>
           </div>
-        )}
+          <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-slate-50 px-3 py-2 text-xs"><span className="w-12 font-semibold text-gray-600">{columnName(selectedCell.col)}{selectedCell.row + 1}</span><span className="text-gray-400">fx</span><input aria-label="Rumus atau nilai" value={activeFormula} onChange={(event) => updateCell(selectedCell.row, selectedCell.col, event.target.value)} className="min-w-0 flex-1 rounded border border-gray-200 bg-white px-2 py-1.5 outline-none focus:border-blue-400" placeholder="Ketik nilai atau rumus, misalnya =SUM(B2:B8)" /></div>
+          <div onDragOver={(event) => { event.preventDefault(); setDraggingSheet(true); }} onDragLeave={() => setDraggingSheet(false)} onDrop={(event) => { event.preventDefault(); setDraggingSheet(false); void importSheet(event.dataTransfer.files[0]); }} className={`max-h-[60vh] overflow-auto rounded-lg border transition ${draggingSheet ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}>
+            <table className="min-w-[760px] border-collapse text-xs"><thead className="sticky top-0 z-10"><tr><th className="w-10 border-b border-r bg-gray-100 px-2 py-2 text-gray-400"> </th>{rows[0].map((_, col) => <th key={col} className={`min-w-28 border-b border-r px-2 py-2 font-semibold ${selectedCell.col === col ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'}`}>{columnName(col)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}><th className={`sticky left-0 border-r border-b px-2 py-1.5 font-normal ${selectedCell.row === rowIndex ? 'bg-blue-100 text-blue-800' : 'bg-gray-50 text-gray-400'}`}>{rowIndex + 1}</th>{row.map((cell, colIndex) => <td key={colIndex} className={`border-r border-b p-0 ${selectedCell.row === rowIndex && selectedCell.col === colIndex ? 'outline outline-2 -outline-offset-2 outline-blue-500' : ''}`}><input aria-label={`Sel ${columnName(colIndex)}${rowIndex + 1}`} value={selectedCell.row === rowIndex && selectedCell.col === colIndex ? cell : String(displayCell(rowIndex, colIndex))} onFocus={() => setSelectedCell({ row: rowIndex, col: colIndex })} onChange={(event) => updateCell(rowIndex, colIndex, event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); setSelectedCell({ row: Math.min(ROW_COUNT - 1, rowIndex + 1), col: colIndex }); } }} className="h-9 w-full min-w-28 px-2 text-gray-700 outline-none focus:bg-blue-50" /></td>)}</tr>)}</tbody></table>
+            {draggingSheet && <div className="pointer-events-none sticky bottom-3 mx-auto w-fit rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-lg">Lepaskan file CSV atau Excel untuk membukanya</div>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => setRows((current) => [...current, Array.from({ length: current[0]?.length ?? COL_COUNT }, () => '')])} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"><Plus size={14} /> Tambah baris</button><span className="text-xs text-gray-500">Rumus: SUM, AVERAGE, MIN, MAX, COUNT, atau operasi + − × ÷</span></div>
+        </div>}
 
-        {tab === 'slides' && (
-          <div className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="text-sm font-semibold text-gray-900">Presentasi</h2><p className="text-xs text-gray-500">Tulis judul dan isi setiap slide.</p></div>
-              <button type="button" onClick={exportSlides} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Download size={16} /> Ekspor PPTX</button>
-            </div>
-            <div className="space-y-3">
-              {slides.map((slide, index) => <article key={index} className="rounded-xl border border-gray-200 p-4">
-                <div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Slide {index + 1}</span>{slides.length > 1 && <button type="button" aria-label={`Hapus slide ${index + 1}`} onClick={() => setSlides((current) => current.filter((_, i) => i !== index))} className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>}</div>
-                <input aria-label={`Judul slide ${index + 1}`} value={slide.title} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, title: event.target.value } : item))} className="mb-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-base font-semibold text-gray-900 outline-none focus:border-blue-400" placeholder="Judul slide" />
-                <textarea aria-label={`Isi slide ${index + 1}`} value={slide.body} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, body: event.target.value } : item))} className="min-h-28 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm leading-6 text-gray-700 outline-none focus:border-blue-400" placeholder="Isi slide" />
-              </article>)}
-            </div>
-            <button type="button" onClick={() => setSlides((current) => [...current, { title: '', body: '' }])} className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:text-blue-800"><Plus size={16} /> Tambah slide</button>
+        {tab === 'slides' && <div className="space-y-4 bg-slate-100 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div><h2 className="text-sm font-semibold text-gray-900">Presentasi</h2><p className="text-xs text-gray-500">Atur tema dan huruf, lalu edit setiap slide.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Tema slide" value={slideTheme} onChange={(event) => setSlideTheme(event.target.value as SlideTheme)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{Object.keys(SLIDE_THEMES).map((theme) => <option key={theme}>{theme}</option>)}</select><select aria-label="Jenis huruf slide" value={slideFont} onChange={(event) => setSlideFont(event.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{[...FONT_OPTIONS, 'Aptos'].map((font) => <option key={font}>{font}</option>)}</select><button type="button" onClick={exportSlides} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"><Download size={14} /> Unduh PPTX</button></div></div>
+          <div className="grid gap-4 xl:grid-cols-[200px_minmax(0,1fr)]"><aside className="flex gap-2 overflow-x-auto xl:flex-col">{slides.map((slide, index) => <button type="button" key={index} onClick={() => document.getElementById(`slide-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="min-w-32 rounded-lg border border-gray-200 bg-white p-3 text-left text-xs text-gray-600 hover:border-blue-300 xl:min-w-0">Slide {index + 1}<span className="mt-1 block truncate font-semibold text-gray-800">{slide.title || 'Tanpa judul'}</span></button>)}<button type="button" onClick={() => setSlides((current) => [...current, { title: '', body: '' }])} className="inline-flex min-w-32 items-center justify-center gap-1 rounded-lg border border-dashed border-gray-300 bg-white p-3 text-xs font-medium text-blue-700 hover:border-blue-400 xl:min-w-0"><Plus size={14} /> Slide baru</button></aside>
+            <div className="space-y-5">{slides.map((slide, index) => { const theme = SLIDE_THEMES[slideTheme]; return <article id={`slide-${index}`} key={index} className="relative mx-auto aspect-video w-full max-w-4xl rounded-lg p-6 shadow-md sm:p-10" style={{ background: `#${theme.background}`, color: `#${theme.text}`, fontFamily: slideFont }}><div className="absolute left-6 top-6 h-1 w-12 rounded-full sm:left-10 sm:top-10" style={{ background: `#${theme.accent}` }} /><div className="flex h-full flex-col justify-center"><input aria-label={`Judul slide ${index + 1}`} value={slide.title} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, title: event.target.value } : item))} className="mb-4 w-full border-b border-transparent bg-transparent pb-1 text-2xl font-bold outline-none hover:border-gray-300 focus:border-blue-400 sm:text-4xl" placeholder="Klik untuk menulis judul" style={{ color: `#${theme.text}`, fontFamily: slideFont }} /><textarea aria-label={`Isi slide ${index + 1}`} value={slide.body} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, body: event.target.value } : item))} className="min-h-24 w-full resize-none border-b border-transparent bg-transparent text-sm leading-7 outline-none hover:border-gray-300 focus:border-blue-400 sm:text-lg" placeholder="Tambahkan isi slide" style={{ color: `#${theme.text}`, fontFamily: slideFont }} /></div>{slides.length > 1 && <button type="button" aria-label={`Hapus slide ${index + 1}`} onClick={() => setSlides((current) => current.filter((_, i) => i !== index))} className="absolute right-3 top-3 rounded-md bg-white/80 p-2 text-gray-500 hover:text-red-600"><Trash2 size={15} /></button>}</article>; })}</div>
           </div>
-        )}
+        </div>}
       </div>
-      <p className="text-center text-xs text-gray-500">Semua isi tersimpan sementara di browser. Ekspor file untuk menyimpan hasilnya.</p>
+      <p className="text-center text-xs text-gray-500">Bekerja langsung di browser—tidak perlu API key. Unduh DOCX, XLSX/CSV, atau PPTX untuk menyimpan file.</p>
     </section>
   );
 }

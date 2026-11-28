@@ -26,6 +26,9 @@ const ScientificCalculatorTool = lazy(() => import('./components/tools/Scientifi
 const PlayGamesTool = lazy(() => import('./components/tools/PlayGamesTool').then((module) => ({ default: module.PlayGamesTool })));
 const EngineeringSuiteTool = lazy(() => import('./components/tools/engineering/EngineeringSuiteTool').then((module) => ({ default: module.EngineeringSuiteTool })));
 const OfficeSuiteTool = lazy(() => import('./components/tools/OfficeSuiteTool').then((module) => ({ default: module.OfficeSuiteTool })));
+const HydraulicCalculatorTool = lazy(() => import('./components/tools/engineering/HydraulicCalculatorTool').then((module) => ({ default: module.HydraulicCalculatorTool })));
+const EngineeringWorkbookTool = lazy(() => import('./components/tools/engineering/EngineeringWorkbookTool').then((module) => ({ default: module.EngineeringWorkbookTool })));
+const ClinicalCalculatorTool = lazy(() => import('./components/tools/ClinicalCalculatorTool').then((module) => ({ default: module.ClinicalCalculatorTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -106,6 +109,9 @@ export default function App() {
               {activeTool === 'games' && <PlayGamesTool />}
               {activeTool === 'engineering-suite' && <EngineeringSuiteTool />}
               {activeTool in ENGINEERING_MODULE_TABS && <EngineeringSuiteTool key={activeTool} initialTab={ENGINEERING_MODULE_TABS[activeTool]!} />}
+              {activeTool === 'engineering-hydraulic' && <HydraulicCalculatorTool />}
+              {activeTool === 'engineering-workbook' && <EngineeringWorkbookTool />}
+              {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               </div>
             </Suspense>

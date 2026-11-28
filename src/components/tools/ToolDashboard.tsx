@@ -56,6 +56,9 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-motors', title: 'Motor & Listrik', description: 'Perkirakan kebutuhan daya motor dan listrik.', group: 'Engineering' },
   { id: 'engineering-instrumentation', title: 'Sensor & Elektronika', description: 'Bantu baca sinyal sensor dan hitung rangkaian dasar.', group: 'Engineering' },
   { id: 'engineering-concrete', title: 'Beton & Besi', description: 'Bantu perkiraan campuran beton dan berat besi.', group: 'Engineering' },
+  { id: 'engineering-hydraulic', title: 'Kalkulator Hidrolik', description: 'Hitung silinder, pipa, akumulator, dan kebutuhan mesin press.', group: 'Engineering' },
+  { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
+  { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
 ];
 
 const GROUPS = [
@@ -66,6 +69,7 @@ const GROUPS = [
   { name: 'Media', description: 'Kompres atau potong audio dan video.', icon: Film },
   { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
   { name: 'Engineering', description: 'Kumpulan kalkulator dan alat visual yang gampang dicoba.', icon: Wrench },
+  { name: 'Kesehatan', description: 'Kalkulator klinis dan kebidanan untuk tenaga kesehatan.', icon: Shield },
 ];
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
@@ -80,6 +84,8 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'engineering-lubrication': Sparkles, 'engineering-fluid': Minimize2, 'engineering-thermal': Image,
   'engineering-structures': Files, 'engineering-motors': Shield, 'engineering-instrumentation': ScanText,
   'engineering-concrete': Crop,
+  'engineering-hydraulic': Minimize2, 'engineering-workbook': Table2,
+  'clinical-calculator': Shield,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {

@@ -41,6 +41,9 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'engineering-motors': { label: 'MOTOR', color: 'text' },
   'engineering-instrumentation': { label: 'SENSOR', color: 'text' },
   'engineering-concrete': { label: 'BETON', color: 'text' },
+  'engineering-hydraulic': { label: 'HIDROLIK', color: 'text' },
+  'engineering-workbook': { label: 'XLSX / XLS', color: 'spreadsheet' },
+  'clinical-calculator': { label: 'KLINIS', color: 'text' },
   'office-suite': { label: 'DOCX / XLSX / PPTX', color: 'document' },
 };
 

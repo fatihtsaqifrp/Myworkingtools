@@ -34,6 +34,9 @@ export type ToolId =
   | 'engineering-motors'
   | 'engineering-instrumentation'
   | 'engineering-concrete'
+  | 'engineering-hydraulic'
+  | 'engineering-workbook'
+  | 'clinical-calculator'
   | 'office-suite';
 
 export interface ToolMetadata {
