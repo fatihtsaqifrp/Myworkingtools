@@ -19,7 +19,8 @@ export type ToolId =
   | 'bulk-ocr'
   | 'calculator'
   | 'games'
-  | 'convert-documents';
+  | 'convert-documents'
+  | 'engineering-suite';
 
 export interface ToolMetadata {
   id: ToolId;

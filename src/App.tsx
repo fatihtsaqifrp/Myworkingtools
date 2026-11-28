@@ -24,6 +24,7 @@ const AIStudioTool = lazy(() => import('./components/tools/office/AIStudioTool')
 const DocumentConverterTool = lazy(() => import('./components/tools/DocumentConverterTool').then((module) => ({ default: module.DocumentConverterTool })));
 const ScientificCalculatorTool = lazy(() => import('./components/tools/ScientificCalculatorTool').then((module) => ({ default: module.ScientificCalculatorTool })));
 const PlayGamesTool = lazy(() => import('./components/tools/PlayGamesTool').then((module) => ({ default: module.PlayGamesTool })));
+const EngineeringSuiteTool = lazy(() => import('./components/tools/engineering/EngineeringSuiteTool').then((module) => ({ default: module.EngineeringSuiteTool })));
 
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
@@ -86,6 +87,7 @@ export default function App() {
               {activeTool === 'convert-documents' && <DocumentConverterTool />}
               {activeTool === 'calculator' && <ScientificCalculatorTool />}
               {activeTool === 'games' && <PlayGamesTool />}
+              {activeTool === 'engineering-suite' && <EngineeringSuiteTool />}
               </div>
             </Suspense>
           </div>

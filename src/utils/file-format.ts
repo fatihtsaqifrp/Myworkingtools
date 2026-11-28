@@ -27,6 +27,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   calculator: { label: 'CALC', color: 'text' },
   games: { label: 'PLAY', color: 'media' },
   'convert-documents': { label: 'PDF / DOCX / XLSX', color: 'document' },
+  'engineering-suite': { label: 'TECH', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

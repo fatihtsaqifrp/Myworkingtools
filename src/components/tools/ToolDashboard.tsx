@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, Calculator, Combine, Crop, Eraser, FileImage,
   FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2,
-  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2,
+  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../types';
@@ -42,6 +42,7 @@ const TOOLS: ToolItem[] = [
   { id: 'media', title: 'Kompres audio atau video', description: 'Kompres, potong, atau ekstrak audio dari video.', group: 'Media' },
   { id: 'calculator', title: 'Kalkulator ilmiah', description: 'Hitung dengan fungsi ilmiah dan riwayat.', group: 'Lainnya' },
   { id: 'games', title: 'Permainan', description: 'Mainkan Sudoku, 2048, dan Zip.', group: 'Lainnya' },
+  { id: 'engineering-suite', title: 'Engineering & Technical Suite', description: 'Visualizer data, numerik, payload, diagram, mekanika, dan teknik elektro/sipil.', group: 'Engineering Suite' },
 ];
 
 const GROUPS = [
@@ -50,6 +51,7 @@ const GROUPS = [
   { name: 'Dokumen', description: 'Konversi, olah tabel, dan buat dokumen.', icon: PanelsTopLeft },
   { name: 'Media', description: 'Kompres atau potong audio dan video.', icon: Film },
   { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
+  { name: 'Engineering Suite', description: 'Kalkulator teknik dan alat analisis lokal untuk berbagai disiplin.', icon: Wrench },
 ];
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
@@ -57,7 +59,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   organize: PanelsTopLeft, crop: Crop, compress: Minimize2, sign: FileSignature,
   img2pdf: Images, pdf2img: FileImage, 'convert-documents': Files, ocr: FileSearch,
   watermark: Sparkles, protect: Shield, 'image-optimizer': Image, spreadsheet: Table2,
-  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2,
+  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'engineering-suite': Wrench,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {
