@@ -74,14 +74,16 @@ export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: Too
   useEffect(() => () => { urlsRef.current.forEach((url) => URL.revokeObjectURL(url)); urlsRef.current.clear(); }, []);
   useEffect(() => {
     if (!cameraOn) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; return; }
-    if (!navigator.mediaDevices?.getUserMedia) { setCameraError('Browser ini tidak menyediakan akses kamera. Pilih foto dari perangkat untuk melanjutkan.'); setCameraOn(false); return; }
+    if (!window.isSecureContext) { setCameraError('Kamera hanya bisa dibuka di HTTPS atau localhost. Buka situs melalui koneksi aman, atau pilih foto dari perangkat.'); setCameraOn(false); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setCameraError('Browser ini tidak menyediakan akses kamera. Izinkan kamera di pengaturan situs atau pilih foto dari perangkat.'); setCameraOn(false); return; }
     let alive = true;
     void navigator.mediaDevices?.getUserMedia({ video: cameraId ? { deviceId: { exact: cameraId } } : { facingMode: { ideal: 'environment' } }, audio: false }).then(async (stream) => {
       if (!alive) { stream.getTracks().forEach((track) => track.stop()); return; }
-      streamRef.current = stream; if (videoRef.current) videoRef.current.srcObject = stream;
+      streamRef.current = stream;
+      if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play().catch(() => undefined); }
       const devices = await navigator.mediaDevices.enumerateDevices(); setCameras(devices.filter((device) => device.kind === 'videoinput'));
       setCameraError('');
-    }).catch(() => { if (alive) { setCameraError('Kamera tidak tersedia atau izinnya ditolak. Kamu tetap bisa memilih foto dari perangkat.'); setCameraOn(false); } });
+    }).catch((reason: unknown) => { if (alive) { const name = reason instanceof DOMException ? reason.name : ''; const message = name === 'NotAllowedError' || name === 'SecurityError' ? 'Izin kamera ditolak. Izinkan akses kamera untuk situs ini di pengaturan browser, lalu coba lagi.' : name === 'NotFoundError' ? 'Kamera tidak ditemukan di perangkat ini.' : name === 'NotReadableError' ? 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.' : 'Kamera tidak bisa dibuka. Periksa izin kamera dan pastikan browser menggunakan HTTPS. Kamu tetap bisa memilih foto dari perangkat.'; setCameraError(message); setCameraOn(false); } });
     return () => { alive = false; streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; };
   }, [cameraOn, cameraId]);
 

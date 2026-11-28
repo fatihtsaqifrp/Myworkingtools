@@ -193,6 +193,7 @@ body {
   }
 
   .theme-dark .text-gray-900,
+  .theme-dark .text-black,
   .theme-dark .text-gray-800,
   .theme-dark .text-gray-700,
   .theme-dark .text-slate-950,
@@ -208,6 +209,24 @@ body {
   .theme-dark .text-slate-600,
   .theme-dark .text-slate-500,
   .theme-dark .text-slate-400 {
+    color: #a7b3c5 !important;
+  }
+
+  .theme-dark .text-neutral-950,
+  .theme-dark .text-neutral-900,
+  .theme-dark .text-neutral-800,
+  .theme-dark .text-zinc-950,
+  .theme-dark .text-zinc-900,
+  .theme-dark .text-stone-900 {
+    color: #e2e8f0 !important;
+  }
+
+  .theme-dark .text-neutral-700,
+  .theme-dark .text-neutral-600,
+  .theme-dark .text-neutral-500,
+  .theme-dark .text-zinc-700,
+  .theme-dark .text-zinc-600,
+  .theme-dark .text-stone-600 {
     color: #a7b3c5 !important;
   }
 
@@ -254,6 +273,24 @@ body {
 
   .theme-dark .theme-toggle:hover {
     background-color: #263449 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .document-scanner > header {
+    padding: 1rem;
+  }
+
+  .document-scanner > header > div {
+    gap: 0.75rem;
+  }
+
+  .document-scanner > header > div > span {
+    font-size: 0.65rem;
+  }
+
+  .document-scanner video {
+    max-height: 55vh;
   }
 }
 
