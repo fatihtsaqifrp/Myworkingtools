@@ -45,7 +45,7 @@ export function DocumentConverterTool() {
       setFile(selected);
       setSourceFormat(format);
       setTargetFormat(format === 'docx' ? 'pdf' : 'docx');
-      setMode(format === 'image' ? 'visual' : 'editable');
+      setMode('visual');
       setError(null);
       setDownload(null);
     } catch (reason) {
@@ -73,22 +73,20 @@ export function DocumentConverterTool() {
   };
 
   const spreadsheetTarget = targetFormat === 'xlsx' || targetFormat === 'csv';
-  const imageSource = sourceFormat === 'image';
   const targetDisabled = (format: ConversionFormat) => (
-    (format === sourceFormat && !(format === 'xlsx' && file?.name.toLowerCase().endsWith('.xls'))) ||
-    (imageSource && (format === 'xlsx' || format === 'csv'))
+    format === sourceFormat && !(format === 'xlsx' && file?.name.toLowerCase().endsWith('.xls'))
   );
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
+    <section className="mx-auto max-w-none space-y-8">
       <header>
-        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Konversi Dokumen</h1>
-        <p className="mt-1 text-sm leading-6 text-gray-500">
-          Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain. File diproses langsung di perangkat.
+        <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl lg:text-5xl">Konversi Dokumen</h1>
+        <p className="mt-3 text-base leading-7 text-gray-500 sm:text-lg lg:text-xl">
+          Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain. File tetap di perangkat, kecuali saat kamu memilih konversi editable dengan OCR.
         </p>
       </header>
 
-      <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="space-y-6 rounded-3xl border border-gray-200 bg-white p-5 shadow-md shadow-slate-900/5 sm:p-8 lg:p-12">
         <div
           onDragOver={(event) => {
             event.preventDefault();
@@ -100,16 +98,16 @@ export function DocumentConverterTool() {
             setDragging(false);
             if (!busy) selectFile(event.dataTransfer.files[0]);
           }}
-          className={`rounded-xl border-2 border-dashed p-6 text-center transition sm:p-8 ${
-            dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50'
+          className={`rounded-2xl border-2 border-dashed px-5 py-12 text-center transition sm:py-16 lg:py-20 ${
+            dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-slate-50'
           }`}
         >
           <label className="block cursor-pointer">
-            <span className="text-sm font-semibold text-gray-800">
+            <span className="text-base font-semibold text-gray-800 sm:text-lg lg:text-xl">
               {file ? file.name : 'Seret file ke sini atau pilih dari perangkat'}
             </span>
-            <span className="mt-1 block text-xs text-gray-500">
-              PDF, DOCX, XLSX, CSV, PPTX, JPG, PNG, atau WebP · Maksimal 50 MB
+            <span className="mt-2 block text-sm text-gray-500 sm:text-base">
+          PDF, DOCX, XLSX, CSV, PPTX, JPG, PNG, atau WebP · Maksimal 50 MB
             </span>
             <input
               type="file"
@@ -119,15 +117,13 @@ export function DocumentConverterTool() {
               className="sr-only"
             />
           </label>
-          {file && (
-            <p className="mt-3 text-xs text-gray-500">
-              {FORMAT_LABELS[sourceFormat === 'image' ? 'png' : sourceFormat ?? 'pdf']} · {formatBytes(file.size)}
-            </p>
-          )}
+          {file && <p className="mt-4 text-sm text-gray-500">
+            {FORMAT_LABELS[sourceFormat === 'image' ? 'png' : sourceFormat ?? 'pdf']} · {formatBytes(file.size)}
+          </p>}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5 text-xs font-semibold text-gray-600">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="space-y-2 text-sm font-semibold text-gray-600 sm:text-base">
             Format hasil
             <select
               value={targetFormat}
@@ -138,36 +134,35 @@ export function DocumentConverterTool() {
                 else if (next === 'png') setMode('visual');
               }}
               disabled={busy}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800"
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-4 text-base font-normal text-gray-800 sm:text-lg"
             >
               {(Object.keys(FORMAT_LABELS) as ConversionFormat[]).map((format) => (
                 <option key={format} value={format} disabled={targetDisabled(format)}>
                   {FORMAT_LABELS[format]}
-                  {imageSource && (format === 'xlsx' || format === 'csv') ? ' — perlu OCR' : ''}
+                  {(sourceFormat === 'image' || sourceFormat === 'pdf') && (format === 'xlsx' || format === 'csv') ? ' — OCR bila diperlukan' : ''}
                 </option>
               ))}
             </select>
           </label>
 
-          <label className="space-y-1.5 text-xs font-semibold text-gray-600">
+          <label className="space-y-2 text-sm font-semibold text-gray-600 sm:text-base">
             Cara konversi
             <select
               value={mode}
               onChange={(event) => setMode(event.target.value as ConversionMode)}
-              disabled={busy || spreadsheetTarget || imageSource || targetFormat === 'png'}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800 disabled:bg-gray-100"
+              disabled={busy || spreadsheetTarget || targetFormat === 'png'}
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-4 text-base font-normal text-gray-800 disabled:bg-gray-100 sm:text-lg"
             >
               <option value="editable">Teks dan tabel editable</option>
-              <option value="visual">Tampilan visual berbasis halaman</option>
+              <option value="visual">Pertahankan tampilan halaman (1:1)</option>
             </select>
           </label>
         </div>
 
-        <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
-          PDF harus memiliki teks yang bisa dipilih; PDF scan dan gambar ke Excel/CSV ditolak karena OCR dinonaktifkan.
-          Konversi editable menjaga teks/tabel, tetapi tata letak dan format kompleks bisa berubah. Mode visual merasterkan
-          PDF/gambar; file Office dirender ulang dari teks/tabel sederhana, jadi gambar dan dekorasi mungkin tidak terbawa.
-          Teks hasil mode visual tidak bisa disalin.
+        <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm leading-7 text-blue-900 sm:p-6 sm:text-base">
+          <strong className="font-semibold">Pilih mode sesuai kebutuhan.</strong> Mode visual menjaga tampilan halaman sumber sedekat mungkin dengan 1:1,
+          tetapi teks di dalam hasil berupa gambar. Mode editable mempertahankan teks dan tabel agar bisa disunting; tata letak kompleks dapat berubah.
+          Untuk gambar atau PDF scan, teks editable dibaca melalui OCR API dan file dikirim ke layanan tersebut. Batas OCR saat ini 1 MB; mode visual tidak mengirim file untuk OCR.
         </div>
 
         {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
@@ -188,7 +183,7 @@ export function DocumentConverterTool() {
           type="button"
           onClick={convert}
           disabled={!file || !sourceFormat || busy || targetDisabled(targetFormat)}
-          className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-2xl bg-blue-600 px-5 py-5 text-lg font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-xl"
         >
           {busy ? 'Sedang mengonversi…' : `Konversi ke ${FORMAT_LABELS[targetFormat]}`}
         </button>

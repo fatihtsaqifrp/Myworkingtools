@@ -27,6 +27,9 @@ interface VisualPage {
   dataUrl: string;
   width: number;
   height: number;
+  pageWidthPt?: number;
+  pageHeightPt?: number;
+  preservePhysicalSize?: boolean;
 }
 
 interface ConversionContent {
@@ -136,22 +139,32 @@ async function readPdf(file: File, includeVisualPages: boolean): Promise<Convers
     page.cleanup();
   }
 
+  if (includeVisualPages) {
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const rendered = await renderPageToDataUrl(document, pageNumber, 2, 0.92, 'both', 'image/png');
+      const pageSize = page.getViewport({ scale: 1 });
+      visualPages.push({ dataUrl: rendered.dataUrl!, width: rendered.width, height: rendered.height, pageWidthPt: pageSize.width, pageHeightPt: pageSize.height, preservePhysicalSize: true });
+    }
+  }
+
   if (selectableCharacters < 5 || blocks.length === 0 || pagesWithoutSelectableText.length) {
+    if (includeVisualPages && visualPages.length) {
+      return {
+        blocks: [],
+        visualPages,
+        warnings: ['Halaman PDF dipertahankan sebagai gambar. Pilih mode editable untuk menyalin teks melalui OCR bila file memenuhi batas layanan.'],
+      };
+    }
     const pageList = pagesWithoutSelectableText.length
       ? ` Halaman ${pagesWithoutSelectableText.join(', ')} tidak memiliki teks yang bisa dipilih.`
       : '';
     throw new Error(`PDF scan atau PDF tanpa cukup teks yang bisa dipilih ditolak karena OCR dinonaktifkan.${pageList}`);
   }
-  if (includeVisualPages) {
-    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
-      const rendered = await renderPageToDataUrl(document, pageNumber, 1.35, 0.9, 'both', 'image/png');
-      visualPages.push({ dataUrl: rendered.dataUrl!, width: rendered.width, height: rendered.height });
-    }
-  }
   return { blocks, visualPages, warnings: [] };
 }
 
-async function readDocx(file: File): Promise<ConversionContent> {
+async function readDocx(file: File, includeVisualPages: boolean): Promise<ConversionContent> {
   const { value, messages } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
   const parsed = new DOMParser().parseFromString(value, 'text/html');
   const blocks: ContentBlock[] = [];
@@ -174,10 +187,35 @@ async function readDocx(file: File): Promise<ConversionContent> {
     .map((message) => message.message);
   const embeddedImages = parsed.querySelectorAll('img').length;
   if (embeddedImages) warnings.push(`${embeddedImages} gambar di dalam Word tidak diekstrak; teks dan tabel tetap dikonversi.`);
-  return { blocks, visualPages: [], warnings };
+  const visualPages = includeVisualPages ? await renderDocxVisualPages(file) : [];
+  if (includeVisualPages) warnings.push('Halaman Word dirender melalui browser; font atau pagination tertentu dapat sedikit berbeda dari Microsoft Word.');
+  return { blocks, visualPages, warnings };
 }
 
-async function readSpreadsheet(file: File): Promise<ConversionContent> {
+async function renderDocxVisualPages(file: File): Promise<VisualPage[]> {
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  Object.assign(host.style, { position: 'fixed', top: '0', left: '-100000px', width: '1200px', zIndex: '-1', background: '#d1d5db' });
+  document.body.append(host);
+  try {
+    const [{ renderAsync }, { default: html2canvas }] = await Promise.all([import('docx-preview'), import('html2canvas')]);
+    await renderAsync(await file.arrayBuffer(), host, host, { breakPages: true, renderHeaders: true, renderFooters: true, renderFootnotes: true, renderEndnotes: true });
+    const pageNodes = Array.from(host.querySelectorAll<HTMLElement>('.docx'));
+    if (!pageNodes.length) throw new Error('Renderer Word tidak menemukan halaman dokumen.');
+    const pages: VisualPage[] = [];
+    for (const page of pageNodes) {
+      const canvas = await html2canvas(page, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      pages.push({ dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height, pageWidthPt: (page.offsetWidth || canvas.width / 2) * 0.75, pageHeightPt: (page.offsetHeight || canvas.height / 2) * 0.75, preservePhysicalSize: true });
+    }
+    return pages;
+  } catch (error) {
+    throw new Error(error instanceof Error ? `Tidak dapat merender halaman Word untuk mode visual: ${error.message}` : 'Tidak dapat merender halaman Word untuk mode visual.');
+  } finally {
+    host.remove();
+  }
+}
+
+async function readSpreadsheet(file: File, includeVisualPages: boolean): Promise<ConversionContent> {
   const workbook = XLSX.read(await file.arrayBuffer(), { cellDates: true });
   const blocks: ContentBlock[] = [];
   for (const sheetName of workbook.SheetNames) {
@@ -194,14 +232,18 @@ async function readSpreadsheet(file: File): Promise<ConversionContent> {
     blocks.push({ type: 'table', rows });
   }
   if (blocks.length === 0) throw new Error('File spreadsheet tidak memiliki data yang dapat dibaca.');
-  return { blocks, visualPages: [], warnings: [] };
+  return {
+    blocks,
+    visualPages: includeVisualPages ? renderBlocksToPages(blocks) : [],
+    warnings: includeVisualPages ? ['Tampilan visual mempertahankan baris, kolom, dan urutan sheet; dekorasi workbook lanjutan dapat berbeda.'] : [],
+  };
 }
 
 function directChildren(element: Element, localName: string): Element[] {
   return Array.from(element.children).filter((child) => child.localName === localName);
 }
 
-async function readPowerPoint(file: File): Promise<ConversionContent> {
+async function readPowerPoint(file: File, includeVisualPages: boolean): Promise<ConversionContent> {
   const archive = await JSZip.loadAsync(await file.arrayBuffer());
   const fallbackSlideNames = Object.keys(archive.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
@@ -272,14 +314,44 @@ async function readPowerPoint(file: File): Promise<ConversionContent> {
     }
   }
 
-  if (!extractedContent) {
+  if (!extractedContent && !includeVisualPages) {
     throw new Error('Presentasi tidak berisi teks atau tabel yang dapat dibaca.');
   }
+  const visualPages = includeVisualPages ? await renderPowerPointVisualPages(file) : [];
   return {
     blocks,
-    visualPages: [],
-    warnings: skippedVisuals ? [`${skippedVisuals} gambar atau objek visual di dalam PowerPoint tidak diekstrak; teks dan tabel tetap dikonversi.`] : [],
+    visualPages,
+    warnings: includeVisualPages
+      ? ['Slide dirender melalui renderer browser; SmartArt dan beberapa grafik PowerPoint dapat berbeda dari Microsoft Office.']
+      : skippedVisuals ? [`${skippedVisuals} gambar atau objek visual di dalam PowerPoint tidak diekstrak pada mode editable.`] : [],
   };
+}
+
+async function renderPowerPointVisualPages(file: File): Promise<VisualPage[]> {
+  const { PptxRenderer } = await import('pptx-browser');
+  const renderer = new PptxRenderer();
+  try {
+    await renderer.load(file);
+    const pages: VisualPage[] = [];
+    const pageWidthPt = renderer.slideSize.cx / 12_700;
+    const pageHeightPt = renderer.slideSize.cy / 12_700;
+    for (let index = 0; index < renderer.slideCount; index += 1) {
+      const canvas = document.createElement('canvas');
+      await renderer.renderSlide(index, canvas, 1920);
+      pages.push({
+        dataUrl: canvas.toDataURL('image/png'),
+        width: canvas.width,
+        height: canvas.height,
+        pageWidthPt,
+        pageHeightPt,
+        preservePhysicalSize: true,
+      });
+    }
+    if (!pages.length) throw new Error('Presentasi tidak memiliki slide yang dapat dirender.');
+    return pages;
+  } finally {
+    renderer.destroy();
+  }
 }
 
 async function readImage(file: File): Promise<ConversionContent> {
@@ -293,17 +365,56 @@ async function readImage(file: File): Promise<ConversionContent> {
     throw new Error('Canvas tidak tersedia untuk membaca gambar.');
   }
   context.drawImage(bitmap, 0, 0);
-  const visualPage = { dataUrl: canvas.toDataURL('image/png'), width: bitmap.width, height: bitmap.height };
+  const visualPage = { dataUrl: canvas.toDataURL('image/png'), width: bitmap.width, height: bitmap.height, pageWidthPt: bitmap.width * 0.75, pageHeightPt: bitmap.height * 0.75 };
   bitmap.close();
   return { blocks: [], visualPages: [visualPage], warnings: [] };
 }
 
-async function readContent(file: File, format: ConversionFormat | 'image', includeVisualPages: boolean): Promise<ConversionContent> {
-  if (format === 'pdf') return readPdf(file, includeVisualPages);
-  if (format === 'docx') return readDocx(file);
-  if (format === 'xlsx' || format === 'csv') return readSpreadsheet(file);
-  if (format === 'pptx') return readPowerPoint(file);
-  return readImage(file);
+async function readOcr(file: File): Promise<ConversionContent> {
+  if (file.size > 1024 * 1024) {
+    throw new Error('OCR API membatasi ukuran file hingga 1 MB. Pilih mode visual untuk mempertahankan tampilan tanpa OCR.');
+  }
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('language', 'auto');
+  let response: Response;
+  try {
+    response = await fetch('/api/ocr', { method: 'POST', body: form });
+  } catch {
+    throw new Error('Tidak dapat menghubungi OCR API. Periksa koneksi lalu coba lagi.');
+  }
+  const result = await response.json() as { text?: unknown; error?: unknown };
+  if (!response.ok) {
+    throw new Error(typeof result.error === 'string' ? result.error : `OCR gagal (HTTP ${response.status}).`);
+  }
+  if (typeof result.text !== 'string' || !result.text.trim()) {
+    throw new Error('OCR tidak menemukan teks yang dapat dikonversi.');
+  }
+  const lines = result.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const tableRows = lines.map((line) => line.split(/\t+|\s{2,}|\s*\|\s*/).map((cell) => cell.trim()).filter(Boolean));
+  const hasTable = tableRows.length > 1 && tableRows[0].length > 1 && tableRows.every((row) => row.length === tableRows[0].length);
+  const blocks: ContentBlock[] = hasTable
+    ? [{ type: 'table', rows: tableRows }]
+    : lines.map((text) => ({ type: 'paragraph' as const, text }));
+  return { blocks, visualPages: [], warnings: ['Teks dipulihkan melalui OCR API. Periksa kembali ejaan dan susunan tabel hasil OCR.'] };
+}
+
+async function readContent(file: File, format: ConversionFormat | 'image', includeVisualPages: boolean, allowOcr: boolean): Promise<ConversionContent> {
+  if (format === 'pdf') {
+    try {
+      return await readPdf(file, includeVisualPages);
+    } catch (error) {
+      if (!allowOcr || !(error instanceof Error) || !error.message.includes('PDF scan')) throw error;
+      return readOcr(file);
+    }
+  }
+  if (format === 'docx') return readDocx(file, includeVisualPages);
+  if (format === 'xlsx' || format === 'csv') return readSpreadsheet(file, includeVisualPages);
+  if (format === 'pptx') return readPowerPoint(file, includeVisualPages);
+  const image = await readImage(file);
+  if (!allowOcr) return image;
+  const text = await readOcr(file);
+  return { ...text, visualPages: image.visualPages };
 }
 
 function blockRows(blocks: ContentBlock[]): string[][] {
@@ -367,7 +478,7 @@ function renderBlocksToPages(blocks: ContentBlock[]): VisualPage[] {
   };
   const savePage = () => {
     if (!canvas) throw new Error('Halaman visual belum siap.');
-    pages.push({ dataUrl: canvas.toDataURL('image/png'), width, height });
+    pages.push({ dataUrl: canvas.toDataURL('image/png'), width, height, pageWidthPt: 750, pageHeightPt: 1_060.5 });
   };
   const writeLine = (text: string) => {
     for (const line of wrapCanvasText(getContext(), text, width - 120)) {
@@ -379,6 +490,36 @@ function renderBlocksToPages(blocks: ContentBlock[]): VisualPage[] {
       y += 34;
     }
   };
+  const drawTable = (rows: string[][]) => {
+    const columns = Math.max(1, ...rows.map((row) => row.length));
+    const cellWidth = (width - 120) / columns;
+    rows.forEach((row, rowIndex) => {
+      getContext().font = rowIndex === 0 ? 'bold 16px Arial, sans-serif' : '16px Arial, sans-serif';
+      const cells = Array.from({ length: columns }, (_, columnIndex) =>
+        wrapCanvasText(getContext(), row[columnIndex] ?? '', cellWidth - 20)
+      );
+      const rowHeight = Math.max(34, ...cells.map((lines) => lines.length * 21 + 14));
+      if (y + rowHeight > height - 60) {
+        savePage();
+        startPage();
+        getContext().font = rowIndex === 0 ? 'bold 16px Arial, sans-serif' : '16px Arial, sans-serif';
+      }
+      let x = 60;
+      for (let columnIndex = 0; columnIndex < columns; columnIndex += 1) {
+        const context = getContext();
+        context.fillStyle = rowIndex === 0 ? '#e8effb' : rowIndex % 2 ? '#ffffff' : '#f8fafc';
+        context.fillRect(x, y - 22, cellWidth, rowHeight);
+        context.strokeStyle = '#cbd5e1';
+        context.lineWidth = 1;
+        context.strokeRect(x, y - 22, cellWidth, rowHeight);
+        context.fillStyle = '#172033';
+        cells[columnIndex].forEach((line, lineIndex) => context.fillText(line, x + 9, y + lineIndex * 21));
+        x += cellWidth;
+      }
+      y += rowHeight;
+    });
+    y += 16;
+  };
 
   startPage();
   for (const block of blocks) {
@@ -387,10 +528,7 @@ function renderBlocksToPages(blocks: ContentBlock[]): VisualPage[] {
       writeLine(block.text);
       y += 10;
     } else {
-      getContext().font = 'bold 20px Arial, sans-serif';
-      block.rows.forEach((row) => writeLine(row.join('   |   ')));
-      getContext().font = '22px Arial, sans-serif';
-      y += 18;
+      drawTable(block.rows);
     }
   }
   savePage();
@@ -532,23 +670,20 @@ function createPptx(content: ConversionContent, mode: ConversionMode): Promise<A
 
 async function createPdf(content: ConversionContent, mode: ConversionMode): Promise<Blob> {
   const pdf = await PDFDocument.create();
-  const pageSize: [number, number] = [595.28, 841.89];
 
   if (mode === 'visual') {
     for (const imagePage of await visualPagesFor(content)) {
       const image = await pdf.embedPng(dataUrlToBytes(imagePage.dataUrl));
-      const page = pdf.addPage(pageSize);
-      const scale = Math.min((pageSize[0] - 48) / image.width, (pageSize[1] - 48) / image.height);
-      const width = image.width * scale;
-      const height = image.height * scale;
-      page.drawImage(image, {
-        x: (pageSize[0] - width) / 2,
-        y: (pageSize[1] - height) / 2,
-        width,
-        height,
-      });
+      const sourceWidth = imagePage.pageWidthPt ?? image.width * 0.75;
+      const sourceHeight = imagePage.pageHeightPt ?? image.height * 0.75;
+      const pageScale = imagePage.preservePhysicalSize ? 1 : Math.min(595.28 / sourceWidth, 841.89 / sourceHeight);
+      const width = sourceWidth * pageScale;
+      const height = sourceHeight * pageScale;
+      const page = pdf.addPage([width, height]);
+      page.drawImage(image, { x: 0, y: 0, width, height });
     }
   } else {
+    const pageSize: [number, number] = [595.28, 841.89];
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     let page = pdf.addPage(pageSize);
     let y = pageSize[1] - 48;
@@ -623,7 +758,7 @@ export async function convertDocument(
   }
 
   const wantsVisualPages = mode === 'visual' || target === 'png';
-  const content = await readContent(file, source, wantsVisualPages);
+  const content = await readContent(file, source, wantsVisualPages, mode === 'editable');
   let blob: Blob;
   let fileNameSuffix = '';
 

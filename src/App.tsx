@@ -50,7 +50,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool ? 'max-w-5xl px-4 py-6 sm:px-6' : 'pb-6'}`}>
+      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' ? 'max-w-[1800px] px-5 py-8 sm:px-8 lg:px-12' : activeTool ? 'max-w-5xl px-4 py-6 sm:px-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
