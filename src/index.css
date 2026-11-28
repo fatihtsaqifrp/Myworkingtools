@@ -193,6 +193,7 @@ body {
   }
 
   .theme-dark .text-gray-900,
+  .theme-dark .text-gray-950,
   .theme-dark .text-black,
   .theme-dark .text-gray-800,
   .theme-dark .text-gray-700,
@@ -217,7 +218,14 @@ body {
   .theme-dark .text-neutral-800,
   .theme-dark .text-zinc-950,
   .theme-dark .text-zinc-900,
-  .theme-dark .text-stone-900 {
+  .theme-dark .text-stone-900,
+  .theme-dark .text-amber-950,
+  .theme-dark .text-blue-800,
+  .theme-dark .text-blue-900,
+  .theme-dark .text-emerald-800,
+  .theme-dark .text-red-700,
+  .theme-dark .text-rose-800,
+  .theme-dark .text-violet-900 {
     color: #e2e8f0 !important;
   }
 
@@ -226,8 +234,56 @@ body {
   .theme-dark .text-neutral-500,
   .theme-dark .text-zinc-700,
   .theme-dark .text-zinc-600,
-  .theme-dark .text-stone-600 {
+  .theme-dark .text-stone-600,
+  .theme-dark .text-amber-800,
+  .theme-dark .text-amber-900,
+  .theme-dark .text-gray-300 {
     color: #a7b3c5 !important;
+  }
+
+  .theme-dark .text-blue-600,
+  .theme-dark .text-blue-700,
+  .theme-dark .text-blue-800,
+  .theme-dark .text-blue-900,
+  .theme-dark .text-blue-500 {
+    color: #93c5fd !important;
+  }
+
+  .theme-dark .text-emerald-600,
+  .theme-dark .text-emerald-700,
+  .theme-dark .text-emerald-800,
+  .theme-dark .text-emerald-500 {
+    color: #6ee7b7 !important;
+  }
+
+  .theme-dark .text-red-600,
+  .theme-dark .text-red-700,
+  .theme-dark .text-rose-600,
+  .theme-dark .text-rose-800,
+  .theme-dark .text-red-500 {
+    color: #fda4af !important;
+  }
+
+  .theme-dark .text-amber-800,
+  .theme-dark .text-amber-900,
+  .theme-dark .text-amber-950 {
+    color: #fcd34d !important;
+  }
+
+  .theme-dark .text-violet-900 {
+    color: #c4b5fd !important;
+  }
+
+  .theme-dark .text-violet-500 {
+    color: #c4b5fd !important;
+  }
+
+  .theme-dark .text-cyan-600 {
+    color: #67e8f9 !important;
+  }
+
+  .theme-dark .text-orange-500 {
+    color: #fdba74 !important;
   }
 
   .theme-dark .border-gray-100,
