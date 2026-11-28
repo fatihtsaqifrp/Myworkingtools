@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, Calculator, Combine, Crop, Eraser, FileImage,
-  FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2,
+  ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage,
+  FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -35,6 +35,7 @@ const TOOLS: ToolItem[] = [
   { id: 'ocr', title: 'Ekstrak teks dari PDF', description: 'Ambil teks dari PDF atau gambar hasil scan.', group: 'Dokumen' },
   { id: 'watermark', title: 'Watermark PDF', description: 'Tambahkan watermark atau nomor halaman.', group: 'PDF' },
   { id: 'protect', title: 'Sensor atau buka PDF', description: 'Tutup informasi sensitif atau buka proteksi PDF.', group: 'PDF' },
+  { id: 'document-scanner', title: 'Document Scanner', description: 'Pindai foto, luruskan halaman, dan simpan jadi PDF.', group: 'PDF' },
   { id: 'image-optimizer', title: 'Kompres gambar', description: 'Ubah ukuran, format, atau tambahkan watermark.', group: 'Gambar' },
   { id: 'spreadsheet', title: 'Gabungkan Excel atau CSV', description: 'Gabungkan tabel dan hapus baris duplikat.', group: 'Dokumen' },
   { id: 'code-generator', title: 'Buat QR atau barcode', description: 'Buat kode dari teks atau tabel.', group: 'Dokumen' },
@@ -59,6 +60,7 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-hydraulic', title: 'Kalkulator Hidrolik', description: 'Hitung silinder, pipa, akumulator, dan kebutuhan mesin press.', group: 'Engineering' },
   { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
   { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
+  { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
 ];
 
 const GROUPS = [
@@ -79,6 +81,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   watermark: Sparkles, protect: Shield, 'image-optimizer': Image, spreadsheet: Table2,
   'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'engineering-suite': Wrench,
   'office-suite': PanelsTopLeft,
+  'document-scanner': ScanLine,
   'engineering-data': Table2, 'engineering-math': Calculator, 'engineering-units': Wrench,
   'engineering-code': QrCode, 'engineering-diagrams': PanelsTopLeft, 'engineering-cad': FileImage,
   'engineering-lubrication': Sparkles, 'engineering-fluid': Minimize2, 'engineering-thermal': Image,
@@ -86,6 +89,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'engineering-concrete': Crop,
   'engineering-hydraulic': Minimize2, 'engineering-workbook': Table2,
   'clinical-calculator': Shield,
+  'menstrual-tracker': CalendarDays,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {

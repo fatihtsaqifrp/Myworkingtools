@@ -37,6 +37,8 @@ export type ToolId =
   | 'engineering-hydraulic'
   | 'engineering-workbook'
   | 'clinical-calculator'
+  | 'document-scanner'
+  | 'menstrual-tracker'
   | 'office-suite';
 
 export interface ToolMetadata {

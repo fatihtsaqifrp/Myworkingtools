@@ -1,6 +1,6 @@
 # fatihworkingtools — PDF, Office & Productivity Tools
 
-Aplikasi web untuk PDF, spreadsheet, gambar, QR/barcode, mail merge, audio/video, background removal, OCR, kalkulator ilmiah, dan mini games. Background removal menyediakan mode lokal di browser dan mode Cloud withoutBG; OCR memakai OCR.space Engine 3 melalui server. Aplikasi mendukung PWA dan dapat di-deploy di Render tanpa database.
+Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud (OCR dan background removal cloud) memberi tahu pengguna dan memerlukan konfigurasi server. Aplikasi mendukung PWA dan dapat di-deploy di Render tanpa database.
 
 Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat dijamin di bawah satu menit untuk semua file. Ukuran/jumlah file, WASM yang perlu dimuat pertama kali, memori, dan kecepatan perangkat memengaruhi hasil.
 
@@ -31,7 +31,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 
 ---
 
-## 🛠️ Daftar Fitur Lengkap (19 Alat Power-User)
+## 🛠️ Daftar Fitur Inti
 
 | Alat | Deskripsi & Keunggulan |
 | :--- | :--- |
@@ -54,6 +54,29 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **17. Background Remover & OCR** | Hapus latar foto melalui API cloud withoutBG atau proses gratis secara lokal; OCR gambar dikirim ke OCR.space dalam Bahasa Indonesia/English. |
 | **18. Scientific Calculator** | Kalkulator ilmiah lokal dengan fungsi trigonometri (DEG/RAD), logaritma, akar, pangkat, faktorial, konstanta, dan riwayat perhitungan. |
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
+
+### Suite dan modul tambahan
+
+Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engineering dan Kesehatan dipisahkan agar masing-masing alat dapat ditemukan langsung.
+
+| Suite / modul | Fitur |
+| :--- | :--- |
+| **Konversi Dokumen** | Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain; mode lokal atau CloudConvert sesuai konfigurasi dan pilihan pengguna. |
+| **Office Suite** | Ruang kerja lokal untuk membuat dan mengedit dokumen, spreadsheet, dan presentasi; ekspor menggunakan format Office yang didukung browser. |
+| **Engineering Suite** | Menu khusus untuk Grafik Data, Grafik & Rumus, Konversi Satuan, Kode & Data, Diagram, Model 3D/CAD, Oli & Pelumas, Aliran & Hidrolik, Panas & Pendingin, Balok & Roda Gigi, Motor & Listrik, Sensor & Elektronika, serta Beton & Besi. |
+| **Kalkulator Hidrolik** | Hitung silinder, tekanan/ketebalan pipa, kapasitas akumulator, dan kebutuhan mesin press. Hasilnya merupakan perkiraan rekayasa dan perlu diverifikasi terhadap standar desain yang berlaku. |
+| **Buka Excel & Buat Grafik** | Baca workbook banyak-sheet, tampilkan data dan rumus, gambar tertanam, lalu pilih kolom untuk membuat grafik lokal. |
+| **Kalkulator Klinis & Kebidanan** | Menu terpisah untuk siklus/ovulasi, HPL/usia kehamilan, dosis obat, tetesan infus, IMT, GCS, dan estimasi bersihan kreatinin. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
+| **Document Scanner** | Pindai melalui kamera atau foto, atur empat sudut crop perspektif, filter tiap halaman, susun halaman, dan ekspor PDF/ZIP lokal. Halaman hanya dikirim ke OCR.space setelah pengguna memilih OCR dan menyetujui konfirmasi. |
+| **Pelacak Siklus Menstruasi Personal (.ics)** | Simpan catatan siklus di `localStorage`, tampilkan kalender dan analisis pola, serta impor/ekspor iCalendar (`.ics`) langsung di browser. Tidak ada API atau database. |
+
+### Data kesehatan dan batas interpretasi
+
+- Pelacak siklus menyimpan tanggal, aliran, gejala, dan catatan hanya pada penyimpanan browser perangkat tersebut. Menghapus data situs/browser dapat menghapus riwayat; ekspor `.ics` dapat dipakai sebagai cadangan yang dikelola pengguna.
+- Analisis pelacak menggunakan panduan umum FIGO untuk usia reproduktif: frekuensi siklus 24–38 hari, durasi perdarahan sampai 8 hari, dan variasi keteraturan yang dipengaruhi kelompok usia. Karena aplikasi tidak meminta umur, variasi lebih dari 9 hari ditampilkan sebagai pemantauan umum, bukan klasifikasi klinis individual. Interval 90 hari atau lebih tetap tercatat dan diberi pengingat untuk berdiskusi dengan tenaga kesehatan; [NHS menyarankan konsultasi setelah melewatkan tiga haid berturut-turut](https://www.nhs.uk/conditions/periods/). Lihat [revisi FIGO System 1 (2018)](https://obgyn.onlinelibrary.wiley.com/doi/full/10.1002/ijgo.12666).
+- Tanggal ovulasi dan masa subur pada tracker adalah perkiraan kalender dan tidak dapat digunakan sebagai metode kontrasepsi. Perubahan pola yang mengkhawatirkan perlu dibahas dengan tenaga medis.
+- Kalkulator klinis menyimpan riwayat hanya di state sesi browser. Cockcroft–Gault ditampilkan sebagai perkiraan bersihan kreatinin; kategori G1–G5 hanya rentang pembanding dan bukan diagnosis penyakit ginjal kronis.
+- Pemindai dokumen menyimpan gambar sementara di memori browser. Dukungan HEIC bergantung pada decoder gambar browser/perangkat. Ekspor, koreksi perspektif, dan filter tidak membutuhkan API.
 
 ### Batas pemrosesan dan ketergantungan
 
@@ -114,7 +137,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
         │   ├── ProgressBar.tsx          # Telemetri live: stopwatch, speed, ETA, & batal
         │   └── ResultCard.tsx           # Panel hasil, laporan waktu/efisiensi, & unduh
         └── tools/
-            ├── ToolDashboard.tsx        # Katalog 17 alat
+            ├── ToolDashboard.tsx        # Katalog alat dan kategori
             ├── MergeTool.tsx            # Super Merge PDF
             ├── SplitTool.tsx            # Batch Split PDF
             ├── OrganizeTool.tsx         # Drag-and-drop pages, zoom preview, rotate & delete
@@ -124,8 +147,17 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
             ├── ImagePdfTool.tsx         # PDF <-> Images Bulk Converter
             ├── WatermarkTool.tsx        # Watermark & Nomor Halaman
             ├── ProtectTool.tsx          # Protect & Redact PDF
-            ├── OcrTool.tsx              # WebAssembly OCR Scanner
-            └── office/                  # Enam alat Office/media yang lazy-loaded
+            ├── OcrTool.tsx              # OCR.space melalui API server
+            ├── DocumentConverterTool.tsx # Konversi dokumen lokal atau CloudConvert
+            ├── OfficeSuiteTool.tsx       # Workspace dokumen, spreadsheet, presentasi
+            ├── ClinicalCalculatorTool.tsx # Kalkulator klinis dan kebidanan lokal
+            ├── MenstrualTrackerTool.tsx  # Pelacak siklus lokal dan iCalendar
+            ├── DocumentScannerTool.tsx   # Scan, crop perspektif, filter, PDF/ZIP
+            ├── engineering/              # Engineering Suite dan kalkulator khusus
+            │   ├── EngineeringSuiteTool.tsx
+            │   ├── HydraulicCalculatorTool.tsx
+            │   └── EngineeringWorkbookTool.tsx
+            └── office/                  # Alat Office/media yang lazy-loaded
                 ├── SpreadsheetTool.tsx
                 ├── ImageOptimizerTool.tsx
                 ├── CodeGeneratorTool.tsx

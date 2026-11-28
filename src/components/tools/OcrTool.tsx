@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DropZone } from '../common/DropZone';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
+import { takePendingToolFile } from '../../utils/pending-tool-files';
 
 const OCR_FUNCTION_URL = '/api/ocr';
 const MAX_FILE_SIZE = 1024 * 1024;
@@ -24,6 +25,14 @@ export function OcrTool() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortControllerRef.current?.abort(), []);
+
+  useEffect(() => {
+    const pendingFile = takePendingToolFile('ocr');
+    if (!pendingFile) return;
+    setFile(pendingFile);
+    setExtractedText('');
+    setError(null);
+  }, []);
 
   useEffect(() => {
     if (file || isProcessing) return;

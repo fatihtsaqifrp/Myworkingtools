@@ -1,0 +1,201 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ArrowLeft, ArrowRight, CalendarDays, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+
+type Flow = 'Ringan' | 'Sedang' | 'Deras';
+type CycleEntry = { id: string; startDate: string; endDate: string; flow: Flow; symptoms: string[]; note: string; calendarUid?: string };
+type CalendarEvent = { uid: string; start: string; end: string; summary: string; description: string };
+
+const STORAGE_KEY = 'fatihworkingtools:menstrual-tracker:v1';
+const SYMPTOMS = ['Kram', 'Nyeri payudara', 'Sakit kepala', 'Mood berubah', 'Kelelahan'];
+const createId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const todayISO = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
+const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const dateFromISO = (value: string) => new Date(`${value}T12:00:00`);
+const addDays = (value: string, days: number) => { const date = dateFromISO(value); date.setDate(date.getDate() + days); return isoDate(date); };
+const dayDiff = (start: string, end: string) => Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
+const dateLabel = (value: string) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(dateFromISO(value));
+const periodDays = (entry: Pick<CycleEntry, 'startDate' | 'endDate'>) => Math.max(1, dayDiff(entry.startDate, entry.endDate) + 1);
+
+function loadEntries(): CycleEntry[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is CycleEntry => item && typeof item.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.startDate) && /^\d{4}-\d{2}-\d{2}$/.test(item.endDate) && item.endDate >= item.startDate && ['Ringan', 'Sedang', 'Deras'].includes(item.flow) && Array.isArray(item.symptoms) && typeof item.note === 'string').sort((a, b) => a.startDate.localeCompare(b.startDate));
+  } catch { return []; }
+}
+
+function escapeIcs(value: string) { return value.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;'); }
+function foldIcsLine(line: string) {
+  const chunks: string[] = []; let current = ''; let bytes = 0;
+  for (const char of line) { const size = new TextEncoder().encode(char).length; if (bytes + size > 74) { chunks.push(current); current = ' '; bytes = 1; } current += char; bytes += size; }
+  chunks.push(current); return chunks.join('\r\n');
+}
+function dateForIcs(value: string) { return value.replaceAll('-', ''); }
+function buildCalendar(entries: CycleEntry[], includeHistory: boolean, includePrediction: boolean, prediction: { nextStart: string; duration: number; ovulation: string | null } | null) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const events: CalendarEvent[] = [];
+  if (includeHistory) entries.forEach((entry) => {
+    const duration = periodDays(entry); const symptoms = entry.symptoms.join(', ') || 'Tidak dicatat';
+    const description = [`Intensitas aliran: ${entry.flow}`, `Gejala: ${symptoms}`, entry.note ? `Catatan: ${entry.note}` : ''].filter(Boolean).join('\n');
+    events.push({ uid: entry.calendarUid || `${entry.id}@fatihworkingtools.local`, start: entry.startDate, end: addDays(entry.endDate, 1), summary: `[Haid] Hari ke-1–${duration}`, description });
+  });
+  if (includePrediction && prediction) {
+    const end = addDays(prediction.nextStart, prediction.duration);
+    events.push({ uid: `prediksi-${prediction.nextStart}@fatihworkingtools.local`, start: prediction.nextStart, end, summary: '[Prediksi haid] Perkiraan mulai', description: 'Perkiraan berdasarkan rata-rata siklus yang tercatat. Tanggal dapat berubah.' });
+    if (prediction.ovulation) {
+      const ovEnd = addDays(prediction.ovulation, 1);
+      events.push({ uid: `ovulasi-${prediction.ovulation}@fatihworkingtools.local`, start: prediction.ovulation, end: ovEnd, summary: '[Perkiraan ovulasi]', description: 'Perkiraan kalender, bukan metode kontrasepsi.' });
+      events.push({ uid: `subur-${addDays(prediction.ovulation, -5)}@fatihworkingtools.local`, start: addDays(prediction.ovulation, -5), end: addDays(prediction.ovulation, 2), summary: '[Perkiraan masa subur]', description: 'Jendela perkiraan kalender; bukan metode kontrasepsi.' });
+    }
+  }
+  const lines = ['BEGIN:VCALENDAR', 'PRODID:-//fatihworkingtools//Pelacak Siklus Menstruasi//ID', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  events.forEach((event) => lines.push('BEGIN:VEVENT', `UID:${escapeIcs(event.uid)}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${dateForIcs(event.start)}`, `DTEND;VALUE=DATE:${dateForIcs(event.end)}`, `SUMMARY:${escapeIcs(event.summary)}`, `DESCRIPTION:${escapeIcs(event.description)}`, 'END:VEVENT'));
+  lines.push('END:VCALENDAR'); return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+}
+function unescapeIcs(value: string) { return value.replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\'); }
+function parseIcsDate(value: string) {
+  const normalized = value.trim();
+  if (/^\d{8}/.test(normalized)) return `${normalized.slice(0, 4)}-${normalized.slice(4, 6)}-${normalized.slice(6, 8)}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(normalized)) return normalized.slice(0, 10);
+  return '';
+}
+function parseCalendar(text: string): CalendarEvent[] {
+  const unfolded = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/); const output: CalendarEvent[] = []; let event: Partial<CalendarEvent> | null = null;
+  for (const line of unfolded) {
+    if (line === 'BEGIN:VEVENT') { event = {}; continue; }
+    if (line === 'END:VEVENT') { if (event?.start && event.summary) output.push({ uid: event.uid || '', start: event.start, end: event.end || addDays(event.start, 1), summary: event.summary, description: event.description || '' }); event = null; continue; }
+    if (!event) continue;
+    const colon = line.indexOf(':'); if (colon < 0) continue;
+    const key = line.slice(0, colon).split(';')[0].toUpperCase(); const value = line.slice(colon + 1);
+    if (key === 'UID') event.uid = unescapeIcs(value);
+    if (key === 'DTSTART') event.start = parseIcsDate(value);
+    if (key === 'DTEND') event.end = parseIcsDate(value);
+    if (key === 'SUMMARY') event.summary = unescapeIcs(value);
+    if (key === 'DESCRIPTION') event.description = unescapeIcs(value);
+  }
+  return output.filter((event) => event.start && event.end > event.start && event.summary);
+}
+
+function StatCard({ title, value, note, tone = 'blue' }: { title: string; value: string; note?: string; tone?: 'blue' | 'green' | 'amber' }) {
+  const palette = { blue: 'border-blue-100 bg-blue-50', green: 'border-emerald-100 bg-emerald-50', amber: 'border-amber-100 bg-amber-50' };
+  return <div className={`rounded-xl border p-3 ${palette[tone]}`}><p className="text-xs text-slate-500">{title}</p><p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>{note && <p className="mt-1 text-[11px] leading-4 text-slate-500">{note}</p>}</div>;
+}
+
+export function MenstrualTrackerTool() {
+  const [entries, setEntries] = useState<CycleEntry[]>(loadEntries);
+  const [startDate, setStartDate] = useState(todayISO()); const [endDate, setEndDate] = useState(todayISO()); const [flow, setFlow] = useState<Flow>('Sedang'); const [symptoms, setSymptoms] = useState<string[]>([]); const [note, setNote] = useState(''); const [editingId, setEditingId] = useState('');
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1)); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const [includeHistory, setIncludeHistory] = useState(true); const [includePrediction, setIncludePrediction] = useState(true);
+  const importRef = useRef<HTMLInputElement>(null); const formRef = useRef<HTMLFormElement>(null);
+  const sorted = useMemo(() => [...entries].sort((a, b) => a.startDate.localeCompare(b.startDate)), [entries]);
+  // Keep every positive interval, including very short and multi-month cycles, so unusual history remains visible.
+  const cycleLengths = useMemo(() => sorted.slice(1).map((entry, index) => dayDiff(sorted[index].startDate, entry.startDate)).filter((days) => days > 0), [sorted]);
+  const periodLengths = useMemo(() => sorted.map(periodDays), [sorted]);
+  const avg = (values: number[]) => values.length ? values.reduce((sum, item) => sum + item, 0) / values.length : 0;
+  const averageCycle = avg(cycleLengths); const averagePeriod = avg(periodLengths); const shortestCycle = cycleLengths.length ? Math.min(...cycleLengths) : 0; const longestCycle = cycleLengths.length ? Math.max(...cycleLengths) : 0; const variation = cycleLengths.length ? longestCycle - shortestCycle : 0;
+  const cycleOkay = cycleLengths.length > 0 && shortestCycle >= 24 && longestCycle <= 38;
+  const durationOkay = periodLengths.length > 0 && periodLengths.every((days) => days >= 2 && days <= 8);
+  const variationOkay = variation <= 9;
+  const lastEntry = sorted.at(-1) ?? null;
+  const allowFertilityEstimate = cycleOkay && variationOkay;
+  const prediction = lastEntry && averageCycle ? { nextStart: addDays(lastEntry.startDate, Math.round(averageCycle)), duration: Math.max(1, Math.round(averagePeriod || periodDays(lastEntry))), ovulation: allowFertilityEstimate ? addDays(addDays(lastEntry.startDate, Math.round(averageCycle)), -14) : null } : null;
+  const fertile = prediction?.ovulation ? { start: addDays(prediction.ovulation, -5), end: addDays(prediction.ovulation, 1) } : null;
+  const calendarPredictions = useMemo(() => prediction ? Array.from({ length: 12 }, (_, index) => { const start = addDays(prediction.nextStart, Math.round(averageCycle) * index); const ovulation = allowFertilityEstimate ? addDays(start, -14) : null; return { start, end: addDays(start, prediction.duration - 1), ovulation, fertileStart: ovulation ? addDays(ovulation, -5) : '', fertileEnd: ovulation ? addDays(ovulation, 1) : '' }; }) : [], [prediction?.nextStart, prediction?.duration, prediction?.ovulation, averageCycle, allowFertilityEstimate]);
+  const longGaps = cycleLengths.filter((days) => days >= 90).length;
+  const cycleStatus = !cycleLengths.length ? 'belum cukup data' : longestCycle >= 90 ? 'ada jeda sangat panjang (90 hari atau lebih)' : shortestCycle < 24 && longestCycle > 38 ? 'rentangnya sangat bervariasi: ada yang <24 dan >38 hari' : shortestCycle < 24 ? `ada siklus pendek (${shortestCycle} hari; <24)` : longestCycle > 38 ? `ada siklus panjang (${longestCycle} hari; >38)` : 'semua jarak tercatat dalam rentang umum (24–38 hari)';
+  const overallStatus = cycleLengths.length < 1 ? 'Butuh minimal 2 tanggal mulai' : cycleOkay && durationOkay && variationOkay ? 'Dalam rentang umum' : longGaps > 0 || !cycleOkay ? 'Di luar rentang umum' : 'Perlu dipantau';
+
+  const dates = useMemo(() => {
+    const first = new Date(month.getFullYear(), month.getMonth(), 1); const mondayOffset = (first.getDay() + 6) % 7; first.setDate(first.getDate() - mondayOffset);
+    return Array.from({ length: 42 }, (_, index) => { const day = new Date(first); day.setDate(first.getDate() + index); return isoDate(day); });
+  }, [month]);
+  const isActualPeriod = (date: string) => sorted.some((entry) => date >= entry.startDate && date <= entry.endDate);
+  const isPredictedPeriod = (date: string) => calendarPredictions.some((item) => date >= item.start && date <= item.end);
+  const isFertileDay = (date: string) => calendarPredictions.some((item) => item.fertileStart && date >= item.fertileStart && date <= item.fertileEnd);
+  const isOvulationDay = (date: string) => calendarPredictions.some((item) => item.ovulation === date);
+
+  // Browser storage is the only persistence layer; no patient data is sent to a server.
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted)); } catch { setError('Browser tidak dapat menyimpan data lokal. Ekspor file .ics sebagai cadangan.'); } }, [sorted]);
+
+  const resetForm = (clearFeedback = true) => { setStartDate(todayISO()); setEndDate(todayISO()); setFlow('Sedang'); setSymptoms([]); setNote(''); setEditingId(''); if (clearFeedback) { setError(''); setMessage(''); } };
+  const saveEntry = (event: React.FormEvent) => {
+    event.preventDefault(); setError(''); setMessage('');
+    if (!startDate || !endDate || endDate < startDate) { setError('Tanggal selesai harus sama atau setelah tanggal mulai.'); return; }
+    const existing = entries.find((item) => item.id === editingId);
+    const next: CycleEntry = { id: existing?.id ?? createId(), startDate, endDate, flow, symptoms, note: note.trim(), calendarUid: existing?.calendarUid };
+    setEntries((current) => [...current.filter((item) => item.id !== next.id), next].sort((a, b) => a.startDate.localeCompare(b.startDate)));
+    const successMessage = editingId ? 'Catatan siklus diperbarui.' : 'Catatan siklus disimpan di perangkat ini.'; resetForm(false); setMessage(successMessage);
+  };
+  const editEntry = (entry: CycleEntry) => { setEditingId(entry.id); setStartDate(entry.startDate); setEndDate(entry.endDate); setFlow(entry.flow); setSymptoms(entry.symptoms); setNote(entry.note); setError(''); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const deleteEntry = (entry: CycleEntry) => { if (!window.confirm(`Hapus catatan mulai ${dateLabel(entry.startDate)}?`)) return; setEntries((current) => current.filter((item) => item.id !== entry.id)); if (editingId === entry.id) resetForm(); setMessage('Catatan dihapus dari perangkat ini.'); };
+  const clickCalendarDate = (date: string) => { const found = sorted.find((entry) => date >= entry.startDate && date <= entry.endDate); if (found) editEntry(found); else { setEditingId(''); setStartDate(date); setEndDate(date); setError(''); formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+
+  const exportIcs = () => {
+    const content = buildCalendar(sorted, includeHistory, includePrediction, prediction);
+    const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'pelacak-siklus-menstruasi.ics'; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setMessage('File .ics berhasil dibuat dan diunduh.');
+  };
+  const importIcs = async (file?: File) => {
+    if (!file) return; setError(''); setMessage('');
+    try {
+      const text = await file.text(); if (!text.includes('BEGIN:VCALENDAR')) throw new Error('File ini bukan kalender iCalendar (.ics) yang valid.');
+      const events = parseCalendar(text); const candidates = events.filter((event) => /haid|menstruasi|menstrual|menses|period/i.test(event.summary) && !/prediksi|perkiraan|prediction|ovulasi|masa subur/i.test(event.summary));
+      if (!candidates.length) { setMessage('Tidak ditemukan event haid tercatat. Event prediksi dan masa subur tidak diimpor sebagai riwayat.'); return; }
+      let added = 0; let duplicates = 0;
+      const knownDates = new Set(entries.map((item) => item.startDate)); const knownUids = new Set(entries.map((item) => item.calendarUid).filter(Boolean)); const next = [...entries];
+      for (const event of candidates) {
+        if (knownDates.has(event.start) || (event.uid && knownUids.has(event.uid))) { duplicates += 1; continue; }
+        const endDate = addDays(event.end, -1); const description = event.description; const flowMatch = description.match(/Intensitas aliran:\s*(Ringan|Sedang|Deras)/i); const symptomMatch = description.match(/Gejala:\s*([^\n]+)/i); const noteMatch = description.match(/Catatan:\s*([^\n]+)/i);
+        const parsedSymptoms = symptomMatch?.[1] && symptomMatch[1] !== 'Tidak dicatat' ? symptomMatch[1].split(/,\s*/) : [];
+        next.push({ id: createId(), startDate: event.start, endDate: endDate >= event.start ? endDate : event.start, flow: (flowMatch?.[1] as Flow) || 'Sedang', symptoms: parsedSymptoms, note: noteMatch?.[1] || '', calendarUid: event.uid || undefined });
+        knownDates.add(event.start); if (event.uid) knownUids.add(event.uid); added += 1;
+      }
+      setEntries(next.sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      setMessage(`${added} siklus ditambahkan${duplicates ? ` · ${duplicates} duplikat dilewati` : ''}.`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Tidak bisa membaca file kalender.'); }
+    finally { if (importRef.current) importRef.current.value = ''; }
+  };
+
+  const cycleBarData = sorted.slice(1).map((entry, index) => ({ start: entry.startDate, length: dayDiff(sorted[index].startDate, entry.startDate), period: periodDays(sorted[index]) }));
+  const maxBar = Math.max(45, ...cycleBarData.map((item) => item.length));
+  const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(month);
+  const setMonthBy = (change: number) => setMonth((value) => new Date(value.getFullYear(), value.getMonth() + change, 1));
+
+  return <section className="menstrual-tracker mx-auto max-w-6xl space-y-5">
+    <header className="rounded-2xl bg-gradient-to-r from-slate-900 to-blue-900 p-5 text-white shadow-sm sm:p-6"><div className="flex items-center gap-3"><CalendarDays size={23}/><div><h1 className="text-xl font-bold sm:text-2xl">Pelacak Siklus Menstruasi</h1><p className="mt-1 text-sm text-blue-100">Catat pola pribadi, lihat perkiraan, dan ekspor kalender .ics.</p></div></div></header>
+    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900"><Activity size={15} className="mr-1 inline"/>Privasi: catatan disimpan di localStorage browser ini dan file .ics yang kamu kelola sendiri. Data tidak dikirim ke server. Hapus riwayat kapan saja dari halaman ini.</div>
+    {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</div>}{message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{message}</div>}
+
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+      <div className="space-y-4">
+        <form ref={formRef} onSubmit={saveEntry} className="scroll-mt-4 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">{editingId ? 'Edit catatan haid' : 'Catat haid'}</h2><p className="text-xs text-slate-500">Tanggal mulai menjadi hari pertama siklus.</p></div><button type="button" onClick={() => resetForm()} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Reset formulir</button></div>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium text-slate-700">Tanggal mulai haid (HPHT)<input required type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label><label className="block text-sm font-medium text-slate-700">Tanggal selesai haid<input required type="date" min={startDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/><span className="mt-1 block text-[11px] text-slate-500">Durasi: {dayDiff(startDate, endDate) >= 0 ? dayDiff(startDate, endDate) + 1 : 0} hari</span></label></div>
+          <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium text-slate-700">Intensitas aliran<select value={flow} onChange={(event) => setFlow(event.target.value as Flow)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"><option>Ringan</option><option>Sedang</option><option>Deras</option></select></label><fieldset><legend className="text-sm font-medium text-slate-700">Gejala</legend><div className="mt-2 flex flex-wrap gap-2">{SYMPTOMS.map((symptom) => <label key={symptom} className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-xs ${symptoms.includes(symptom) ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600'}`}><input type="checkbox" className="sr-only" checked={symptoms.includes(symptom)} onChange={(event) => setSymptoms((old) => event.target.checked ? [...old, symptom] : old.filter((item) => item !== symptom))}/>{symptom}</label>)}</div></fieldset></div>
+          <label className="block text-sm font-medium text-slate-700">Catatan bebas<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} maxLength={800} placeholder="Catatan pribadi (opsional)" className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></label>
+          <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"><Plus size={16}/>{editingId ? 'Simpan perubahan' : 'Simpan siklus'}</button>
+        </form>
+
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Kalender siklus</h2><p className="text-xs text-slate-500">Pilih tanggal untuk mulai mencatat atau mengedit haid.</p></div><div className="flex items-center gap-2"><button type="button" aria-label="Bulan sebelumnya" onClick={() => setMonthBy(-1)} className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50"><ArrowLeft size={15}/></button><span className="min-w-32 text-center text-sm font-semibold capitalize">{monthName}</span><button type="button" aria-label="Bulan berikutnya" onClick={() => setMonthBy(1)} className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50"><ArrowRight size={15}/></button></div></div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">{['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((weekday) => <span key={weekday} className="py-1">{weekday}</span>)}</div><div className="grid grid-cols-7 gap-1">{dates.map((date) => { const day = Number(date.slice(-2)); const sameMonth = date.slice(0, 7) === `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`; const actual = isActualPeriod(date); const predicted = !actual && isPredictedPeriod(date); const fertileDay = !actual && !predicted && isFertileDay(date); const ovulation = isOvulationDay(date); const entry = sorted.find((item) => date >= item.startDate && date <= item.endDate); return <button key={date} type="button" onClick={() => clickCalendarDate(date)} aria-label={`${dateLabel(date)}${actual ? ', haid tercatat' : predicted ? ', prediksi haid' : fertileDay ? ', perkiraan masa subur' : ''}`} title={entry ? `Catatan haid ${entry.flow.toLowerCase()}` : predicted ? 'Prediksi haid' : fertileDay ? 'Perkiraan masa subur' : 'Klik untuk mencatat'} className={`relative flex aspect-square items-center justify-center rounded-lg text-xs transition focus-visible:outline-2 focus-visible:outline-blue-500 ${!sameMonth ? 'text-slate-300' : 'text-slate-700'} ${actual ? 'bg-rose-500 font-semibold text-white' : predicted ? 'border-2 border-dashed border-rose-400 bg-rose-50 text-rose-800' : fertileDay ? 'bg-teal-100 text-teal-900' : 'hover:bg-slate-100'} ${date === todayISO() ? 'ring-2 ring-blue-500 ring-offset-1' : ''}`}><span>{day}</span>{ovulation && <span aria-hidden="true" className="absolute bottom-1 h-1.5 w-1.5 rounded-full bg-blue-700"/>}</button>; })}</div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded bg-rose-500"/>Haid tercatat</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded border border-dashed border-rose-400"/>Prediksi haid</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded bg-teal-200"/>Masa subur</span><span>● Ovulasi perkiraan</span></div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Riwayat siklus</h2><p className="text-xs text-slate-500">{sorted.length} catatan tersimpan di browser ini</p></div>{sorted.length > 0 && <button type="button" onClick={() => { if (window.confirm('Hapus semua riwayat siklus yang tersimpan di browser ini?')) { setEntries([]); resetForm(); setMessage('Semua riwayat lokal dihapus.'); } }} className="text-xs font-medium text-rose-600 hover:underline">Hapus semua riwayat</button>}</div>
+          {sorted.length ? <div className="space-y-2">{[...sorted].reverse().map((entry) => { const nextStart = sorted.find((item) => item.startDate > entry.startDate)?.startDate; return <article key={entry.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><h3 className="text-sm font-semibold text-slate-800">{dateLabel(entry.startDate)}{entry.startDate !== entry.endDate && ` – ${dateLabel(entry.endDate)}`}</h3><p className="mt-1 text-xs text-slate-500">{periodDays(entry)} hari · Aliran {entry.flow}{entry.symptoms.length ? ` · ${entry.symptoms.join(', ')}` : ''}</p>{nextStart && <p className="mt-1 text-xs font-medium text-slate-700">Jarak ke haid berikutnya: {dayDiff(entry.startDate, nextStart)} hari</p>}{entry.note && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600">{entry.note}</p>}</div><div className="flex gap-1"><button type="button" aria-label="Edit catatan" onClick={() => editEntry(entry)} className="rounded-lg p-2 text-slate-600 hover:bg-white"><Pencil size={15}/></button><button type="button" aria-label="Hapus catatan" onClick={() => deleteEntry(entry)} className="rounded-lg p-2 text-rose-600 hover:bg-white"><Trash2 size={15}/></button></div></article>; })}</div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Belum ada siklus. Pilih tanggal atau isi formulir untuk mulai.</p>}
+        </section>
+      </div>
+
+      <aside className="space-y-4">
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold">Analisis pola pribadi</h2><p className="text-xs text-slate-500">Berdasarkan tanggal yang kamu catat.</p></div><div className="grid grid-cols-2 gap-2"><StatCard title="Rata-rata siklus" value={cycleLengths.length ? `${averageCycle.toFixed(1)} hari` : '—'} note={cycleLengths.length ? `${cycleLengths.length} jarak antarhaid` : 'Butuh 2 tanggal mulai'} tone={cycleOkay ? 'green' : 'amber'}/><StatCard title="Terl pendek / panjang" value={cycleLengths.length ? `${shortestCycle} / ${longestCycle} hari` : '—'}/><StatCard title="Variasi siklus" value={cycleLengths.length ? `${variation} hari` : '—'} note="Selisih terpanjang dan terpendek" tone={variationOkay ? 'green' : 'amber'}/><StatCard title="Rata-rata durasi haid" value={periodLengths.length ? `${averagePeriod.toFixed(1)} hari` : '—'} tone={durationOkay ? 'green' : 'amber'}/></div><div className={`rounded-xl border p-3 ${overallStatus === 'Dalam rentang umum' ? 'border-emerald-200 bg-emerald-50' : overallStatus === 'Butuh minimal 2 tanggal mulai' ? 'border-blue-200 bg-blue-50' : 'border-amber-200 bg-amber-50'}`}><p className="text-xs font-semibold">Status panduan umum</p><p className="mt-1 text-sm font-bold">{overallStatus}</p><ul className="mt-2 space-y-1 text-xs text-slate-600"><li>Panjang siklus: {cycleStatus}</li><li>Variasi: {cycleLengths.length ? variationOkay ? 'hingga 9 hari' : 'lebih dari 9 hari' : 'belum cukup data'}</li><li>Durasi haid: {periodLengths.length ? durationOkay ? 'semua catatan dalam rentang 2–8 hari' : 'ada durasi di luar rentang 2–8 hari' : 'belum cukup data'}</li></ul>{longGaps > 0 && <p className="mt-2 rounded-lg bg-amber-100 p-2 text-xs leading-5 text-amber-900">Ada {longGaps} jeda 90 hari atau lebih. Siklus tetap tercatat, tetapi sebaiknya dibicarakan dengan tenaga kesehatan, terutama jika haid berhenti selama 3 bulan.</p>}</div>
+          {prediction ? <div className="grid grid-cols-1 gap-2"><StatCard title="Perkiraan haid berikutnya" value={dateLabel(prediction.nextStart)} note={`Rata-rata jarak yang tercatat: ${averageCycle.toFixed(1)} hari; tanggal bisa jauh berbeda jika pola bervariasi.`}/>{prediction.ovulation && fertile ? <><StatCard title="Ovulasi perkiraan" value={dateLabel(prediction.ovulation)} note="Perkiraan kalender sekitar 14 hari sebelum haid berikutnya."/><StatCard title="Jendela masa subur" value={`${dateLabel(fertile.start)} – ${dateLabel(fertile.end)}`} note="Perkiraan kalender; jangan digunakan sebagai kontrasepsi."/></> : <p className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Ovulasi dan masa subur tidak diperkirakan karena jarak siklus di luar rentang umum atau terlalu bervariasi untuk hitungan kalender yang bermakna.</p>}</div> : <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">Perkiraan muncul setelah ada setidaknya dua tanggal mulai haid.</p>}
+          <p className="text-[11px] leading-5 text-slate-500">Panduan FIGO umum untuk usia reproduktif: siklus 24–38 hari, perdarahan sampai 8 hari. Variasi keteraturan bergantung usia; batas 9 hari di sini adalah ringkasan umum karena usia tidak diminta. Pola ini bukan diagnosis.</p>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold">Kalender .ics</h2><p className="text-xs text-slate-500">Cadangkan atau pindahkan event kalender.</p></div><label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={includeHistory} onChange={(event) => setIncludeHistory(event.target.checked)} className="mt-0.5"/>Sertakan riwayat haid tercatat ({sorted.length})</label><label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={includePrediction} onChange={(event) => setIncludePrediction(event.target.checked)} className="mt-0.5"/>Sertakan prediksi berikutnya, ovulasi, dan masa subur</label><button type="button" onClick={exportIcs} disabled={!includeHistory && !includePrediction} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"><Download size={16}/>Ekspor file .ics</button><input ref={importRef} type="file" accept=".ics,text/calendar" className="sr-only" onChange={(event) => void importIcs(event.target.files?.[0])}/><button type="button" onClick={() => importRef.current?.click()} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><FileUp size={16}/>Impor & gabungkan .ics</button><div className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600"><p className="font-semibold text-slate-800">Impor ke Google Calendar</p><ol className="mt-1 list-inside list-decimal space-y-1"><li><b>Desktop:</b> buka Google Calendar → Setelan → Impor & ekspor → pilih file .ics dan kalender tujuan.</li><li><b>Mobile:</b> simpan file .ics lalu buka dengan aplikasi kalender yang mendukung impor; bila pilihan impor tidak tersedia, gunakan Google Calendar di browser desktop.</li></ol></div><p className="text-[11px] leading-5 text-slate-500">Import hanya menambahkan event yang dikenali sebagai haid. Event dengan tanggal mulai sama atau UID yang sama dilewati sebagai duplikat.</p></section>
+
+        <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="font-semibold">Tren siklus</h2>{cycleBarData.length ? <><svg viewBox="0 0 640 220" role="img" aria-label="Grafik panjang siklus dan durasi haid" className="w-full"><line x1="42" x2="620" y1="174" y2="174" stroke="#94a3b8"/><line x1="42" x2="620" y1={174 - 24 / maxBar * 140} y2={174 - 24 / maxBar * 140} stroke="#86efac" strokeDasharray="4 4"/><line x1="42" x2="620" y1={174 - 38 / maxBar * 140} y2={174 - 38 / maxBar * 140} stroke="#86efac" strokeDasharray="4 4"/>{cycleBarData.map((item, index) => { const x = 54 + index * Math.min(70, 550 / cycleBarData.length); const cycleHeight = item.length / maxBar * 140; const periodHeight = item.period / maxBar * 140; return <g key={item.start}><rect x={x} y={174 - cycleHeight} width="22" height={cycleHeight} rx="4" fill="#3b82f6"/><rect x={x + 25} y={174 - periodHeight} width="15" height={periodHeight} rx="3" fill="#fb7185"/><text x={x + 15} y="190" textAnchor="middle" fontSize="9" fill="#64748b">{item.start.slice(5)}</text><text x={x + 10} y={174 - cycleHeight - 5} textAnchor="middle" fontSize="9" fill="#1e3a8a">{item.length}</text></g>; })}<text x="10" y="35" fontSize="9" fill="#64748b">Hari</text></svg><div className="flex gap-4 text-[11px] text-slate-500"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded bg-blue-500"/>Panjang siklus</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded bg-rose-400"/>Durasi haid</span></div></> : <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-500">Grafik akan tampil setelah tercatat setidaknya dua siklus.</p>}</section>
+      </aside>
+    </div>
+    <p className="text-center text-[11px] leading-5 text-slate-400">Pemantauan dan prediksi kalender bersifat edukatif, dapat meleset, dan bukan pengganti konsultasi atau diagnosis tenaga medis.</p>
+  </section>;
+}

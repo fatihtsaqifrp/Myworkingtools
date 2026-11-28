@@ -29,6 +29,8 @@ const OfficeSuiteTool = lazy(() => import('./components/tools/OfficeSuiteTool').
 const HydraulicCalculatorTool = lazy(() => import('./components/tools/engineering/HydraulicCalculatorTool').then((module) => ({ default: module.HydraulicCalculatorTool })));
 const EngineeringWorkbookTool = lazy(() => import('./components/tools/engineering/EngineeringWorkbookTool').then((module) => ({ default: module.EngineeringWorkbookTool })));
 const ClinicalCalculatorTool = lazy(() => import('./components/tools/ClinicalCalculatorTool').then((module) => ({ default: module.ClinicalCalculatorTool })));
+const DocumentScannerTool = lazy(() => import('./components/tools/DocumentScannerTool').then((module) => ({ default: module.DocumentScannerTool })));
+const MenstrualTrackerTool = lazy(() => import('./components/tools/MenstrualTrackerTool').then((module) => ({ default: module.MenstrualTrackerTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -70,7 +72,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' ? 'max-w-[1800px] px-5 py-8 sm:px-8 lg:px-12' : activeTool ? 'max-w-5xl px-4 py-6 sm:px-6' : 'pb-6'}`}>
+      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' ? 'max-w-[1800px] px-5 py-8 sm:px-8 lg:px-12' : activeTool ? 'max-w-5xl px-4 py-6 sm:px-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -112,6 +114,8 @@ export default function App() {
               {activeTool === 'engineering-hydraulic' && <HydraulicCalculatorTool />}
               {activeTool === 'engineering-workbook' && <EngineeringWorkbookTool />}
               {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
+              {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={setActiveTool} />}
+              {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               </div>
             </Suspense>

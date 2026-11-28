@@ -149,6 +149,49 @@ body {
     background-color: #3b2b1d !important;
   }
 
+  .theme-dark .clinical-tool .bg-sky-50 {
+    background-color: #172b4d !important;
+  }
+
+  .theme-dark .clinical-tool .text-amber-900 {
+    color: #fde68a !important;
+  }
+
+  .theme-dark .clinical-tool .text-blue-700,
+  .theme-dark .clinical-tool .text-blue-600 {
+    color: #93c5fd !important;
+  }
+
+  .theme-dark .document-scanner .text-blue-900,
+  .theme-dark .document-scanner .text-blue-800 {
+    color: #bfdbfe !important;
+  }
+
+  .theme-dark .document-scanner .text-rose-800,
+  .theme-dark .document-scanner .text-amber-800 {
+    color: #fde68a !important;
+  }
+
+  .theme-dark .menstrual-tracker .text-blue-900 {
+    color: #bfdbfe !important;
+  }
+
+  .theme-dark .menstrual-tracker .text-rose-800 {
+    color: #fda4af !important;
+  }
+
+  .theme-dark .menstrual-tracker .text-emerald-800 {
+    color: #6ee7b7 !important;
+  }
+
+  .theme-dark .menstrual-tracker .bg-teal-100 {
+    background-color: #134e4a !important;
+  }
+
+  .theme-dark .menstrual-tracker .text-teal-900 {
+    color: #99f6e4 !important;
+  }
+
   .theme-dark .text-gray-900,
   .theme-dark .text-gray-800,
   .theme-dark .text-gray-700,

@@ -1,10 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { PDFDocument, rgb } from 'pdf-lib';
 import { DropZone } from '../common/DropZone';
 import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
+import { takePendingToolFile } from '../../utils/pending-tool-files';
 
 export function ProtectTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -40,6 +41,11 @@ export function ProtectTool() {
       setError('Gagal membaca PDF');
     }
   };
+
+  useEffect(() => {
+    const pendingFile = takePendingToolFile('protect');
+    if (pendingFile) void handleFileSelect(pendingFile);
+  }, []);
 
   const handleExecute = async () => {
     if (!file || !fileBufferRef.current) return;
