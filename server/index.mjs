@@ -267,6 +267,22 @@ async function convertWithCloudConvert(request, response) {
   }
 }
 
+async function getCloudConvertQuota(request, response) {
+  if (request.method !== 'GET') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  const apiKey = process.env.CLOUDCONVERT_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'Kuota tidak tersedia.' });
+  try {
+    const cloudConvert = new CloudConvert(apiKey);
+    const user = await cloudConvert.users.me();
+    if (!Number.isFinite(user?.credits)) return json(response, 502, { error: 'Kuota tidak tersedia.' });
+    return json(response, 200, { credits: user.credits });
+  } catch (error) {
+    console.error('CloudConvert quota lookup failed:', error);
+    return json(response, 502, { error: 'Kuota tidak tersedia.' });
+  }
+}
+
 async function serveStatic(request, response) {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
@@ -307,6 +323,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
+    if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });
     return await serveStatic(request, response);
   } catch (error) {

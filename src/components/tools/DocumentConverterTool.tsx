@@ -30,6 +30,7 @@ export function DocumentConverterTool() {
   const [targetFormat, setTargetFormat] = useState<ConversionFormat>('docx');
   const [mode, setMode] = useState<ConversionMode>('editable');
   const [useCloudConvert, setUseCloudConvert] = useState(false);
+  const [cloudQuota, setCloudQuota] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [download, setDownload] = useState<DownloadResult | null>(null);
@@ -38,6 +39,17 @@ export function DocumentConverterTool() {
   useEffect(() => () => {
     if (download) URL.revokeObjectURL(download.url);
   }, [download]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/cloudconvert/quota')
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((result) => {
+        if (active && Number.isFinite(result?.credits)) setCloudQuota(result.credits);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const selectFile = (selected: File | undefined) => {
     if (!selected) return;
@@ -76,6 +88,11 @@ export function DocumentConverterTool() {
         const url = URL.createObjectURL(blob);
         const name = `${file.name.replace(/\.[^.]+$/, '')}.${targetFormat}`;
         setDownload({ name, url, warnings: [] });
+        const quotaResponse = await fetch('/api/cloudconvert/quota');
+        if (quotaResponse.ok) {
+          const quota = await quotaResponse.json();
+          if (Number.isFinite(quota?.credits)) setCloudQuota(quota.credits);
+        }
       } else {
         const result = await convertDocument(file, targetFormat, mode);
         const url = URL.createObjectURL(result.blob);
@@ -183,7 +200,7 @@ export function DocumentConverterTool() {
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700">
           <input type="checkbox" checked={useCloudConvert} onChange={(event) => setUseCloudConvert(event.target.checked)} disabled={busy} className="mt-1 size-4 accent-blue-600" />
-          <span><strong>Konversi dengan CloudConvert</strong><span className="block text-gray-500">File akan dikirim ke CloudConvert untuk diproses. Perlu CLOUDCONVERT_API_KEY di server. CloudConvert mengatur proses konversinya sendiri.</span></span>
+          <span><strong>Konversi dengan CloudConvert</strong><span className="block text-gray-500">{cloudQuota === null ? 'Sisa kuota: —' : `Sisa kuota: ${cloudQuota} kredit`}</span></span>
         </label>
 
         {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
