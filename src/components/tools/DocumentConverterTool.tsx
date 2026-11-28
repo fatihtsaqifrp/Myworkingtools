@@ -29,6 +29,7 @@ export function DocumentConverterTool() {
   const [sourceFormat, setSourceFormat] = useState<ConversionFormat | 'image' | null>(null);
   const [targetFormat, setTargetFormat] = useState<ConversionFormat>('docx');
   const [mode, setMode] = useState<ConversionMode>('editable');
+  const [useCloudConvert, setUseCloudConvert] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [download, setDownload] = useState<DownloadResult | null>(null);
@@ -62,9 +63,24 @@ export function DocumentConverterTool() {
     setError(null);
     setDownload(null);
     try {
-      const result = await convertDocument(file, targetFormat, mode);
-      const url = URL.createObjectURL(result.blob);
-      setDownload({ name: result.fileName, url, warnings: result.warnings });
+      if (useCloudConvert) {
+        const form = new FormData();
+        form.append('file', file, file.name);
+        form.append('target', targetFormat);
+        const response = await fetch('/api/convert-cloud', { method: 'POST', body: form });
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || 'CloudConvert gagal mengonversi file.');
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const name = `${file.name.replace(/\.[^.]+$/, '')}.${targetFormat}`;
+        setDownload({ name, url, warnings: [] });
+      } else {
+        const result = await convertDocument(file, targetFormat, mode);
+        const url = URL.createObjectURL(result.blob);
+        setDownload({ name: result.fileName, url, warnings: result.warnings });
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Konversi gagal. Periksa file lalu coba lagi.');
     } finally {
@@ -150,7 +166,7 @@ export function DocumentConverterTool() {
             <select
               value={mode}
               onChange={(event) => setMode(event.target.value as ConversionMode)}
-              disabled={busy || spreadsheetTarget || targetFormat === 'png'}
+              disabled={busy || useCloudConvert || spreadsheetTarget || targetFormat === 'png'}
               className="w-full rounded-xl border border-gray-200 bg-white px-4 py-4 text-base font-normal text-gray-800 disabled:bg-gray-100 sm:text-lg"
             >
               <option value="editable">Teks dan tabel editable</option>
@@ -164,6 +180,11 @@ export function DocumentConverterTool() {
           tetapi teks di dalam hasil berupa gambar. Mode editable mempertahankan teks dan tabel agar bisa disunting; tata letak kompleks dapat berubah.
           Untuk gambar atau PDF scan, teks editable dibaca melalui OCR API dan file dikirim ke layanan tersebut. Batas OCR saat ini 1 MB; mode visual tidak mengirim file untuk OCR.
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-700">
+          <input type="checkbox" checked={useCloudConvert} onChange={(event) => setUseCloudConvert(event.target.checked)} disabled={busy} className="mt-1 size-4 accent-blue-600" />
+          <span><strong>Konversi dengan CloudConvert</strong><span className="block text-gray-500">File akan dikirim ke CloudConvert untuk diproses. Perlu CLOUDCONVERT_API_KEY di server. CloudConvert mengatur proses konversinya sendiri.</span></span>
+        </label>
 
         {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
 

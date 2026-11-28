@@ -2,11 +2,13 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
+import CloudConvert from 'cloudconvert';
 
 const PORT = Number(process.env.PORT) || 10000;
 const DIST_DIR = resolve('dist');
 const MAX_BG_BYTES = 20 * 1024 * 1024;
 const MAX_OCR_BYTES = 1024 * 1024;
+const MAX_CONVERT_BYTES = 50 * 1024 * 1024;
 const MIME_TYPES = {
   '.avif': 'image/avif', '.css': 'text/css; charset=utf-8', '.gif': 'image/gif',
   '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon', '.jpeg': 'image/jpeg',
@@ -212,6 +214,59 @@ async function runOcr(request, response) {
   }
 }
 
+async function convertWithCloudConvert(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 5)) return json(response, 429, { error: 'Terlalu banyak konversi. Coba lagi satu menit lagi.' });
+  const apiKey = process.env.CLOUDCONVERT_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'CloudConvert belum dikonfigurasi. Atur CLOUDCONVERT_API_KEY di server.' });
+  const form = await parseForm(request, response, MAX_CONVERT_BYTES);
+  if (!form) return;
+  const file = form.get('file');
+  const target = form.get('target');
+  if (!file || typeof file === 'string' || !file.size) return json(response, 400, { error: 'Pilih dokumen terlebih dahulu.' });
+  if (file.size > MAX_CONVERT_BYTES) return json(response, 413, { error: 'Ukuran maksimal file adalah 50 MB.' });
+  if (!['pdf', 'docx', 'xlsx', 'csv', 'pptx', 'png'].includes(target)) return json(response, 400, { error: 'Format hasil tidak didukung.' });
+  const source = extname(file.name).slice(1).toLowerCase();
+  const normalizedSource = source;
+  if (!['pdf', 'docx', 'xlsx', 'xls', 'csv', 'pptx', 'png', 'jpg', 'jpeg', 'webp'].includes(normalizedSource)) {
+    return json(response, 415, { error: 'Format sumber tidak didukung.' });
+  }
+  if (normalizedSource === target && !(normalizedSource === 'xls' && target === 'xlsx')) {
+    return json(response, 400, { error: 'Format sumber dan hasil harus berbeda.' });
+  }
+  try {
+    const cloudConvert = new CloudConvert(apiKey);
+    const job = await cloudConvert.jobs.create({ tasks: {
+      'import-file': { operation: 'import/upload' },
+      'convert-file': { operation: 'convert', input: 'import-file', input_format: normalizedSource, output_format: target },
+      'export-file': { operation: 'export/url', input: 'convert-file' },
+    } });
+    const uploadTask = job.tasks.find((task) => task.name === 'import-file');
+    if (!uploadTask) throw new Error('CloudConvert tidak membuat tugas unggahan.');
+    const bytes = Buffer.from(await file.arrayBuffer());
+    await cloudConvert.tasks.upload(uploadTask, Readable.from(bytes), file.name, bytes.length);
+    const finishedJob = await cloudConvert.jobs.wait(job.id);
+    const exported = cloudConvert.jobs.getExportUrls(finishedJob)[0];
+    if (!exported?.url) throw new Error('CloudConvert tidak menghasilkan file keluaran.');
+    const download = await fetch(exported.url, { signal: AbortSignal.timeout(60_000) });
+    if (!download.ok) throw new Error(`Gagal mengunduh hasil (HTTP ${download.status}).`);
+    const output = Buffer.from(await download.arrayBuffer());
+    if (!output.length || output.length > 200 * 1024 * 1024) return json(response, 413, { error: 'Ukuran file hasil melebihi batas unduhan 200 MB.' });
+    const filename = `${file.name.replace(/\.[^.]+$/, '')}.${target}`;
+    response.writeHead(200, {
+      'Content-Type': download.headers.get('content-type') || 'application/octet-stream',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      'Cache-Control': 'no-store',
+    });
+    response.end(output);
+  } catch (error) {
+    console.error('CloudConvert failed:', error);
+    const message = error instanceof Error ? error.message : '';
+    return json(response, 502, { error: /timeout/i.test(message) ? 'CloudConvert terlalu lama merespons. Coba lagi.' : 'CloudConvert gagal mengonversi file. Periksa format sumber dan tujuan, lalu coba lagi.' });
+  }
+}
+
 async function serveStatic(request, response) {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
@@ -251,6 +306,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
+    if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });
     return await serveStatic(request, response);
   } catch (error) {
