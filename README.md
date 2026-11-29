@@ -68,7 +68,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | **Engineering Suite** | Menu khusus untuk Grafik Data, Grafik & Rumus, Konversi Satuan, Kode & Data, Diagram, Model 3D/CAD, Oli & Pelumas, Aliran & Hidrolik, Panas & Pendingin, Balok & Roda Gigi, Motor & Listrik, Sensor & Elektronika, serta Beton & Besi. |
 | **Kalkulator Hidrolik** | Hitung silinder, tekanan/ketebalan pipa, kapasitas akumulator, dan kebutuhan mesin press. Hasilnya merupakan perkiraan rekayasa dan perlu diverifikasi terhadap standar desain yang berlaku. |
 | **Buka Excel & Buat Grafik** | Baca workbook banyak-sheet, tampilkan data dan rumus, gambar tertanam, lalu pilih kolom untuk membuat grafik lokal. |
-| **Kalkulator Klinis & Kebidanan** | Menu terpisah untuk siklus/ovulasi, HPL/usia kehamilan, dosis obat, tetesan infus, IMT, GCS, dan estimasi bersihan kreatinin. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
+| **Alat Bantu Klinis** | Enam kategori: Cairan & Diare, Obstetri, Emergency, Status Gizi, Dosis & Farmakologi, dan Fungsi Organ & Lab. Mencakup balance dan rumatan cairan, rehidrasi diare, tetesan infus, siklus/HPL, taksiran berat janin, APGAR, GCS, qSOFA, NEWS2, Parkland, Alvarado, IMT/BBI Broca, BMR/TDEE, syringe pump, BSA, Cockcroft–Gault, eGFR CKD-EPI 2021, koreksi lab, MAP, dan interpretasi awal AGD. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
 | **Document Scanner** | Pindai melalui kamera atau foto, atur empat sudut crop perspektif, filter tiap halaman, susun halaman, dan ekspor PDF/ZIP lokal. Halaman hanya dikirim ke OCR.space setelah pengguna memilih OCR dan menyetujui konfirmasi. |
 | **Pelacak Siklus Menstruasi Personal (.ics)** | Simpan catatan siklus di `localStorage`, tampilkan kalender dan analisis pola, serta impor/ekspor iCalendar (`.ics`) langsung di browser. Tidak ada API atau database. |
 | **Keuangan Pribadi** | Menu sendiri dengan halaman Ringkasan, Transaksi, Rekening, Investasi, Utang & Cicilan, Analisis, dan Laporan PDF. |
@@ -99,6 +99,9 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 - Analisis pelacak menggunakan panduan umum FIGO untuk usia reproduktif: frekuensi siklus 24–38 hari, durasi perdarahan sampai 8 hari, dan variasi keteraturan yang dipengaruhi kelompok usia. Karena aplikasi tidak meminta umur, variasi lebih dari 9 hari ditampilkan sebagai pemantauan umum, bukan klasifikasi klinis individual. Interval 90 hari atau lebih tetap tercatat dan diberi pengingat untuk berdiskusi dengan tenaga kesehatan; [NHS menyarankan konsultasi setelah melewatkan tiga haid berturut-turut](https://www.nhs.uk/conditions/periods/). Lihat [revisi FIGO System 1 (2018)](https://obgyn.onlinelibrary.wiley.com/doi/full/10.1002/ijgo.12666).
 - Tanggal ovulasi dan masa subur pada tracker adalah perkiraan kalender dan tidak dapat digunakan sebagai metode kontrasepsi. Perubahan pola yang mengkhawatirkan perlu dibahas dengan tenaga medis.
 - Kalkulator klinis menyimpan riwayat hanya di state sesi browser. Cockcroft–Gault ditampilkan sebagai perkiraan bersihan kreatinin; kategori G1–G5 hanya rentang pembanding dan bukan diagnosis penyakit ginjal kronis.
+- Alat Bantu Klinis menyediakan reset dan salin hasil di tiap kalkulator tambahan. Plan B WHO menggunakan perkiraan 75 mL/kg selama 4 jam; Plan C mengarahkan pengguna ke protokol fasilitas karena pilihan cairan dan laju memerlukan evaluasi klinis. NEWS2 hanya menghitung Skala SpO₂ 1; Skala 2 tidak disimulasikan karena perlu indikasi klinisi. eGFR CKD-EPI 2021 dibatasi untuk dewasa ≥18 tahun dan memerlukan kreatinin terstandar. Rumus Parkland klasik ditampilkan sebagai estimasi yang harus dititrasi menurut protokol.
+- Kurva z-score WHO untuk anak belum tersedia karena modul belum memuat tabel LMS WHO resmi. GCS pediatrik dan koreksi demam pada IWL juga belum dihitung. Jangan gunakan angka hasil untuk menentukan terapi tanpa verifikasi klinis.
+- Rujukan perhitungan: [WHO IMCI Chart Booklet](https://www.who.int/docs/default-source/mca-documents/imci-chart-booklet.pdf), [RCP NEWS2](https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/), [NIDDK CKD-EPI eGFR equations](https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/glomerular-filtration-rate-equations/adults), dan [Glasgow Coma Scale](https://www.glasgowcomascale.org/what-is-gcs/).
 - Pemindai dokumen menyimpan gambar sementara di memori browser. Dukungan HEIC bergantung pada decoder gambar browser/perangkat. Ekspor, koreksi perspektif, dan filter tidak membutuhkan API.
 
 ### Batas pemrosesan dan ketergantungan
@@ -176,7 +179,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
             ├── OcrTool.tsx              # OCR.space melalui API server
             ├── DocumentConverterTool.tsx # Konversi dokumen lokal atau CloudConvert
             ├── OfficeSuiteTool.tsx       # Workspace dokumen, spreadsheet, presentasi
-            ├── ClinicalCalculatorTool.tsx # Kalkulator klinis dan kebidanan lokal
+            ├── ClinicalCalculatorTool.tsx # Menu kategori kesehatan dan kalkulator klinis
+            ├── ClinicalCalculatorSuite.tsx # Kalkulator klinis tambahan per kategori
             ├── MenstrualTrackerTool.tsx  # Pelacak siklus lokal dan iCalendar
             ├── FinanceTool.tsx          # Keuangan personal/usaha, analisis, jurnal, dan laporan PDF
             ├── DocumentScannerTool.tsx   # Scan, crop perspektif, filter, PDF/ZIP
