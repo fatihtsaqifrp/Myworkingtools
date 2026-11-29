@@ -75,17 +75,18 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 ### Keuangan & Pembukuan
 
 - Pilih **Keuangan Pribadi** atau **Pembukuan Usaha**, kemudian buat profil untuk tiap orang atau entitas. Catatan profil dan jenis buku dipisahkan di browser yang sama.
-- Catat pemasukan, pengeluaran, pembelian, dan penjualan saham Indonesia atau emas. Transaksi aset menyimpan jumlah serta harga unit; saldo posisi dihitung dari riwayat pembelian/penjualan dengan biaya perolehan rata-rata tertimbang.
+- Buat beberapa rekening per profil, misalnya rekening bank yang berbeda, kas, atau e-wallet. Setiap rekening punya saldo awal dan saldo berjalan sendiri. Pemasukan, pengeluaran, serta hasil penjualan/pembelian aset menunjuk rekening terkait; transfer antar rekening mengurangi saldo sumber dan menambah saldo tujuan tanpa dihitung sebagai pemasukan atau pengeluaran.
+- Catat pembelian dan penjualan saham Indonesia, reksa dana, atau emas. Saham dan reksa dana memakai kode/nama aset serta jumlah unit; harga reksa dana/NAB dapat diperbarui manual. Transaksi aset mencatat rekening kas sumber/tujuan, jumlah, dan harga unit; saldo posisi dihitung dari riwayat dengan biaya perolehan rata-rata tertimbang.
 - Analisis pribadi mengikuti profil dan bulan terpilih: peringkat kategori belanja beserta porsinya, pengeluaran tunggal terbesar, grafik pemasukan/pengeluaran enam bulan, dan perbandingan nilai kas terhadap investasi. Nilai aset memakai harga tersimpan atau biaya perolehan sebagai nilai pengganti sampai harga diperbarui.
 - Lampirkan bon JPG, PNG, atau PDF (maksimal 12 MB per berkas). Ekspor laporan bulanan ke PDF dan, bila dipilih, sertakan halaman bon yang didukung. Cadangan JSON dapat diunduh dan dipulihkan melalui kontrol di bagian atas modul.
-- Harga saham memakai ticker BEI (contoh `BBCA`) dan harga emas per gram dapat diperbarui dari internet. Pembaruan dapat gagal karena koneksi, layanan sumber, atau batas browser; input harga manual tetap tersedia.
+- Harga saham memakai ticker BEI (contoh `BBCA`) dan harga emas per gram dapat diperbarui dari internet. Nilai reksa dana diperbarui manual memakai NAB per unit. Pembaruan internet dapat gagal karena koneksi, layanan sumber, atau batas browser; input harga manual tetap tersedia.
 
 #### Penyimpanan, harga pasar, dan cakupan akuntansi
 
 - Data buku, profil, harga, dan berkas bon disimpan di **IndexedDB browser pada perangkat ini**; aplikasi tidak menyinkronkan data ke server. Penghapusan data situs/browser dapat menghapus seluruh catatan. Unduh cadangan JSON sebelum pindah perangkat atau membersihkan penyimpanan.
 - Harga emas spot IDR/gram diminta dari [XAUS](https://xaus.com/api/). Harga saham `.JK` diambil dari endpoint chart Yahoo Finance melalui [proxy CORS cors.dev](https://cors.dev/guides/yahoo-finance-api-cors). Ini harga referensi yang bisa terlambat atau berbeda dari harga transaksi; harga spot emas bukan penawaran toko dan bukan jaminan harga eksekusi. Waktu dan sumber kuotasi ditampilkan bila tersedia.
 - Buku usaha menghasilkan jurnal debit-kredit seimbang untuk transaksi yang didukung dan laporan laba/rugi sederhana berbasis kas, termasuk laba/rugi terealisasi dari penjualan investasi. Ini bukan sistem akuntansi penuh: piutang/utang, basis akrual, persediaan, penyusutan, pajak, dan penyesuaian formal tidak dihitung. Tinjau dan sesuaikan laporan sebelum dipakai untuk pelaporan resmi.
-- Nilai aset dan grafik hanya mencerminkan transaksi yang dimasukkan pada profil terpilih. Pembelian aset mengurangi kas sesuai akun default transaksi investasi; pastikan saldo awal dan catatan sebelumnya dimasukkan agar estimasi kekayaan bermakna.
+- Nilai aset dan grafik hanya mencerminkan transaksi yang dimasukkan pada profil terpilih. Isi saldo awal setiap rekening sesuai saldo saat mulai mencatat, lalu pilih rekening yang benar pada transaksi. Saldo awal investasi yang sudah dimiliki dapat dimasukkan sebagai transaksi pembelian dengan tanggal dan biaya perolehan awal agar estimasi kekayaan bermakna.
 
 ### Data kesehatan dan batas interpretasi
 
