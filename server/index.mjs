@@ -235,8 +235,8 @@ async function runGeminiAssistant(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 12)) return json(response, 429, { error: 'Batas permintaan AI tercapai. Coba lagi sebentar.' });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json(response, 503, { error: 'AI belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di environment server.' });
+  const apiKey = process.env.GEMINI_RESEARCH_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'AI Research/Keuangan belum dikonfigurasi. Admin perlu mengatur GEMINI_RESEARCH_API_KEY di environment server.' });
   let raw = '';
   for await (const chunk of request) {
     raw += chunk.toString();
