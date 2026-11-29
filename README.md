@@ -54,6 +54,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **17. Background Remover & OCR** | Hapus latar foto melalui API cloud withoutBG atau proses gratis secara lokal; OCR gambar dikirim ke OCR.space dalam Bahasa Indonesia/English. |
 | **18. Scientific Calculator** | Kalkulator ilmiah lokal dengan fungsi trigonometri (DEG/RAD), logaritma, akar, pangkat, faktorial, konstanta, dan riwayat perhitungan. |
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
+| **20. Keuangan & Pembukuan** | Buku pribadi dan usaha dengan profil lokal, pencatatan transaksi, aset saham/emas, analisis visual pengeluaran, lampiran bon, jurnal, serta ekspor laporan PDF. |
 
 ### Suite dan modul tambahan
 
@@ -69,6 +70,22 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | **Kalkulator Klinis & Kebidanan** | Menu terpisah untuk siklus/ovulasi, HPL/usia kehamilan, dosis obat, tetesan infus, IMT, GCS, dan estimasi bersihan kreatinin. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
 | **Document Scanner** | Pindai melalui kamera atau foto, atur empat sudut crop perspektif, filter tiap halaman, susun halaman, dan ekspor PDF/ZIP lokal. Halaman hanya dikirim ke OCR.space setelah pengguna memilih OCR dan menyetujui konfirmasi. |
 | **Pelacak Siklus Menstruasi Personal (.ics)** | Simpan catatan siklus di `localStorage`, tampilkan kalender dan analisis pola, serta impor/ekspor iCalendar (`.ics`) langsung di browser. Tidak ada API atau database. |
+| **Keuangan Pribadi & Pembukuan Usaha** | Dua ruang pencatatan terpisah. Buku pribadi menyediakan analisis kategori pengeluaran, transaksi terbesar, tren enam bulan, dan komposisi kas/investasi; buku usaha menampilkan jurnal berpasangan dan ringkasan laba/rugi. |
+
+### Keuangan & Pembukuan
+
+- Pilih **Keuangan Pribadi** atau **Pembukuan Usaha**, kemudian buat profil untuk tiap orang atau entitas. Catatan profil dan jenis buku dipisahkan di browser yang sama.
+- Catat pemasukan, pengeluaran, pembelian, dan penjualan saham Indonesia atau emas. Transaksi aset menyimpan jumlah serta harga unit; saldo posisi dihitung dari riwayat pembelian/penjualan dengan biaya perolehan rata-rata tertimbang.
+- Analisis pribadi mengikuti profil dan bulan terpilih: peringkat kategori belanja beserta porsinya, pengeluaran tunggal terbesar, grafik pemasukan/pengeluaran enam bulan, dan perbandingan nilai kas terhadap investasi. Nilai aset memakai harga tersimpan atau biaya perolehan sebagai nilai pengganti sampai harga diperbarui.
+- Lampirkan bon JPG, PNG, atau PDF (maksimal 12 MB per berkas). Ekspor laporan bulanan ke PDF dan, bila dipilih, sertakan halaman bon yang didukung. Cadangan JSON dapat diunduh dan dipulihkan melalui kontrol di bagian atas modul.
+- Harga saham memakai ticker BEI (contoh `BBCA`) dan harga emas per gram dapat diperbarui dari internet. Pembaruan dapat gagal karena koneksi, layanan sumber, atau batas browser; input harga manual tetap tersedia.
+
+#### Penyimpanan, harga pasar, dan cakupan akuntansi
+
+- Data buku, profil, harga, dan berkas bon disimpan di **IndexedDB browser pada perangkat ini**; aplikasi tidak menyinkronkan data ke server. Penghapusan data situs/browser dapat menghapus seluruh catatan. Unduh cadangan JSON sebelum pindah perangkat atau membersihkan penyimpanan.
+- Harga emas spot IDR/gram diminta dari [XAUS](https://xaus.com/api/). Harga saham `.JK` diambil dari endpoint chart Yahoo Finance melalui [proxy CORS cors.dev](https://cors.dev/guides/yahoo-finance-api-cors). Ini harga referensi yang bisa terlambat atau berbeda dari harga transaksi; harga spot emas bukan penawaran toko dan bukan jaminan harga eksekusi. Waktu dan sumber kuotasi ditampilkan bila tersedia.
+- Buku usaha menghasilkan jurnal debit-kredit seimbang untuk transaksi yang didukung dan laporan laba/rugi sederhana berbasis kas, termasuk laba/rugi terealisasi dari penjualan investasi. Ini bukan sistem akuntansi penuh: piutang/utang, basis akrual, persediaan, penyusutan, pajak, dan penyesuaian formal tidak dihitung. Tinjau dan sesuaikan laporan sebelum dipakai untuk pelaporan resmi.
+- Nilai aset dan grafik hanya mencerminkan transaksi yang dimasukkan pada profil terpilih. Pembelian aset mengurangi kas sesuai akun default transaksi investasi; pastikan saldo awal dan catatan sebelumnya dimasukkan agar estimasi kekayaan bermakna.
 
 ### Data kesehatan dan batas interpretasi
 
@@ -152,6 +169,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
             ├── OfficeSuiteTool.tsx       # Workspace dokumen, spreadsheet, presentasi
             ├── ClinicalCalculatorTool.tsx # Kalkulator klinis dan kebidanan lokal
             ├── MenstrualTrackerTool.tsx  # Pelacak siklus lokal dan iCalendar
+            ├── FinanceTool.tsx          # Keuangan personal/usaha, analisis, jurnal, dan laporan PDF
             ├── DocumentScannerTool.tsx   # Scan, crop perspektif, filter, PDF/ZIP
             ├── engineering/              # Engineering Suite dan kalkulator khusus
             │   ├── EngineeringSuiteTool.tsx
