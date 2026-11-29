@@ -4,48 +4,114 @@ import { Camera, Check, ChevronDown, Clipboard, Download, Plus, Receipt, ScanLin
 
 type Person = { id: string; name: string };
 type BillItem = { id: string; name: string; amount: number; people: string[] };
+type ParsedReceipt = { items: BillItem[]; printedTotal: number | null };
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:ring-indigo-950';
 const cardClass = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5';
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Math.round(n));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const starterPeople: Person[] = [{ id: uid(), name: 'Aku' }, { id: uid(), name: 'Teman' }];
 
-function parseReceipt(text: string, defaultPeople: string[]): BillItem[] {
-  const skip = /^(subtotal|sub total|total|grand total|jumlah|tax|pajak|ppn|service|layanan|tip|change|cash|debit|credit|tunai|kembali|discount|diskon|qty|amount|terima kasih|payment|balance|uang muka|sisa|limit|saldo|kartu)/i;
+function parseReceipt(text: string, defaultPeople: string[]): ParsedReceipt {
+  const skip = /^(subtotal|sub total|total|grand total|jumlah|tax|pajak|ppn|service|layanan|tip|change|cash|debit|credit|tunai|kembali|discount|diskon|qty|amount|terima kasih|payment|balance|uang muka|sisa|limit|saldo|kartu|history|riwayat|status|tipe|due|kasir|no\.?\s*(?:telp|\d)|tanggal)/i;
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const parseAmount = (value: string) => {
     const cleaned = value.replace(/rp\.?/ig, '').replace(/[^\d.,]/g, '');
     if (!cleaned || !/\d/.test(cleaned)) return 0;
-    const normalized = /[.,]\d{1,2}$/.test(cleaned) && /[.,].*[.,]/.test(cleaned)
-      ? cleaned.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.')
+    const lastSeparator = Math.max(cleaned.lastIndexOf('.'), cleaned.lastIndexOf(','));
+    const decimals = lastSeparator >= 0 ? cleaned.length - lastSeparator - 1 : 0;
+    const normalized = lastSeparator >= 0 && decimals > 0 && decimals < 3
+      ? `${cleaned.slice(0, lastSeparator).replace(/[.,]/g, '')}.${cleaned.slice(lastSeparator + 1)}`
       : cleaned.replace(/[.,]/g, '');
     const amount = Number(normalized);
     return Number.isFinite(amount) && amount > 0 ? amount : 0;
   };
   const isDescription = (value: string) => /[a-zA-ZÀ-ÿ]/.test(value)
     && !/^rp\b/i.test(value)
+    && !/^\d{1,4}[./-]\d{1,2}[./-]\d{2,4}\b/.test(value)
     && !/^(?:[x×*\-_=\s]*\d+[x×*\-_=\s]*)+$/.test(value)
     && !skip.test(value)
     && value.length >= 2;
   const candidates: BillItem[] = [];
+  let pendingName = '';
+  let pendingSummary: 'subtotal' | 'total' | null = null;
+  let printedTotal: number | null = null;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index].replace(/\s{2,}/g, ' ');
+    const subtotalLabelOnly = /^sub\s*total\s*[:\-]?$/i.test(line);
+    const totalLabelOnly = /^(?:grand\s*total|total|jumlah)\s*[:\-]?$/i.test(line);
+    if (subtotalLabelOnly || totalLabelOnly) {
+      pendingSummary = subtotalLabelOnly ? 'subtotal' : 'total';
+      pendingName = '';
+      continue;
+    }
+    const subtotalLine = line.match(/^(?:sub\s*total|subtotal)\s*[:\-]?\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    const totalLine = line.match(/^(?:grand\s*total|total|jumlah)\s*[:\-]?\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (subtotalLine) { printedTotal = parseAmount(subtotalLine[1]); pendingSummary = null; }
+    else if (!printedTotal && totalLine && !/\bqty\b/i.test(line)) { printedTotal = parseAmount(totalLine[1]); pendingSummary = null; }
+
+    const numberedName = line.match(/^\s*\d{1,3}[.)]\s*(.+?)\s*$/);
+    if (numberedName && isDescription(numberedName[1].trim())) {
+      pendingName = numberedName[1].trim();
+      const sameLinePrice = pendingName.match(/\s+[x×]\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+      if (sameLinePrice) {
+        const name = pendingName.slice(0, sameLinePrice.index).trim().replace(/\s+\d+(?:[.,]\d+)?(?:\s+(?:lusin|pcs?|ml|gr|g|kg|liter|l|btl|botol|pack|paket|cup))?$/i, '').trim();
+        const amount = parseAmount(sameLinePrice[1]);
+        if (name && amount) candidates.push({ id: uid(), name, amount, people: [...defaultPeople] });
+        pendingName = '';
+      }
+      continue;
+    }
+
+    // POS receipts commonly put the product title on one line and "quantity x price" below it.
+    const quantityPrice = line.match(/^\s*(\d+(?:[.,]\d+)?)\s*(.*?)\s+[x×]\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (quantityPrice) {
+      const amount = parseAmount(quantityPrice[3]);
+      const detail = [quantityPrice[1], quantityPrice[2]].filter(Boolean).join(' ').trim();
+      const name = pendingName || (isDescription(detail) ? detail : '');
+      if (name && amount) candidates.push({ id: uid(), name, amount, people: [...defaultPeople] });
+      pendingName = '';
+      continue;
+    }
+
+    // OCR may flatten the product title and its quantity line into a single line.
+    const namedQuantityPrice = line.match(/^(.+?)\s+\d+(?:[.,]\d+)?(?:\s+.*?)?\s+[x×]\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (namedQuantityPrice && isDescription(namedQuantityPrice[1].trim())) {
+      const amount = parseAmount(namedQuantityPrice[2]);
+      const name = namedQuantityPrice[1].trim();
+      if (name && amount) candidates.push({ id: uid(), name, amount, people: [...defaultPeople] });
+      pendingName = '';
+      continue;
+    }
+
+    // Some OCR responses omit the quantity marker but preserve a title followed by a price line.
+    const amountOnly = line.match(/^(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (amountOnly) {
+      if (pendingSummary) {
+        const amount = parseAmount(amountOnly[1]);
+        if (pendingSummary === 'subtotal' || printedTotal === null) printedTotal = amount || printedTotal;
+        pendingSummary = null;
+        pendingName = '';
+        continue;
+      }
+      if (pendingName) {
+        const amount = parseAmount(amountOnly[1]);
+        if (amount) candidates.push({ id: uid(), name: pendingName, amount, people: [...defaultPeople] });
+        pendingName = '';
+      }
+      continue;
+    }
+
+    if (skip.test(line)) { pendingName = ''; continue; }
     const inline = line.match(/^(.+?)\s+(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
     if (inline && isDescription(inline[1].trim())) {
       const amount = parseAmount(inline[2]);
       if (amount) candidates.push({ id: uid(), name: inline[1].trim(), amount, people: [...defaultPeople] });
+      pendingName = '';
       continue;
     }
-    const amountOnly = line.match(/^(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
-    if (!amountOnly || index === 0) continue;
-    const previous = lines[index - 1].replace(/\s{2,}/g, ' ').trim();
-    if (!isDescription(previous) || /(?:^|\s)(?:rp\.?\s*)?\d[\d.,]*\s*$/i.test(previous)) continue;
-    const amount = parseAmount(amountOnly[1]);
-    if (amount) candidates.push({ id: uid(), name: previous, amount, people: [...defaultPeople] });
+    if (isDescription(line)) pendingName = line.replace(/^\d{1,3}[.)]\s*/, '').trim();
   }
-  const unique = new Map<string, BillItem>();
-  candidates.forEach((item) => unique.set(`${item.name.toLocaleLowerCase('id')}|${item.amount}`, item));
-  return [...unique.values()].slice(0, 60);
+  return { items: candidates.slice(0, 60), printedTotal };
 }
 
 export function SplitBillTool() {
@@ -57,6 +123,7 @@ export function SplitBillTool() {
   const [tipPct, setTipPct] = useState('');
   const [discount, setDiscount] = useState('');
   const [receiptText, setReceiptText] = useState('');
+  const [receiptTotal, setReceiptTotal] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,8 +166,9 @@ export function SplitBillTool() {
       const result = await response.json() as { text?: unknown; error?: unknown };
       if (!response.ok || typeof result.text !== 'string') throw new Error(typeof result.error === 'string' ? result.error : 'Teks bon belum bisa dibaca.');
       setReceiptText(result.text);
-      const found = parseReceipt(result.text, activePeople.map((person) => person.id));
-      if (found.length) { setItems(found); setNotice(`${found.length} item terbaca. Periksa nama dan harganya ya.`); }
+      const parsed = parseReceipt(result.text, activePeople.map((person) => person.id));
+      setReceiptTotal(parsed.printedTotal);
+      if (parsed.items.length) { setItems(parsed.items); setNotice(`${parsed.items.length} item terbaca. Periksa nama dan harganya ya.`); }
       else setNotice('Teks terbaca, tetapi item belum dikenali otomatis. Tambahkan item secara manual dan gunakan teks OCR sebagai acuan.');
     } catch (error) { setNotice(error instanceof Error ? error.message : 'OCR gagal.'); }
     finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
@@ -183,6 +251,7 @@ export function SplitBillTool() {
             <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"><Camera size={16} />{busy ? 'Membaca…' : 'Pindai bon'}</button>
           </div>
           {notice && <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200" role="status">{notice}</p>}
+          {receiptTotal !== null && <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${Math.abs(items.reduce((sum, item) => sum + item.amount, 0) - receiptTotal) <= 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200'}`}><span>{Math.abs(items.reduce((sum, item) => sum + item.amount, 0) - receiptTotal) <= 1 ? '✓ Jumlah item cocok dengan total yang terbaca' : 'Periksa item: jumlahnya berbeda dari total yang terbaca'}</span><strong>Item {money(items.reduce((sum, item) => sum + item.amount, 0))} · Bon {money(receiptTotal)}</strong></div>}
           {receiptText && <details className="mt-3"><summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-slate-500">Lihat teks hasil OCR <ChevronDown size={14} /></summary><textarea className={`${inputClass} mt-2 min-h-24`} value={receiptText} onChange={(event) => setReceiptText(event.target.value)} aria-label="Teks hasil OCR" /></details>}
         </section>
 
