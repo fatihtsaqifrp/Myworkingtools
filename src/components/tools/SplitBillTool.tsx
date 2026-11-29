@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import imageCompression from 'browser-image-compression';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { Camera, Check, Clipboard, Download, Plus, Receipt, ScanLine, Share2, Trash2, Users } from 'lucide-react';
 
@@ -8,13 +9,88 @@ type ReceiptTax = { name: string; amount: number };
 type ReceiptAnalysis = {
   merchantName?: string; currency?: string; items?: Array<{ name: string; quantity: string; amount: number }>;
   subtotal?: number; taxes?: ReceiptTax[]; taxesIncludedInSubtotal?: boolean; serviceCharge?: number; tip?: number;
-  discount?: number; total?: number; notes?: string; error?: string;
+  discount?: number; total?: number; notes?: string; error?: string; source?: 'ocr-text' | 'vision' | 'ocr-fallback';
 };
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 dark:focus:ring-indigo-950';
 const cardClass = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5';
 const money = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Math.round(n));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const starterPeople: Person[] = [{ id: uid(), name: 'Aku' }, { id: uid(), name: 'Teman' }];
+const OCR_MAX_BYTES = 1024 * 1024;
+const amountFromReceipt = (value: string) => Number(value.replace(/rp\.?/ig, '').replace(/[^\d]/g, '')) || 0;
+
+function fallbackParseOcrText(text: string): ReceiptAnalysis {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const items: NonNullable<ReceiptAnalysis['items']> = [];
+  const taxes: ReceiptTax[] = [];
+  let pendingName = '';
+  let subtotal = 0;
+  let total = 0;
+  let serviceCharge = 0;
+  let tip = 0;
+  let discount = 0;
+  const excluded = /^(subtotal|sub\s*total|grand\s*total|total\s+qty|total|jumlah|ppn|pajak|tax|service|layanan|tip|discount|diskon|payment|cash|credit|debit|change|kembali|balance|sisa|limit|history|riwayat|status|due|kasir|no\.?\s*(?:telp|\d))/i;
+  for (const original of lines) {
+    const line = original.replace(/\s{2,}/g, ' ');
+    const labeledMoney = line.match(/^(sub\s*total|subtotal|grand\s*total|total|jumlah|ppn|pajak|tax|service|layanan|tip|discount|diskon)\s*[:\-]?\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (labeledMoney) {
+      const amount = amountFromReceipt(labeledMoney[2]);
+      const label = labeledMoney[1].toLowerCase();
+      if (/^(sub\s*total|subtotal)$/.test(label)) subtotal = amount;
+      else if (/^(grand\s*total|total|jumlah)$/.test(label) && !/^total\s+qty$/i.test(label)) total = amount;
+      else if (/^(ppn|pajak|tax)$/.test(label)) taxes.push({ name: labeledMoney[1], amount });
+      else if (/^(service|layanan)$/.test(label)) serviceCharge = amount;
+      else if (label === 'tip') tip = amount;
+      else discount = amount;
+      pendingName = '';
+      continue;
+    }
+    const numbered = line.match(/^\d{1,3}[.)]\s*(.+)$/);
+    if (numbered && /[a-zA-ZÀ-ÿ]/.test(numbered[1])) { pendingName = numbered[1].trim(); continue; }
+    if (excluded.test(line)) { pendingName = ''; continue; }
+    const quantityPrice = line.match(/^\d+(?:[.,]\d+)?\s*(.*?)\s+[x×]\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (quantityPrice) {
+      const name = pendingName || quantityPrice[1].trim();
+      const amount = amountFromReceipt(quantityPrice[2]);
+      if (name && amount) items.push({ name, quantity: line.split(/[x×]/)[0].trim(), amount });
+      pendingName = '';
+      continue;
+    }
+    const amountOnly = line.match(/^(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (amountOnly) {
+      if (pendingName) items.push({ name: pendingName, quantity: '', amount: amountFromReceipt(amountOnly[1]) });
+      pendingName = '';
+      continue;
+    }
+    const inline = line.match(/^(.+?)\s+(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (inline && /[a-zA-ZÀ-ÿ]/.test(inline[1]) && !excluded.test(inline[1]) && !/^\d{1,4}[./-]\d{1,2}[./-]\d{2,4}\b/.test(inline[1].trim())) {
+      const name = inline[1].replace(/^\d{1,3}[.)]\s*/, '').trim();
+      const amount = amountFromReceipt(inline[2]);
+      if (name && amount && !/^rp\.?$/i.test(name)) items.push({ name, quantity: '', amount });
+      pendingName = '';
+      continue;
+    }
+    if (/[a-zA-ZÀ-ÿ]/.test(line)) pendingName = line.replace(/^\d{1,3}[.)]\s*/, '').trim();
+  }
+  if (!items.length) throw new Error('OCR menemukan teks, tetapi item belum dapat dipasangkan dengan harga. Coba foto lebih dekat/lurus atau masukkan item manual.');
+  return { items, subtotal: subtotal || items.reduce((sum, item) => sum + item.amount, 0), taxes, serviceCharge, tip, discount, total: total || subtotal, currency: 'IDR', notes: 'Cadangan lokal dari teks OCR. Periksa semua nama dan angka secara manual.', source: 'ocr-fallback' };
+}
+
+async function readJsonResponse(response: Response): Promise<ReceiptAnalysis & { text?: string }> {
+  const raw = await response.text();
+  try { return JSON.parse(raw) as ReceiptAnalysis & { text?: string }; }
+  catch { throw new Error(`Server mengembalikan respons yang tidak bisa dibaca (HTTP ${response.status}). Coba muat ulang halaman.`); }
+}
+
+async function prepareFileForOcr(file: File): Promise<File | null> {
+  if (/\.(pdf|png|jpe?g|gif|tif|tiff|bmp)$/i.test(file.name) && file.size <= OCR_MAX_BYTES) return file;
+  if (!file.type.startsWith('image/') || !/^image\/(jpeg|png|webp)$/i.test(file.type)) return null;
+  try {
+    const compressed = await imageCompression(file, { maxSizeMB: 0.94, maxWidthOrHeight: 2200, initialQuality: 0.9, fileType: 'image/jpeg', useWebWorker: true });
+    if (compressed.size > OCR_MAX_BYTES) return null;
+    return new File([compressed], 'bon-split-bill.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+  } catch { return null; }
+}
 
 export function SplitBillTool() {
   const [people, setPeople] = useState<Person[]>(starterPeople);
@@ -26,6 +102,7 @@ export function SplitBillTool() {
   const [discount, setDiscount] = useState('');
   const [receiptTotal, setReceiptTotal] = useState<number | null>(null);
   const [receiptAnalysis, setReceiptAnalysis] = useState<ReceiptAnalysis | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,18 +134,73 @@ export function SplitBillTool() {
   };
   const addItem = () => setItems((current) => [...current, { id: uid(), name: '', amount: 0, people: activePeople.map((person) => person.id) }]);
   const updateItem = (id: string, change: Partial<BillItem>) => setItems((current) => current.map((item) => item.id === id ? { ...item, ...change } : item));
-  const handleOcr = async (file?: File) => {
+  const handleFileSelected = (file?: File) => {
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) { setNotice('Ukuran bon maksimal 4 MB.'); return; }
-    if (!window.confirm('Foto/PDF bon akan dikirim ke Google Gemini AI untuk dianalisis. Jangan kirim struk yang menampilkan data pembayaran atau informasi pribadi. Lanjutkan?')) return;
-    setBusy(true); setNotice('Gemini sedang mengenali item dan biaya…');
+    setNotice('');
+    setPendingFile(file);
+  };
+  const analyzePendingFile = async () => {
+    const file = pendingFile;
+    if (!file) return;
+    setBusy(true);
+    setReceiptAnalysis(null);
+    let ocrError = '';
+    let ocrText = '';
     try {
-      const body = new FormData(); body.append('file', file, file.name);
-      const response = await fetch('/api/split-bill/parse', { method: 'POST', body });
-      const result = await response.json() as ReceiptAnalysis;
-      if (!response.ok || !Array.isArray(result.items)) throw new Error(typeof result.error === 'string' ? result.error : 'Gemini belum bisa membaca bon ini.');
-      const parsedItems = result.items.map((item) => ({ id: uid(), name: item.quantity ? `${item.name} · ${item.quantity}` : item.name, amount: Math.max(0, Math.round(item.amount)), people: activePeople.map((person) => person.id) })).filter((item) => item.name && item.amount > 0);
-      if (!parsedItems.length) throw new Error('Belum ada item dengan harga jelas. Coba foto lebih dekat atau tambah item manual.');
+      let result: ReceiptAnalysis | null = null;
+      const ocrFile = await prepareFileForOcr(file);
+      if (ocrFile) {
+        setNotice('Langkah 1/2 · Membaca tulisan dengan OCR…');
+        try {
+          const ocrForm = new FormData();
+          ocrForm.append('file', ocrFile, ocrFile.name);
+          const ocrResponse = await fetch('/api/ocr', { method: 'POST', body: ocrForm });
+          const ocrResult = await readJsonResponse(ocrResponse);
+          if (!ocrResponse.ok || typeof ocrResult.text !== 'string' || ocrResult.text.trim().length < 8) {
+            throw new Error(typeof ocrResult.error === 'string' ? ocrResult.error : 'OCR tidak menemukan teks yang cukup jelas.');
+          }
+          ocrText = ocrResult.text;
+          setNotice('Langkah 2/2 · Gemini sedang memilah item, PPN, dan total dari teks OCR…');
+          const textForm = new FormData();
+          textForm.append('text', ocrResult.text);
+          const textResponse = await fetch('/api/split-bill/parse', { method: 'POST', body: textForm });
+          const parsedText = await readJsonResponse(textResponse);
+          if (!textResponse.ok || !Array.isArray(parsedText.items)) throw new Error(typeof parsedText.error === 'string' ? parsedText.error : `Gemini gagal memilah teks OCR (HTTP ${textResponse.status}).`);
+          result = parsedText;
+        } catch (error) {
+          ocrError = error instanceof Error ? error.message : 'Layanan OCR gagal.';
+        }
+      } else {
+        ocrError = 'File ini tidak bisa diproses OCR (format/ukuran); memakai pembacaan foto Gemini sebagai cadangan.';
+      }
+
+      if (!result && ocrText && /(kuota|quota|batas permintaan|http 401|http 403|api.?key|gemini_api_key|belum dikonfigurasi)/i.test(ocrError)) {
+        result = fallbackParseOcrText(ocrText);
+        ocrError = `Gemini tidak bisa digunakan (${ocrError}); dipakai pencocokan teks lokal.`;
+      }
+
+      if (!result) {
+        setNotice(ocrError ? `OCR tidak berhasil (${ocrError}). Mencoba membaca foto langsung…` : 'Mencoba pembacaan langsung…');
+        try {
+          const imageForm = new FormData();
+          imageForm.append('file', file, file.name);
+          const imageResponse = await fetch('/api/split-bill/parse', { method: 'POST', body: imageForm });
+          const imageResult = await readJsonResponse(imageResponse);
+          if (!imageResponse.ok || !Array.isArray(imageResult.items) || !imageResult.items.length) {
+            throw new Error(typeof imageResult.error === 'string' ? imageResult.error : `Gemini gagal (HTTP ${imageResponse.status}).`);
+          }
+          result = imageResult;
+        } catch (error) {
+          const visionError = error instanceof Error ? error.message : 'Pembacaan foto Gemini gagal.';
+          if (!ocrText) throw new Error(ocrError ? `OCR: ${ocrError} · Gemini: ${visionError}` : visionError);
+          result = fallbackParseOcrText(ocrText);
+          ocrError = `AI tidak berhasil (${visionError}); dipakai pencocokan teks lokal.`;
+        }
+      }
+
+      const parsedItems = (result.items ?? []).map((item) => ({ id: uid(), name: item.quantity ? `${item.name} · ${item.quantity}` : item.name, amount: Math.max(0, Math.round(item.amount)), people: activePeople.map((person) => person.id) })).filter((item) => item.name && item.amount > 0);
+      if (!parsedItems.length) throw new Error('Teks terbaca, tetapi item dan harga belum terdeteksi. Foto lebih dekat dan lurus, atau masukkan item manual.');
       const itemSubtotal = parsedItems.reduce((sum, item) => sum + item.amount, 0);
       const subtotal = result.subtotal && result.subtotal > 0 ? result.subtotal : itemSubtotal;
       const taxAmount = (result.taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0);
@@ -80,11 +212,16 @@ export function SplitBillTool() {
       setServicePct(percent(result.serviceCharge ?? 0, discountedBase));
       setTipPct(percent(result.tip ?? 0, discountedBase));
       setDiscount(percent(discountAmount, subtotal));
-      setReceiptTotal(result.total && result.total > 0 ? result.total : result.subtotal && result.subtotal > 0 ? result.subtotal : null);
+      const expectedTotal = Math.max(0, subtotal - discountAmount + (result.taxesIncludedInSubtotal ? 0 : taxAmount) + (result.serviceCharge ?? 0) + (result.tip ?? 0));
+      setReceiptTotal(result.total && result.total > 0 ? result.total : expectedTotal || null);
       setReceiptAnalysis(result);
-      setNotice(`${parsedItems.length} item ditemukan oleh Gemini. Periksa item, pajak, dan total sebelum membagi.`);
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'Gemini gagal membaca bon.'); }
-    finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
+      setPendingFile(null);
+      if (fileRef.current) fileRef.current.value = '';
+      const method = result.source === 'ocr-text' ? 'OCR → Gemini teks' : result.source === 'ocr-fallback' ? 'OCR → cadangan lokal' : 'Gemini foto cadangan';
+      setNotice(`${parsedItems.length} item terbaca (${method}). Periksa item dan cocokkan total sebelum membagi.${ocrError && result.source !== 'ocr-text' ? ` Catatan: ${ocrError}` : ''}`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Pembacaan bon gagal. Coba foto yang lebih jelas atau masukkan item manual.');
+    } finally { setBusy(false); }
   };
   const copySummary = async () => {
     const text = [`Rincian bagi tagihan · Total ${money(calculation.total)}`, ...activePeople.map((person) => `${person.name}: ${money(calculation.totals[person.id] || 0)}`)].join('\n');
@@ -159,10 +296,11 @@ export function SplitBillTool() {
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
       <div className="min-w-0 space-y-5">
         <section className={cardClass}>
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-bold"><ScanLine size={18} className="text-indigo-600" /> Baca bon dengan Gemini AI</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Foto atau PDF sampai 4 MB. Gemini memisahkan item, PPN, biaya, diskon, dan total.</p><p className="mt-1 max-w-2xl text-[11px] text-amber-700 dark:text-amber-300">File dikirim ke Google Gemini. Akun gratis punya batas penggunaan dan dapat memakai data untuk peningkatan layanan. Hindari bon yang memuat data pembayaran atau pribadi.</p></div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" capture="environment" className="hidden" onChange={(event) => void handleOcr(event.target.files?.[0])} />
-            <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"><Camera size={16} />{busy ? 'Gemini membaca…' : 'Pindai bon'}</button>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-bold"><ScanLine size={18} className="text-indigo-600" /> Pindai dan bagi bon</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Foto atau PDF sampai 4 MB. Biasanya OCR membaca teks dulu, lalu Gemini memilah item dan PPN.</p></div>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf" capture="environment" className="hidden" onChange={(event) => handleFileSelected(event.target.files?.[0])} />
+            <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"><Camera size={16} />{busy ? 'Sedang membaca…' : 'Pilih foto/PDF'}</button>
           </div>
+          {pendingFile && !busy && <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-900 dark:bg-indigo-950/40"><p className="break-all text-sm font-semibold text-slate-900 dark:text-slate-100">{pendingFile.name}</p><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">Kalau bisa, OCR.space membaca foto dulu lalu hanya teks bon dikirim ke Gemini. Jika OCR tidak tersedia, foto dapat dikirim langsung ke Gemini sebagai cadangan. Kedua layanan berada di luar perangkat; jangan teruskan bon dengan data pribadi/pembayaran.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => void analyzePendingFile()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Setuju & baca bon</button><button type="button" onClick={() => { setPendingFile(null); setNotice(''); if (fileRef.current) fileRef.current.value = ''; }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">Batal</button></div><p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Gemini versi gratis memiliki batas kuota dan dapat memakai data untuk peningkatan layanan. Angka akhir tetap perlu dicek.</p></div>}
           {notice && <p className="mt-3 rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200" role="status">{notice}</p>}
           {receiptTotal !== null && <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${Math.abs(calculation.total - receiptTotal) <= 2 ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200'}`}><span>{Math.abs(calculation.total - receiptTotal) <= 2 ? '✓ Hitungan cocok dengan total bon' : 'Periksa item atau pajak: hitungan berbeda dari total bon'}</span><strong>Hitungan {money(calculation.total)} · Bon {money(receiptTotal)}</strong></div>}
           {receiptAnalysis && <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-950 dark:text-slate-300"><div className="flex flex-wrap gap-x-4 gap-y-1"><span>{receiptAnalysis.merchantName || 'Nama toko tidak terbaca'}</span><span>Mata uang: {receiptAnalysis.currency || 'tidak diketahui'}</span></div>{(receiptAnalysis.taxes ?? []).map((tax, index) => <p key={`${tax.name}-${index}`} className="flex justify-between"><span>{tax.name}{receiptAnalysis.taxesIncludedInSubtotal ? ' · sudah termasuk' : ''}</span><strong>{money(tax.amount)}</strong></p>)}{receiptAnalysis.taxesIncludedInSubtotal && <p className="text-slate-500 dark:text-slate-400">Pajak sudah ada di harga item, jadi tidak ditambahkan lagi ke total.</p>}{receiptAnalysis.serviceCharge ? <p className="flex justify-between"><span>Biaya layanan terdeteksi</span><strong>{money(receiptAnalysis.serviceCharge)}</strong></p> : null}{receiptAnalysis.tip ? <p className="flex justify-between"><span>Tip terdeteksi</span><strong>{money(receiptAnalysis.tip)}</strong></p> : null}{receiptAnalysis.discount ? <p className="flex justify-between"><span>Diskon terdeteksi</span><strong>−{money(receiptAnalysis.discount)}</strong></p> : null}{receiptAnalysis.notes && <p className="border-t border-slate-200 pt-2 dark:border-slate-800">Periksa: {receiptAnalysis.notes}</p>}</div>}

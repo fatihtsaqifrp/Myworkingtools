@@ -1,4 +1,4 @@
-import { parseReceiptWithGemini } from '../../server/gemini-receipt.mjs';
+import { parseReceiptTextWithGemini, parseReceiptWithGemini } from '../../server/gemini-receipt.mjs';
 
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024 + 128 * 1024;
 const requestsByIp = new Map();
@@ -39,6 +39,9 @@ export default async (request, context) => {
   try { form = await request.formData(); }
   catch { return jsonResponse({ error: 'Format unggahan tidak valid.' }, 400); }
   const file = form.get('file');
-  const result = await parseReceiptWithGemini(file, apiKey);
+  const text = form.get('text');
+  const result = typeof text === 'string'
+    ? await parseReceiptTextWithGemini(text, apiKey)
+    : await parseReceiptWithGemini(file, apiKey);
   return jsonResponse(result.body, result.status);
 };

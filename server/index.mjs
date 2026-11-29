@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import CloudConvert from 'cloudconvert';
-import { parseReceiptWithGemini } from './gemini-receipt.mjs';
+import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-receipt.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const DIST_DIR = resolve('dist');
@@ -224,7 +224,10 @@ async function runSplitBillParse(request, response) {
   if (!process.env.GEMINI_API_KEY) return json(response, 503, { error: 'Gemini belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di Render.' });
   const form = await parseForm(request, response, 4 * 1024 * 1024);
   if (!form) return;
-  const result = await parseReceiptWithGemini(form.get('file'), process.env.GEMINI_API_KEY);
+  const text = form.get('text');
+  const result = typeof text === 'string'
+    ? await parseReceiptTextWithGemini(text, process.env.GEMINI_API_KEY)
+    : await parseReceiptWithGemini(form.get('file'), process.env.GEMINI_API_KEY);
   return json(response, result.status, result.body);
 }
 
