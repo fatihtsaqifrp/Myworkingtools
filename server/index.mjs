@@ -369,7 +369,7 @@ async function runSimilarityCheck(request, response) {
   pruneAiJobs();
   if ([...aiJobs.values()].filter((job) => job.status === 'processing').length >= 4) return json(response, 429, { error: 'Server sedang memproses beberapa permintaan AI. Tunggu sebentar lalu coba lagi.' });
   const id = randomUUID();
-  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: 'gemini-2.5-flash' };
+  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: 'gemini-3.8-flash' };
   aiJobs.set(id, job);
   const work = action === 'paraphrase'
     ? paraphraseSimilaritySentence(input, apiKey, job.controller.signal)
