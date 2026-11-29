@@ -44,7 +44,8 @@ export type ToolId =
   | 'finance'
   | 'finance-personal'
   | 'finance-business'
-  | 'split-bill';
+  | 'split-bill'
+  | 'friendship-tracker';
 
 export interface ToolMetadata {
   id: ToolId;

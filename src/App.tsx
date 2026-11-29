@@ -34,6 +34,7 @@ const DocumentScannerTool = lazy(() => import('./components/tools/DocumentScanne
 const MenstrualTrackerTool = lazy(() => import('./components/tools/MenstrualTrackerTool').then((module) => ({ default: module.MenstrualTrackerTool })));
 const FinanceTool = lazy(() => import('./components/tools/FinanceTool').then((module) => ({ default: module.FinanceTool })));
 const SplitBillTool = lazy(() => import('./components/tools/SplitBillTool').then((module) => ({ default: module.SplitBillTool })));
+const FriendshipTrackerTool = lazy(() => import('./components/tools/FriendshipTrackerTool').then((module) => ({ default: module.FriendshipTrackerTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -124,6 +125,7 @@ export default function App() {
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
+              {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               </div>
             </Suspense>
           </div>
@@ -133,7 +135,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <Footer />
+      <Footer onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
     </div>
   );
 }

@@ -77,6 +77,13 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | **Keuangan Perusahaan** | Menu sendiri dengan halaman Dashboard, Jurnal & Transaksi, Kas & Akun, Aset, Utang & Modal, Analisis, dan Laporan. |
 | **AI Analisis & Prompt Keuangan** | Analisis edukatif berbasis ringkasan agregat buku/profil aktif: arus kas, pengeluaran per kategori, saldo rekening, portofolio, dan kewajiban. Tersedia prompt audit arus kas, pelunasan utang, kesehatan keuangan, dan ringkasan usaha serta prompt bebas. |
 
+### Easter egg: Friendship & Relationship Tracker
+
+- Modul ini sengaja tidak tercantum di katalog dashboard atau navigasi utama. Buka dengan mengeklik tahun **2026** pada footer.
+- Tambahkan kontak dengan kategori bebas, lalu catat tanggal, status, intensitas, dan refleksi kejadian. Kontak dan riwayat disimpan di `localStorage` browser; tersedia backup/import JSON. Data tidak tersinkron antarperangkat dan dapat hilang saat data situs dibersihkan.
+- Ringkasan status, skor 0–100, streak, distribusi tag, serta heatmap dihitung di perangkat berdasarkan catatan yang tersedia. Skor adalah alat refleksi subjektif, bukan ukuran ilmiah atau penilaian atas orang lain.
+- Analisis AI bersifat opsional dan memerlukan persetujuan eksplisit. Hanya kategori, statistik, tanggal, status, intensitas, dan catatan untuk kontak aktif dikirim ke `POST /api/ai/relationship`; nama kontak tidak dikirim. Teks catatan bebas dapat memuat informasi pengenal, jadi hapus detail sensitif sebelum analisis. Server memakai `GEMINI_API_KEY` dari environment; key tidak ada di frontend. Hasil AI bukan diagnosis dan tidak dapat mengetahui niat/perasaan orang lain.
+
 ### Keuangan & Pembukuan
 
 - Dashboard menampilkan **Keuangan Pribadi** dan **Keuangan Perusahaan** sebagai dua menu berbeda. Masing-masing membuka area dan navigasi sendiri; tidak ada sakelar buku personal/usaha di dalam satu halaman. Buat profil orang di menu personal dan profil badan usaha di menu perusahaan. Catatan kedua buku tersimpan lokal di perangkat dan difilter terpisah.
@@ -100,6 +107,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 - AI Research Studio dan AI Keuangan membuat job server singkat lalu memeriksa status lewat `/api/ai/jobs/:id`; ini menghindari request analisis panjang berakhir sebagai halaman timeout dari proxy Render. Job disimpan sementara di memori server dan kedaluwarsa setelah 10 menit.
 
 ### Data kesehatan dan batas interpretasi
+
+- Friendship & Relationship Tracker diakses lewat tahun pada footer, bukan katalog utama. Kontak dan log tersimpan lokal; skor/heatmap dihitung di browser. Analisis AI pada `/api/ai/relationship` meminta persetujuan sebelum mengirim kategori, statistik, tanggal, tag, intensitas, dan catatan yang dipilih. Nama tidak dikirim, tetapi teks catatan bebas dapat berisi informasi identitas; hapus informasi sensitif sebelum analisis. Backend memakai `GEMINI_API_KEY` yang sama dengan Split Bill.
 
 - Pelacak siklus menyimpan tanggal, aliran, gejala, dan catatan hanya pada penyimpanan browser perangkat tersebut. Menghapus data situs/browser dapat menghapus riwayat; ekspor `.ics` dapat dipakai sebagai cadangan yang dikelola pengguna.
 - Analisis pelacak menggunakan panduan umum FIGO untuk usia reproduktif: frekuensi siklus 24–38 hari, durasi perdarahan sampai 8 hari, dan variasi keteraturan yang dipengaruhi kelompok usia. Karena aplikasi tidak meminta umur, variasi lebih dari 9 hari ditampilkan sebagai pemantauan umum, bukan klasifikasi klinis individual. Interval 90 hari atau lebih tetap tercatat dan diberi pengingat untuk berdiskusi dengan tenaga kesehatan; [NHS menyarankan konsultasi setelah melewatkan tiga haid berturut-turut](https://www.nhs.uk/conditions/periods/). Lihat [revisi FIGO System 1 (2018)](https://obgyn.onlinelibrary.wiley.com/doi/full/10.1002/ijgo.12666).
@@ -220,6 +229,7 @@ npm install
 
 # 3. Jalankan backend API di terminal pertama
 export GEMINI_RESEARCH_API_KEY="<key proyek AI Research yang terpisah>"
+export GEMINI_API_KEY="<key proyek Gemini untuk Split Bill dan analisis hubungan>"
 npm start
 
 # 4. Jalankan Vite di terminal kedua (proxy /api ke backend port 10000)

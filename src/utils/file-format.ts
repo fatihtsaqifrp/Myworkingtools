@@ -52,6 +52,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'finance-personal': { label: 'IDR / PDF', color: 'spreadsheet' },
   'finance-business': { label: 'IDR / PDF', color: 'spreadsheet' },
   'split-bill': { label: 'IDR / PDF', color: 'spreadsheet' },
+  'friendship-tracker': { label: 'PERSONAL', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

@@ -58,6 +58,26 @@ body {
   }
 }
 
+.theme-dark .relationship-tracker .text-violet-600,
+.theme-dark .relationship-tracker .text-violet-700 {
+  color: #c4b5fd !important;
+}
+
+.relationship-tracker .relationship-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.theme-dark .relationship-tracker .relationship-tag-good { background: #064e3b; color: #a7f3d0; }
+.theme-dark .relationship-tracker .relationship-tag-repair { background: #1e3a8a; color: #bfdbfe; }
+.theme-dark .relationship-tracker .relationship-tag-cold { background: #713f12; color: #fde68a; }
+.theme-dark .relationship-tracker .relationship-tag-conflict { background: #881337; color: #fecdd3; }
+.theme-dark .relationship-tracker .relationship-tag-breakup { background: #334155; color: #e2e8f0; }
+
 .app-shell {
   position: relative;
   isolation: isolate;
