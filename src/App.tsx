@@ -73,7 +73,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'finance' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -117,7 +117,8 @@ export default function App() {
               {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
               {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={setActiveTool} />}
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
-              {activeTool === 'finance' && <FinanceTool />}
+              {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" />}
+              {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" />}
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               </div>
             </Suspense>

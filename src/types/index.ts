@@ -40,7 +40,9 @@ export type ToolId =
   | 'document-scanner'
   | 'menstrual-tracker'
   | 'office-suite'
-  | 'finance';
+  | 'finance'
+  | 'finance-personal'
+  | 'finance-business';
 
 export interface ToolMetadata {
   id: ToolId;

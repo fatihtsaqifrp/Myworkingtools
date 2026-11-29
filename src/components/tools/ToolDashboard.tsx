@@ -61,7 +61,8 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
   { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
   { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
-  { id: 'finance', title: 'Keuangan Pribadi & Usaha', description: 'Catat transaksi, aset, saham, emas, bon, dan buat laporan PDF.', group: 'Keuangan' },
+  { id: 'finance-personal', title: 'Keuangan Pribadi', description: 'Atur rekening, pengeluaran, investasi, utang, dan laporan pribadi.', group: 'Keuangan' },
+  { id: 'finance-business', title: 'Keuangan Perusahaan', description: 'Catat pemasukan, biaya, aset, utang, jurnal, dan laporan usaha.', group: 'Keuangan' },
 ];
 
 const GROUPS = [
@@ -73,7 +74,7 @@ const GROUPS = [
   { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
   { name: 'Engineering', description: 'Kumpulan kalkulator dan alat visual yang gampang dicoba.', icon: Wrench },
   { name: 'Kesehatan', description: 'Kalkulator klinis dan kebidanan untuk tenaga kesehatan.', icon: Shield },
-  { name: 'Keuangan', description: 'Catatan pribadi, portofolio, pembukuan usaha, dan laporan.', icon: Wallet },
+  { name: 'Keuangan', description: 'Pilih buku pribadi atau perusahaan dengan halaman pencatatan terpisah.', icon: Wallet },
 ];
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
@@ -93,6 +94,8 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'clinical-calculator': Shield,
   'menstrual-tracker': CalendarDays,
   finance: Wallet,
+  'finance-personal': Wallet,
+  'finance-business': Wallet,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {
