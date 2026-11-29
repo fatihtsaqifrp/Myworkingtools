@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Baby, Calculator, Check, Clipboard, RotateCcw, ShieldCheck, Syringe } from 'lucide-react';
+import { NumericInput } from '../common/NumericInput';
 
 type Tab = 'obstetri' | 'dosis' | 'parameter' | 'ginjal';
 type ClinicalModule = 'cycle' | 'pregnancy' | 'dose' | 'infusion' | 'bmi' | 'gcs' | 'renal';
@@ -18,7 +19,7 @@ const fmt = (value: number, digits = 1) => Number.isFinite(value) ? new Intl.Num
 const daysBetween = (from: string, to: string) => Math.floor((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86400000);
 
 function NumberField({ label, value, onChange, unit, min = 0, max, step = 1 }: { label: string; value: number; onChange: (value: number) => void; unit?: string; min?: number; max?: number; step?: number }) {
-  return <label className="block text-sm font-medium text-slate-700">{label}<span className="mt-1.5 flex items-center gap-2"><input type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) onChange(Math.min(max ?? Infinity, Math.max(min, n))); }} className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/>{unit && <span className="min-w-12 text-xs text-slate-500">{unit}</span>}</span></label>;
+  return <label className="block text-sm font-medium text-slate-700">{label}<span className="mt-1.5 flex items-center gap-2"><NumericInput min={min} max={max} step={step} value={value} onValueChange={(n) => onChange(Math.min(max ?? Infinity, Math.max(min, n)))} className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/>{unit && <span className="min-w-12 text-xs text-slate-500">{unit}</span>}</span></label>;
 }
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="block text-sm font-medium text-slate-700">{label}<input type="date" value={value} onChange={(e) => onChange(e.target.value)} className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/></label>; }
 function Card({ title, value, detail, tone = 'blue' }: { title: string; value: string; detail?: string; tone?: 'blue' | 'green' | 'amber' }) { const tones = { blue: 'border-blue-100 bg-blue-50', green: 'border-emerald-100 bg-emerald-50', amber: 'border-amber-100 bg-amber-50' }; return <div className={`rounded-xl border p-4 ${tones[tone]}`}><p className="text-xs font-medium text-slate-500">{title}</p><p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>{detail && <p className="mt-1 text-xs leading-5 text-slate-600">{detail}</p>}</div>; }

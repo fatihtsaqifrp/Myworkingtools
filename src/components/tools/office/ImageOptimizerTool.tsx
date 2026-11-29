@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
+import { NumericInput } from '../../common/NumericInput';
 import { useOfficeWorker } from './useOfficeWorker';
 
 export function ImageOptimizerTool() {
@@ -36,7 +37,7 @@ export function ImageOptimizerTool() {
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="space-y-1.5 text-xs font-semibold text-gray-600">
           Sisi terpanjang (px)
-          <input type="number" min={128} max={12000} step={1} value={maxDimension} onChange={(event) => setMaxDimension(Number(event.target.value))} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
+          <NumericInput min={128} max={12000} step={1} value={maxDimension} onValueChange={setMaxDimension} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
         </label>
         <label className="space-y-1.5 text-xs font-semibold text-gray-600">
           Kualitas {Math.round(quality * 100)}%

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
+import { NumericInput } from '../../common/NumericInput';
 
 type MediaMode = 'compress' | 'trim' | 'audio';
 
@@ -49,11 +50,11 @@ export function MediaTool() {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1.5 text-xs font-semibold text-gray-600">
             Mulai (detik)
-            <input type="number" min={0} step={0.1} value={startSeconds} onChange={(event) => setStartSeconds(Number(event.target.value))} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
+            <NumericInput min={0} step={0.1} value={startSeconds} onValueChange={setStartSeconds} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
           </label>
           <label className="space-y-1.5 text-xs font-semibold text-gray-600">
             Durasi potongan (detik)
-            <input type="number" min={0.1} step={0.1} value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
+            <NumericInput min={0.1} step={0.1} value={durationSeconds} onValueChange={(value) => setDurationSeconds(Math.max(0.1, value))} className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm font-normal" />
           </label>
         </div>
       )}

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import { NumericInput } from '../../common/NumericInput';
 
 type HydraulicTab = 'cylinder' | 'pipe' | 'accumulator' | 'press';
 
 function Field({ label, value, onChange, unit, min = 0, max, step = 1 }: { label: string; value: number; onChange: (value: number) => void; unit: string; min?: number; max?: number; step?: number }) {
-  return <label className="block text-xs font-medium text-slate-600">{label}<div className="mt-1 flex items-center gap-2"><input type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Math.max(min, Number(event.target.value) || 0))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/><span className="w-14 shrink-0 text-xs text-slate-400">{unit}</span></div></label>;
+  return <label className="block text-xs font-medium text-slate-600">{label}<div className="mt-1 flex items-center gap-2"><NumericInput min={min} max={max} step={step} value={value} onValueChange={(next) => onChange(Math.max(min, next))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/><span className="w-14 shrink-0 text-xs text-slate-400">{unit}</span></div></label>;
 }
 
 function Result({ label, value, unit, good }: { label: string; value: string; unit?: string; good?: boolean }) {

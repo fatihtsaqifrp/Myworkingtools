@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { DropZone } from '../common/DropZone';
 import { ProgressBar } from '../common/ProgressBar';
+import { NumericInput } from '../common/NumericInput';
 import { ResultCard } from '../common/ResultCard';
 import type { ProcessTelemetry, ProcessResult, SplitMode } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
@@ -237,11 +238,12 @@ export function SplitTool() {
               <label className="text-xs font-medium text-gray-700">
                 Pisahkan setiap berapa halaman?
               </label>
-              <input
-                type="number"
+              <NumericInput
+                inputMode="numeric"
                 min={1}
+                step={1}
                 value={fixedPageCount}
-                onChange={(e) => setFixedPageCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                onValueChange={(value) => setFixedPageCount(Math.max(1, Math.trunc(value)))}
                 className="w-28 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-900"
               />
             </div>
