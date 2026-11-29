@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, Bot, LoaderCircle, Send, Sparkles } from 'lucide-react';
 import { requestAi } from '../../utils/ai-request';
+import { MarkdownResponse } from '../common/MarkdownResponse';
 
 type Props = { book: 'personal' | 'business'; context: unknown };
 const prompts = [
@@ -31,7 +32,7 @@ export function FinancialAssistant({ book, context }: Props) {
     <form onSubmit={(event) => { event.preventDefault(); void analyze(question); }} className="flex flex-col gap-2 sm:flex-row"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Tanyakan sesuatu tentang keuanganmu…" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm"/><button type="submit" disabled={busy || !question.trim()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={15} className="animate-spin"/> : <Send size={15}/>} {busy ? 'Menganalisis…' : 'Tanya'}</button></form>
     {busy && <div role="status" className="animate-pulse space-y-2 rounded-xl border border-slate-200 p-4"><div className="h-3 w-1/3 rounded bg-slate-200"/><div className="h-3 w-full rounded bg-slate-200"/><div className="h-3 w-5/6 rounded bg-slate-200"/><button type="button" onClick={() => abort.current?.abort()} className="text-xs font-semibold text-blue-700 underline">Batalkan analisis</button></div>}
     {error && <div role="alert" className="flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"><AlertTriangle size={15} className="shrink-0"/>{error}</div>}
-    {answer && <article className="whitespace-pre-wrap rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-sm leading-6 text-slate-800">{answer}</article>}
+    {answer && <article className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"><MarkdownResponse>{answer}</MarkdownResponse></article>}
     <p className="rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">AI memakai Gemini yang dikonfigurasi admin di environment server. Ringkasan buku aktif dikirim ke server saat analisis diminta. Jangan masukkan data sensitif yang tidak diperlukan.</p>
     <p className="text-[10px] leading-4 text-slate-500">Analisis bersifat edukatif, dapat keliru, dan bukan nasihat keuangan profesional. Periksa angka terhadap catatan asli sebelum mengambil keputusan.</p>
   </section>;
