@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, FileImage, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
 
 type Book = 'personal' | 'business';
@@ -298,56 +298,128 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     setBusy(true);
     try {
       const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-      let page = pdf.addPage([595, 842]); let y = 795;
-      const write = (text: string, size = 10, strong = false, color = rgb(0.12, 0.16, 0.22)) => {
-        if (y < 48) { page = pdf.addPage([595, 842]); y = 795; }
-        page.drawText(text.slice(0, 100), { x: 42, y, size, font: strong ? bold : font, color }); y -= size + 7;
+      const W = 595; const H = 842; const margin = 38;
+      const navy = rgb(0.055, 0.09, 0.16); const blue = rgb(0.16, 0.36, 0.82); const paleBlue = rgb(0.92, 0.95, 1); const slate = rgb(0.29, 0.34, 0.42); const muted = rgb(0.43, 0.48, 0.56); const line = rgb(0.88, 0.90, 0.93); const rose = rgb(0.86, 0.23, 0.34); const green = rgb(0.08, 0.55, 0.38); const white = rgb(1, 1, 1);
+      const clean = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\xFF]/g, '?');
+      const fit = (value: string, size: number, maxWidth: number, strong = false) => { const selected = strong ? bold : font; let result = clean(value); while (result.length && selected.widthOfTextAtSize(result, size) > maxWidth) result = `${result.slice(0, -2)}...`; return result; };
+      const text = (page: PDFPage, value: string, x: number, y: number, size = 9, color = navy, strong = false, maxWidth = W - 2 * margin) => page.drawText(fit(value, size, maxWidth, strong), { x, y, size, font: strong ? bold : font, color });
+      const header = (page: PDFPage, title: string, subtitle: string) => { page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: white }); page.drawRectangle({ x: 0, y: H - 76, width: W, height: 76, color: navy }); text(page, title, margin, H - 37, 18, white, true, W - 2 * margin); text(page, subtitle, margin, H - 58, 9, rgb(0.78, 0.84, 0.94), false); page.drawLine({ start: { x: margin, y: 31 }, end: { x: W - margin, y: 31 }, thickness: 0.7, color: line }); };
+      const title = book === 'personal' ? 'LAPORAN KEUANGAN PRIBADI' : 'LAPORAN KEUANGAN PERUSAHAAN';
+      const subtitle = `${book === 'personal' ? profile.name : profile.businessName || profile.name}  |  ${monthLabel(month)}  |  Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())}`;
+
+      // Cover page: quick financial picture and two native vector charts.
+      let page = pdf.addPage([W, H]);
+      page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(0.975, 0.98, 0.99) });
+      page.drawRectangle({ x: 0, y: 714, width: W, height: 128, color: navy });
+      text(page, book === 'personal' ? 'LAPORAN FINANSIAL PERSONAL' : 'LAPORAN FINANSIAL PERUSAHAAN', margin, 796, 9, rgb(0.64, 0.76, 1), true);
+      text(page, book === 'personal' ? profile.name : profile.businessName || profile.name, margin, 764, 23, white, true, W - 2 * margin);
+      text(page, monthLabel(month), margin, 739, 11, rgb(0.84, 0.88, 0.95), false);
+      const cards = [
+        { label: book === 'personal' ? 'PEMASUKAN' : 'PENDAPATAN', value: income, color: green },
+        { label: book === 'personal' ? 'PENGELUARAN' : 'BEBAN', value: expenses, color: rose },
+        { label: book === 'personal' ? 'PERUBAHAN KAS' : 'LABA / RUGI', value: profit, color: profit >= 0 ? blue : rose },
+        { label: 'SALDO KAS & BANK', value: allCash, color: navy },
+        { label: 'TOTAL INVESTASI', value: investmentValue, color: blue },
+        { label: book === 'personal' ? 'KEKAYAAN BERSIH' : 'ASET BERSIH', value: netWorth, color: navy },
+      ];
+      const cardW = (W - margin * 2 - 12) / 2; const cardH = 55; const cardYs = [640, 576, 512];
+      cards.forEach((item, index) => { const col = index % 2; const row = Math.floor(index / 2); const x = margin + col * (cardW + 12); const y = cardYs[row]; page.drawRectangle({ x, y, width: cardW, height: cardH, color: white, borderColor: line, borderWidth: 0.8 }); page.drawRectangle({ x, y, width: 4, height: cardH, color: item.color }); text(page, item.label, x + 13, y + 37, 7.2, muted, true, cardW - 24); text(page, money(item.value), x + 13, y + 14, 14, navy, true, cardW - 24); });
+
+      const trendBox = { x: margin, y: 298, width: W - 2 * margin, height: 196 };
+      page.drawRectangle({ ...trendBox, color: white, borderColor: line, borderWidth: 0.8 });
+      text(page, 'TREN PEMASUKAN DAN PENGELUARAN', margin + 14, 474, 9, navy, true);
+      text(page, 'Pergerakan enam bulan hingga periode laporan', margin + 14, 458, 7.5, muted);
+      page.drawRectangle({ x: margin + 15, y: 441, width: 7, height: 7, color: blue }); text(page, book === 'personal' ? 'Pemasukan' : 'Pendapatan', margin + 27, 440, 7, slate, false, 65);
+      page.drawRectangle({ x: margin + 106, y: 441, width: 7, height: 7, color: rose }); text(page, book === 'personal' ? 'Pengeluaran' : 'Beban', margin + 118, 440, 7, slate, false, 65);
+      const chartLeft = margin + 22; const chartBottom = 329; const chartHeight = 85; const groupWidth = (W - 2 * margin - 40) / 6; const chartMax = Math.max(1, ...monthlyTrend.flatMap((item) => [item.income, item.expense]));
+      page.drawLine({ start: { x: chartLeft, y: chartBottom }, end: { x: W - margin - 14, y: chartBottom }, thickness: 0.7, color: line });
+      monthlyTrend.forEach((item, index) => { const baseX = chartLeft + index * groupWidth + groupWidth * 0.18; const barW = Math.min(17, groupWidth * 0.27); const firstH = item.income / chartMax * chartHeight; const secondH = item.expense / chartMax * chartHeight; page.drawRectangle({ x: baseX, y: chartBottom, width: barW, height: Math.max(1, firstH), color: blue }); page.drawRectangle({ x: baseX + barW + 4, y: chartBottom, width: barW, height: Math.max(1, secondH), color: rose }); text(page, item.label, baseX - 2, chartBottom - 14, 6.8, muted, false, groupWidth); });
+
+      const catBox = { x: margin, y: 62, width: W - 2 * margin, height: 218 };
+      page.drawRectangle({ ...catBox, color: white, borderColor: line, borderWidth: 0.8 });
+      text(page, book === 'personal' ? 'KE MANA UANG PALING BANYAK KELUAR?' : 'RINCIAN BEBAN OPERASIONAL', margin + 14, 258, 9, navy, true);
+      text(page, `Kategori teratas pada ${monthLabel(month)}`, margin + 14, 242, 7.5, muted);
+      const topCategories = expenseGroups.slice(0, 5); const maxCategory = Math.max(1, ...topCategories.map((item) => item.value));
+      if (!topCategories.length) text(page, 'Belum ada pengeluaran atau beban pada periode ini.', margin + 14, 210, 9, muted);
+      topCategories.forEach((item, index) => { const y = 208 - index * 32; text(page, item.name, margin + 14, y + 8, 7.5, slate, true, 125); page.drawRectangle({ x: margin + 147, y: y + 5, width: 245, height: 9, color: rgb(0.94, 0.95, 0.97) }); page.drawRectangle({ x: margin + 147, y: y + 5, width: 245 * item.value / maxCategory, height: 9, color: rose }); text(page, money(item.value), margin + 402, y + 6, 7.5, navy, true, 105); });
+      text(page, `Total utang / kartu: ${money(totalLiabilities)}     |     Kekayaan bersih: ${money(netWorth)}`, margin + 14, 76, 8, slate, true, W - 2 * margin - 28);
+
+      // Detail page: per-account balances, then transactions or double-entry journal.
+      let detailPage = pdf.addPage([W, H]); header(detailPage, 'RINCIAN DAN POSISI AKUN', subtitle); let y = 742;
+      const detailHeading = (target: PDFPage, label: string, top: number) => { target.drawRectangle({ x: margin, y: top - 7, width: W - 2 * margin, height: 23, color: paleBlue }); text(target, label, margin + 9, top, 8, navy, true); };
+      detailHeading(detailPage, 'SALDO REKENING DAN KEWAJIBAN', y); y -= 28;
+      const drawAccountHeader = (target: PDFPage, top: number) => { text(target, 'AKUN', margin + 7, top, 7, muted, true, 215); text(target, 'JENIS', margin + 230, top, 7, muted, true, 90); text(target, 'SALDO', W - margin - 105, top, 7, muted, true, 95); };
+      drawAccountHeader(detailPage, y); y -= 14;
+      for (const item of accountBalances) {
+        if (y < 80) { detailPage = pdf.addPage([W, H]); header(detailPage, 'RINCIAN DAN POSISI AKUN', subtitle); y = 755; drawAccountHeader(detailPage, y); y -= 14; }
+        const liability = item.accountType === 'credit_card' || item.accountType === 'loan';
+        detailPage.drawLine({ start: { x: margin, y: y - 5 }, end: { x: W - margin, y: y - 5 }, thickness: 0.4, color: line });
+        text(detailPage, item.name, margin + 7, y, 8, navy, true, 215); text(detailPage, liability ? (item.accountType === 'credit_card' ? 'Kartu kredit' : 'Pinjaman') : 'Kas / bank', margin + 230, y, 7.5, muted, false, 90); text(detailPage, `${money(item.balance)}${liability ? ' terutang' : ''}`, W - margin - 105, y, 8, liability ? rose : navy, true, 105); y -= 21;
+      }
+      y -= 4; detailHeading(detailPage, 'PORTOFOLIO INVESTASI', y); y -= 21;
+      const drawHoldingHeader = (target: PDFPage, top: number) => { text(target, 'ASET', margin + 7, top, 7, muted, true, 190); text(target, 'JUMLAH / UNIT', margin + 205, top, 7, muted, true, 125); text(target, 'NILAI TERCATAT', W - margin - 115, top, 7, muted, true, 105); };
+      drawHoldingHeader(detailPage, y); y -= 14;
+      if (!holdings.length) { text(detailPage, 'Belum ada posisi investasi yang dicatat.', margin + 7, y, 7.5, muted); y -= 20; }
+      for (const holding of holdings) {
+        if (y < 80) { detailPage = pdf.addPage([W, H]); header(detailPage, 'PORTOFOLIO INVESTASI', subtitle); y = 755; drawHoldingHeader(detailPage, y); y -= 14; }
+        const value = holding.quantity * (store.quotes[holding.key]?.price ?? (holding.cost / Math.max(holding.quantity, 1e-9)));
+        const unit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'lembar' : 'unit';
+        text(detailPage, holding.label, margin + 7, y, 8, navy, true, 190); text(detailPage, `${holding.quantity.toLocaleString('id-ID', { maximumFractionDigits: 4 })} ${unit}`, margin + 205, y, 7.5, slate, false, 125); text(detailPage, money(value), W - margin - 115, y, 8, navy, true, 105); detailPage.drawLine({ start: { x: margin, y: y - 5 }, end: { x: W - margin, y: y - 5 }, thickness: 0.4, color: line }); y -= 21;
+      }
+      if (y < 145) { detailPage = pdf.addPage([W, H]); header(detailPage, 'RINCIAN TRANSAKSI', subtitle); y = 755; }
+      y -= 9; const companyJournal = book === 'business';
+      const drawTableHeader = (target: PDFPage, top: number) => {
+        detailHeading(target, companyJournal ? 'JURNAL UMUM - DEBIT DAN KREDIT' : 'DAFTAR TRANSAKSI', top + 5);
+        const hy = top - 18;
+        if (companyJournal) { text(target, 'TANGGAL / KETERANGAN', margin + 4, hy, 6.4, muted, true, 140); text(target, 'AKUN DEBIT', 184, hy, 6.4, muted, true, 100); text(target, 'NILAI', 287, hy, 6.4, muted, true, 60); text(target, 'AKUN KREDIT', 350, hy, 6.4, muted, true, 100); text(target, 'NILAI', 453, hy, 6.4, muted, true, 80); }
+        else { text(target, 'TANGGAL', margin + 4, hy, 6.5, muted, true, 48); text(target, 'KETERANGAN', 91, hy, 6.5, muted, true, 195); text(target, 'KATEGORI / AKUN', 290, hy, 6.5, muted, true, 134); text(target, 'NOMINAL', 440, hy, 6.5, muted, true, 80); }
+        return hy - 10;
       };
-      const title = book === 'personal' ? `Laporan Keuangan Pribadi · ${profile.name}` : `Laporan Pembukuan · ${profile.businessName || profile.name}`;
-      write(title, 18, true); write(`Periode: ${monthLabel(month)} · Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())}`, 10); y -= 8;
-      write('RINGKASAN', 12, true); write(`Pemasukan / pendapatan: ${money(income)}`); write(`Pengeluaran / beban termasuk bunga: ${money(expenses)}`); if (book === 'business') write(`Laba/rugi penjualan aset: ${money(realizedGain)}`); write(`${book === 'personal' ? 'Arus kas bersih' : 'Laba (rugi) periode'}: ${money(profit)}`, 11, true); write(`Saldo kas kumulatif: ${money(allCash)}`); write(`Nilai aset investasi saat ini: ${money(investmentValue)}`); write(`Total utang dan kartu kredit: ${money(totalLiabilities)}`); write(`Kekayaan bersih setelah utang: ${money(netWorth)}`); y -= 8;
-      write(book === 'business' ? 'JURNAL UMUM (DEBIT = KREDIT)' : 'DAFTAR TRANSAKSI', 12, true);
+      y = drawTableHeader(detailPage, y);
       let totalDebits = 0; let totalCredits = 0;
       for (const entry of [...monthEntries].reverse()) {
-        let debitAccount = ''; let creditAccount = ''; let debitAmount = entry.amount; let creditAmount = entry.amount;
-        let extraDebit: { account: string; amount: number } | undefined; let extraCredit: { account: string; amount: number } | undefined;
-        const entryAccountName = ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account;
-        if (entry.kind === 'income') { debitAccount = entryAccountName; creditAccount = `Pendapatan · ${entry.category}`; }
-        if (entry.kind === 'expense') { debitAccount = `Beban · ${entry.category}`; creditAccount = entryAccountName; }
-        if (entry.kind === 'buy') { debitAccount = `Aset investasi · ${entry.symbol}`; creditAccount = entryAccountName; }
-        if (entry.kind === 'sell') {
-          const cost = costBySale.get(entry.id) ?? 0; debitAccount = entryAccountName; creditAccount = `Aset investasi · ${entry.symbol}`;
-          debitAmount = entry.amount; creditAmount = cost;
-          if (entry.amount > cost) extraCredit = { account: 'Laba penjualan aset', amount: entry.amount - cost };
-          else if (cost > entry.amount) extraDebit = { account: 'Rugi penjualan aset', amount: cost - entry.amount };
+        const accountName = ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account;
+        const destinationName = ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name ?? 'Akun tujuan';
+        let debits: { account: string; amount: number }[] = []; let credits: { account: string; amount: number }[] = [];
+        if (entry.kind === 'income') { debits = [{ account: accountName, amount: entry.amount }]; credits = [{ account: `Pendapatan - ${entry.category}`, amount: entry.amount }]; }
+        if (entry.kind === 'expense') { debits = [{ account: `Beban - ${entry.category}`, amount: entry.amount }]; credits = [{ account: accountName, amount: entry.amount }]; }
+        if (entry.kind === 'buy') { debits = [{ account: `Aset - ${entry.symbol}`, amount: entry.amount }]; credits = [{ account: accountName, amount: entry.amount }]; }
+        if (entry.kind === 'sell') { const cost = costBySale.get(entry.id) ?? 0; debits = [{ account: accountName, amount: entry.amount }]; credits = [{ account: `Aset - ${entry.symbol}`, amount: cost }]; if (entry.amount > cost) credits.push({ account: 'Laba jual aset', amount: entry.amount - cost }); else if (cost > entry.amount) debits.push({ account: 'Rugi jual aset', amount: cost - entry.amount }); }
+        if (entry.kind === 'transfer') { debits = [{ account: destinationName, amount: entry.amount }]; credits = [{ account: accountName, amount: entry.amount }]; }
+        if (entry.kind === 'borrow') { debits = [{ account: accountName, amount: entry.amount }]; credits = [{ account: `Utang - ${destinationName}`, amount: entry.amount }]; }
+        if (entry.kind === 'debt_payment') { const principal = entry.principalAmount ?? entry.amount; debits = [{ account: `Utang - ${destinationName}`, amount: principal }]; if (entry.amount > principal) debits.push({ account: 'Bunga / biaya', amount: entry.amount - principal }); credits = [{ account: accountName, amount: entry.amount }]; }
+        totalDebits += debits.reduce((sum, item) => sum + item.amount, 0); totalCredits += credits.reduce((sum, item) => sum + item.amount, 0);
+        const lines = companyJournal ? Math.max(1, debits.length, credits.length) : 1; const rowHeight = companyJournal ? 18 * lines + 17 : 29;
+        if (y - rowHeight < 52) { detailPage = pdf.addPage([W, H]); header(detailPage, 'RINCIAN TRANSAKSI', subtitle); y = drawTableHeader(detailPage, 755); }
+        if (companyJournal) {
+          text(detailPage, entry.date, margin + 4, y + 7, 6.2, muted, true, 140); text(detailPage, entry.description, margin + 4, y - 4, 7, navy, true, 140);
+          for (let index = 0; index < lines; index += 1) { const rowY = y - 4 - index * 18; const debit = debits[index]; const credit = credits[index]; if (debit) { text(detailPage, debit.account, 184, rowY, 6.6, slate, false, 100); text(detailPage, money(debit.amount), 287, rowY, 6.6, navy, true, 60); } if (credit) { text(detailPage, credit.account, 350, rowY, 6.6, slate, false, 100); text(detailPage, money(credit.amount), 453, rowY, 6.6, navy, true, 80); } }
+        } else {
+          const accountLabel = entry.kind === 'transfer' || entry.kind === 'borrow' || entry.kind === 'debt_payment' ? `${accountName} -> ${destinationName}` : `${entry.category} / ${accountName}`;
+          text(detailPage, entry.date, margin + 4, y - 4, 7, muted, false, 48); text(detailPage, entry.description, 91, y - 4, 7.2, navy, true, 190); text(detailPage, accountLabel, 290, y - 4, 6.8, slate, false, 140); text(detailPage, money(entry.amount), 440, y - 4, 7.2, entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow' ? green : navy, true, 80);
         }
-        if (entry.kind === 'transfer') { debitAccount = `Rekening · ${ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name ?? 'Tujuan'}`; creditAccount = `Rekening · ${entryAccountName}`; }
-        if (entry.kind === 'borrow') { debitAccount = `Rekening · ${entryAccountName}`; creditAccount = `Utang · ${ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name ?? 'Pinjaman'}`; }
-        if (entry.kind === 'debt_payment') { debitAccount = `Utang · ${ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name ?? 'Kewajiban'}`; debitAmount = entry.principalAmount ?? entry.amount; creditAccount = `Rekening · ${entryAccountName}`; const interest = entry.amount - debitAmount; if (interest > 0) extraDebit = { account: `Bunga / biaya · ${entry.category}`, amount: interest }; }
-        totalDebits += debitAmount + (extraDebit?.amount ?? 0); totalCredits += creditAmount + (extraCredit?.amount ?? 0);
-        write(`${entry.date} · ${entry.description}`, 9, true);
-        write(`  Debit  ${debitAccount} · ${money(debitAmount)}`, 8);
-        if (extraDebit) write(`  Debit  ${extraDebit.account} · ${money(extraDebit.amount)}`, 8);
-        write(`  Kredit ${creditAccount} · ${money(creditAmount)}`, 8);
-        if (extraCredit) write(`  Kredit ${extraCredit.account} · ${money(extraCredit.amount)}`, 8);
-        if (entry.receipt) write(`               Bon terlampir: ${entry.receipt.name}`, 8);
+        detailPage.drawLine({ start: { x: margin, y: y - rowHeight + 4 }, end: { x: W - margin, y: y - rowHeight + 4 }, thickness: 0.35, color: line }); y -= rowHeight;
       }
-      y -= 8; write('NERACA SALDO · BASIS KAS', 12, true);
-      write(`Total debit: ${money(totalDebits)}     Total kredit: ${money(totalCredits)}     Status: ${Math.abs(totalDebits - totalCredits) < 0.01 ? 'Seimbang' : 'Periksa jurnal'}`, 9, true);
-      y -= 8; write('ASET DAN KEWAJIBAN', 12, true); write(`Kas dan bank: ${money(allCash)}`); accountBalances.filter((item) => !item.accountType || item.accountType === 'cash').forEach((item) => write(`  ${item.name}: ${money(item.balance)}`, 9)); write(`Portofolio investasi: ${money(investmentValue)}`); write(`Total aset: ${money(allCash + investmentValue)}`); write(`Total utang / kartu kredit: ${money(totalLiabilities)}`); accountBalances.filter((item) => item.accountType === 'credit_card' || item.accountType === 'loan').forEach((item) => write(`  ${item.name}: ${money(item.balance)} terutang`, 9)); write(`Kekayaan bersih setelah utang: ${money(netWorth)}`, 10, true);
-      write('Catatan: laporan memakai transaksi yang dicatat, saldo awal, dan pencatatan kas sederhana. Verifikasi bunga, denda, biaya, pajak, akrual, dan ketentuan pinjaman sebelum dipakai sebagai laporan resmi.', 8);
+      if (companyJournal) { if (y < 94) { detailPage = pdf.addPage([W, H]); header(detailPage, 'RINGKASAN JURNAL', subtitle); y = 755; } page = detailPage; page.drawRectangle({ x: margin, y: y - 42, width: W - 2 * margin, height: 34, color: paleBlue }); text(page, `TOTAL DEBIT  ${money(totalDebits)}`, margin + 11, y - 29, 8, navy, true, 180); text(page, `TOTAL KREDIT  ${money(totalCredits)}`, margin + 205, y - 29, 8, navy, true, 180); text(page, Math.abs(totalDebits - totalCredits) < 0.01 ? 'SEIMBANG' : 'PERIKSA', W - margin - 75, y - 29, 7.5, Math.abs(totalDebits - totalCredits) < 0.01 ? green : rose, true, 65); }
+      text(detailPage, `Total aset ${money(allCash + investmentValue)}  |  Total kewajiban ${money(totalLiabilities)}  |  Kekayaan bersih ${money(netWorth)}`, margin, 47, 7.5, slate, true);
+      const reportPageCount = pdf.getPageCount();
+      pdf.getPages().slice(0, reportPageCount).forEach((reportPage, index) => { text(reportPage, `Laporan lokal - ${profile.name} - ${monthLabel(month)}`, margin, 17, 6.5, muted, false, 420); text(reportPage, `${index + 1} / ${reportPageCount}`, W - margin - 40, 17, 6.5, muted, true, 40); });
 
       if (includeReceipts) {
+        const receipts = [...monthEntries].reverse().filter((entry) => entry.receipt);
+        if (receipts.length) { const receiptCover = pdf.addPage([W, H]); header(receiptCover, 'LAMPIRAN BUKTI TRANSAKSI', subtitle); let receiptY = 738; text(receiptCover, 'Bukti yang disertakan dalam laporan ini:', margin, receiptY, 10, navy, true); receiptY -= 24; for (const entry of receipts) { text(receiptCover, `${entry.date}  |  ${entry.description}`, margin, receiptY, 8.5, navy, true, 360); text(receiptCover, entry.receipt?.name ?? '', 410, receiptY, 7.5, muted, false, 145); receiptY -= 23; if (receiptY < 55) break; } }
         for (const entry of [...monthEntries].reverse()) {
           if (!entry.receipt) continue;
           const bytes = Uint8Array.from(atob(entry.receipt.data.split(',')[1] ?? ''), (char) => char.charCodeAt(0));
           if (entry.receipt.type === 'application/pdf') {
-            try { const source = await PDFDocument.load(bytes); const copied = await pdf.copyPages(source, source.getPageIndices()); copied.forEach((receiptPage) => pdf.addPage(receiptPage)); } catch { write(`Bon PDF tidak dapat disisipkan: ${entry.receipt.name}`, 8); }
+            try { const source = await PDFDocument.load(bytes); const copied = await pdf.copyPages(source, source.getPageIndices()); copied.forEach((receiptPage) => pdf.addPage(receiptPage)); } catch { /* Unsupported PDF receipt stays listed on the attachment index. */ }
           } else {
             try {
               const image = entry.receipt.type === 'image/png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-              const receiptPage = pdf.addPage([595, 842]); receiptPage.drawText(`Bon · ${entry.date} · ${entry.description}`, { x: 42, y: 800, size: 11, font: bold });
-              const scale = Math.min(510 / image.width, 730 / image.height); receiptPage.drawImage(image, { x: (595 - image.width * scale) / 2, y: 35 + (730 - image.height * scale) / 2, width: image.width * scale, height: image.height * scale });
+              const receiptPage = pdf.addPage([W, H]); header(receiptPage, 'BON / BUKTI TRANSAKSI', `${entry.date}  |  ${entry.description}`);
+              receiptPage.drawRectangle({ x: 36, y: 39, width: W - 72, height: 690, borderColor: line, borderWidth: 0.8, color: white });
+              const scale = Math.min((W - 92) / image.width, 665 / image.height); const imageW = image.width * scale; const imageH = image.height * scale;
+              receiptPage.drawImage(image, { x: (W - imageW) / 2, y: 51 + (665 - imageH) / 2, width: imageW, height: imageH });
             } catch { /* Unsupported image files remain listed in the transaction register. */ }
           }
         }
