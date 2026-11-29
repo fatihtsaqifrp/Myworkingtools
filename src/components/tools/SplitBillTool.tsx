@@ -11,23 +11,46 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const starterPeople: Person[] = [{ id: uid(), name: 'Aku' }, { id: uid(), name: 'Teman' }];
 
 function parseReceipt(text: string, defaultPeople: string[]): BillItem[] {
-  const skip = /^(subtotal|total|grand total|tax|pajak|service|layanan|tip|change|cash|debit|credit|tunai|kembali|discount|diskon|qty|amount|terima kasih)/i;
-  return text.split(/\r?\n/).map((line) => {
-    const match = line.trim().match(/^(.+?)\s+(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
-    if (!match || skip.test(match[1].trim()) || match[1].trim().length < 2) return null;
-    const raw = match[2].replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.');
-    const amount = Number(raw);
-    if (!Number.isFinite(amount) || amount <= 0) return null;
-    return { id: uid(), name: match[1].trim().replace(/\s{2,}/g, ' '), amount, people: [...defaultPeople] };
-  }).filter((item): item is BillItem => item !== null).slice(0, 60);
+  const skip = /^(subtotal|sub total|total|grand total|jumlah|tax|pajak|ppn|service|layanan|tip|change|cash|debit|credit|tunai|kembali|discount|diskon|qty|amount|terima kasih|payment|balance|uang muka|sisa|limit|saldo|kartu)/i;
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const parseAmount = (value: string) => {
+    const cleaned = value.replace(/rp\.?/ig, '').replace(/[^\d.,]/g, '');
+    if (!cleaned || !/\d/.test(cleaned)) return 0;
+    const normalized = /[.,]\d{1,2}$/.test(cleaned) && /[.,].*[.,]/.test(cleaned)
+      ? cleaned.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.')
+      : cleaned.replace(/[.,]/g, '');
+    const amount = Number(normalized);
+    return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  };
+  const isDescription = (value: string) => /[a-zA-ZÀ-ÿ]/.test(value)
+    && !/^rp\b/i.test(value)
+    && !/^(?:[x×*\-_=\s]*\d+[x×*\-_=\s]*)+$/.test(value)
+    && !skip.test(value)
+    && value.length >= 2;
+  const candidates: BillItem[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].replace(/\s{2,}/g, ' ');
+    const inline = line.match(/^(.+?)\s+(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (inline && isDescription(inline[1].trim())) {
+      const amount = parseAmount(inline[2]);
+      if (amount) candidates.push({ id: uid(), name: inline[1].trim(), amount, people: [...defaultPeople] });
+      continue;
+    }
+    const amountOnly = line.match(/^(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i);
+    if (!amountOnly || index === 0) continue;
+    const previous = lines[index - 1].replace(/\s{2,}/g, ' ').trim();
+    if (!isDescription(previous) || /(?:^|\s)(?:rp\.?\s*)?\d[\d.,]*\s*$/i.test(previous)) continue;
+    const amount = parseAmount(amountOnly[1]);
+    if (amount) candidates.push({ id: uid(), name: previous, amount, people: [...defaultPeople] });
+  }
+  const unique = new Map<string, BillItem>();
+  candidates.forEach((item) => unique.set(`${item.name.toLocaleLowerCase('id')}|${item.amount}`, item));
+  return [...unique.values()].slice(0, 60);
 }
 
 export function SplitBillTool() {
   const [people, setPeople] = useState<Person[]>(starterPeople);
-  const [items, setItems] = useState<BillItem[]>([
-    { id: uid(), name: 'Nasi goreng', amount: 32000, people: starterPeople.map((person) => person.id) },
-    { id: uid(), name: 'Es teh', amount: 10000, people: starterPeople.map((person) => person.id) },
-  ]);
+  const [items, setItems] = useState<BillItem[]>([]);
   const [newName, setNewName] = useState('');
   const [taxPct, setTaxPct] = useState('');
   const [servicePct, setServicePct] = useState('');
@@ -78,7 +101,7 @@ export function SplitBillTool() {
       setReceiptText(result.text);
       const found = parseReceipt(result.text, activePeople.map((person) => person.id));
       if (found.length) { setItems(found); setNotice(`${found.length} item terbaca. Periksa nama dan harganya ya.`); }
-      else setNotice('Teks terbaca, tetapi item belum dikenali otomatis. Tambahkan item dari hasil OCR di bawah.');
+      else setNotice('Teks terbaca, tetapi item belum dikenali otomatis. Tambahkan item secara manual dan gunakan teks OCR sebagai acuan.');
     } catch (error) { setNotice(error instanceof Error ? error.message : 'OCR gagal.'); }
     finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
   };
@@ -141,7 +164,7 @@ export function SplitBillTool() {
     const link = document.createElement('a'); link.href = url; link.download = 'rincian-bagi-tagihan.pdf'; link.click(); URL.revokeObjectURL(url);
   };
 
-  return <div className="mx-auto max-w-6xl space-y-5 pb-8 text-slate-900 dark:text-slate-100">
+  return <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip pb-8 text-slate-900 dark:text-slate-100">
     <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-800 p-5 text-white shadow-xl shadow-indigo-950/10 sm:p-8">
       <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full border-[30px] border-white/5" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
@@ -152,8 +175,8 @@ export function SplitBillTool() {
       </div>
     </header>
 
-    <div className="grid gap-5 lg:grid-cols-[1.55fr_0.85fr]">
-      <div className="space-y-5">
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
+      <div className="min-w-0 space-y-5">
         <section className={cardClass}>
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-bold"><ScanLine size={18} className="text-indigo-600" /> Mulai dari bon</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Foto atau PDF sampai 1 MB. Hasil OCR bisa diedit sebelum dibagi.</p></div>
             <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(event) => void handleOcr(event.target.files?.[0])} />
@@ -166,10 +189,10 @@ export function SplitBillTool() {
         <section className={cardClass}>
           <div className="mb-4 flex items-center justify-between"><div><h2 className="flex items-center gap-2 font-bold"><Receipt size={18} className="text-indigo-600" /> Item bon</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pilih orang yang berbagi item. Centang lebih dari satu untuk membaginya rata.</p></div><button type="button" onClick={addItem} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><Plus size={15} /> Item</button></div>
           <div className="space-y-3">{items.map((item) => <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/50">
-            <div className="grid grid-cols-[1fr_112px_34px] gap-2"><input className={inputClass} value={item.name} onChange={(event) => updateItem(item.id, { name: event.target.value })} placeholder="Nama item" aria-label="Nama item" /><label className="relative"><span className="sr-only">Harga item</span><input className={`${inputClass} pl-8 text-right`} type="text" inputMode="decimal" value={item.amount || ''} onChange={(event) => updateItem(item.id, { amount: Number(event.target.value.replace(/[^\d]/g, '')) || 0 })} placeholder="Harga" /><span className="absolute left-2.5 top-2.5 text-xs text-slate-400">Rp</span></label><button type="button" aria-label="Hapus item" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="grid place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"><Trash2 size={16} /></button></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(92px,112px)_32px] gap-2"><input className={`${inputClass} min-w-0`} value={item.name} onChange={(event) => updateItem(item.id, { name: event.target.value })} placeholder="Nama item" aria-label="Nama item" /><label className="relative min-w-0"><span className="sr-only">Harga item</span><input className={`${inputClass} min-w-0 pl-8 text-right`} type="text" inputMode="decimal" value={item.amount || ''} onChange={(event) => updateItem(item.id, { amount: Number(event.target.value.replace(/[^\d]/g, '')) || 0 })} placeholder="Harga" /><span className="absolute left-2.5 top-2.5 text-xs text-slate-400">Rp</span></label><button type="button" aria-label="Hapus item" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="grid place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"><Trash2 size={16} /></button></div>
             <div className="mt-2 flex flex-wrap gap-2">{activePeople.map((person) => <label key={person.id} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${item.people.includes(person.id) ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200' : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'}`}><input type="checkbox" className="accent-indigo-600" checked={item.people.includes(person.id)} onChange={(event) => updateItem(item.id, { people: event.target.checked ? [...item.people, person.id] : item.people.filter((id) => id !== person.id) })} />{person.name}</label>)}</div>
           </div>)}
-          {!items.length && <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada item. Tambahkan item bon.</p>}</div>
+          {!items.length && <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500 dark:border-slate-700">Belum ada item. Pindai bon atau tambahkan item untuk mulai menghitung.</p>}</div>
         </section>
 
         <section className={cardClass}>
@@ -180,7 +203,7 @@ export function SplitBillTool() {
         </section>
       </div>
 
-      <aside className="space-y-5 lg:sticky lg:top-5 lg:self-start">
+      <aside className="min-w-0 space-y-5 xl:sticky xl:top-5 xl:self-start">
         <section className={cardClass}>
           <h2 className="font-bold">Biaya tambahan</h2><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pajak, layanan, tip, dan diskon dibagi sesuai nilai item tiap orang.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">{[['Pajak (%)', taxPct, setTaxPct], ['Layanan (%)', servicePct, setServicePct], ['Tip (%)', tipPct, setTipPct], ['Diskon (%)', discount, setDiscount]].map(([label, value, setter]) => <label key={label as string} className="text-xs font-medium text-slate-600 dark:text-slate-300">{label as string}<input className={`${inputClass} mt-1`} type="text" inputMode="decimal" placeholder="0" value={value as string} onChange={(event) => (setter as (v: string) => void)(event.target.value.replace(/[^\d.,]/g, '').replace(',', '.'))} /></label>)}</div>
