@@ -435,7 +435,7 @@ const server = createServer(async (request, response) => {
   setHeaders(response);
   try {
     const pathname = new URL(request.url, 'http://localhost').pathname;
-    if (pathname === '/api/health') return json(response, 200, { ok: true });
+    if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
