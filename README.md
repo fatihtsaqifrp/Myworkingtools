@@ -217,13 +217,17 @@ cd /Users/fatihtsaqif/Downloads/Merge
 # 2. Pasang dependensi
 npm install
 
-# 3. Jalankan server pengembangan
+# 3. Jalankan backend API di terminal pertama
+export GEMINI_RESEARCH_API_KEY="<key proyek AI Research yang terpisah>"
+npm start
+
+# 4. Jalankan Vite di terminal kedua (proxy /api ke backend port 10000)
 npm run dev
 # Buka http://localhost:5173
 
-# 4. Tes build produksi statis
+# 5. Tes build produksi
 npm run build
-npm run preview
+# Untuk API lokal gunakan npm start setelah build; npm run preview hanya menyajikan frontend.
 ```
 
 ---

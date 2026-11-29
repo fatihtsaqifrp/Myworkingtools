@@ -30,6 +30,14 @@ function rankChunks(pages: PageText[], query: string, limit: number) {
     .sort((a, b) => b.score - a.score).slice(0, limit).map(({ score: _score, ...page }) => page);
 }
 function saveBlob(blob: Blob, name: string) { const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+async function readApiResponse(response: Response) {
+  const raw = await response.text();
+  let payload: { text?: string; error?: string };
+  try { payload = JSON.parse(raw) as typeof payload; }
+  catch { throw new Error(`Server mengirim halaman HTML, bukan respons API (HTTP ${response.status}). Pastikan server terbaru aktif; untuk lokal, jalankan backend di port 10000.`); }
+  if (!response.ok) throw new Error(`${response.status} ${payload.error ?? 'Permintaan AI gagal.'}`.trim());
+  return payload;
+}
 function openNotebookDb() { return new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open('fwt-research-studio', 1); request.onupgradeneeded = () => request.result.createObjectStore('notebooks'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
 async function loadNotebook() { const db = await openNotebookDb(); return new Promise<StudioDoc[]>((resolve, reject) => { const request = db.transaction('notebooks', 'readonly').objectStore('notebooks').get('current'); request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result as StudioDoc[] : []); request.onerror = () => reject(request.error); }); }
 async function saveNotebook(docs: StudioDoc[]) { const db = await openNotebookDb(); return new Promise<void>((resolve, reject) => { const transaction = db.transaction('notebooks', 'readwrite'); transaction.objectStore('notebooks').put(docs, 'current'); transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); }); }
@@ -71,8 +79,7 @@ export function ResearchStudioTool() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abort.signal,
       body: JSON.stringify({ prompt, context }),
     });
-    const payload = await response.json() as { text?: string; error?: string };
-    if (!response.ok) throw new Error(`${response.status} ${payload.error ?? ''}`.trim());
+    const payload = await readApiResponse(response);
     if (!payload.text) throw new Error('Gemini tidak mengembalikan teks. Coba lagi atau ubah permintaan.');
     return payload.text;
   };

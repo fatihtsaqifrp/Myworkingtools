@@ -248,9 +248,9 @@ async function runGeminiAssistant(request, response) {
   const context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
   if (!prompt || !context) return json(response, 400, { error: 'Pilih sumber dan berikan instruksi sebelum meminta analisis.' });
   try {
-    const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}` }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 8192 } }),
+      body: JSON.stringify({ model: 'gemini-3.8-flash', input: `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}` }),
       signal: AbortSignal.timeout(60_000),
     });
     const payload = await upstream.json();
@@ -258,7 +258,8 @@ async function runGeminiAssistant(request, response) {
       const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
       return json(response, upstream.status === 429 ? 429 : 502, { error: `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}` });
     }
-    const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim();
+    const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
     if (!text) return json(response, 422, { error: 'Gemini tidak mengembalikan jawaban teks. Coba lagi.' });
     return json(response, 200, { text });
   } catch (error) {
@@ -379,6 +380,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
+    if (pathname.startsWith('/api/')) return json(response, 404, { error: 'Endpoint API tidak ditemukan. Pastikan deployment server terbaru sudah aktif.' });
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });
     return await serveStatic(request, response);
   } catch (error) {
