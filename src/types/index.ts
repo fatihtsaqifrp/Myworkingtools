@@ -39,7 +39,8 @@ export type ToolId =
   | 'clinical-calculator'
   | 'document-scanner'
   | 'menstrual-tracker'
-  | 'office-suite';
+  | 'office-suite'
+  | 'finance';
 
 export interface ToolMetadata {
   id: ToolId;

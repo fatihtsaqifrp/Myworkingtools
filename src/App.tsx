@@ -31,6 +31,7 @@ const EngineeringWorkbookTool = lazy(() => import('./components/tools/engineerin
 const ClinicalCalculatorTool = lazy(() => import('./components/tools/ClinicalCalculatorTool').then((module) => ({ default: module.ClinicalCalculatorTool })));
 const DocumentScannerTool = lazy(() => import('./components/tools/DocumentScannerTool').then((module) => ({ default: module.DocumentScannerTool })));
 const MenstrualTrackerTool = lazy(() => import('./components/tools/MenstrualTrackerTool').then((module) => ({ default: module.MenstrualTrackerTool })));
+const FinanceTool = lazy(() => import('./components/tools/FinanceTool').then((module) => ({ default: module.FinanceTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -72,7 +73,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'finance' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -116,6 +117,7 @@ export default function App() {
               {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
               {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={setActiveTool} />}
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
+              {activeTool === 'finance' && <FinanceTool />}
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               </div>
             </Suspense>

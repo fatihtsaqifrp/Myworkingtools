@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage,
   FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
-  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench,
+  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../types';
@@ -61,6 +61,7 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
   { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
   { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
+  { id: 'finance', title: 'Keuangan Pribadi & Usaha', description: 'Catat transaksi, aset, saham, emas, bon, dan buat laporan PDF.', group: 'Keuangan' },
 ];
 
 const GROUPS = [
@@ -72,6 +73,7 @@ const GROUPS = [
   { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
   { name: 'Engineering', description: 'Kumpulan kalkulator dan alat visual yang gampang dicoba.', icon: Wrench },
   { name: 'Kesehatan', description: 'Kalkulator klinis dan kebidanan untuk tenaga kesehatan.', icon: Shield },
+  { name: 'Keuangan', description: 'Catatan pribadi, portofolio, pembukuan usaha, dan laporan.', icon: Wallet },
 ];
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
@@ -90,6 +92,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'engineering-hydraulic': Minimize2, 'engineering-workbook': Table2,
   'clinical-calculator': Shield,
   'menstrual-tracker': CalendarDays,
+  finance: Wallet,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {
