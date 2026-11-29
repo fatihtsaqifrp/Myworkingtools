@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlignCenter, AlignLeft, Bold, Download, FileText, Italic, List, Plus, LoaderCircle,
+  AlignCenter, AlignLeft, Bold, Download, FileText, FileUp, Italic, List, Plus, LoaderCircle,
   Presentation, Table2, Trash2, Underline,
 } from 'lucide-react';
 import { Document, Packer, Paragraph, TextRun, type IRunOptions } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import * as XLSX from 'xlsx';
+import mammoth from 'mammoth';
+import { pdfjsLib } from '../../utils/pdfjs-config';
 import { SimilarityChecker } from './office/SimilarityChecker';
 
 type SuiteTab = 'docs' | 'sheets' | 'slides';
@@ -249,6 +251,50 @@ export function OfficeSuiteTool() {
     finally { setBusyAction(''); }
   };
 
+  const importDocument = async (file?: File) => {
+    if (!file) return;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['docx', 'pdf', 'txt', 'md'].includes(extension ?? '')) { setNotice('Format yang didukung: DOCX, PDF, TXT, dan Markdown.'); return; }
+    if (file.size > 25 * 1024 * 1024) { setNotice('Ukuran dokumen maksimal 25 MB.'); return; }
+    setBusyAction('Membuka dokumen…');
+    try {
+      let html = '';
+      if (extension === 'docx') {
+        const converted = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+        html = safeDocumentHtml(converted.value);
+        if (!new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim()) throw new Error('Dokumen Word tidak berisi teks yang dapat dibaca.');
+      } else if (extension === 'pdf') {
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        if (pdf.numPages > 150) throw new Error('PDF lebih dari 150 halaman. Pisahkan dokumen lalu impor kembali.');
+        const pages: string[] = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          const page = await pdf.getPage(pageNumber);
+          const content = await page.getTextContent();
+          const pageText = content.items.flatMap((item) => ('str' in item && item.str.trim()) ? [`${item.str}${item.hasEOL ? '\n' : ' '}`] : []).join('')
+            .replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim();
+          if (pageText) pages.push(pageText);
+        }
+        if (!pages.length) throw new Error('PDF ini tidak memiliki teks yang bisa dipilih. Jalankan OCR terlebih dahulu, lalu impor hasilnya.');
+        html = pages.map((page, index) => `<h2>Halaman ${index + 1}</h2>${page.split(/\n+/).filter(Boolean).map((line) => `<p>${line.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)}</p>`).join('')}`).join('');
+        html = safeDocumentHtml(html);
+      } else {
+        const text = await file.text();
+        html = safeDocumentHtml(text.replace(/\r/g, '').split(/\n{2,}/).map((paragraph) => `<p>${paragraph.split('\n').map((line) => line.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)).join('<br>')}</p>`).join(''));
+      }
+      if (!html.trim()) throw new Error('Dokumen tidak berisi teks yang bisa dibuka.');
+      if (editorRef.current) {
+        editorRef.current.innerHTML = html;
+        editorRef.current.dataset.ready = 'true';
+        setDocHtml(html);
+        setDocText(editorRef.current.innerText ?? editorRef.current.textContent ?? '');
+      }
+      setDocTitle(file.name.replace(/\.[^.]+$/, '') || 'Dokumen baru');
+      setNotice(`${file.name} dibuka dan tersimpan di perangkat.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Dokumen gagal dibuka.');
+    } finally { setBusyAction(''); }
+  };
+
   const applyDocCommand = (command: string, value?: string) => {
     editorRef.current?.focus();
     document.execCommand(command, false, value);
@@ -380,6 +426,7 @@ export function OfficeSuiteTool() {
         {tab === 'docs' && <div className="bg-slate-100">
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 bg-white p-3">
             <input aria-label="Nama dokumen" value={docTitle} onChange={(event) => setDocTitle(event.target.value)} className="mr-auto min-w-48 flex-1 rounded-lg border border-transparent px-3 py-2 text-sm font-semibold text-gray-800 outline-none hover:border-gray-200 focus:border-blue-400" />
+            <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 ${busyAction ? 'pointer-events-none opacity-50' : ''}`}><FileUp size={14}/>{busyAction.includes('Membuka') ? busyAction : 'Buka dokumen'}<input type="file" accept=".docx,.pdf,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,text/markdown" disabled={Boolean(busyAction)} className="sr-only" onChange={(event) => { void importDocument(event.target.files?.[0]); event.currentTarget.value = ''; }} /></label>
             <select aria-label="Jenis huruf" onChange={(event) => applyDocCommand('fontName', event.target.value)} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">{FONT_OPTIONS.map((font) => <option key={font}>{font}</option>)}</select>
             <select aria-label="Ukuran huruf" defaultValue="3" onChange={(event) => applyDocCommand('fontSize', event.target.value)} className="w-16 rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700">{[['2', '10'], ['3', '12'], ['4', '14'], ['5', '18'], ['6', '24']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             <select aria-label="Gaya paragraf" defaultValue="P" onChange={(event) => applyDocCommand('formatBlock', `<${event.target.value}>`)} className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700"><option value="P">Paragraf</option><option value="H1">Judul besar</option><option value="H2">Subjudul</option></select>
