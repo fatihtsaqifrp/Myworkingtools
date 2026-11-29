@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import CloudConvert from 'cloudconvert';
+import { parseReceiptWithGemini } from './gemini-receipt.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const DIST_DIR = resolve('dist');
@@ -214,6 +215,19 @@ async function runOcr(request, response) {
   }
 }
 
+async function runSplitBillParse(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 5)) {
+    return json(response, 429, { error: 'Batas pemindaian tercapai. Coba lagi satu menit lagi.' });
+  }
+  if (!process.env.GEMINI_API_KEY) return json(response, 503, { error: 'Gemini belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di Render.' });
+  const form = await parseForm(request, response, 4 * 1024 * 1024);
+  if (!form) return;
+  const result = await parseReceiptWithGemini(form.get('file'), process.env.GEMINI_API_KEY);
+  return json(response, result.status, result.body);
+}
+
 async function convertWithCloudConvert(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
@@ -322,6 +336,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
+    if (pathname === '/api/split-bill/parse') return await runSplitBillParse(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });

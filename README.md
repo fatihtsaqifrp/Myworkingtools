@@ -55,7 +55,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **18. Scientific Calculator** | Kalkulator ilmiah lokal dengan fungsi trigonometri (DEG/RAD), logaritma, akar, pangkat, faktorial, konstanta, dan riwayat perhitungan. |
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
 | **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman khusus untuk ringkasan, transaksi, akun, aset, utang, analisis, dan laporan. |
-| **21. Bagi Tagihan** | Pecah bon per item untuk banyak orang, alokasikan pajak/layanan/tip/diskon secara proporsional, pindai struk dengan OCR, bagikan rincian, atau unduh laporan PDF bergrafik visual. |
+| **21. Bagi Tagihan** | Analisis foto/PDF bon dengan Gemini AI untuk mengambil nama dan jumlah item, PPN/pajak, layanan, tip, diskon, subtotal, dan total. Periksa hasilnya, tentukan siapa berbagi item, bagikan rincian, atau unduh laporan PDF bergrafik. |
 
 ### Suite dan modul tambahan
 
@@ -105,6 +105,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 
 - Untuk melindungi memori tab, beberapa modul membatasi jumlah/ukuran file dan jumlah baris/dokumen per batch; batas yang tepat ditampilkan pada pesan validasi.
 - OCR.space Scanner dan Bulk Image OCR memerlukan `OCR_SPACE_API_KEY` di environment server. File dikirim ke server lalu diteruskan ke OCR.space; jangan gunakan untuk dokumen rahasia jika tidak menyetujui pemrosesan pihak ketiga. Server membatasi file hingga 1 MB dan 10 permintaan per menit per IP pada tiap instance (best effort, bukan kuota global). Paket gratis OCR.space membatasi PDF hingga 3 halaman dan Engine 3 hingga 1.000 konversi per bulan. Lihat [dokumentasi OCR.space](https://ocr.space/ocrapi).
+- Pemindai bon Bagi Tagihan memakai `GEMINI_API_KEY` di server, bukan di browser. Foto/PDF (maksimum 4 MB) dikirim ke Gemini setelah pengguna menyetujui konfirmasi; hasil terstruktur selalu bisa diperiksa dan diedit sebelum dibagi. Batas pemakaian gratis bergantung pada kuota akun/model Gemini. Konten pada tingkat gratis dapat dipakai Google untuk peningkatan layanan, jadi jangan unggah bon berisi data pembayaran atau informasi pribadi. Permintaan dibatasi hingga 5 kali per menit per IP pada tiap instance. Lihat [dokumentasi pemahaman gambar Gemini](https://ai.google.dev/gemini-api/docs/image-understanding), [structured output](https://ai.google.dev/gemini-api/docs/structured-output), dan [ketentuan tingkat gratis](https://ai.google.dev/gemini-api/docs/pricing).
 - Background removal mode lokal memakai model MODNet melalui Transformers.js; model/runtime sekitar 34 MB diunduh saat pertama digunakan dan gambar tidak dikirim ke server. Mode Cloud withoutBG memakai 1 kredit per gambar yang berhasil dan mengirim gambar ke layanan; maksimum 20 MB per gambar dan 10 gambar per menit.
 - Crop PDF mengubah batas tampilan (`CropBox`); konten di luar batas crop tidak dihapus permanen dan mungkin masih bisa dipulihkan.
 - Output background removal disediakan sebagai file PNG terpisah. Untuk batch, unduh tiap gambar dari tautan hasil agar browser tidak memblokir unduhan otomatis bertubi-tubi.
@@ -121,6 +122,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 ├── index.html                           # Entry HTML dengan metadata PWA
 ├── netlify.toml                         # Konfigurasi Netlify (COOP, COEP, CSP, Cache)
 ├── netlify/functions/ocr.mjs            # Proxy serverless OCR.space dengan API key rahasia
+├── netlify/functions/split-bill-parse.mjs # Proxy serverless Gemini untuk analisis bon
+├── server/gemini-receipt.mjs             # Analisis struk multimodal dengan hasil JSON terstruktur
 ├── package.json                         # Dependensi PDF, Office, media, OCR, dan WASM
 ├── tsconfig.json                        # Konfigurasi TypeScript ES2022
 ├── vite.config.ts                       # Konfigurasi Vite, PWA, & manual chunk splitting
@@ -219,8 +222,8 @@ npm run preview
 Blueprint `render.yaml` membuat satu Node web service yang menyajikan frontend dan API proxy. Tidak ada database.
 
 1. Push repository ke GitHub dan buat Blueprint di Render dari repository tersebut.
-2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR.
+2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan `GEMINI_API_KEY` bila ingin menggunakan pemindai struk Bagi Tagihan.
 3. Render menjalankan `npm ci && npm run build`, lalu `npm start`. Health check tersedia di `/api/health`.
 
-Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. Kedua OCR memerlukan `OCR_SPACE_API_KEY`. Semua key tetap rahasia di server.
+Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; analisis struk memerlukan `GEMINI_API_KEY`. Simpan semua key sebagai environment variable rahasia server dan jangan menaruhnya di source code atau frontend.
 # Myworkingtools

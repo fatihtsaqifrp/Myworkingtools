@@ -49,6 +49,11 @@
     Cache-Control = "no-cache, must-revalidate"
 
 [[redirects]]
+  from = "/api/split-bill/parse"
+  to = "/.netlify/functions/split-bill-parse"
+  status = 200
+
+[[redirects]]
   from = "https://fthtools.netlify.app/*"
   to = "https://tools.luminaspace.id/:splat"
   status = 301
