@@ -248,22 +248,35 @@ async function runGeminiAssistant(request, response) {
   const context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
   if (!prompt || !context) return json(response, 400, { error: 'Pilih sumber dan berikan instruksi sebelum meminta analisis.' });
   try {
-    const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ model: 'gemini-3.8-flash', input: `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}` }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    const payload = await upstream.json();
-    if (!upstream.ok) {
-      const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
-      return json(response, upstream.status === 429 ? 429 : 502, { error: `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}` });
+    const models = ['gemini-3.8-flash', 'gemini-3.5-flash'];
+    const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
+    for (let index = 0; index < models.length; index += 1) {
+      let upstream;
+      try {
+        upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({ model: models[index], input }),
+          signal: AbortSignal.timeout(index === 0 ? 18_000 : 8_000),
+        });
+      } catch (error) {
+        if (index + 1 < models.length && error?.name === 'TimeoutError') continue;
+        throw error;
+      }
+      const payload = await upstream.json();
+      if (!upstream.ok) {
+        const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
+        if (index + 1 < models.length && [404, 503].includes(upstream.status)) continue;
+        const status = [400, 401, 403, 429, 503].includes(upstream.status) ? upstream.status : 502;
+        return json(response, status, { error: `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}` });
+      }
+      const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
+        .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
+      if (!text) return json(response, 422, { error: 'Gemini tidak mengembalikan jawaban teks. Coba lagi.' });
+      return json(response, 200, { text, model: models[index] });
     }
-    const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
-      .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
-    if (!text) return json(response, 422, { error: 'Gemini tidak mengembalikan jawaban teks. Coba lagi.' });
-    return json(response, 200, { text });
+    return json(response, 503, { error: 'Model AI sedang sibuk. Coba lagi sebentar.' });
   } catch (error) {
-    return json(response, error?.name === 'TimeoutError' ? 504 : 502, { error: error?.name === 'TimeoutError' ? 'Analisis terlalu lama. Coba pilih sumber lebih sedikit.' : 'Tidak dapat menghubungi Gemini.' });
+    return json(response, error?.name === 'TimeoutError' ? 504 : 502, { error: error?.name === 'TimeoutError' ? 'Gemini melewati batas waktu. Coba kurangi sumber lalu ulangi.' : 'Tidak dapat menghubungi Gemini.' });
   }
 }
 
