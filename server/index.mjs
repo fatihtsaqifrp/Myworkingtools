@@ -234,8 +234,9 @@ async function runSplitBillParse(request, response) {
 }
 
 async function generateGeminiText(prompt, context, apiKey, signal) {
-  const models = ['gemini-3.5-flash', 'gemini-3.8-flash'];
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
   const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
+  const timedOutModels = [];
   for (let index = 0; index < models.length; index += 1) {
     if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
     let upstream;
@@ -244,13 +245,13 @@ async function generateGeminiText(prompt, context, apiKey, signal) {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: input }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'LOW' } },
+          generationConfig: { temperature: 0.3, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: index === 0 ? 'MINIMAL' : 'LOW' } },
           }),
-          signal: AbortSignal.any([signal, AbortSignal.timeout(index === 0 ? 24_000 : 12_000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(index === 0 ? 15_000 : 10_000)]),
       });
     } catch (error) {
       if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
-      if (index + 1 < models.length && error?.name === 'TimeoutError') continue;
+      if (error?.name === 'TimeoutError') { timedOutModels.push(models[index]); continue; }
       throw error;
     }
     const payload = await upstream.json();
@@ -265,7 +266,10 @@ async function generateGeminiText(prompt, context, apiKey, signal) {
     if (!text) { const failure = new Error('Gemini tidak mengembalikan jawaban teks. Coba lagi.'); failure.status = 422; throw failure; }
     return { text, model: models[index] };
   }
-  const failure = new Error('Model AI sedang sibuk. Coba lagi sebentar.'); failure.status = 503; throw failure;
+  const failure = new Error(timedOutModels.length
+    ? `Waktu respons habis untuk ${timedOutModels.join(' dan ')}.`
+    : 'Model AI sedang sibuk. Coba lagi sebentar.');
+  failure.status = timedOutModels.length ? 504 : 503; throw failure;
 }
 
 function pruneAiJobs() {
