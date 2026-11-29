@@ -40,6 +40,7 @@ export type ToolId =
   | 'document-scanner'
   | 'menstrual-tracker'
   | 'office-suite'
+  | 'ai-research-studio'
   | 'finance'
   | 'finance-personal'
   | 'finance-business'

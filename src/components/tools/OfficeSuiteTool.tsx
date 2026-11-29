@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlignCenter, AlignLeft, Bold, Download, FileText, Italic, List, Plus,
+  AlignCenter, AlignLeft, Bold, Download, FileText, Italic, List, Plus, LoaderCircle,
   Presentation, Table2, Trash2, Underline,
 } from 'lucide-react';
 import { Document, Packer, Paragraph, TextRun, type IRunOptions } from 'docx';
@@ -218,6 +218,7 @@ export function OfficeSuiteTool() {
   const [slideTheme, setSlideTheme] = useState<SlideTheme>(() => readDraft('office.slides.theme', 'Ocean'));
   const [slideFont, setSlideFont] = useState(() => readDraft('office.slides.font', 'Aptos'));
   const [notice, setNotice] = useState('Siap digunakan');
+  const [busyAction, setBusyAction] = useState('');
   const [draggingSheet, setDraggingSheet] = useState(false);
   const editorRef = useRef<HTMLDivElement>(null);
 
@@ -240,10 +241,10 @@ export function OfficeSuiteTool() {
   }, [tab, docHtml]);
 
   const exportDocx = async () => {
-    const paragraphs = exportDocBlocks(editorRef.current ?? document.createElement('div'));
-    const blob = await Packer.toBlob(new Document({ sections: [{ children: paragraphs }] }));
-    downloadBlob(blob, `${docTitle.trim() || 'dokumen'}.docx`);
-    setNotice('Dokumen berhasil diunduh.');
+    if (busyAction) return; setBusyAction('Menyusun DOCX…');
+    try { const paragraphs = exportDocBlocks(editorRef.current ?? document.createElement('div')); const blob = await Packer.toBlob(new Document({ sections: [{ children: paragraphs }] })); downloadBlob(blob, `${docTitle.trim() || 'dokumen'}.docx`); setNotice('Dokumen berhasil diunduh.'); }
+    catch { setNotice('Dokumen gagal diekspor. Coba lagi.'); }
+    finally { setBusyAction(''); }
   };
 
   const applyDocCommand = (command: string, value?: string) => {
@@ -258,6 +259,7 @@ export function OfficeSuiteTool() {
 
   const importSheet = async (file?: File) => {
     if (!file) return;
+    if (busyAction) return; setBusyAction('Membaca spreadsheet…');
     try {
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -278,10 +280,13 @@ export function OfficeSuiteTool() {
       setNotice(`${file.name} berhasil dibuka.`);
     } catch {
       setNotice('File tidak bisa dibuka. Coba file CSV atau Excel.');
-    }
+    } finally { setBusyAction(''); }
   };
 
-  const exportWorkbook = (type: 'xlsx' | 'csv') => {
+  const exportWorkbook = async (type: 'xlsx' | 'csv') => {
+    if (busyAction) return; setBusyAction(type === 'csv' ? 'Menyusun CSV…' : 'Menyusun Excel…');
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    try {
     const values = rows.map((row, r) => row.map((raw, c) => readCell(rows, r, c)));
     const sheet = XLSX.utils.aoa_to_sheet(values);
     rows.forEach((row, r) => row.forEach((raw, c) => {
@@ -304,9 +309,13 @@ export function OfficeSuiteTool() {
       downloadBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'lembar-kerja.xlsx');
     }
     setNotice(`Spreadsheet berhasil diunduh sebagai ${type.toUpperCase()}.`);
+    } catch { setNotice('Spreadsheet gagal diekspor. Coba lagi.'); }
+    finally { setBusyAction(''); }
   };
 
   const exportSlides = async () => {
+    if (busyAction) return; setBusyAction('Menyusun presentasi…');
+    try {
     const deck = new PptxGenJS();
     const theme = SLIDE_THEMES[slideTheme];
     deck.layout = 'LAYOUT_WIDE';
@@ -322,6 +331,8 @@ export function OfficeSuiteTool() {
     const blob = output instanceof Blob ? output : new Blob([output as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
     downloadBlob(blob, 'presentasi.pptx');
     setNotice('Presentasi berhasil diunduh.');
+    } catch { setNotice('Presentasi gagal diekspor. Coba lagi.'); }
+    finally { setBusyAction(''); }
   };
 
   const tabs: { id: SuiteTab; label: string; icon: typeof FileText }[] = [
@@ -359,7 +370,7 @@ export function OfficeSuiteTool() {
               <button type="button" title="Rata tengah" onMouseDown={(event) => event.preventDefault()} onClick={() => applyDocCommand('justifyCenter')} className="rounded p-1.5 text-gray-600 hover:bg-blue-50 hover:text-blue-700"><AlignCenter size={15} /></button>
               <label title="Warna teks" className="flex size-8 cursor-pointer items-center justify-center rounded text-gray-600 hover:bg-blue-50"><span className="text-sm font-bold">A</span><input type="color" aria-label="Warna teks" className="absolute h-0 w-0 opacity-0" onChange={(event) => applyDocCommand('foreColor', event.target.value)} /></label>
             </div>
-            <button type="button" onClick={exportDocx} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"><Download size={14} /> Unduh DOCX</button>
+            <button type="button" disabled={Boolean(busyAction)} onClick={() => void exportDocx()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:opacity-50">{busyAction ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14}/>}{busyAction || 'Unduh DOCX'}</button>
           </div>
           <div className="max-h-[70vh] overflow-auto px-3 py-6 sm:px-8">
             <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={() => { setDocHtml(safeDocumentHtml(editorRef.current?.innerHTML ?? '')); setNotice('Tersimpan otomatis.'); }} className="mx-auto min-h-[720px] max-w-[820px] rounded-sm bg-white px-10 py-12 text-[12pt] leading-7 text-gray-800 shadow-md outline-none sm:px-16" style={{ fontFamily: 'Arial' }} />
@@ -369,7 +380,7 @@ export function OfficeSuiteTool() {
         {tab === 'sheets' && <div className="space-y-3 p-3 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-sm font-semibold text-gray-900">Lembar kerja</h2><p className="text-xs text-gray-500">Ketik angka atau rumus seperti =SUM(A1:A5).</p></div>
-            <div className="flex flex-wrap gap-2"><label className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Buka CSV / Excel<input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={(event) => void importSheet(event.target.files?.[0])} /></label><button type="button" onClick={() => exportWorkbook('csv')} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Unduh CSV</button><button type="button" onClick={() => exportWorkbook('xlsx')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">Unduh Excel</button></div>
+            <div className="flex flex-wrap gap-2"><label className={`cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 ${busyAction ? 'pointer-events-none opacity-50' : ''}`}>{busyAction ? <LoaderCircle size={13} className="mr-1 inline animate-spin"/> : null}{busyAction || 'Buka CSV / Excel'}<input type="file" accept=".csv,.xlsx,.xls" disabled={Boolean(busyAction)} className="sr-only" onChange={(event) => void importSheet(event.target.files?.[0])} /></label><button type="button" disabled={Boolean(busyAction)} onClick={() => void exportWorkbook('csv')} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-700 transition-all duration-200 hover:bg-gray-50 disabled:opacity-50">{busyAction.includes('CSV') ? <LoaderCircle size={13} className="animate-spin"/> : null}{busyAction.includes('CSV') ? busyAction : 'Unduh CSV'}</button><button type="button" disabled={Boolean(busyAction)} onClick={() => void exportWorkbook('xlsx')} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:opacity-50">{busyAction.includes('Excel') ? <LoaderCircle size={13} className="animate-spin"/> : null}{busyAction.includes('Excel') ? busyAction : 'Unduh Excel'}</button></div>
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-slate-50 px-3 py-2 text-xs"><span className="w-12 font-semibold text-gray-600">{columnName(selectedCell.col)}{selectedCell.row + 1}</span><span className="text-gray-400">fx</span><input aria-label="Rumus atau nilai" value={activeFormula} onChange={(event) => updateCell(selectedCell.row, selectedCell.col, event.target.value)} className="min-w-0 flex-1 rounded border border-gray-200 bg-white px-2 py-1.5 outline-none focus:border-blue-400" placeholder="Ketik nilai atau rumus, misalnya =SUM(B2:B8)" /></div>
           <div onDragOver={(event) => { event.preventDefault(); setDraggingSheet(true); }} onDragLeave={() => setDraggingSheet(false)} onDrop={(event) => { event.preventDefault(); setDraggingSheet(false); void importSheet(event.dataTransfer.files[0]); }} className={`max-h-[60vh] overflow-auto rounded-lg border transition ${draggingSheet ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`}>
@@ -380,7 +391,7 @@ export function OfficeSuiteTool() {
         </div>}
 
         {tab === 'slides' && <div className="space-y-4 bg-slate-100 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div><h2 className="text-sm font-semibold text-gray-900">Presentasi</h2><p className="text-xs text-gray-500">Atur tema dan huruf, lalu edit setiap slide.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Tema slide" value={slideTheme} onChange={(event) => setSlideTheme(event.target.value as SlideTheme)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{Object.keys(SLIDE_THEMES).map((theme) => <option key={theme}>{theme}</option>)}</select><select aria-label="Jenis huruf slide" value={slideFont} onChange={(event) => setSlideFont(event.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{[...FONT_OPTIONS, 'Aptos'].map((font) => <option key={font}>{font}</option>)}</select><button type="button" onClick={exportSlides} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"><Download size={14} /> Unduh PPTX</button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div><h2 className="text-sm font-semibold text-gray-900">Presentasi</h2><p className="text-xs text-gray-500">Atur tema dan huruf, lalu edit setiap slide.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Tema slide" value={slideTheme} onChange={(event) => setSlideTheme(event.target.value as SlideTheme)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{Object.keys(SLIDE_THEMES).map((theme) => <option key={theme}>{theme}</option>)}</select><select aria-label="Jenis huruf slide" value={slideFont} onChange={(event) => setSlideFont(event.target.value)} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs">{[...FONT_OPTIONS, 'Aptos'].map((font) => <option key={font}>{font}</option>)}</select><button type="button" disabled={Boolean(busyAction)} onClick={() => void exportSlides()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:opacity-50">{busyAction.includes('presentasi') ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14}/>}{busyAction.includes('presentasi') ? busyAction : 'Unduh PPTX'}</button></div></div>
           <div className="grid gap-4 xl:grid-cols-[200px_minmax(0,1fr)]"><aside className="flex gap-2 overflow-x-auto xl:flex-col">{slides.map((slide, index) => <button type="button" key={index} onClick={() => document.getElementById(`slide-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="min-w-32 rounded-lg border border-gray-200 bg-white p-3 text-left text-xs text-gray-600 hover:border-blue-300 xl:min-w-0">Slide {index + 1}<span className="mt-1 block truncate font-semibold text-gray-800">{slide.title || 'Tanpa judul'}</span></button>)}<button type="button" onClick={() => setSlides((current) => [...current, { title: '', body: '' }])} className="inline-flex min-w-32 items-center justify-center gap-1 rounded-lg border border-dashed border-gray-300 bg-white p-3 text-xs font-medium text-blue-700 hover:border-blue-400 xl:min-w-0"><Plus size={14} /> Slide baru</button></aside>
             <div className="space-y-5">{slides.map((slide, index) => { const theme = SLIDE_THEMES[slideTheme]; return <article id={`slide-${index}`} key={index} className="relative mx-auto aspect-video w-full max-w-4xl rounded-lg p-6 shadow-md sm:p-10" style={{ background: `#${theme.background}`, color: `#${theme.text}`, fontFamily: slideFont }}><div className="absolute left-6 top-6 h-1 w-12 rounded-full sm:left-10 sm:top-10" style={{ background: `#${theme.accent}` }} /><div className="flex h-full flex-col justify-center"><input aria-label={`Judul slide ${index + 1}`} value={slide.title} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, title: event.target.value } : item))} className="mb-4 w-full border-b border-transparent bg-transparent pb-1 text-2xl font-bold outline-none hover:border-gray-300 focus:border-blue-400 sm:text-4xl" placeholder="Klik untuk menulis judul" style={{ color: `#${theme.text}`, fontFamily: slideFont }} /><textarea aria-label={`Isi slide ${index + 1}`} value={slide.body} onChange={(event) => setSlides((current) => current.map((item, i) => i === index ? { ...item, body: event.target.value } : item))} className="min-h-24 w-full resize-none border-b border-transparent bg-transparent text-sm leading-7 outline-none hover:border-gray-300 focus:border-blue-400 sm:text-lg" placeholder="Tambahkan isi slide" style={{ color: `#${theme.text}`, fontFamily: slideFont }} /></div>{slides.length > 1 && <button type="button" aria-label={`Hapus slide ${index + 1}`} onClick={() => setSlides((current) => current.filter((_, i) => i !== index))} className="absolute right-3 top-3 rounded-md bg-white/80 p-2 text-gray-500 hover:text-red-600"><Trash2 size={15} /></button>}</article>; })}</div>
           </div>

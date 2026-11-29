@@ -47,6 +47,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'document-scanner': { label: 'SCAN', color: 'document' },
   'menstrual-tracker': { label: 'ICS', color: 'document' },
   'office-suite': { label: 'DOCX / XLSX / PPTX', color: 'document' },
+  'ai-research-studio': { label: 'PDF / AI', color: 'document' },
   finance: { label: 'IDR / PDF', color: 'spreadsheet' },
   'finance-personal': { label: 'IDR / PDF', color: 'spreadsheet' },
   'finance-business': { label: 'IDR / PDF', color: 'spreadsheet' },

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileImage, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Download, FileImage, Plus, RefreshCw, Trash2, LoaderCircle } from 'lucide-react';
 import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
+import { FinancialAssistant } from './FinancialAssistant';
 
 type Book = 'personal' | 'business';
-type FinanceSection = 'overview' | 'transactions' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports';
+type FinanceSection = 'overview' | 'transactions' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
 type EntryKind = 'income' | 'expense' | 'buy' | 'sell' | 'transfer' | 'borrow' | 'debt_payment';
 type Profile = { id: string; name: string; businessName: string };
 type LedgerAccount = { id: string; profileId: string; book: Book; name: string; openingBalance: number; accountType?: 'cash' | 'credit_card' | 'loan'; dueDay?: number; monthlyInstallment?: number };
@@ -125,6 +126,8 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [newProfileName, setNewProfileName] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const [saving, setSaving] = useState(false);
   const [includeReceipts, setIncludeReceipts] = useState(true);
 
   useEffect(() => {
@@ -138,7 +141,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     return () => { alive = false; };
   }, []);
 
-  useEffect(() => { if (store) void writeStore(store).catch(() => setNotice('Data belum tersimpan. Penyimpanan browser mungkin penuh. Unduh cadangan JSON.')); }, [store]);
+  useEffect(() => { if (!store) return; let active = true; setSaving(true); void writeStore(store).then(() => { if (active) setSaving(false); }).catch(() => { if (active) { setSaving(false); setNotice('Data belum tersimpan. Penyimpanan browser mungkin penuh. Unduh cadangan JSON.'); } }); return () => { active = false; }; }, [store]);
 
   const profile = store?.profiles.find((item) => item.id === profileId) ?? store?.profiles[0];
   const currentEntries = useMemo(() => (store?.entries ?? []).filter((entry) => entry.profileId === profile?.id && entry.book === book), [store?.entries, profile?.id, book]);
@@ -268,7 +271,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
 
   const refreshPrices = async () => {
     if (!store || !holdings.length) { setNotice('Tambahkan pembelian aset terlebih dahulu.'); return; }
-    setBusy(true); setNotice('Mengambil harga referensi…'); const nextQuotes = { ...store.quotes }; const failures: string[] = [];
+    setBusy(true); setBusyAction('Memuat harga aset…'); setNotice('Mengambil harga referensi…'); const nextQuotes = { ...store.quotes }; const failures: string[] = [];
     await Promise.all(holdings.map(async (holding) => {
       try {
         if (holding.assetType === 'gold') {
@@ -289,13 +292,13 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
         } else { return; }
       } catch { failures.push(holding.label); }
     }));
-    setStore({ ...store, quotes: nextQuotes }); setBusy(false);
+    setStore({ ...store, quotes: nextQuotes }); setBusy(false); setBusyAction('');
     setNotice(failures.length ? `Sebagian harga tidak berhasil dimuat (${failures.join(', ')}). Kamu tetap bisa memasukkan harga manual.` : 'Harga referensi diperbarui. Cek waktu dan sumber sebelum digunakan.');
   };
 
   const makeReport = async () => {
     if (!store || !profile) return;
-    setBusy(true);
+    setBusy(true); setBusyAction('Menyusun laporan PDF…');
     try {
       const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
       const W = 595; const H = 842; const margin = 38;
@@ -428,19 +431,29 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength) as ArrayBuffer;
       saveBlob(new Blob([pdfBuffer], { type: 'application/pdf' }), `laporan-${book}-${month}.pdf`); setNotice('Laporan PDF berhasil dibuat.');
     } catch { setNotice('PDF gagal dibuat. Coba kurangi jumlah bon yang disertakan.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setBusyAction(''); }
   };
 
   const backup = () => { if (!store) return; saveBlob(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }), 'cadangan-keuangan.json'); };
+  const aiFinanceContext = {
+    buku: book === 'personal' ? 'Pribadi' : 'Perusahaan', profil: book === 'business' ? profile?.businessName || profile?.name : profile?.name,
+    periode: monthLabel(month), pemasukanPendapatan: income, pengeluaranBeban: expenses, arusKasBersihAtauHasilPeriode: profit,
+    totalKasRekening: allCash, totalNilaiInvestasiEstimasi: investmentValue, totalKewajibanTercatat: totalLiabilities, kekayaanBersihEstimasi: netWorth,
+    pengeluaranPerKategori: expenseGroups.map((item) => ({ kategori: item.name, jumlah: item.value })),
+    rekening: accountBalances.map(({ name, balance, accountType, dueDay, monthlyInstallment }) => ({ nama: name, saldo: balance, jenis: accountType ?? 'kas/bank', jatuhTempoTanggal: dueDay, targetCicilanBulanan: monthlyInstallment })),
+    portofolio: holdings.map(({ label, assetType, quantity, cost, key }) => ({ aset: label, jenis: assetType, unit: quantity, nilaiPerolehan: cost, nilaiEstimasi: quantity * (store?.quotes[key]?.price ?? cost / Math.max(quantity, 1e-9)) })),
+    catatan: 'Ringkasan agregat dari transaksi yang dicatat. Bukan data rekening atau laporan lengkap; bunga pinjaman mungkin tidak tersedia.',
+  };
   const restore = async (file?: File) => { if (!file || !store) return; try { const parsed = JSON.parse(await file.text()) as FinanceStore; if (!Array.isArray(parsed.profiles) || !Array.isArray(parsed.entries)) throw new Error(); const migrated = ensureLedgerAccounts(parsed); setStore(migrated); setProfileId(migrated.profiles[0]?.id ?? ''); setAccount(''); setNotice('Cadangan berhasil dipulihkan.'); } catch { setNotice('File cadangan tidak valid.'); } };
 
   if (!store) return <div className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Membuka buku keuangan lokal…</div>;
 
-  return <section className="mx-auto max-w-6xl space-y-5">
+  return <section className="mx-auto max-w-7xl space-y-5">
     <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{book === 'personal' ? 'Buku Keuangan Personal' : 'Buku Keuangan Perusahaan'}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{book === 'personal' ? 'Keuangan Pribadi' : `Keuangan Perusahaan${profile?.businessName ? ` · ${profile.businessName}` : ''}`}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{book === 'personal' ? 'Kelola arus kas, rekening, investasi, utang, dan kebiasaan belanja pribadi.' : 'Kelola pemasukan, biaya operasional, kas, aset, kewajiban, dan laporan perusahaan.'} Data tersimpan di browser perangkat ini.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={backup} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><Download size={15}/>Cadangan JSON</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><FileImage size={15}/>Pulihkan<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event.target.files?.[0])}/></label></div></div>
     </header>
     <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">Privasi: transaksi dan bon disimpan di IndexedDB pada browser ini, tidak dikirim ke server. Buat profil terpisah untuk tiap orang yang memakai perangkat bersama dan ekspor cadangan secara berkala.</div>
     {notice && <p role="status" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">{notice}</p>}
+    {saving && <p role="status" className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle size={14} className="animate-spin"/>Menyimpan perubahan di perangkat…</p>}
 
     <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><div className="grid gap-3 sm:grid-cols-[minmax(160px,1fr)_auto]"><label className="text-xs font-medium text-slate-600">Profil lokal<select value={profile?.id ?? ''} onChange={(event) => setProfileId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">{store.profiles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label className="text-xs font-medium text-slate-600">Periode<input type="month" value={month} onChange={(event) => setMonth(event.target.value || monthKey())} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"/></label></div><div className="flex gap-2"><input value={newProfileName} onChange={(event) => setNewProfileName(event.target.value)} placeholder={book === 'personal' ? 'Profil orang baru' : 'Profil perusahaan baru'} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900"/><button type="button" onClick={addProfile} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white"><Plus size={14}/>Profil</button></div></section>
 
@@ -450,8 +463,10 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       ['accounts', book === 'personal' ? 'Rekening' : 'Kas & akun'],
       ['portfolio', book === 'personal' ? 'Investasi' : 'Aset'],
       ['debts', book === 'personal' ? 'Utang & cicilan' : 'Utang & kewajiban'],
-      ['analysis', 'Analisis'], ['reports', book === 'personal' ? 'Laporan PDF' : 'Jurnal & laporan'],
+      ['analysis', 'Analisis'], ['reports', book === 'personal' ? 'Laporan PDF' : 'Jurnal & laporan'], ['ai', 'AI Keuangan'],
     ] as [FinanceSection, string][]).map(([id, label]) => <button key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${section === id ? 'border-blue-700 bg-blue-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'}`}>{label}</button>)}</nav>
+
+    {section === 'ai' && <FinancialAssistant key={`${book}-${profile?.id}`} book={book} context={aiFinanceContext}/>}
 
     {section === 'overview' && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {[{ label: book === 'personal' ? 'Pemasukan bulan ini' : 'Pendapatan bulan ini', value: income, tone: 'emerald' }, { label: book === 'personal' ? 'Pengeluaran bulan ini' : 'Beban bulan ini', value: expenses, tone: 'rose' }, { label: book === 'personal' ? 'Arus kas bersih' : 'Laba / rugi periode', value: profit, tone: profit >= 0 ? 'blue' : 'amber' }, { label: book === 'personal' ? 'Total utang' : 'Total kewajiban', value: totalLiabilities, tone: 'rose' }, { label: book === 'personal' ? 'Kekayaan bersih' : 'Aset bersih', value: netWorth, tone: 'violet' }].map((card) => <div key={card.label} className={`rounded-2xl border p-4 ${card.tone === 'emerald' ? 'border-emerald-200 bg-emerald-50' : card.tone === 'rose' ? 'border-rose-200 bg-rose-50' : card.tone === 'amber' ? 'border-amber-200 bg-amber-50' : card.tone === 'violet' ? 'border-violet-200 bg-violet-50' : 'border-blue-200 bg-blue-50'}`}><p className="text-xs font-medium text-slate-600">{card.label}</p><p className="mt-1 text-xl font-bold text-slate-900">{money(card.value)}</p><p className="mt-1 text-[10px] text-slate-500">{card.label.includes('utang') || card.label.includes('kewajiban') ? `${accountBalances.filter((item) => item.accountType === 'loan' || item.accountType === 'credit_card').length} akun utang/kartu` : `Periode ${monthLabel(month)}`}</p></div>)}
@@ -482,16 +497,16 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
           {kind !== 'debt_payment' && <label className="text-xs font-medium text-slate-600">{kind === 'transfer' ? 'Rekening sumber' : kind === 'borrow' ? 'Rekening penerima dana' : 'Rekening kas / bank / kartu'}<select value={activeAccount?.id ?? ''} onChange={(event) => setAccount(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">{selectableSourceAccounts.map((item) => <option key={item.id} value={item.id}>{item.name}{item.accountType === 'credit_card' ? ' · kartu kredit' : ''}</option>)}</select></label>}
           {kind === 'debt_payment' && <><label className="text-xs font-medium text-slate-600">Total pembayaran (pokok + bunga/biaya)<NumericInput min={0} value={amount} onValueChange={setAmount} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></label><label className="text-xs font-medium text-slate-600">Bagian pokok yang mengurangi utang<NumericInput min={0} value={principalAmount} onValueChange={setPrincipalAmount} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/><span className="mt-1 block text-[10px] text-slate-500">Bunga/biaya dihitung otomatis: {money(Math.max(0, amount - principalAmount))}</span></label><label className="text-xs font-medium text-slate-600">Rekening pembayaran<select value={activeAccount?.id ?? ''} onChange={(event) => setAccount(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">{selectableSourceAccounts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></>}
           {(kind === 'transfer' || kind === 'borrow' || kind === 'debt_payment') && <label className="text-xs font-medium text-slate-600">{kind === 'transfer' ? 'Rekening tujuan' : kind === 'borrow' ? 'Catat sebagai utang / kartu kredit' : 'Utang / kartu kredit yang dibayar'}<select value={activeDestinationAccount?.id ?? ''} onChange={(event) => setDestinationAccount(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">{selectableDestinationAccounts.map((item) => <option key={item.id} value={item.id}>{item.name}{item.accountType === 'credit_card' ? ' · kartu kredit' : item.accountType === 'loan' ? ' · utang' : ''}</option>)}</select></label>}
-          <label className="text-xs font-medium text-slate-600 sm:col-span-2">Bon / bukti transaksi<input type="file" accept="image/jpeg,image/png,application/pdf" onChange={(event) => void uploadReceipt(event.target.files?.[0])} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700"/>{receipt && <span className="mt-1 block text-emerald-700">Terlampir: {receipt.name}</span>}</label></div><button type="button" onClick={addEntry} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"><Plus size={17}/>Simpan transaksi</button>
+          <label className="text-xs font-medium text-slate-600 sm:col-span-2">Bon / bukti transaksi<input type="file" accept="image/jpeg,image/png,application/pdf" onChange={(event) => void uploadReceipt(event.target.files?.[0])} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700"/>{receipt && <span className="mt-1 block text-emerald-700">Terlampir: {receipt.name}</span>}</label></div><button type="button" disabled={saving || busy} onClick={addEntry} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? <LoaderCircle size={17} className="animate-spin" /> : <Plus size={17} />}{saving ? 'Menyimpan…' : 'Simpan transaksi'}</button>
         </div>}
       </div>}
 
       {(section === 'transactions' || section === 'debts' || section === 'portfolio' || section === 'reports') && <div className="space-y-4">
-        {section === 'portfolio' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Portofolio investasi' : 'Aset investasi perusahaan'}</h2><p className="mt-1 text-xs text-slate-500">Saham BEI, reksa dana, dan emas; harga juga bisa diisi manual.</p></div><button type="button" disabled={busy || !holdings.some((item) => item.assetType !== 'mutual_fund')} onClick={() => void refreshPrices()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"><RefreshCw size={14} className={busy ? 'animate-spin' : ''}/>Perbarui harga</button></div>
+        {section === 'portfolio' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Portofolio investasi' : 'Aset investasi perusahaan'}</h2><p className="mt-1 text-xs text-slate-500">Saham BEI, reksa dana, dan emas; harga juga bisa diisi manual.</p></div><button type="button" disabled={busy || !holdings.some((item) => item.assetType !== 'mutual_fund')} onClick={() => void refreshPrices()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <RefreshCw size={14} />}{busy ? busyAction || 'Memuat harga…' : 'Perbarui harga'}</button></div>
           {!holdings.length ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Catat pembelian saham, reksa dana, atau emas untuk melihat portofolio di sini.</p> : <div className="mt-4 space-y-3">{holdings.map((holding) => { const quote = store.quotes[holding.key]; const fallback = holding.cost / holding.quantity; const unit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'lembar saham' : 'unit'; const priceUnit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'saham' : 'unit / NAB'; return <div key={holding.key} className="rounded-xl border border-slate-200 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">{holding.label}</p><p className="text-[11px] text-slate-500">{holding.quantity.toLocaleString('id-ID', { maximumFractionDigits: 4 })} {unit}</p></div><p className="text-right text-sm font-bold text-slate-900">{money(holding.quantity * (quote?.price ?? fallback))}</p></div><div className="mt-2 flex items-center gap-2"><span className="text-[10px] text-slate-500">Harga/{priceUnit}:</span><NumericInput min={0} value={quote?.price ?? fallback} onValueChange={(price) => setStore({ ...store, quotes: { ...store.quotes, [holding.key]: { price, currency: 'IDR', asOf: new Date().toISOString(), source: 'Input manual' } } })} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs"/>{quote && <span className="max-w-24 truncate text-[9px] text-slate-400" title={`${quote.source} · ${quote.asOf}`}>{quote.source}</span>}</div></div>; })}</div>}
           <p className="mt-3 text-[10px] leading-4 text-slate-400">Harga internet bersifat referensi, dapat terlambat, dan berbeda dari harga jual/beli aktual. Harga emas spot bukan harga toko; saham menggunakan kode BEI seperti BBCA.</p>
         </section>}
-        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar jurnal, saldo kas dan kewajiban, serta lampiran bon.</p></div><button type="button" disabled={busy} onClick={() => void makeReport()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"><Download size={14}/>Buat PDF</button></div><label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah</label>
+        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar jurnal, saldo kas dan kewajiban, serta lampiran bon.</p></div><button type="button" disabled={busy} onClick={() => void makeReport()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah</label>
           {book === 'business' && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900"><strong>Akuntansi usaha:</strong> Pemasukan, beban, pembelian aset, dan penjualan aset otomatis dicatat sebagai jurnal debit-kredit seimbang. Laporan resmi akrual, utang, persediaan, dan pajak perlu disesuaikan.</div>}
         </section>}
         {(section === 'transactions' || section === 'debts') && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mt-1 flex items-center justify-between border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold text-slate-800">{section === 'debts' ? 'Aktivitas utang & kartu' : book === 'personal' ? 'Riwayat transaksi' : 'Jurnal transaksi perusahaan'} · {monthEntries.length}</h3><span className="text-xs text-slate-500">Kas: {money(allCash)}</span></div>

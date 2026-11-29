@@ -1,4 +1,5 @@
 import type { ProcessTelemetry } from '../../types';
+import { LoaderCircle } from 'lucide-react';
 
 interface ProgressBarProps {
   telemetry: ProcessTelemetry;
@@ -23,7 +24,7 @@ export function ProgressBar({ telemetry, onCancel, title = 'Sedang Memproses...'
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
+          <LoaderCircle size={15} aria-hidden="true" className="animate-spin text-blue-700" />
           <h4 className="text-xs font-bold text-blue-900">{title}</h4>
         </div>
 

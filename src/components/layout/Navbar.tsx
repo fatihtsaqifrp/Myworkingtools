@@ -12,7 +12,7 @@ interface NavbarProps {
 export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode }: NavbarProps) {
   return (
     <header className="bg-transparent">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
         {/* Brand with Courier Monospace Typography */}
         <button
           type="button"
