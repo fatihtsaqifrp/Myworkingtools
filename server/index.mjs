@@ -234,16 +234,19 @@ async function runSplitBillParse(request, response) {
 }
 
 async function generateGeminiText(prompt, context, apiKey, signal) {
-  const models = ['gemini-3.8-flash', 'gemini-3.5-flash'];
+  const models = ['gemini-3.5-flash', 'gemini-3.8-flash'];
   const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
   for (let index = 0; index < models.length; index += 1) {
     if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
     let upstream;
     try {
-      upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[index]}:generateContent`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({ model: models[index], input }),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(index === 0 ? 18_000 : 8_000)]),
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: input }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'LOW' } },
+          }),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(index === 0 ? 24_000 : 12_000)]),
       });
     } catch (error) {
       if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
@@ -258,8 +261,7 @@ async function generateGeminiText(prompt, context, apiKey, signal) {
       failure.status = [400, 401, 403, 429, 503].includes(upstream.status) ? upstream.status : 502;
       throw failure;
     }
-    const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
-      .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
+    const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim();
     if (!text) { const failure = new Error('Gemini tidak mengembalikan jawaban teks. Coba lagi.'); failure.status = 422; throw failure; }
     return { text, model: models[index] };
   }
@@ -303,7 +305,10 @@ async function runGeminiAssistant(request, response) {
     job.status = 'done'; job.text = result.text; job.model = result.model;
   }).catch((error) => {
     job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
-    job.error = error?.message ?? 'Analisis AI gagal.'; job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
+    job.error = error?.name === 'TimeoutError'
+      ? 'Model AI terlalu lama merespons. Coba ulangi atau pilih lebih sedikit sumber.'
+      : error?.message ?? 'Analisis AI gagal.';
+    job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
   });
   return json(response, 202, { jobId: id, status: job.status });
 }
@@ -320,7 +325,9 @@ function readAiJob(request, response, id, cancel = false) {
   }
   if (request.method !== 'GET') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (isRateLimited(getClientIp(request), 120)) return json(response, 429, { error: 'Terlalu sering memeriksa status. Tunggu sebentar.' });
-  if (job.status === 'failed') return json(response, job.errorStatus, { status: job.status, error: job.error });
+  // Keep job-state responses at HTTP 200 so Cloudflare forwards the JSON result
+  // instead of replacing upstream 5xx responses with its own HTML error page.
+  if (job.status === 'failed') return json(response, 200, { status: job.status, error: job.error });
   return json(response, 200, { status: job.status, ...(job.status === 'done' ? { text: job.text, model: job.model } : {}) });
 }
 
