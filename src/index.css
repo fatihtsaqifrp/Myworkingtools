@@ -330,6 +330,11 @@ body {
   .theme-dark .theme-toggle:hover {
     background-color: #263449 !important;
   }
+
+  .theme-dark .clinical-tool button:not([class*="text-"]),
+  .theme-dark .menstrual-tracker button:not([class*="text-"]) {
+    color: #e2e8f0 !important;
+  }
 }
 
 @media (max-width: 640px) {
