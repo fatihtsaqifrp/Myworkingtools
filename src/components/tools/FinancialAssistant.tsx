@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, Bot, LoaderCircle, Send, Sparkles } from 'lucide-react';
+import { requestAi } from '../../utils/ai-request';
 
 type Props = { book: 'personal' | 'business'; context: unknown };
 const prompts = [
@@ -9,14 +10,6 @@ const prompts = [
   { title: 'Ringkasan eksekutif laba-rugi & jurnal', prompt: 'Buat ringkasan eksekutif periode ini untuk buku perusahaan. Rangkum pendapatan, beban utama, kas, aset, kewajiban dan kualitas data. Tandai bahwa buku ini berbasis kas bila relevan; jangan mengklaim laporan akrual atau pajak.' },
 ];
 function explain(error: unknown) { const message = error instanceof Error ? error.message : String(error); if (/429|RESOURCE_EXHAUSTED/.test(message)) return 'Batas permintaan AI tercapai. Coba lagi nanti.'; if (/403/.test(message)) return 'Server tidak memiliki akses ke Gemini. Admin perlu memeriksa environment.'; if (/400/.test(message)) return 'Permintaan ditolak. Coba sederhanakan pertanyaan.'; if (/404/.test(message)) return 'Model Gemini yang dikonfigurasi tidak tersedia di server.'; return message; }
-async function readApiResponse(response: Response) {
-  const raw = await response.text();
-  let payload: { text?: string; error?: string };
-  try { payload = JSON.parse(raw) as typeof payload; }
-  catch { throw new Error(`Server mengirim halaman HTML, bukan respons API (HTTP ${response.status}). Pastikan server terbaru aktif; untuk lokal, jalankan backend di port 10000.`); }
-  if (!response.ok) throw new Error(`${response.status} ${payload.error ?? 'Analisis gagal.'}`.trim());
-  return payload;
-}
 
 export function FinancialAssistant({ book, context }: Props) {
   const [question, setQuestion] = useState('');
@@ -27,9 +20,8 @@ export function FinancialAssistant({ book, context }: Props) {
   const analyze = async (prompt: string) => {
     setBusy(true); setError(''); setAnswer(''); const controller = new AbortController(); abort.current = controller;
     try {
-      const response = await fetch('/api/ai/finance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ prompt: `Kamu adalah asisten edukasi pencatatan keuangan. Analisis ringkasan buku ${book === 'personal' ? 'pribadi' : 'perusahaan'} berikut. Jangan mengarang data yang tidak ada, hitung hanya rasio yang bisa didukung data, bedakan temuan dan saran, gunakan Bahasa Indonesia yang jelas, dan jangan menyarankan produk investasi tertentu.\n\nTUGAS: ${prompt}`, context: JSON.stringify(context) }) });
-      const payload = await readApiResponse(response);
-      if (!payload.text) throw new Error('Gemini belum mengembalikan analisis.'); setAnswer(payload.text);
+      const text = await requestAi('/api/ai/finance', { prompt: `Kamu adalah asisten edukasi pencatatan keuangan. Analisis ringkasan buku ${book === 'personal' ? 'pribadi' : 'perusahaan'} berikut. Jangan mengarang data yang tidak ada, hitung hanya rasio yang bisa didukung data, bedakan temuan dan saran, gunakan Bahasa Indonesia yang jelas, dan jangan menyarankan produk investasi tertentu.\n\nTUGAS: ${prompt}`, context: JSON.stringify(context) }, controller.signal);
+      setAnswer(text);
     } catch (err) { if (!(err instanceof Error && err.name === 'AbortError')) setError(explain(err)); }
     finally { abort.current = null; setBusy(false); }
   };

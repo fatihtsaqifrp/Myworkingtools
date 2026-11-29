@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
@@ -20,6 +21,7 @@ const MIME_TYPES = {
   '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 const recentRequests = new Map();
+const aiJobs = new Map();
 
 function setHeaders(response) {
   response.setHeader('X-Frame-Options', 'DENY');
@@ -231,6 +233,49 @@ async function runSplitBillParse(request, response) {
   return json(response, result.status, result.body);
 }
 
+async function generateGeminiText(prompt, context, apiKey, signal) {
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash'];
+  const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
+  for (let index = 0; index < models.length; index += 1) {
+    if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
+    let upstream;
+    try {
+      upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({ model: models[index], input }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(index === 0 ? 18_000 : 8_000)]),
+      });
+    } catch (error) {
+      if (signal.aborted) throw new DOMException('Pekerjaan dibatalkan.', 'AbortError');
+      if (index + 1 < models.length && error?.name === 'TimeoutError') continue;
+      throw error;
+    }
+    const payload = await upstream.json();
+    if (!upstream.ok) {
+      const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
+      if (index + 1 < models.length && [404, 503].includes(upstream.status)) continue;
+      const failure = new Error(`Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}`);
+      failure.status = [400, 401, 403, 429, 503].includes(upstream.status) ? upstream.status : 502;
+      throw failure;
+    }
+    const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
+    if (!text) { const failure = new Error('Gemini tidak mengembalikan jawaban teks. Coba lagi.'); failure.status = 422; throw failure; }
+    return { text, model: models[index] };
+  }
+  const failure = new Error('Model AI sedang sibuk. Coba lagi sebentar.'); failure.status = 503; throw failure;
+}
+
+function pruneAiJobs() {
+  const cutoff = Date.now() - 10 * 60_000;
+  for (const [id, job] of aiJobs) {
+    if (job.createdAt < cutoff) {
+      if (job.status === 'processing') job.controller.abort();
+      aiJobs.delete(id);
+    }
+  }
+}
+
 async function runGeminiAssistant(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
@@ -247,37 +292,36 @@ async function runGeminiAssistant(request, response) {
   const prompt = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 12_000) : '';
   const context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
   if (!prompt || !context) return json(response, 400, { error: 'Pilih sumber dan berikan instruksi sebelum meminta analisis.' });
-  try {
-    const models = ['gemini-3.8-flash', 'gemini-3.5-flash'];
-    const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
-    for (let index = 0; index < models.length; index += 1) {
-      let upstream;
-      try {
-        upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-          method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({ model: models[index], input }),
-          signal: AbortSignal.timeout(index === 0 ? 18_000 : 8_000),
-        });
-      } catch (error) {
-        if (index + 1 < models.length && error?.name === 'TimeoutError') continue;
-        throw error;
-      }
-      const payload = await upstream.json();
-      if (!upstream.ok) {
-        const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
-        if (index + 1 < models.length && [404, 503].includes(upstream.status)) continue;
-        const status = [400, 401, 403, 429, 503].includes(upstream.status) ? upstream.status : 502;
-        return json(response, status, { error: `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}` });
-      }
-      const text = payload?.output_text?.trim() || payload?.steps?.filter((step) => step.type === 'model_output')
-        .flatMap((step) => step.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('').trim();
-      if (!text) return json(response, 422, { error: 'Gemini tidak mengembalikan jawaban teks. Coba lagi.' });
-      return json(response, 200, { text, model: models[index] });
-    }
-    return json(response, 503, { error: 'Model AI sedang sibuk. Coba lagi sebentar.' });
-  } catch (error) {
-    return json(response, error?.name === 'TimeoutError' ? 504 : 502, { error: error?.name === 'TimeoutError' ? 'Gemini melewati batas waktu. Coba kurangi sumber lalu ulangi.' : 'Tidak dapat menghubungi Gemini.' });
+  pruneAiJobs();
+  if ([...aiJobs.values()].filter((job) => job.status === 'processing').length >= 4) {
+    return json(response, 429, { error: 'Server sedang memproses beberapa permintaan AI. Tunggu sebentar lalu coba lagi.' });
   }
+  const id = randomUUID();
+  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: '' };
+  aiJobs.set(id, job);
+  void generateGeminiText(prompt, context, apiKey, job.controller.signal).then((result) => {
+    job.status = 'done'; job.text = result.text; job.model = result.model;
+  }).catch((error) => {
+    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
+    job.error = error?.message ?? 'Analisis AI gagal.'; job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
+  });
+  return json(response, 202, { jobId: id, status: job.status });
+}
+
+function readAiJob(request, response, id, cancel = false) {
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  pruneAiJobs();
+  const job = aiJobs.get(id);
+  if (!job) return json(response, 404, { error: 'Pekerjaan AI tidak ditemukan atau sudah kedaluwarsa. Jalankan ulang analisis.' });
+  if (cancel) {
+    if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+    if (job.status === 'processing') job.controller.abort();
+    return json(response, 202, { status: job.status === 'processing' ? 'cancelled' : job.status });
+  }
+  if (request.method !== 'GET') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (isRateLimited(getClientIp(request), 120)) return json(response, 429, { error: 'Terlalu sering memeriksa status. Tunggu sebentar.' });
+  if (job.status === 'failed') return json(response, job.errorStatus, { status: job.status, error: job.error });
+  return json(response, 200, { status: job.status, ...(job.status === 'done' ? { text: job.text, model: job.model } : {}) });
 }
 
 async function convertWithCloudConvert(request, response) {
@@ -389,6 +433,8 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
     if (pathname === '/api/split-bill/parse') return await runSplitBillParse(request, response);
+    const aiJobRoute = pathname.match(/^\/api\/ai\/jobs\/([0-9a-f-]+)(\/cancel)?$/i);
+    if (aiJobRoute) return readAiJob(request, response, aiJobRoute[1], Boolean(aiJobRoute[2]));
     if (pathname === '/api/ai/research') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
