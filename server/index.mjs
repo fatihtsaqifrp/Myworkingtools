@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import CloudConvert from 'cloudconvert';
 import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-receipt.mjs';
+import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const DIST_DIR = resolve('dist');
@@ -348,6 +349,41 @@ async function runRelationshipAnalysis(request, response) {
   return json(response, 202, { jobId: id, status: job.status });
 }
 
+async function runSimilarityCheck(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 5)) return json(response, 429, { error: 'Batas pemeriksaan tercapai. Coba lagi satu menit lagi.' });
+  const apiKey = process.env.GEMINI_SIMILARITY_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'Pemeriksa kemiripan belum dikonfigurasi. Admin perlu mengatur GEMINI_SIMILARITY_API_KEY di environment server.' });
+  let raw = '';
+  for await (const chunk of request) {
+    raw += chunk.toString();
+    if (raw.length > 40_000) return json(response, 413, { error: 'Dokumen terlalu panjang untuk pencarian web (maksimal 18.000 karakter).' });
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { return json(response, 400, { error: 'Format permintaan pemeriksaan tidak valid.' }); }
+  const action = body?.action === 'paraphrase' ? 'paraphrase' : 'check';
+  const input = action === 'paraphrase' ? body?.sentence : body?.text;
+  if (typeof input !== 'string' || !input.trim()) return json(response, 400, { error: action === 'paraphrase' ? 'Pilih kalimat yang ingin diparafrase.' : 'Dokumen kosong.' });
+  if (action === 'paraphrase' && input.length > 1_500) return json(response, 413, { error: 'Kalimat terlalu panjang untuk diparafrase.' });
+  pruneAiJobs();
+  if ([...aiJobs.values()].filter((job) => job.status === 'processing').length >= 4) return json(response, 429, { error: 'Server sedang memproses beberapa permintaan AI. Tunggu sebentar lalu coba lagi.' });
+  const id = randomUUID();
+  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: 'gemini-2.5-flash' };
+  aiJobs.set(id, job);
+  const work = action === 'paraphrase'
+    ? paraphraseSimilaritySentence(input, apiKey, job.controller.signal)
+    : analyzeWebSimilarity(input, apiKey, job.controller.signal).then((result) => JSON.stringify(result));
+  void work.then((result) => {
+    job.status = 'done'; job.text = result;
+  }).catch((error) => {
+    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
+    job.error = error?.name === 'TimeoutError' ? 'Pencarian web terlalu lama. Coba lagi.' : error?.message ?? 'Pemeriksaan kemiripan gagal.';
+    job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
+  });
+  return json(response, 202, { jobId: id, status: job.status });
+}
+
 function readAiJob(request, response, id, cancel = false) {
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   pruneAiJobs();
@@ -480,6 +516,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/ai/research') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/relationship') return await runRelationshipAnalysis(request, response);
+    if (pathname === '/api/ai/similarity') return await runSimilarityCheck(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
     if (pathname.startsWith('/api/')) return json(response, 404, { error: 'Endpoint API tidak ditemukan. Pastikan deployment server terbaru sudah aktif.' });

@@ -18,3 +18,5 @@ services:
         sync: false
       - key: GEMINI_RESEARCH_API_KEY
         sync: false
+      - key: GEMINI_SIMILARITY_API_KEY
+        sync: false

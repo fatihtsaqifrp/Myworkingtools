@@ -6,6 +6,7 @@ import {
 import { Document, Packer, Paragraph, TextRun, type IRunOptions } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import * as XLSX from 'xlsx';
+import { SimilarityChecker } from './office/SimilarityChecker';
 
 type SuiteTab = 'docs' | 'sheets' | 'slides';
 interface Slide { title: string; body: string }
@@ -212,6 +213,7 @@ export function OfficeSuiteTool() {
   const [tab, setTab] = useState<SuiteTab>('docs');
   const [docTitle, setDocTitle] = useState(() => readDraft('office.docs.title', 'Dokumen baru'));
   const [docHtml, setDocHtml] = useState(() => safeDocumentHtml(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis. Pilih teks untuk mengubah huruf, ukuran, warna, atau perataan.</p>')));
+  const [docText, setDocText] = useState(() => new DOMParser().parseFromString(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis.</p>'), 'text/html').body.textContent ?? '');
   const [rows, setRows] = useState<string[][]>(() => readDraft('office.sheets.rows', makeRows()));
   const [selectedCell, setSelectedCell] = useState<CellAddress>({ row: 0, col: 0 });
   const [slides, setSlides] = useState<Slide[]>(() => readDraft('office.slides.items', [{ title: 'Presentasi baru', body: 'Tambahkan isi presentasi di sini.' }]));
@@ -250,6 +252,24 @@ export function OfficeSuiteTool() {
   const applyDocCommand = (command: string, value?: string) => {
     editorRef.current?.focus();
     document.execCommand(command, false, value);
+  };
+
+  const replaceDocSentence = (before: string, after: string) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const value = node.textContent ?? '';
+      const index = value.toLocaleLowerCase().indexOf(before.toLocaleLowerCase());
+      if (index < 0) continue;
+      node.textContent = `${value.slice(0, index)}${after}${value.slice(index + before.length)}`;
+      setDocHtml(safeDocumentHtml(editor.innerHTML));
+      setDocText(editor.innerText ?? editor.textContent ?? '');
+      setNotice('Kalimat berhasil diganti.');
+      return;
+    }
+    setNotice('Kalimat tidak ditemukan di editor. Pilih kalimat yang disorot lalu coba lagi.');
   };
 
   const updateCell = (rowIndex: number, colIndex: number, value: string) => {
@@ -372,8 +392,11 @@ export function OfficeSuiteTool() {
             </div>
             <button type="button" disabled={Boolean(busyAction)} onClick={() => void exportDocx()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:opacity-50">{busyAction ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14}/>}{busyAction || 'Unduh DOCX'}</button>
           </div>
-          <div className="max-h-[70vh] overflow-auto px-3 py-6 sm:px-8">
-            <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={() => { setDocHtml(safeDocumentHtml(editorRef.current?.innerHTML ?? '')); setNotice('Tersimpan otomatis.'); }} className="mx-auto min-h-[720px] max-w-[820px] rounded-sm bg-white px-10 py-12 text-[12pt] leading-7 text-gray-800 shadow-md outline-none sm:px-16" style={{ fontFamily: 'Arial' }} />
+          <div className="grid gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:p-5">
+            <div className="max-h-[78vh] min-w-0 overflow-auto px-1 py-1 sm:px-2">
+              <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={() => { setDocHtml(safeDocumentHtml(editorRef.current?.innerHTML ?? '')); setDocText(editorRef.current?.innerText ?? ''); setNotice('Tersimpan otomatis.'); }} className="mx-auto min-h-[720px] max-w-[820px] rounded-sm bg-white px-6 py-8 text-[12pt] leading-7 text-gray-800 shadow-md outline-none sm:px-16 sm:py-12" style={{ fontFamily: 'Arial' }} />
+            </div>
+            <SimilarityChecker text={docText} editorRef={editorRef} onReplace={replaceDocSentence} />
           </div>
         </div>}
 

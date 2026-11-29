@@ -65,7 +65,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | Suite / modul | Fitur |
 | :--- | :--- |
 | **Konversi Dokumen** | Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain; mode lokal atau CloudConvert sesuai konfigurasi dan pilihan pengguna. |
-| **Office Suite** | Ruang kerja lokal untuk membuat dan mengedit dokumen, spreadsheet, dan presentasi; ekspor menggunakan format Office yang didukung browser. |
+| **Office Suite** | Ruang kerja lokal untuk dokumen, spreadsheet, dan presentasi, dengan ekspor Office, pembanding teks lokal real-time, serta pemeriksa kemiripan sumber web opsional. |
 | **AI Research Studio** | Notebook riset dengan daftar sumber PDF dan catatan, pilihan sumber aktif, chat berbasis halaman relevan dengan sitasi, serta Studio untuk rangkuman, flashcards, mindmap, parafrase, dan draft presentasi. Ekstraksi PDF berjalan lokal; analisis diproses sebagai job server yang bisa dipantau/dibatalkan, memakai `GEMINI_RESEARCH_API_KEY` (terpisah dari key Split Bill). |
 | **Engineering Suite** | Menu khusus untuk Grafik Data, Grafik & Rumus, Konversi Satuan, Kode & Data, Diagram, Model 3D/CAD, Oli & Pelumas, Aliran & Hidrolik, Panas & Pendingin, Balok & Roda Gigi, Motor & Listrik, Sensor & Elektronika, serta Beton & Besi. |
 | **Kalkulator Hidrolik** | Hitung silinder, tekanan/ketebalan pipa, kapasitas akumulator, dan kebutuhan mesin press. Hasilnya merupakan perkiraan rekayasa dan perlu diverifikasi terhadap standar desain yang berlaku. |
@@ -105,6 +105,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 - AI Keuangan mengirim ringkasan agregat buku aktif ke endpoint server `/api/ai/finance` hanya saat pengguna memilih prompt atau mengirim pertanyaan. Deskripsi transaksi dan file bon tidak disertakan. Gemini memakai `GEMINI_RESEARCH_API_KEY` di environment server; key tidak berada di localStorage atau bundle browser. Jangan jalankan analisis pada data yang tidak ingin diproses layanan AI. Hasil tidak mengubah buku dan bukan nasihat keuangan profesional.
 - AI Research Studio membaca teks PDF di browser. Saat analisis dijalankan, konteks sumber terpilih dikirim ke `/api/ai/research` dan diteruskan server ke Gemini memakai `GEMINI_RESEARCH_API_KEY` dari environment. Kutipan halaman adalah petunjuk untuk diperiksa pada sumber asli, bukan jaminan akurasi. API key tidak disimpan di browser dan tidak disertakan dalam bundle frontend.
 - AI Research Studio dan AI Keuangan membuat job server singkat lalu memeriksa status lewat `/api/ai/jobs/:id`; ini menghindari request analisis panjang berakhir sebagai halaman timeout dari proxy Render. Job disimpan sementara di memori server dan kedaluwarsa setelah 10 menit.
+- Pemeriksa kemiripan Office Suite membandingkan teks dengan dokumen `.txt`/`.md` lokal di Web Worker browser. Teks pembanding lokal tidak dikirim ke server. Pemeriksaan sumber web baru berjalan setelah pengguna memilih tombol cek atau mode otomatis; dokumen aktif (maksimal 18.000 karakter) dikirim ke `/api/ai/similarity`, dicari lewat Google Search Grounding, lalu maksimal lima halaman publik yang dapat dibaca dibandingkan dengan n-gram/Jaccard. Hasil terakhir disimpan di localStorage. Cakupannya terbatas pada sumber yang ditemukan dan berhasil diambil, jadi skor bukan pemeriksaan menyeluruh atau jaminan bebas plagiarisme. Parafrase AI juga mengirim kalimat terpilih ke server. API key `GEMINI_SIMILARITY_API_KEY` hanya berada di environment backend.
 
 ### Data kesehatan dan batas interpretasi
 
@@ -229,6 +230,7 @@ npm install
 
 # 3. Jalankan backend API di terminal pertama
 export GEMINI_RESEARCH_API_KEY="<key proyek AI Research yang terpisah>"
+export GEMINI_SIMILARITY_API_KEY="<key proyek pemeriksa kemiripan>"
 export GEMINI_API_KEY="<key proyek Gemini untuk Split Bill dan analisis hubungan>"
 npm start
 
@@ -248,8 +250,8 @@ npm run build
 Blueprint `render.yaml` membuat satu Node web service yang menyajikan frontend dan API proxy. Tidak ada database.
 
 1. Push repository ke GitHub dan buat Blueprint di Render dari repository tersebut.
-2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan pemindai bon Bagi Tagihan; isi `GEMINI_API_KEY` khusus untuk analisis bon Split Bill. Untuk AI Research Studio dan AI Keuangan, isi secret terpisah `GEMINI_RESEARCH_API_KEY`. Kedua key diatur melalui Environment Render dan tidak boleh ditaruh di source code, README, atau frontend.
+2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan pemindai bon Bagi Tagihan; isi `GEMINI_API_KEY` khusus untuk analisis bon Split Bill. Untuk AI Research Studio dan AI Keuangan, isi `GEMINI_RESEARCH_API_KEY`; untuk pencarian kemiripan dan parafrase, isi `GEMINI_SIMILARITY_API_KEY`. Semua key diatur sebagai secret melalui Environment Render, bukan disimpan di source code atau frontend.
 3. Render menjalankan `npm ci && npm run build`, lalu `npm start`. Health check tersedia di `/api/health`.
 
-Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai endpoint backend `/api/ai/research` dan `/api/ai/finance` dengan key proyek berbeda, `GEMINI_RESEARCH_API_KEY`. Atur kedua secret melalui Environment Render atau environment lokal saat menjalankan server.
+Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai `GEMINI_RESEARCH_API_KEY`. Pemeriksa kemiripan memakai `GEMINI_SIMILARITY_API_KEY` yang terpisah. Atur secret melalui Environment Render atau environment lokal saat menjalankan server.
 # Myworkingtools
