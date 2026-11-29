@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, BookOpen, Check, Clipboard, FileText, KeyRound, LoaderCircle, Plus, Send, Settings2, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, Clipboard, FileText, LoaderCircle, Plus, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import PptxGenJS from 'pptxgenjs';
@@ -9,20 +9,18 @@ pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 type Tab = 'chat' | 'summary' | 'flashcards' | 'mindmap' | 'slides' | 'paraphrase';
 type PageText = { file: string; page: number; text: string };
 type StudioDoc = { id: string; name: string; pages: PageText[] };
-const KEY = 'fwt_gemini_studio_api_key';
-const MODEL = 'gemini-2.5-flash';
 const TABS: { id: Tab; label: string; title: string }[] = [
-  { id: 'chat', label: 'Tanya dokumen', title: 'Tanya & Chat Dokumen' }, { id: 'summary', label: 'Rangkuman', title: 'Rangkuman otomatis' },
+  { id: 'chat', label: 'Chat', title: 'Tanya sumber pilihanmu' }, { id: 'summary', label: 'Rangkuman', title: 'Rangkuman otomatis' },
   { id: 'flashcards', label: 'Flashcards', title: 'Flashcards interaktif' }, { id: 'mindmap', label: 'Mindmap', title: 'Mindmap visual' },
   { id: 'slides', label: 'Draft PPT', title: 'Generator draft PPT' }, { id: 'paraphrase', label: 'Parafrase', title: 'Parafrase dokumen' },
 ];
 function friendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) return 'Kuota atau batas permintaan Gemini tercapai (429). Tunggu sebentar atau ganti API key.';
-  if (message.includes('403')) return 'Akses Gemini ditolak (403). Periksa API key dan akses model di Google AI Studio.';
-  if (message.includes('400')) return 'Permintaan ditolak (400). Ringkas dokumen yang dipilih atau periksa API key/model.';
-  if (message.includes('404')) return 'Model tidak tersedia untuk API key ini (404). Periksa akses model di Google AI Studio.';
-  if (message.includes('API_KEY_INVALID') || message.includes('API key not valid')) return 'API key tidak valid. Periksa atau ganti key di Pengaturan.';
+  if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) return 'Batas permintaan AI tercapai. Tunggu sebentar lalu coba lagi.';
+  if (message.includes('403')) return 'Server tidak memiliki akses ke Gemini. Admin perlu memeriksa konfigurasi environment.';
+  if (message.includes('400')) return 'Permintaan ditolak. Pilih lebih sedikit sumber atau sederhanakan pertanyaan.';
+  if (message.includes('404')) return 'Model Gemini yang dikonfigurasi tidak tersedia di server.';
+  if (message.includes('API_KEY_INVALID') || message.includes('API key not valid')) return 'Gemini belum siap. Admin perlu memeriksa GEMINI_API_KEY pada environment server.';
   if (message.includes('AbortError')) return 'Proses dibatalkan.';
   return message;
 }
@@ -32,19 +30,25 @@ function rankChunks(pages: PageText[], query: string, limit: number) {
     .sort((a, b) => b.score - a.score).slice(0, limit).map(({ score: _score, ...page }) => page);
 }
 function saveBlob(blob: Blob, name: string) { const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+function openNotebookDb() { return new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open('fwt-research-studio', 1); request.onupgradeneeded = () => request.result.createObjectStore('notebooks'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+async function loadNotebook() { const db = await openNotebookDb(); return new Promise<StudioDoc[]>((resolve, reject) => { const request = db.transaction('notebooks', 'readonly').objectStore('notebooks').get('current'); request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result as StudioDoc[] : []); request.onerror = () => reject(request.error); }); }
+async function saveNotebook(docs: StudioDoc[]) { const db = await openNotebookDb(); return new Promise<void>((resolve, reject) => { const transaction = db.transaction('notebooks', 'readwrite'); transaction.objectStore('notebooks').put(docs, 'current'); transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); }); }
 
 export function ResearchStudioTool() {
   const [tab, setTab] = useState<Tab>('chat');
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(KEY) ?? '');
-  const [keyDraft, setKeyDraft] = useState(() => localStorage.getItem(KEY) ?? '');
-  const [showSettings, setShowSettings] = useState(!localStorage.getItem(KEY));
   const [docs, setDocs] = useState<StudioDoc[]>([]);
+  const [notebookReady, setNotebookReady] = useState(false);
+  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [noteTitle, setNoteTitle] = useState('Catatan saya');
+  const [noteText, setNoteText] = useState('');
+  const [showNoteEditor, setShowNoteEditor] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [answerSources, setAnswerSources] = useState<PageText[]>([]);
   const [chatHistory, setChatHistory] = useState<{ question: string; answer: string }[]>([]);
   const [cards, setCards] = useState<{ front: string; back: string }[]>([]);
   const [cardIndex, setCardIndex] = useState(0);
@@ -55,22 +59,22 @@ export function ResearchStudioTool() {
   const cancelled = useRef(false);
   const pdfTask = useRef<pdfjs.PDFDocumentLoadingTask | null>(null);
   const [mindmapSvg, setMindmapSvg] = useState('');
-  const pages = useMemo(() => docs.flatMap((doc) => doc.pages), [docs]);
+  useEffect(() => { localStorage.removeItem('fwt_gemini_studio_api_key'); void loadNotebook().then((saved) => { setDocs(saved); setSelectedDocIds(saved.map((doc) => doc.id)); }).catch(() => setError('Notebook lokal belum bisa dibaca. Coba muat ulang halaman.')).finally(() => setNotebookReady(true)); }, []);
+  useEffect(() => { if (notebookReady) void saveNotebook(docs).catch(() => setError('Sumber gagal disimpan ke penyimpanan lokal perangkat.')); }, [docs, notebookReady]);
+  const pages = useMemo(() => docs.filter((doc) => selectedDocIds.includes(doc.id)).flatMap((doc) => doc.pages), [docs, selectedDocIds]);
   const fullText = useMemo(() => pages.map((page) => `[${page.file} - Hal. ${page.page}]\n${page.text}`).join('\n\n'), [pages]);
   const tokenEstimate = Math.ceil(fullText.length / 4);
 
   const request = async (prompt: string, context = fullText) => {
-    if (!apiKey.trim()) { setShowSettings(true); throw new Error('Tambahkan API key Google AI Studio terlebih dahulu.'); }
     const abort = new AbortController(); controller.current = abort;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() }, signal: abort.signal,
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nKONTEKS DOKUMEN (kutip sumber dengan format [NamaFile - Hal. X], jangan mengarang kutipan):\n${context}` }] }], generationConfig: { temperature: 0.35 } }),
+    const response = await fetch('/api/ai/research', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abort.signal,
+      body: JSON.stringify({ prompt, context }),
     });
-    const payload = await response.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string; status?: string } };
-    if (!response.ok) throw new Error(`${response.status} ${payload.error?.status ?? ''} ${payload.error?.message ?? ''}`.trim());
-    const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim();
-    if (!text) throw new Error('Gemini tidak mengembalikan teks. Coba lagi atau ubah permintaan.');
-    return text;
+    const payload = await response.json() as { text?: string; error?: string };
+    if (!response.ok) throw new Error(`${response.status} ${payload.error ?? ''}`.trim());
+    if (!payload.text) throw new Error('Gemini tidak mengembalikan teks. Coba lagi atau ubah permintaan.');
+    return payload.text;
   };
   const perform = async (task: Tab, customQuestion?: string) => {
     if (!pages.length) { setError('Tambahkan satu atau lebih PDF dan ekstrak teksnya terlebih dahulu.'); return; }
@@ -78,9 +82,10 @@ export function ResearchStudioTool() {
     try {
       let context = fullText;
       let prompt = '';
+      let usedPages: PageText[] = [];
       if (task === 'chat') {
         const query = customQuestion?.trim() || question.trim(); if (!query) throw new Error('Tulis pertanyaan tentang dokumen.');
-        const selected = rankChunks(pages, query, 8); context = selected.map((page) => `[${page.file} - Hal. ${page.page}]\n${page.text}`).join('\n\n');
+        const selected = rankChunks(pages, query, 8); usedPages = selected; context = selected.map((page) => `[${page.file} - Hal. ${page.page}]\n${page.text}`).join('\n\n');
         prompt = `Jawab berdasarkan konteks yang tersedia. Cantumkan sitasi [NamaFile - Hal. X] untuk setiap klaim penting. Jika jawaban tidak ditemukan, katakan tidak ditemukan. Pertanyaan: ${query}`;
         setProgress('Mencari bagian dokumen yang relevan…');
       } else if (task === 'summary') prompt = 'Buat rangkuman terstruktur dalam bahasa Indonesia: ringkasan eksekutif, poin utama, bukti/data penting, kesimpulan, dan hal yang belum jelas. Sertakan sitasi halaman.';
@@ -90,7 +95,7 @@ export function ResearchStudioTool() {
       else prompt = `Parafrase isi dokumen secara runtut dalam bahasa Indonesia tanpa mengubah fakta atau angka. Pisahkan berdasarkan dokumen dan cantumkan sitasi halaman. Instruksi tambahan: ${customQuestion || 'Pertahankan istilah teknis penting.'}`;
       setProgress('Meminta analisis ke Gemini…');
       const text = await request(prompt, context);
-      if (task === 'chat') { setAnswer(text); setChatHistory((old) => [{ question: customQuestion?.trim() || question.trim(), answer: text }, ...old].slice(0, 12)); setQuestion(''); }
+      if (task === 'chat') { setAnswer(text); setAnswerSources(usedPages); setChatHistory((old) => [{ question: customQuestion?.trim() || question.trim(), answer: text }, ...old].slice(0, 12)); setQuestion(''); }
       else if (task === 'flashcards') {
         const json = text.match(/\[[\s\S]*\]/)?.[0]; if (!json) throw new Error('Format flashcard tidak terbaca. Coba buat ulang.');
         const parsed = JSON.parse(json) as { front?: string; back?: string }[]; setCards(parsed.filter((card) => card.front && card.back).map((card) => ({ front: card.front!, back: card.back! }))); setCardIndex(0); setFlipped(false); setResult(text);
@@ -99,12 +104,19 @@ export function ResearchStudioTool() {
     finally { controller.current = null; setBusy(false); setProgress(''); }
   };
   const extractPdfs = async (files: File[]) => {
-    const selected = files.filter((file) => file.type === 'application/pdf' || file.name.toLocaleLowerCase().endsWith('.pdf'));
-    if (!selected.length) { setError('Pilih file PDF.'); return; }
+    const selected = files.filter((file) => /\.(pdf|txt|md|markdown)$/i.test(file.name));
+    if (!selected.length) { setError('Pilih file PDF, TXT, atau Markdown.'); return; }
     setBusy(true); cancelled.current = false; setError(''); setProgress('Memuat PDF…');
     try {
       const extracted: StudioDoc[] = [];
-      for (const file of selected) {
+      const textFiles = selected.filter((file) => !/\.pdf$/i.test(file.name));
+      for (const file of textFiles) {
+        if (cancelled.current) break;
+        setProgress(`Membaca ${file.name}…`);
+        const text = (await file.text()).trim();
+        if (text) extracted.push({ id: `${file.name}-${file.lastModified}-${file.size}`, name: file.name, pages: [{ file: file.name, page: 1, text: text.slice(0, 250_000) }] });
+      }
+      for (const file of selected.filter((item) => /\.pdf$/i.test(item.name))) {
         if (cancelled.current) break;
         setProgress(`Mengekstrak ${file.name}…`);
         const loadingTask = pdfjs.getDocument({ data: await file.arrayBuffer() }); pdfTask.current = loadingTask;
@@ -120,13 +132,18 @@ export function ResearchStudioTool() {
         extracted.push({ id: `${file.name}-${file.lastModified}-${file.size}`, name: file.name, pages: pageTexts });
       }
       setDocs((old) => [...old.filter((item) => !extracted.some((next) => next.id === item.id)), ...extracted]);
+      setSelectedDocIds((old) => [...new Set([...old, ...extracted.map((doc) => doc.id)])]);
       if (!cancelled.current && extracted.every((doc) => !doc.pages.length)) setError('Teks tidak ditemukan. PDF mungkin hasil scan; jalankan OCR lebih dahulu.');
     } catch (err) { if (!cancelled.current) setError(friendlyError(err)); }
     finally { pdfTask.current = null; setBusy(false); setProgress(''); }
   };
-  const testKey = async () => { setBusy(true); setError(''); setProgress('Menguji koneksi…'); try { const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keyDraft.trim() }, body: JSON.stringify({ contents: [{ parts: [{ text: 'Balas hanya: OK' }] }] }) }); const data = await response.json() as { error?: { message?: string } }; if (!response.ok) throw new Error(`${response.status} ${data.error?.message ?? ''}`); localStorage.setItem(KEY, keyDraft.trim()); setApiKey(keyDraft.trim()); setError(''); setProgress('Koneksi berhasil. API key tersimpan di perangkat ini.'); } catch (err) { setError(friendlyError(err)); setProgress(''); } finally { setBusy(false); } };
-  const saveKey = () => { const key = keyDraft.trim(); if (key) { localStorage.setItem(KEY, key); setApiKey(key); setShowSettings(false); setError(''); } };
-  const clearKey = () => { localStorage.removeItem(KEY); setApiKey(''); setKeyDraft(''); setShowSettings(true); };
+  const addNote = () => {
+    const content = noteText.trim();
+    if (!content) return;
+    const id = `note-${Date.now()}`;
+    const note: StudioDoc = { id, name: `${noteTitle.trim() || 'Catatan'}.txt`, pages: [{ file: `${noteTitle.trim() || 'Catatan'}.txt`, page: 1, text: content }] };
+    setDocs((old) => [...old, note]); setSelectedDocIds((old) => [...old, id]); setNoteText(''); setShowNoteEditor(false);
+  };
   const exportPptx = async () => { if (!result) return; setBusy(true); setError(''); setProgress('Menyusun slide PowerPoint…'); try { const raw = result.match(/\[[\s\S]*\]/)?.[0]; if (!raw) throw new Error('Draft slide belum berupa struktur yang bisa diekspor. Buat ulang draft PPT.'); const slides = JSON.parse(raw) as { title: string; body: string }[]; const deck = new PptxGenJS(); deck.layout = 'LAYOUT_WIDE'; for (const item of slides) { const slide = deck.addSlide(); slide.background = { color: 'F8FAFC' }; slide.addText(item.title, { x: .7, y: .55, w: 12, h: .8, fontFace: 'Aptos Display', fontSize: 26, bold: true, color: '0F172A' }); slide.addText(item.body.split(/\n|•|;/).filter(Boolean).map((line) => ({ text: line.replace(/^[-*\s]+/, ''), options: { bullet: { indent: 14 }, breakLine: true } })), { x: 1, y: 1.7, w: 11, h: 4.8, fontFace: 'Aptos', fontSize: 18, color: '334155', breakLine: false, paraSpaceAfter: 12 }); slide.addText('Draft AI · verifikasi isi dan sitasi sebelum digunakan', { x: .7, y: 6.9, w: 12, h: .3, fontSize: 9, color: '64748B' }); } const blob = await deck.write({ outputType: 'blob' }) as Blob; saveBlob(blob, 'draft-ai-research.pptx'); setProgress('PPTX berhasil dibuat.'); } catch (err) { setError(friendlyError(err)); } finally { setBusy(false); } };
   const cancel = () => { cancelled.current = true; controller.current?.abort(); void pdfTask.current?.destroy(); setBusy(false); setProgress('Proses dibatalkan.'); };
   const copy = async () => { try { await navigator.clipboard.writeText(answer || result); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { setError('Clipboard tidak tersedia di browser ini.'); } };
@@ -141,11 +158,11 @@ export function ResearchStudioTool() {
   }, [tab, result]);
 
   return <section className="mx-auto max-w-7xl space-y-5">
-    <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-start gap-3"><span className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Sparkles size={20}/></span><div><h1 className="text-xl font-bold text-slate-900 sm:text-2xl">AI Research Studio</h1><p className="mt-1 text-sm text-slate-500">Baca, rangkum, dan tanya beberapa dokumen langsung dari browser.</p></div></div><button type="button" onClick={() => setShowSettings((open) => !open)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Settings2 size={16}/> Pengaturan API</button></header>
-    {showSettings && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="flex items-center gap-2 font-semibold text-slate-900"><KeyRound size={17}/> Gemini API key · BYOK</h2><p className="text-xs leading-5 text-slate-500">Key hanya disimpan di localStorage perangkat ini dan dipakai langsung oleh browser ke Google Gemini. Jangan gunakan perangkat bersama. {apiKey ? 'Key tersimpan.' : 'Belum ada key tersimpan.'}</p><div className="flex flex-col gap-2 sm:flex-row"><input type="password" autoComplete="off" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} placeholder="Tempel API key Google AI Studio" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm"/><button type="button" onClick={saveKey} disabled={!keyDraft.trim()} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Simpan</button><button type="button" onClick={() => void testKey()} disabled={!keyDraft.trim() || busy} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">{busy ? <LoaderCircle size={15} className="animate-spin"/> : <Check size={15}/>} Uji koneksi</button>{apiKey && <button type="button" onClick={clearKey} className="rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700">Hapus key</button>}</div><a className="text-xs font-semibold text-blue-700 underline" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer">Buat API key di Google AI Studio</a></section>}
-    {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertTriangle size={17} className="mt-0.5 shrink-0"/><div className="flex-1">{error}{/429|403|400|API key/i.test(error) && <button type="button" onClick={() => setShowSettings(true)} className="ml-2 font-semibold underline">Ganti API key</button>}</div><button type="button" onClick={() => setError('')} aria-label="Tutup pesan"><X size={15}/></button></div>}
+    <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-start gap-3"><span className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Sparkles size={20}/></span><div><h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Notebook Riset</h1><p className="mt-1 text-sm text-slate-500">Kumpulkan sumber, tanyakan isinya, lalu buat bahan belajar dari dokumenmu.</p></div></div><span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Gemini · konfigurasi server</span></header>
+    <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600">PDF diekstrak di browser. Saat kamu bertanya atau membuat bahan di Studio, sumber terpilih dikirim ke server dan diproses Gemini dengan key dari environment.</p>
+    {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertTriangle size={17} className="mt-0.5 shrink-0"/><div className="flex-1">{error}</div><button type="button" onClick={() => setError('')} aria-label="Tutup pesan"><X size={15}/></button></div>}
     {progress && <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><span className="flex items-center gap-2"><LoaderCircle size={16} className="animate-spin"/>{progress}</span>{busy && <button type="button" onClick={cancel} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold">Batal</button>}</div>}
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <section className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
       <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Jenis analisis">{TABS.map((item) => <button key={item.id} role="tab" aria-selected={tab === item.id} type="button" onClick={() => setTab(item.id)} className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold transition ${tab === item.id ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>{item.label}</button>)}</div>
         <div><h2 className="text-lg font-semibold text-slate-900">{TABS.find((item) => item.id === tab)?.title}</h2><p className="mt-1 text-xs text-slate-500">{pages.length} halaman · estimasi {tokenEstimate.toLocaleString('id-ID')} token teks.</p></div>
@@ -154,19 +171,21 @@ export function ResearchStudioTool() {
         {tab === 'slides' && <input value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} aria-label="Judul presentasi" className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"/>}
         {tab !== 'chat' && <div className="flex flex-wrap gap-2"><button type="button" disabled={busy || !pages.length} onClick={() => void perform(tab, tab === 'paraphrase' ? (document.getElementById('paraphrase-instruction') as HTMLTextAreaElement | null)?.value : undefined)} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-50">{busy ? <LoaderCircle size={15} className="animate-spin"/> : <Sparkles size={15}/>} {busy ? 'Menganalisis…' : tab === 'slides' ? 'Susun slide' : tab === 'summary' ? 'Buat rangkuman' : tab === 'mindmap' ? 'Buat mindmap' : tab === 'flashcards' ? 'Buat flashcards' : 'Parafrase'}</button>{tab === 'slides' && result && <button type="button" disabled={busy} onClick={() => void exportPptx()} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Unduh PPTX</button>}</div>}
         {busy && <div className="animate-pulse space-y-2 rounded-xl border border-slate-200 p-4"><div className="h-3 w-2/3 rounded bg-slate-200"/><div className="h-3 w-full rounded bg-slate-200"/><div className="h-3 w-5/6 rounded bg-slate-200"/></div>}
-        {tab === 'chat' && <div className="space-y-3">{answer && <article className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"><h3 className="mb-2 text-xs font-bold text-slate-700">Jawaban terbaru</h3><p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{answer}</p><button type="button" onClick={() => void copy()} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-blue-700">{copied ? <Check size={14}/> : <Clipboard size={14}/>} Salin jawaban</button></article>}{chatHistory.slice(answer ? 1 : 0).map((item, i) => <article key={`${item.question}-${i}`} className="rounded-xl border border-slate-200 p-3"><p className="text-xs font-semibold text-slate-600">{item.question}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.answer}</p></article>)}</div>}
+        {tab === 'chat' && <div className="space-y-3">{answer && <article className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"><h3 className="mb-2 text-xs font-bold text-slate-700">Jawaban terbaru</h3><p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{answer}</p>{answerSources.length > 0 && <div className="mt-4 border-t border-blue-100 pt-3"><h4 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Sumber yang digunakan</h4><div className="grid gap-2 sm:grid-cols-2">{answerSources.map((source) => <details key={`${source.file}-${source.page}`} className="rounded-lg border border-blue-100 bg-white p-2"><summary className="cursor-pointer text-xs font-semibold text-blue-800">{source.file} · Hal. {source.page}</summary><p className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap text-[11px] leading-5 text-slate-600">{source.text}</p></details>)}</div></div>}<button type="button" onClick={() => void copy()} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-blue-700">{copied ? <Check size={14}/> : <Clipboard size={14}/>} Salin jawaban</button></article>}{chatHistory.slice(answer ? 1 : 0).map((item, i) => <article key={`${item.question}-${i}`} className="rounded-xl border border-slate-200 p-3"><p className="text-xs font-semibold text-slate-600">{item.question}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.answer}</p></article>)}</div>}
         {tab === 'flashcards' && cards.length > 0 && <div className="space-y-3"><button type="button" onClick={() => setFlipped((value) => !value)} className="min-h-52 w-full rounded-2xl border border-violet-200 bg-violet-50 p-6 text-center text-lg font-semibold leading-8 text-slate-900"><span className="mb-3 block text-xs uppercase tracking-widest text-violet-700">{flipped ? 'Jawaban' : 'Pertanyaan'} · klik untuk balik</span>{flipped ? cards[cardIndex]?.back : cards[cardIndex]?.front}</button><div className="flex items-center justify-between"><button type="button" onClick={() => { setCardIndex((i) => (i - 1 + cards.length) % cards.length); setFlipped(false); }} className="rounded-lg border px-3 py-2 text-sm">Sebelumnya</button><span className="text-xs text-slate-500">{cardIndex + 1} / {cards.length}</span><button type="button" onClick={() => { setCardIndex((i) => (i + 1) % cards.length); setFlipped(false); }} className="rounded-lg border px-3 py-2 text-sm">Berikutnya</button></div></div>}
         {tab === 'mindmap' && result && <div className="overflow-auto rounded-xl border border-slate-200 bg-white p-3">{mindmapSvg ? <div className="mx-auto min-w-[540px] max-w-full" role="img" aria-label="Mindmap hasil analisis" dangerouslySetInnerHTML={{ __html: mindmapSvg }}/> : <p className="text-sm text-slate-500">Mindmap belum dapat dirender. Coba buat ulang.</p>}</div>}
         {(tab === 'summary' || tab === 'paraphrase' || (tab === 'slides' && result)) && result && <article className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-800">{result}</article>}
       </div>
-      <aside className="space-y-4">
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><div><h2 className="flex items-center gap-2 font-semibold text-slate-900"><BookOpen size={16}/> Dokumen PDF</h2><p className="mt-1 text-xs text-slate-500">{docs.length} file · {pages.length} halaman terbaca</p></div><label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"><Upload size={14}/> Tambah<input type="file" accept="application/pdf,.pdf" multiple disabled={busy} onChange={(e) => { void extractPdfs(Array.from(e.target.files ?? [])); e.currentTarget.value = ''; }} className="sr-only"/></label></div>
-          {docs.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center"><FileText className="mx-auto text-slate-400" size={24}/><p className="mt-2 text-xs text-slate-500">Pilih beberapa PDF untuk mulai meneliti.</p></div> : <div className="max-h-64 space-y-2 overflow-y-auto">{docs.map((doc) => <div key={doc.id} className="flex items-center gap-2 rounded-lg bg-slate-50 p-2.5"><FileText size={15} className="shrink-0 text-blue-600"/><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{doc.name}</span><span className="text-[10px] text-slate-500">{doc.pages.length} halaman bert teks</span></span><button type="button" onClick={() => setDocs((old) => old.filter((item) => item.id !== doc.id))} aria-label={`Hapus ${doc.name}`} className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={14}/></button></div>)}</div>}
-          <p className="text-[10px] leading-4 text-slate-500">PDF diproses lokal untuk ekstraksi. Saat analisis diminta, teks konteks dikirim langsung dari browser ke Google Gemini.</p>
+      <aside className="order-first space-y-4">
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><div><h2 className="flex items-center gap-2 font-semibold text-slate-900"><BookOpen size={16}/> Sumber</h2><p className="mt-1 text-xs text-slate-500">{selectedDocIds.length} dipilih · {docs.length} sumber</p></div><label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"><Upload size={14}/> Impor<input type="file" accept="application/pdf,.pdf,text/plain,.txt,text/markdown,.md,.markdown" multiple disabled={busy} onChange={(e) => { void extractPdfs(Array.from(e.target.files ?? [])); e.currentTarget.value = ''; }} className="sr-only"/></label></div>
+          {docs.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center"><FileText className="mx-auto text-slate-400" size={24}/><p className="mt-2 text-xs text-slate-500">Tambahkan PDF, TXT, Markdown, atau catatan untuk membuat notebook.</p></div> : <div className="max-h-64 space-y-2 overflow-y-auto">{docs.map((doc) => <div key={doc.id} className={`flex items-center gap-2 rounded-lg p-2.5 ${selectedDocIds.includes(doc.id) ? 'bg-blue-50' : 'bg-slate-50'}`}><input type="checkbox" checked={selectedDocIds.includes(doc.id)} onChange={(event) => setSelectedDocIds((old) => event.target.checked ? [...old, doc.id] : old.filter((id) => id !== doc.id))} aria-label={`Gunakan ${doc.name} sebagai sumber`} className="accent-blue-600"/><FileText size={15} className="shrink-0 text-blue-600"/><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{doc.name}</span><span className="text-[10px] text-slate-500">{doc.pages.length} halaman teks</span></span><button type="button" onClick={() => { setDocs((old) => old.filter((item) => item.id !== doc.id)); setSelectedDocIds((old) => old.filter((id) => id !== doc.id)); }} aria-label={`Hapus ${doc.name}`} className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={14}/></button></div>)}</div>}
+          <button type="button" onClick={() => setShowNoteEditor((open) => !open)} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-xs font-semibold text-slate-700"><Plus size={14} className="mr-1 inline"/> Tambah catatan sebagai sumber</button>
+          {showNoteEditor && <div className="space-y-2 rounded-xl border border-slate-200 p-3"><input value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="Judul catatan" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"/><textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Tempel teks atau tulis catatan…" className="min-h-24 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"/><button type="button" onClick={addNote} disabled={!noteText.trim()} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Simpan catatan</button></div>}
+          <p className="text-[10px] leading-4 text-slate-500">Pilih sumber yang ingin dipakai. PDF diekstrak lokal; sumber terpilih dikirim ke server hanya saat kamu meminta jawaban atau bahan.</p>
         </section>
         {fullText && <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><summary className="cursor-pointer text-sm font-semibold text-slate-800">Pratinjau teks sumber</summary><pre className="mt-3 max-h-60 overflow-auto whitespace-pre-wrap text-[10px] leading-5 text-slate-600">{fullText.slice(0, 12000)}{fullText.length > 12000 ? '\n… pratinjau dipotong' : ''}</pre></details>}
       </aside>
     </section>
-    <p className="text-center text-[11px] leading-5 text-slate-500">Jawaban AI dapat keliru. Periksa kembali kutipan ke dokumen asli. API key tersimpan di browser ini; teks dokumen hanya dikirim ke Gemini ketika kamu meminta analisis.</p>
+    <p className="text-center text-[11px] leading-5 text-slate-500">Jawaban AI dapat keliru. Periksa kembali kutipan pada dokumen asli. Teks sumber terpilih dikirim ke Gemini saat kamu meminta analisis.</p>
   </section>;
 }

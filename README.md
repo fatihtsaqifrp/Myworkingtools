@@ -56,7 +56,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
 | **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman khusus untuk ringkasan, transaksi, akun, aset, utang, analisis, dan laporan. |
 | **21. Bagi Tagihan** | Analisis foto/PDF bon dengan Gemini AI untuk mengambil nama dan jumlah item, PPN/pajak, layanan, tip, diskon, subtotal, dan total. Periksa hasilnya, tentukan siapa berbagi item, bagikan rincian, atau unduh laporan PDF bergrafik. |
-| **22. AI Research Studio** | Baca beberapa PDF di browser, tanya dokumen dengan konteks halaman relevan dan sitasi, buat rangkuman, flashcards, mindmap Mermaid, parafrase, dan draft presentasi PPTX. Memakai Gemini BYOK langsung dari browser. |
+| **22. AI Research Studio** | Baca beberapa PDF di browser, tanya dokumen dengan konteks halaman relevan dan sitasi, buat rangkuman, flashcards, mindmap Mermaid, parafrase, dan draft presentasi PPTX. Memakai Gemini melalui backend dengan API key dari environment server. |
 
 ### Suite dan modul tambahan
 
@@ -66,7 +66,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | :--- | :--- |
 | **Konversi Dokumen** | Ubah PDF, Word, Excel/CSV, PowerPoint, dan gambar ke format lain; mode lokal atau CloudConvert sesuai konfigurasi dan pilihan pengguna. |
 | **Office Suite** | Ruang kerja lokal untuk membuat dan mengedit dokumen, spreadsheet, dan presentasi; ekspor menggunakan format Office yang didukung browser. |
-| **AI Research Studio** | Ekstraksi teks PDF lokal dengan pdf.js, estimasi token, enam mode riset, pratinjau teks sumber, status proses dan pembatalan. Model `gemini-2.5-flash` diakses langsung dari browser memakai key `fwt_gemini_studio_api_key` di localStorage. |
+| **AI Research Studio** | Notebook riset dengan daftar sumber PDF dan catatan, pilihan sumber aktif, chat berbasis halaman relevan dengan sitasi, serta Studio untuk rangkuman, flashcards, mindmap, parafrase, dan draft presentasi. Ekstraksi PDF berjalan lokal; permintaan analisis memakai endpoint server dan `GEMINI_API_KEY` dari environment. |
 | **Engineering Suite** | Menu khusus untuk Grafik Data, Grafik & Rumus, Konversi Satuan, Kode & Data, Diagram, Model 3D/CAD, Oli & Pelumas, Aliran & Hidrolik, Panas & Pendingin, Balok & Roda Gigi, Motor & Listrik, Sensor & Elektronika, serta Beton & Besi. |
 | **Kalkulator Hidrolik** | Hitung silinder, tekanan/ketebalan pipa, kapasitas akumulator, dan kebutuhan mesin press. Hasilnya merupakan perkiraan rekayasa dan perlu diverifikasi terhadap standar desain yang berlaku. |
 | **Buka Excel & Buat Grafik** | Baca workbook banyak-sheet, tampilkan data dan rumus, gambar tertanam, lalu pilih kolom untuk membuat grafik lokal. |
@@ -95,8 +95,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 - Harga emas spot IDR/gram diminta dari [XAUS](https://xaus.com/api/). Harga saham `.JK` diambil dari endpoint chart Yahoo Finance melalui [proxy CORS cors.dev](https://cors.dev/guides/yahoo-finance-api-cors). Ini harga referensi yang bisa terlambat atau berbeda dari harga transaksi; harga spot emas bukan penawaran toko dan bukan jaminan harga eksekusi. Waktu dan sumber kuotasi ditampilkan bila tersedia.
 - Buku usaha menghasilkan jurnal debit-kredit seimbang untuk transaksi yang didukung dan laporan laba/rugi sederhana berbasis kas, termasuk laba/rugi terealisasi dari penjualan investasi. Akun kartu kredit/pinjaman mendukung saldo kewajiban, pencatatan pinjaman, pembayaran pokok, dan bunga/biaya. Data target cicilan dan jatuh tempo hanya pengingat yang dicatat; aplikasi tidak membuat tagihan otomatis atau menghitung bunga pinjaman. Ini bukan sistem akuntansi penuh: piutang, basis akrual, persediaan, penyusutan, pajak, dan penyesuaian formal tidak dihitung. Tinjau dan sesuaikan laporan sebelum dipakai untuk pelaporan resmi.
 - Nilai aset dan grafik hanya mencerminkan transaksi yang dimasukkan pada profil terpilih. Isi saldo awal setiap rekening sesuai saldo saat mulai mencatat, lalu pilih rekening yang benar pada transaksi. Saldo awal investasi yang sudah dimiliki dapat dimasukkan sebagai transaksi pembelian dengan tanggal dan biaya perolehan awal agar estimasi kekayaan bermakna.
-- AI Keuangan mengirim ringkasan agregat buku aktif ke Gemini hanya saat pengguna memilih prompt atau mengirim pertanyaan. Deskripsi transaksi dan file bon tidak disertakan. API key bersama AI Research Studio disimpan di localStorage; saat dipakai, key dan konteks dikirim langsung dari browser ke Google. Jangan jalankan analisis pada data yang tidak ingin diproses layanan AI. Hasil tidak mengubah buku dan bukan nasihat keuangan profesional.
-- AI Research Studio membaca teks PDF di browser. Saat analisis dijalankan, teks yang dipilih/diekstrak dikirim langsung dari browser ke Google Gemini memakai API key milik pengguna. Kutipan halaman adalah petunjuk untuk diperiksa pada sumber asli, bukan jaminan akurasi. Key tersimpan di localStorage dan dapat dihapus dari Pengaturan API. Pemrosesan ini tidak melewati endpoint backend aplikasi.
+- AI Keuangan mengirim ringkasan agregat buku aktif ke endpoint server `/api/ai/finance` hanya saat pengguna memilih prompt atau mengirim pertanyaan. Deskripsi transaksi dan file bon tidak disertakan. Gemini memakai `GEMINI_API_KEY` di environment server; key tidak berada di localStorage atau bundle browser. Jangan jalankan analisis pada data yang tidak ingin diproses layanan AI. Hasil tidak mengubah buku dan bukan nasihat keuangan profesional.
+- AI Research Studio membaca teks PDF di browser. Saat analisis dijalankan, konteks sumber terpilih dikirim ke `/api/ai/research` dan diteruskan server ke Gemini memakai `GEMINI_API_KEY` dari environment. Kutipan halaman adalah petunjuk untuk diperiksa pada sumber asli, bukan jaminan akurasi. API key tidak disimpan di browser dan tidak disertakan dalam bundle frontend.
 
 ### Data kesehatan dan batas interpretasi
 
@@ -184,8 +184,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
             ├── OcrTool.tsx              # OCR.space melalui API server
             ├── DocumentConverterTool.tsx # Konversi dokumen lokal atau CloudConvert
             ├── OfficeSuiteTool.tsx       # Workspace dokumen, spreadsheet, presentasi
-            ├── office/ResearchStudioTool.tsx # Riset PDF multi-dokumen dan AI client-side
-            ├── FinancialAssistant.tsx    # Analisis keuangan client-side berbasis Gemini
+            ├── office/ResearchStudioTool.tsx # Riset multi-sumber dengan AI backend
+            ├── FinancialAssistant.tsx    # Analisis keuangan via Gemini backend
             ├── ClinicalCalculatorTool.tsx # Menu kategori kesehatan dan kalkulator klinis
             ├── ClinicalCalculatorSuite.tsx # Kalkulator klinis tambahan per kategori
             ├── MenstrualTrackerTool.tsx  # Pelacak siklus lokal dan iCalendar
@@ -233,8 +233,8 @@ npm run preview
 Blueprint `render.yaml` membuat satu Node web service yang menyajikan frontend dan API proxy. Tidak ada database.
 
 1. Push repository ke GitHub dan buat Blueprint di Render dari repository tersebut.
-2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan pemindai bon Bagi Tagihan; isi `GEMINI_API_KEY` untuk analisis item/pajak AI.
+2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan pemindai bon Bagi Tagihan; isi `GEMINI_API_KEY` di environment server untuk analisis bon, AI Keuangan, dan AI Research Studio. Di Render, buat secret environment variable dengan nama persis `GEMINI_API_KEY`; jangan menaruh nilainya di source code, README, atau konfigurasi frontend.
 3. Render menjalankan `npm ci && npm run build`, lalu `npm start`. Health check tersedia di `/api/health`.
 
-Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memerlukan kedua key tersebut. AI Research Studio dan AI Keuangan berbeda: key Gemini dimasukkan pengguna di browser, disimpan pada localStorage, dan permintaan dikirim langsung ke Google, tanpa menambah endpoint server. Simpan key BYOK hanya pada perangkat pribadi dan hapus setelah selesai jika perangkat dipakai bersama.
+Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memerlukan kedua key tersebut. AI Research Studio dan AI Keuangan memakai endpoint backend `/api/ai/research` dan `/api/ai/finance`; keduanya membaca `GEMINI_API_KEY` dari environment server. Atur nilainya melalui pengelola secret Render atau environment lokal ketika menjalankan server.
 # Myworkingtools

@@ -231,6 +231,41 @@ async function runSplitBillParse(request, response) {
   return json(response, result.status, result.body);
 }
 
+async function runGeminiAssistant(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 12)) return json(response, 429, { error: 'Batas permintaan AI tercapai. Coba lagi sebentar.' });
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'AI belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di environment server.' });
+  let raw = '';
+  for await (const chunk of request) {
+    raw += chunk.toString();
+    if (raw.length > 700_000) return json(response, 413, { error: 'Konteks terlalu panjang. Pilih lebih sedikit sumber atau bagian dokumen.' });
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { return json(response, 400, { error: 'Format permintaan AI tidak valid.' }); }
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 12_000) : '';
+  const context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
+  if (!prompt || !context) return json(response, 400, { error: 'Pilih sumber dan berikan instruksi sebelum meminta analisis.' });
+  try {
+    const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}` }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 8192 } }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const payload = await upstream.json();
+    if (!upstream.ok) {
+      const detail = String(payload?.error?.message ?? '').replaceAll(apiKey, '[key disamarkan]').slice(0, 240);
+      return json(response, upstream.status === 429 ? 429 : 502, { error: `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}` });
+    }
+    const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('').trim();
+    if (!text) return json(response, 422, { error: 'Gemini tidak mengembalikan jawaban teks. Coba lagi.' });
+    return json(response, 200, { text });
+  } catch (error) {
+    return json(response, error?.name === 'TimeoutError' ? 504 : 502, { error: error?.name === 'TimeoutError' ? 'Analisis terlalu lama. Coba pilih sumber lebih sedikit.' : 'Tidak dapat menghubungi Gemini.' });
+  }
+}
+
 async function convertWithCloudConvert(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
@@ -340,6 +375,8 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
     if (pathname === '/api/split-bill/parse') return await runSplitBillParse(request, response);
+    if (pathname === '/api/ai/research') return await runGeminiAssistant(request, response);
+    if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });
