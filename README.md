@@ -55,6 +55,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **18. Scientific Calculator** | Kalkulator ilmiah lokal dengan fungsi trigonometri (DEG/RAD), logaritma, akar, pangkat, faktorial, konstanta, dan riwayat perhitungan. |
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
 | **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman khusus untuk ringkasan, transaksi, akun, aset, utang, analisis, dan laporan. |
+| **21. Bagi Tagihan** | Pecah bon per item untuk banyak orang, alokasikan pajak/layanan/tip/diskon secara proporsional, pindai struk dengan OCR, bagikan rincian, atau unduh laporan PDF bergrafik visual. |
 
 ### Suite dan modul tambahan
 

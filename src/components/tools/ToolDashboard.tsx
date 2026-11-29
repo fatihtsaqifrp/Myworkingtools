@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage,
   FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
-  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet,
+  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../types';
@@ -63,6 +63,7 @@ const TOOLS: ToolItem[] = [
   { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
   { id: 'finance-personal', title: 'Keuangan Pribadi', description: 'Atur rekening, pengeluaran, investasi, utang, dan laporan pribadi.', group: 'Keuangan' },
   { id: 'finance-business', title: 'Keuangan Perusahaan', description: 'Catat pemasukan, biaya, aset, utang, jurnal, dan laporan usaha.', group: 'Keuangan' },
+  { id: 'split-bill', title: 'Bagi Tagihan', description: 'Bagi bon per item, hitung pajak dan tip, lalu bagikan rincian tiap orang.', group: 'Keuangan' },
 ];
 
 const GROUPS = [
@@ -96,6 +97,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   finance: Wallet,
   'finance-personal': Wallet,
   'finance-business': Wallet,
+  'split-bill': Receipt,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {

@@ -42,7 +42,8 @@ export type ToolId =
   | 'office-suite'
   | 'finance'
   | 'finance-personal'
-  | 'finance-business';
+  | 'finance-business'
+  | 'split-bill';
 
 export interface ToolMetadata {
   id: ToolId;
