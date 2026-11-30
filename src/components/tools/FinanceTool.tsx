@@ -497,6 +497,50 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     finally { setBusy(false); setBusyAction(''); }
   };
 
+  const makeReportInWorker = async () => {
+    if (!store || !profile) return;
+    setBusy(true); setBusyAction('Menyiapkan data laporan…');
+    const metrics = [
+      { label: book === 'personal' ? 'PEMASUKAN' : 'PENDAPATAN', value: reportIncome },
+      { label: book === 'personal' ? 'PENGELUARAN' : 'BEBAN', value: reportExpenses },
+      { label: 'HASIL PERIODE', value: reportProfit },
+      { label: 'SALDO KAS & BANK', value: allCash },
+      { label: 'TOTAL INVESTASI', value: investmentValue },
+      { label: book === 'personal' ? 'KEKAYAAN BERSIH' : 'ASET BERSIH', value: netWorth },
+    ];
+    const receipts = includeReceipts ? reportEntries.flatMap((entry) => entry.receipt ? [{ date: entry.date, description: entry.description, name: entry.receipt.name, type: entry.receipt.type, data: entry.receipt.data }] : []) : [];
+    const reportData = {
+      title: book === 'personal' ? 'LAPORAN KEUANGAN PRIBADI' : 'LAPORAN KEUANGAN PERUSAHAAN',
+      subtitle: `${book === 'personal' ? profile.name : profile.businessName || profile.name} | ${periodLabel}${reportCoa !== 'all' ? ` | COA: ${reportCoa}` : ''} | Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())}`,
+      profileName: book === 'personal' ? profile.name : profile.businessName || profile.name, periodLabel, metrics,
+      trend: monthlyTrend.map(({ label, income: trendIncome, expense }) => ({ label, income: trendIncome, expense })),
+      categories: reportExpenseGroups.map(({ name, value }) => ({ name, value })),
+      accounts: accountBalances.map((item) => ({ name: item.name, balance: item.balance, liability: item.accountType === 'credit_card' || item.accountType === 'loan' })),
+      holdings: holdings.map((item) => ({ label: item.label, quantity: item.quantity, unit: item.assetType === 'gold' ? 'gram' : item.assetType === 'stock' ? 'lembar' : 'unit', value: item.quantity * (store.quotes[item.key]?.price ?? item.cost / Math.max(item.quantity, 1e-9)) })),
+      entries: [...reportEntries].reverse().map((entry) => ({ date: entry.date, description: entry.description, category: entry.category, account: ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account, amount: entry.amount, kind: entry.kind })),
+      receipts,
+    };
+    try {
+      const pdfBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const pdfWorker = new Worker(new URL('../../workers/finance-report.worker.ts', import.meta.url), { type: 'module' });
+        pdfWorker.onmessage = (event: MessageEvent<{ bytes?: ArrayBuffer; error?: string; progress?: string }>) => {
+          if (event.data.progress) { setBusyAction(event.data.progress); return; }
+          pdfWorker.terminate();
+          if (event.data.error) reject(new Error(event.data.error));
+          else if (event.data.bytes) resolve(event.data.bytes);
+          else reject(new Error('Worker tidak mengembalikan file PDF.'));
+        };
+        pdfWorker.onerror = (event) => { pdfWorker.terminate(); reject(new Error(event.message || 'Worker PDF gagal dijalankan.')); };
+        pdfWorker.postMessage({ data: reportData });
+      });
+      saveBlob(new Blob([pdfBytes], { type: 'application/pdf' }), `laporan-${book}-${periodMode === 'custom' ? `${periodBounds.start}-${periodBounds.end}` : periodMode === 'all' ? 'semua-tanggal' : month}.pdf`);
+      setNotice('PDF berhasil dibuat dan diunduh.');
+    } catch (error) {
+      console.error('Gagal membuat PDF keuangan:', error);
+      setNotice(error instanceof Error ? `PDF gagal dibuat: ${error.message}` : 'PDF gagal dibuat. Coba lagi tanpa menyertakan bon.');
+    } finally { setBusy(false); setBusyAction(''); }
+  };
+
   const backup = () => { if (!store) return; saveBlob(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }), 'cadangan-keuangan.json'); };
   const aiFinanceContext = {
     buku: book === 'personal' ? 'Pribadi' : 'Perusahaan', profil: book === 'business' ? profile?.businessName || profile?.name : profile?.name,
@@ -570,7 +614,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
           {!holdings.length ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Catat pembelian saham, reksa dana, atau emas untuk melihat portofolio di sini.</p> : <div className="mt-4 space-y-3">{holdings.map((holding) => { const quote = store.quotes[holding.key]; const fallback = holding.cost / holding.quantity; const unit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'lembar saham' : 'unit'; const priceUnit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'saham' : 'unit / NAB'; return <div key={holding.key} className="rounded-xl border border-slate-200 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">{holding.label}</p><p className="text-[11px] text-slate-500">{holding.quantity.toLocaleString('id-ID', { maximumFractionDigits: 4 })} {unit}</p></div><p className="text-right text-sm font-bold text-slate-900">{money(holding.quantity * (quote?.price ?? fallback))}</p></div><div className="mt-2 flex items-center gap-2"><span className="text-[10px] text-slate-500">Harga/{priceUnit}:</span><NumericInput min={0} value={quote?.price ?? fallback} onValueChange={(price) => setStore({ ...store, quotes: { ...store.quotes, [holding.key]: { price, currency: 'IDR', asOf: new Date().toISOString(), source: 'Input manual' } } })} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs"/>{quote && <span className="max-w-24 truncate text-[9px] text-slate-400" title={`${quote.source} · ${quote.asOf}`}>{quote.source}</span>}</div></div>; })}</div>}
           <p className="mt-3 text-[10px] leading-4 text-slate-400">Harga internet bersifat referensi, dapat terlambat, dan berbeda dari harga jual/beli aktual. Harga emas spot bukan harga toko; saham menggunakan kode BEI seperti BBCA.</p>
         </section>}
-        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar jurnal, saldo kas dan kewajiban, serta lampiran bon.</p></div><button type="button" disabled={busy} onClick={() => void makeReport()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 block max-w-sm text-xs font-medium text-slate-600">Pisahkan laporan berdasarkan COA / kategori<select value={reportCoa} onChange={(event) => setReportCoa(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all">Semua COA</option>{reportCategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><p className="mt-1 text-[10px] text-slate-500">Filter ini membatasi transaksi dan bon dalam PDF; ringkasan saldo akun tetap menunjukkan posisi keseluruhan.</p><label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah (foto dikompres; tanpa bon lebih cepat)</label>
+        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar transaksi, saldo akun, dan lampiran opsional.</p></div><button type="button" disabled={busy} onClick={() => void makeReportInWorker()} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 block max-w-sm text-xs font-medium text-slate-600">Pisahkan laporan berdasarkan COA / kategori<select value={reportCoa} onChange={(event) => setReportCoa(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all">Semua COA</option>{reportCategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><p className="mt-1 text-[10px] text-slate-500">Filter ini membatasi transaksi dan bon dalam PDF; ringkasan saldo akun tetap menunjukkan posisi keseluruhan.</p><label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah (foto dikompres; proses di latar belakang)</label>
           {book === 'business' && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900"><strong>Akuntansi usaha:</strong> Pemasukan, beban, pembelian aset, dan penjualan aset otomatis dicatat sebagai jurnal debit-kredit seimbang. Laporan resmi akrual, utang, persediaan, dan pajak perlu disesuaikan.</div>}
         </section>}
         {(section === 'transactions' || section === 'debts') && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mt-1 flex items-center justify-between border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold text-slate-800">{section === 'debts' ? 'Aktivitas utang & kartu' : book === 'personal' ? 'Riwayat transaksi' : 'Jurnal transaksi perusahaan'} · {monthEntries.length}</h3><span className="text-xs text-slate-500">Kas: {money(allCash)}</span></div>
