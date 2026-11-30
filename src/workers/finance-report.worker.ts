@@ -20,8 +20,17 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
     const navy = rgb(0.055, 0.09, 0.16); const blue = rgb(0.16, 0.36, 0.82); const pale = rgb(0.92, 0.95, 1); const muted = rgb(0.43, 0.48, 0.56); const line = rgb(0.88, 0.90, 0.93); const rose = rgb(0.86, 0.23, 0.34); const green = rgb(0.08, 0.55, 0.38); const white = rgb(1, 1, 1);
     const clean = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '?');
     const drawText = (page: PDFPage, value: string, x: number, y: number, size = 8, strong = false, color = navy, maxWidth = W - margin * 2) => {
-      const selected = strong ? bold : font; let safe = clean(value);
-      while (safe.length && selected.widthOfTextAtSize(safe, size) > maxWidth) safe = `${safe.slice(0, -2)}...`;
+      const selected = strong ? bold : font; const safe = clean(value);
+      if (selected.widthOfTextAtSize(safe, size) > maxWidth) {
+        let low = 0; let high = safe.length;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          if (selected.widthOfTextAtSize(`${safe.slice(0, middle)}...`, size) <= maxWidth) low = middle;
+          else high = middle - 1;
+        }
+        page.drawText(`${safe.slice(0, low)}...`, { x, y, size, font: selected, color });
+        return;
+      }
       page.drawText(safe, { x, y, size, font: selected, color });
     };
     const header = (page: PDFPage, title = report.title) => {
@@ -76,10 +85,8 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
       if (y < 58) { page = pdf.addPage([W, H]); header(page, 'RINCIAN AKUN DAN TRANSAKSI'); y = drawTableHeader(755); }
       const item = rows[index]; drawText(page, item.left, margin + 8, y, 7.2, false, navy, 265); drawText(page, item.middle, 315, y, 6.8, false, muted, 120); drawText(page, item.right, 455, y, 7, true, navy, 100);
       page.drawLine({ start: { x: margin, y: y - 5 }, end: { x: W - margin, y: y - 5 }, thickness: 0.35, color: line }); y -= 21;
-      if (index === 0 || (index + 1) % 20 === 0 || index === rows.length - 1) {
-        worker.postMessage({ progress: `Menyusun rincian laporan (${index + 1}/${rows.length})…` });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      }
+      worker.postMessage({ progress: `Menyusun rincian laporan (${index + 1}/${rows.length})…` });
+      if ((index + 1) % 5 === 0 || index === rows.length - 1) await new Promise((resolve) => setTimeout(resolve, 0));
     }
     for (let index = 0; index < report.receipts.length; index += 1) {
       const receipt = report.receipts[index]; worker.postMessage({ progress: `Memasukkan bon ${index + 1}/${report.receipts.length}…` });
