@@ -36,6 +36,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 70 * 1024 * 1024,
         globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'assets/index-*.js'],
+        navigateFallbackDenylist: [/^\/ilogbook-automation(?:\/.*)?$/],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/.+\.(?:js|mjs|wasm|gz)$/,
