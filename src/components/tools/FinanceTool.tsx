@@ -91,6 +91,19 @@ function readAsDataUrl(file: File) {
   });
 }
 
+async function compressReceiptImage(dataUrl: string) {
+  const image = new Image(); image.src = dataUrl;
+  await image.decode();
+  const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Foto bon tidak dapat diproses di browser ini.');
+  context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('Foto bon gagal dikompres.')), 'image/jpeg', 0.78));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob); const link = document.createElement('a');
   link.href = url; link.download = filename; link.style.display = 'none'; document.body.appendChild(link);
@@ -135,7 +148,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState('');
   const [saving, setSaving] = useState(false);
-  const [includeReceipts, setIncludeReceipts] = useState(true);
+  const [includeReceipts, setIncludeReceipts] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -424,6 +437,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       };
       y = drawTableHeader(detailPage, y);
       let totalDebits = 0; let totalCredits = 0;
+      let renderedEntries = 0;
       for (const entry of [...reportEntries].reverse()) {
         const accountName = ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account;
         const destinationName = ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name ?? 'Akun tujuan';
@@ -446,6 +460,8 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
           text(detailPage, entry.date, margin + 4, y - 4, 7, muted, false, 48); text(detailPage, entry.description, 91, y - 4, 7.2, navy, true, 190); text(detailPage, accountLabel, 290, y - 4, 6.8, slate, false, 140); text(detailPage, money(entry.amount), 440, y - 4, 7.2, entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow' ? green : navy, true, 80);
         }
         detailPage.drawLine({ start: { x: margin, y: y - rowHeight + 4 }, end: { x: W - margin, y: y - rowHeight + 4 }, thickness: 0.35, color: line }); y -= rowHeight;
+        renderedEntries += 1;
+        if (renderedEntries % 30 === 0) { setBusyAction(`Menyusun transaksi ${renderedEntries} dari ${reportEntries.length}…`); await new Promise<void>((resolve) => window.setTimeout(resolve, 0)); }
       }
       if (companyJournal) { if (y < 94) { detailPage = pdf.addPage([W, H]); header(detailPage, 'RINGKASAN JURNAL', subtitle); y = 755; } page = detailPage; page.drawRectangle({ x: margin, y: y - 42, width: W - 2 * margin, height: 34, color: paleBlue }); text(page, `TOTAL DEBIT  ${money(totalDebits)}`, margin + 11, y - 29, 8, navy, true, 180); text(page, `TOTAL KREDIT  ${money(totalCredits)}`, margin + 205, y - 29, 8, navy, true, 180); text(page, Math.abs(totalDebits - totalCredits) < 0.01 ? 'SEIMBANG' : 'PERIKSA', W - margin - 75, y - 29, 7.5, Math.abs(totalDebits - totalCredits) < 0.01 ? green : rose, true, 65); }
       text(detailPage, `Total aset ${money(allCash + investmentValue)}  |  Total kewajiban ${money(totalLiabilities)}  |  Kekayaan bersih ${money(netWorth)}`, margin, 47, 7.5, slate, true);
@@ -455,22 +471,25 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       if (includeReceipts) {
         const receipts = [...reportEntries].reverse().filter((entry) => entry.receipt);
         if (receipts.length) { const receiptCover = pdf.addPage([W, H]); header(receiptCover, 'LAMPIRAN BUKTI TRANSAKSI', subtitle); let receiptY = 738; text(receiptCover, 'Bukti yang disertakan dalam laporan ini:', margin, receiptY, 10, navy, true); receiptY -= 24; for (const entry of receipts) { text(receiptCover, `${entry.date}  |  ${entry.description}`, margin, receiptY, 8.5, navy, true, 360); text(receiptCover, entry.receipt?.name ?? '', 410, receiptY, 7.5, muted, false, 145); receiptY -= 23; if (receiptY < 55) break; } }
+        let renderedReceipts = 0;
         for (const entry of [...reportEntries].reverse()) {
           if (!entry.receipt) continue;
-          const bytes = Uint8Array.from(atob(entry.receipt.data.split(',')[1] ?? ''), (char) => char.charCodeAt(0));
           if (entry.receipt.type === 'application/pdf') {
-            try { const source = await PDFDocument.load(bytes); const copied = await pdf.copyPages(source, source.getPageIndices()); copied.forEach((receiptPage) => pdf.addPage(receiptPage)); } catch { /* Unsupported PDF receipt stays listed on the attachment index. */ }
+            try { const bytes = Uint8Array.from(atob(entry.receipt.data.split(',')[1] ?? ''), (char) => char.charCodeAt(0)); const source = await PDFDocument.load(bytes); const copied = await pdf.copyPages(source, source.getPageIndices()); copied.forEach((receiptPage) => pdf.addPage(receiptPage)); } catch { /* Unsupported PDF receipt stays listed on the attachment index. */ }
           } else {
             try {
-              const image = entry.receipt.type === 'image/png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+              const image = await pdf.embedJpg(await compressReceiptImage(entry.receipt.data));
               const receiptPage = pdf.addPage([W, H]); header(receiptPage, 'BON / BUKTI TRANSAKSI', `${entry.date}  |  ${entry.description}`);
               receiptPage.drawRectangle({ x: 36, y: 39, width: W - 72, height: 690, borderColor: line, borderWidth: 0.8, color: white });
               const scale = Math.min((W - 92) / image.width, 665 / image.height); const imageW = image.width * scale; const imageH = image.height * scale;
               receiptPage.drawImage(image, { x: (W - imageW) / 2, y: 51 + (665 - imageH) / 2, width: imageW, height: imageH });
             } catch { /* Unsupported image files remain listed in the transaction register. */ }
           }
+          renderedReceipts += 1;
+          if (renderedReceipts % 3 === 0) { setBusyAction(`Mengoptimalkan lampiran ${renderedReceipts} dari ${receipts.length}…`); await new Promise<void>((resolve) => window.setTimeout(resolve, 0)); }
         }
       }
+      setBusyAction('Menyimpan file PDF…');
       const pdfBytes = await pdf.save();
       const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength) as ArrayBuffer;
       saveBlob(new Blob([pdfBuffer], { type: 'application/pdf' }), `laporan-${book}-${periodMode === 'custom' ? `${periodBounds.start}-${periodBounds.end}` : periodMode === 'all' ? 'semua-tanggal' : month}.pdf`); setNotice('PDF berhasil dibuat. Jika unduhan tidak langsung muncul, periksa daftar unduhan browser.');
@@ -551,7 +570,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
           {!holdings.length ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Catat pembelian saham, reksa dana, atau emas untuk melihat portofolio di sini.</p> : <div className="mt-4 space-y-3">{holdings.map((holding) => { const quote = store.quotes[holding.key]; const fallback = holding.cost / holding.quantity; const unit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'lembar saham' : 'unit'; const priceUnit = holding.assetType === 'gold' ? 'gram' : holding.assetType === 'stock' ? 'saham' : 'unit / NAB'; return <div key={holding.key} className="rounded-xl border border-slate-200 p-3"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold text-slate-900">{holding.label}</p><p className="text-[11px] text-slate-500">{holding.quantity.toLocaleString('id-ID', { maximumFractionDigits: 4 })} {unit}</p></div><p className="text-right text-sm font-bold text-slate-900">{money(holding.quantity * (quote?.price ?? fallback))}</p></div><div className="mt-2 flex items-center gap-2"><span className="text-[10px] text-slate-500">Harga/{priceUnit}:</span><NumericInput min={0} value={quote?.price ?? fallback} onValueChange={(price) => setStore({ ...store, quotes: { ...store.quotes, [holding.key]: { price, currency: 'IDR', asOf: new Date().toISOString(), source: 'Input manual' } } })} className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs"/>{quote && <span className="max-w-24 truncate text-[9px] text-slate-400" title={`${quote.source} · ${quote.asOf}`}>{quote.source}</span>}</div></div>; })}</div>}
           <p className="mt-3 text-[10px] leading-4 text-slate-400">Harga internet bersifat referensi, dapat terlambat, dan berbeda dari harga jual/beli aktual. Harga emas spot bukan harga toko; saham menggunakan kode BEI seperti BBCA.</p>
         </section>}
-        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar jurnal, saldo kas dan kewajiban, serta lampiran bon.</p></div><button type="button" disabled={busy} onClick={() => void makeReport()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 block max-w-sm text-xs font-medium text-slate-600">Pisahkan laporan berdasarkan COA / kategori<select value={reportCoa} onChange={(event) => setReportCoa(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all">Semua COA</option>{reportCategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><p className="mt-1 text-[10px] text-slate-500">Filter ini membatasi transaksi dan bon dalam PDF; ringkasan saldo akun tetap menunjukkan posisi keseluruhan.</p><label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah</label>
+        {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar jurnal, saldo kas dan kewajiban, serta lampiran bon.</p></div><button type="button" disabled={busy} onClick={() => void makeReport()} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 block max-w-sm text-xs font-medium text-slate-600">Pisahkan laporan berdasarkan COA / kategori<select value={reportCoa} onChange={(event) => setReportCoa(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all">Semua COA</option>{reportCategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><p className="mt-1 text-[10px] text-slate-500">Filter ini membatasi transaksi dan bon dalam PDF; ringkasan saldo akun tetap menunjukkan posisi keseluruhan.</p><label className="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah (foto dikompres; tanpa bon lebih cepat)</label>
           {book === 'business' && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900"><strong>Akuntansi usaha:</strong> Pemasukan, beban, pembelian aset, dan penjualan aset otomatis dicatat sebagai jurnal debit-kredit seimbang. Laporan resmi akrual, utang, persediaan, dan pajak perlu disesuaikan.</div>}
         </section>}
         {(section === 'transactions' || section === 'debts') && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mt-1 flex items-center justify-between border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold text-slate-800">{section === 'debts' ? 'Aktivitas utang & kartu' : book === 'personal' ? 'Riwayat transaksi' : 'Jurnal transaksi perusahaan'} · {monthEntries.length}</h3><span className="text-xs text-slate-500">Kas: {money(allCash)}</span></div>
