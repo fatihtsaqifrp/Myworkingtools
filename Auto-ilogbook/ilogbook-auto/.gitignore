@@ -1,0 +1,5 @@
+node_modules
+output
+config/icd10-master-progress.json
+*.xlsx
+!templates/TEMPLATE_iLOGBOOK.xlsx

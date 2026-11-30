@@ -1,4 +1,5 @@
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
@@ -8,6 +9,7 @@ import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-rec
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
+const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
 const DIST_DIR = resolve('dist');
 const MAX_BG_BYTES = 20 * 1024 * 1024;
 const MAX_OCR_BYTES = 1024 * 1024;
@@ -502,11 +504,35 @@ async function serveStatic(request, response) {
   }
 }
 
+function proxyIlogbook(request, response, pathname) {
+  const apiPrefix = '/api/ilogbook';
+  const pagePrefix = '/ilogbook-automation';
+  const isApi = pathname === apiPrefix || pathname.startsWith(`${apiPrefix}/`);
+  const prefix = isApi ? apiPrefix : pagePrefix;
+  const suffix = pathname.slice(prefix.length) || '/';
+  const query = new URL(request.url, 'http://localhost').search;
+  const targetPath = `${isApi ? '/api' : ''}${suffix}${query}`;
+  const upstream = httpRequest({
+    hostname: '127.0.0.1', port: ILOGBOOK_PORT, path: targetPath,
+    method: request.method, headers: { ...request.headers, host: request.headers.host },
+  }, (upstreamResponse) => {
+    response.writeHead(upstreamResponse.statusCode ?? 502, upstreamResponse.headers);
+    upstreamResponse.pipe(response);
+  });
+  upstream.on('error', () => {
+    if (!response.headersSent) json(response, 503, { error: 'Otomasi iLogbook belum siap. Tunggu layanan mulai lalu coba lagi.' });
+    else response.destroy();
+  });
+  request.pipe(upstream);
+}
+
 const server = createServer(async (request, response) => {
   setHeaders(response);
   try {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
+    if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
+    if (pathname === '/ilogbook-automation' || pathname.startsWith('/ilogbook-automation/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
     if (pathname === '/api/withoutbg/credits') return await getWithoutBgCredits(request, response);
     if (pathname === '/api/ocr') return await runOcr(request, response);
@@ -529,4 +555,29 @@ const server = createServer(async (request, response) => {
   }
 });
 
+let ilogbookProcess;
+if (process.env.ENABLE_ILOGBOOK_AUTOMATION === 'true') {
+  const automationDir = resolve('Auto-ilogbook/ilogbook-auto');
+  ilogbookProcess = spawn(process.execPath, ['server.js'], {
+    cwd: automationDir,
+    env: {
+      ...process.env,
+      PORT: String(ILOGBOOK_PORT),
+      ILOGBOOK_HOST: '127.0.0.1',
+      HEADLESS: 'true',
+      AI_FINANCE_URL: `http://127.0.0.1:${PORT}/api/ai/finance`,
+    },
+    stdio: 'inherit',
+  });
+  ilogbookProcess.on('error', (error) => console.error('iLogbook automation process failed to start:', error));
+  ilogbookProcess.on('exit', (code, signal) => console.error(`iLogbook automation process stopped (code=${code}, signal=${signal})`));
+}
+
 server.listen(PORT, '0.0.0.0', () => console.log(`Server listening on ${PORT}`));
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => {
+    ilogbookProcess?.kill(signal);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  });
+}

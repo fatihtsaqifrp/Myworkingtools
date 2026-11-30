@@ -1,0 +1,8 @@
+.git
+node_modules
+dist
+coverage
+*.log
+Auto-ilogbook/ilogbook-auto/node_modules
+Auto-ilogbook/ilogbook-auto/output
+**/__pycache__

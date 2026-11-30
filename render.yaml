@@ -1,15 +1,15 @@
 services:
   - type: web
     name: fatihworkingtools
-    runtime: node
+    runtime: docker
     plan: free
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
-      - key: NODE_VERSION
-        value: 22
+      - key: ENABLE_ILOGBOOK_AUTOMATION
+        value: "true"
       - key: WITHOUTBG_API_KEY
         sync: false
       - key: OCR_SPACE_API_KEY

@@ -57,6 +57,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman khusus untuk ringkasan, transaksi, akun, aset, utang, analisis, dan laporan. |
 | **21. Bagi Tagihan** | Analisis foto/PDF bon dengan Gemini AI untuk mengambil nama dan jumlah item, PPN/pajak, layanan, tip, diskon, subtotal, dan total. Periksa hasilnya, tentukan siapa berbagi item, bagikan rincian, atau unduh laporan PDF bergrafik. |
 | **22. AI Research Studio** | Baca beberapa PDF di browser, tanya dokumen dengan konteks halaman relevan dan sitasi, buat rangkuman, flashcards, mindmap Mermaid, parafrase, dan draft presentasi PPTX. Memakai Gemini melalui backend dengan API key dari environment server. |
+| **23. Draft & Otomasi Logbook iLogbook** | Susun draft dengan Gemini dan olah workbook di Web Worker browser. Setelah ditinjau, unggah workbook ke Chromium headless di Render untuk mengisi form; pengguna memasukkan akun, menyelesaikan CAPTCHA, memeriksa mode uji, dan memilih submit. Tersedia pada menu Kesehatan. |
 
 ### Suite dan modul tambahan
 
@@ -109,6 +110,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 - Office Suite membuka DOCX (format dan gambar tertentu dapat berubah saat diimpor), PDF yang memiliki teks terpilih, TXT, dan Markdown langsung di browser hingga 25 MB. PDF hasil scan tanpa lapisan teks perlu di-OCR terlebih dahulu. Setelah file dibuka, teks yang dapat dibaca masuk ke editor dan langsung bisa disunting, disimpan lokal, diekspor, atau diperiksa kemiripannya.
 
 ### Data kesehatan dan batas interpretasi
+
+- Draft Logbook iLogbook membaca dan menulis workbook di Web Worker browser. Catatan dikirim ke endpoint AI Keuangan `/api/ai/finance` hanya setelah pengguna menyetujui; endpoint memakai Gemini melalui `GEMINI_RESEARCH_API_KEY`. Hapus identitas pasien sebelum mengirim. Untuk otomasi, pengguna mengunggah workbook ke layanan utama Render; workbook, kredensial iLogbook, dan sesi Playwright diproses sementara di memori server. CAPTCHA ditampilkan untuk dijawab pengguna. Selalu periksa hasil mode uji sebelum memilih submit final. Render Free dapat restart dan menghapus sesi/file sementara.
 
 - Friendship & Relationship Tracker diakses lewat tahun pada footer, bukan katalog utama. Kontak dan log tersimpan lokal; skor/heatmap dihitung di browser. Analisis AI pada `/api/ai/relationship` meminta persetujuan sebelum mengirim kategori, statistik, tanggal, tag, intensitas, dan catatan yang dipilih. Nama tidak dikirim, tetapi teks catatan bebas dapat berisi informasi identitas; hapus informasi sensitif sebelum analisis. Backend memakai `GEMINI_API_KEY` yang sama dengan Split Bill.
 
@@ -248,11 +251,13 @@ npm run build
 
 ## 🌐 Deploy ke Render (tanpa database)
 
-Blueprint `render.yaml` membuat satu Node web service yang menyajikan frontend dan API proxy. Tidak ada database.
+Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook; tidak perlu layanan kedua atau password aplikasi tambahan. Atur `GEMINI_RESEARCH_API_KEY` untuk endpoint AI Keuangan yang dipakai fitur draft iLogbook.
 
-1. Push repository ke GitHub dan buat Blueprint di Render dari repository tersebut.
-2. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum dan pemindai bon Bagi Tagihan; isi `GEMINI_API_KEY` khusus untuk analisis bon Split Bill. Untuk AI Research Studio dan AI Keuangan, isi `GEMINI_RESEARCH_API_KEY`; untuk pencarian kemiripan dan parafrase, isi `GEMINI_SIMILARITY_API_KEY`. Semua key diatur sebagai secret melalui Environment Render, bukan disimpan di source code atau frontend.
-3. Render menjalankan `npm ci && npm run build`, lalu `npm start`. Health check tersedia di `/api/health`.
+Layanan ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
+
+1. Push repository ke GitHub dan buat/sinkronkan Blueprint Render dari repository tersebut.
+2. Atur `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum/pemindai bon, `GEMINI_API_KEY` untuk bon Split Bill, dan `GEMINI_SIMILARITY_API_KEY` untuk kemiripan/parafrase. Semua key berada di Environment Render.
+3. Render membangun satu Docker image berisi aplikasi, Playwright, dan Chromium. Health check tersedia di `/api/health`.
 
 Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai `GEMINI_RESEARCH_API_KEY`. Pemeriksa kemiripan memakai `GEMINI_SIMILARITY_API_KEY` yang terpisah. Atur secret melalui Environment Render atau environment lokal saat menjalankan server.
 # Myworkingtools

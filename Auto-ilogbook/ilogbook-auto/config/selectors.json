@@ -1,0 +1,292 @@
+{
+  "headless": false,
+  "delayMs": 2000,
+
+  "login": {
+    "url": "https://internsip-logbook.kemkes.go.id/peserta/",
+    "username": "input[placeholder*='email@gmail.com']",
+    "password": "input[type='password']",
+    "captchaImg": "div.flex:has(input[placeholder*='captcha' i]) img, img[class*='w-[146px]'], img[src^='data:image'], img[src*='captcha' i]",
+    "captchaRefresh": ".bg-refresh, [class*='refresh']",
+    "captchaInput": "input[placeholder*='captcha' i]",
+    "submit": "button:has-text('MASUK SEBAGAI PESERTA PIDI DAN PIDGI')",
+    "successSelector": ".logout"
+  },
+
+  "sheets": {
+    "RS_UKP": {
+      "listUrl": "https://internsip-logbook.kemkes.go.id/peserta/ukp",
+      "menuGroupText": "Logbook Rumah Sakit",
+      "menuItemText": "UKP",
+      "addButton": "button:has-text('Tambah Data UKP')",
+      "formUrl": "https://internsip-logbook.kemkes.go.id/peserta/ukpAdd?typeStase=RS",
+      "submit": "button:has-text('Kirim Data')",
+      "submitDraft": "button:has-text('Simpan Sebagai Draf')",
+      "successSelector": ".swal2-popup, [role='dialog']:has-text('berhasil'), .toast-success, [role='status']:has-text('berhasil')",
+      "backUrl": "/peserta/ukp",
+      "fields": {
+        "jenis_tindakan": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih jenis tindakan')",
+          "optionSelector": "li, [role='option'], [role='listbox'] > *"
+        },
+        "no_rekam_medis": {
+          "type": "text",
+          "selector": "input[placeholder*='Rekam Medis']"
+        },
+        "sumber_data": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih sumber data')",
+          "optionSelector": "li, [role='option'], [role='listbox'] > *"
+        },
+        "inisial_pasien": {
+          "type": "text",
+          "selector": "input[placeholder*='Agus Surya']"
+        },
+        "tanggal_pelayanan": {
+          "type": "nuxt_date",
+          "triggerText": "Tanggal pelayanan",
+          "format": "DD/MM/YYYY"
+        },
+        "jenis_kelamin": {
+          "type": "radio_id",
+          "selector": "input[name='gender']",
+          "valueMap": {
+            "Laki-laki": "MALE",
+            "laki-laki": "MALE",
+            "L": "MALE",
+            "Perempuan": "FEMALE",
+            "perempuan": "FEMALE",
+            "P": "FEMALE"
+          }
+        },
+        "kategori_pasien": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih kategori pasien')",
+          "optionSelector": "li, [role='option'], [role='listbox'] > *"
+        },
+        "kategori_kasus": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih kategori kasus')",
+          "optionSelector": "li, [role='option'], [role='listbox'] > *"
+        },
+        "berat_badan_kg": {
+          "type": "number",
+          "selector": "input[placeholder='Cth: 45']"
+        },
+        "tinggi_badan_cm": {
+          "type": "number",
+          "selector": "input[placeholder='Cth: 158']"
+        },
+        "anamnesis": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='keluhan utama']"
+        },
+        "pemeriksaan_fisik": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='kondisi umum']"
+        },
+        "pemeriksaan_penunjang": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='hasil Lab']"
+        },
+        "diagnosis": {
+          "type": "nuxt_search_select",
+          "triggerText": "Diagnosis / masalah",
+          "triggerSelector": ".options-multi-diagnosis",
+          "searchSelector": ".options-multi-diagnosis input[placeholder='search']",
+          "optionSelector": ".options-multi-diagnosis .cursor-pointer",
+          "multi": true,
+          "separator": ";"
+        },
+        "farmakoterapi": {
+          "type": "checkbox_text",
+          "checkboxLabel": "Farmakoterapi",
+          "selector": "input[placeholder='Masukkan tata laksana'] >> nth=0"
+        },
+        "non_farmakoterapi": {
+          "type": "checkbox_text",
+          "checkboxLabel": "Non-Farmakoterapi",
+          "selector": "input[placeholder='Masukkan tata laksana'] >> nth=1"
+        },
+        "monitoring_evaluasi": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='monitoring dan evaluasi']"
+        },
+        "diagnosis_banding": {
+          "type": "nuxt_search_select",
+          "triggerText": "Diagnosis Banding",
+          "triggerSelector": ".options-multi-diagnosis_banding",
+          "searchSelector": ".options-multi-diagnosis_banding input[placeholder='search']",
+          "optionSelector": ".options-multi-diagnosis_banding .cursor-pointer",
+          "multi": true,
+          "separator": ";"
+        },
+        "status_rujukan": {
+          "type": "radio_id",
+          "selector": "input[name='rujukan']",
+          "valueMap": {
+            "Rujuk": "true",
+            "rujuk": "true",
+            "Ya": "true",
+            "ya": "true",
+            "Tidak rujuk": "false",
+            "tidak rujuk": "false",
+            "Tidak": "false",
+            "tidak": "false"
+          }
+        }
+      }
+    },
+
+    "RS_TM": {
+      "formUrl": "https://internsip-logbook.kemkes.go.id/peserta/medicalTreatmentAdd?typeStase=RS",
+      "submit": "button:has-text('Kirim Data')",
+      "submitDraft": "button:has-text('Simpan Sebagai Draf')",
+      "successSelector": ".swal2-popup, [role='dialog']:has-text('berhasil')",
+      "fields": {
+        "tanggal_pelayanan": {
+          "type": "nuxt_date",
+          "triggerText": "Tanggal pelayanan",
+          "format": "DD/MM/YYYY"
+        },
+        "sumber_data": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih sumber data')",
+          "optionSelector": "li, [role='option']"
+        },
+        "no_rekam_medis": {
+          "type": "text",
+          "selector": "input[placeholder*='Rekam Medis']"
+        },
+        "inisial_pasien": {
+          "type": "text",
+          "selector": "input[placeholder*='Agus']"
+        },
+        "jenis_kelamin": {
+          "type": "radio_id",
+          "selector": "input[name='gender']",
+          "valueMap": {
+            "Laki-laki": "MALE", "L": "MALE",
+            "Perempuan": "FEMALE", "P": "FEMALE"
+          }
+        },
+        "berat_badan_kg": {
+          "type": "number",
+          "selector": "input[placeholder='Cth: 45']"
+        },
+        "tinggi_badan_cm": {
+          "type": "number",
+          "selector": "input[placeholder='Cth: 158']"
+        },
+        "nama_dpjp": {
+          "type": "text",
+          "selector": "input[placeholder*='DPJP' i], input[placeholder*='dpjp' i]"
+        },
+        "anamnesis": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='keluhan utama']"
+        },
+        "diagnosis": {
+          "type": "nuxt_search_select",
+          "triggerText": "Diagnosis / masalah",
+          "triggerSelector": ".options-multi-diagnosis",
+          "searchSelector": ".options-multi-diagnosis input[placeholder='search']",
+          "optionSelector": ".options-multi-diagnosis .cursor-pointer",
+          "multi": true,
+          "separator": ";"
+        },
+        "tindakan_medis": {
+          "type": "nuxt_dropdown",
+          "selector": "button:has-text('Pilih tindakan medis'), button:has-text('tindakan medis')",
+          "optionSelector": "li, [role='option']"
+        },
+        "sop": {
+          "type": "textarea",
+          "selector": "textarea[placeholder*='SOP' i], textarea[placeholder*='sop' i]"
+        }
+      }
+    },
+
+    "PKM_UKP": {
+      "formUrl": "https://internsip-logbook.kemkes.go.id/peserta/ukpAdd?typeStase=PKM",
+      "_comment": "URL perlu diverifikasi",
+      "submit": "button:has-text('Kirim Data')",
+      "submitDraft": "button:has-text('Simpan Sebagai Draf')",
+      "successSelector": ".swal2-popup, [role='dialog']:has-text('berhasil')",
+      "fields": {
+        "tanggal_pelayanan": { "type": "nuxt_date", "selector": "button.border-\\[\\#d2d5da\\].w-full", "format": "DD/MM/YYYY" },
+        "jenis_tindakan": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih jenis tindakan')", "optionSelector": "li, [role='option']" },
+        "no_rekam_medis": { "type": "text", "selector": "input[placeholder*='Rekam Medis']" },
+        "sumber_data": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih sumber data')", "optionSelector": "li, [role='option']" },
+        "inisial_pasien": { "type": "text", "selector": "input[placeholder*='Agus Surya']" },
+        "jenis_kelamin": { "type": "radio_id", "selector": "input[name='gender']", "valueMap": { "Laki-laki": "MALE", "L": "MALE", "Perempuan": "FEMALE", "P": "FEMALE" } },
+        "kategori_pasien": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih kategori pasien')", "optionSelector": "li, [role='option']" },
+        "kategori_kasus": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih kategori kasus')", "optionSelector": "li, [role='option']" },
+        "berat_badan_kg": { "type": "number", "selector": "input[placeholder='Cth: 45']" },
+        "tinggi_badan_cm": { "type": "number", "selector": "input[placeholder='Cth: 158']" },
+        "anamnesis": { "type": "textarea", "selector": "textarea[placeholder*='keluhan utama']" },
+        "pemeriksaan_fisik": { "type": "textarea", "selector": "textarea[placeholder*='kondisi umum']" },
+        "pemeriksaan_penunjang": { "type": "textarea", "selector": "textarea[placeholder*='hasil Lab']" },
+        "diagnosis": { "type": "autocomplete", "selector": "input[placeholder*='diagnosis' i]", "multi": true, "separator": ";", "optionSelector": "[role='option'], li" },
+        "farmakoterapi": { "type": "checkbox_text", "checkboxSelector": "input[type='checkbox'] >> nth=0", "selector": "input[placeholder='Masukkan tata laksana'] >> nth=0" },
+        "non_farmakoterapi": { "type": "checkbox_text", "checkboxSelector": "input[type='checkbox'] >> nth=1", "selector": "input[placeholder='Masukkan tata laksana'] >> nth=1" },
+        "monitoring_evaluasi": { "type": "textarea", "selector": "textarea[placeholder*='monitoring dan evaluasi']" },
+        "diagnosis_banding": { "type": "autocomplete", "selector": "input[placeholder*='diagnosis banding' i]", "multi": true, "separator": ";", "optionSelector": "[role='option'], li" },
+        "status_rujukan": { "type": "radio_id", "selector": "input[name='rujukan']", "valueMap": { "Rujuk": "true", "Ya": "true", "Tidak rujuk": "false", "Tidak": "false" } }
+      }
+    },
+
+    "PKM_TM": {
+      "formUrl": "https://internsip-logbook.kemkes.go.id/peserta/medicalTreatmentAdd?typeStase=PKM",
+      "submit": "button:has-text('Kirim Data')",
+      "submitDraft": "button:has-text('Simpan Sebagai Draf')",
+      "successSelector": ".swal2-popup, [role='dialog']:has-text('berhasil')",
+      "fields": {
+        "tanggal_pelayanan": { "type": "nuxt_date", "triggerText": "Tanggal pelayanan", "format": "DD/MM/YYYY" },
+        "sumber_data": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih sumber data')", "optionSelector": "li, [role='option']" },
+        "no_rekam_medis": { "type": "text", "selector": "input[placeholder*='Rekam Medis']" },
+        "inisial_pasien": { "type": "text", "selector": "input[placeholder*='Agus']" },
+        "jenis_kelamin": { "type": "radio_id", "selector": "input[name='gender']", "valueMap": { "Laki-laki": "MALE", "L": "MALE", "Perempuan": "FEMALE", "P": "FEMALE" } },
+        "berat_badan_kg": { "type": "number", "selector": "input[placeholder='Cth: 45']" },
+        "tinggi_badan_cm": { "type": "number", "selector": "input[placeholder='Cth: 158']" },
+        "nama_dpjp": { "type": "text", "selector": "input[placeholder*='DPJP' i]" },
+        "anamnesis": { "type": "textarea", "selector": "textarea[placeholder*='keluhan utama']" },
+        "diagnosis": { "type": "nuxt_search_select", "triggerText": "Diagnosis / masalah", "triggerSelector": ".options-multi-diagnosis", "searchSelector": ".options-multi-diagnosis input[placeholder='search']", "optionSelector": ".options-multi-diagnosis .cursor-pointer", "multi": true, "separator": ";" },
+        "tindakan_medis": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih tindakan medis')", "optionSelector": "li, [role='option'], [role='listbox'] > *" },
+        "sop": { "type": "textarea", "selector": "textarea[placeholder*='SOP' i]" }
+      }
+    },
+
+    "PKM_UKM": {
+      "formUrl": "https://internsip-logbook.kemkes.go.id/peserta/ukmAdd?typeStase=PKM",
+      "_comment": "URL perlu diverifikasi — jalankan extract-selectors.js di halaman form PKM UKM",
+      "submit": "button:has-text('Kirim Data')",
+      "submitDraft": "button:has-text('Simpan Sebagai Draf')",
+      "successSelector": ".swal2-popup, [role='dialog']:has-text('berhasil')",
+      "fields": {
+        "kategori": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih kategori')", "optionSelector": "li, [role='option']" },
+        "tipe_kegiatan": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih tipe kegiatan'), button:has-text('tipe kegiatan')", "optionSelector": "li, [role='option']" },
+        "tanggal_pelayanan": { "type": "nuxt_date", "selector": "button.border-\\[\\#d2d5da\\].w-full", "format": "DD/MM/YYYY" },
+        "judul": { "type": "text", "selector": "input[placeholder*='judul' i]" },
+        "identitas_sasaran": { "type": "text", "selector": "input[placeholder*='identitas' i]" },
+        "jenis_iks": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih jenis IKS'), button:has-text('jenis IKS')", "optionSelector": "li, [role='option']" },
+        "nama_keluarga": { "type": "text", "selector": "input[placeholder*='keluarga' i]" },
+        "nama_sekolah": { "type": "text", "selector": "input[placeholder*='sekolah' i]" },
+        "tema_penyuluhan": { "type": "nuxt_dropdown", "selector": "button:has-text('tema penyuluhan'), button:has-text('Pilih tema')", "optionSelector": "li, [role='option']" },
+        "sasaran": { "type": "nuxt_dropdown", "selector": "button:has-text('Pilih sasaran'), button:has-text('sasaran')", "optionSelector": "li, [role='option']" },
+        "jenis_ukbm": { "type": "nuxt_dropdown", "selector": "button:has-text('UKBM'), button:has-text('jenis UKBM')", "optionSelector": "li, [role='option']" },
+        "latar_belakang": { "type": "textarea", "selector": "textarea[placeholder*='latar belakang' i]" },
+        "gambaran_pelaksanaan": { "type": "textarea", "selector": "textarea[placeholder*='gambaran' i]" },
+        "hasil_pelaksanaan": { "type": "textarea", "selector": "textarea[placeholder*='hasil' i]" },
+        "permasalahan": { "type": "textarea", "selector": "textarea[placeholder*='permasalahan' i]" },
+        "perencanaan_intervensi": { "type": "textarea", "selector": "textarea[placeholder*='intervensi' i]" },
+        "ringkasan_pelaksanaan": { "type": "textarea", "selector": "textarea[placeholder*='ringkasan' i]" },
+        "monitoring_evaluasi": { "type": "textarea", "selector": "textarea[placeholder*='monitoring' i]" },
+        "hasil_saran": { "type": "textarea", "selector": "textarea[placeholder*='saran' i]" },
+        "link_paper_presentasi": { "type": "text", "selector": "input[placeholder*='link' i], input[placeholder*='paper' i]" },
+        "peserta_hadir": { "type": "number", "selector": "input[placeholder*='peserta' i], input[type='number']" }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage,
-  FileSearch, FileSignature, Files, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
+  FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt,
   type LucideIcon,
 } from 'lucide-react';
@@ -61,6 +61,7 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-hydraulic', title: 'Kalkulator Hidrolik', description: 'Hitung silinder, pipa, akumulator, dan kebutuhan mesin press.', group: 'Engineering' },
   { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
   { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
+  { id: 'ilogbook-health', title: 'Draft Logbook iLogbook', description: 'Baca workbook dan susun draft logbook dengan bantuan AI.', group: 'Kesehatan' },
   { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
   { id: 'finance-personal', title: 'Keuangan Pribadi', description: 'Atur rekening, pengeluaran, investasi, utang, dan laporan pribadi.', group: 'Keuangan' },
   { id: 'finance-business', title: 'Keuangan Perusahaan', description: 'Catat pemasukan, biaya, aset, utang, jurnal, dan laporan usaha.', group: 'Keuangan' },
@@ -95,6 +96,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'engineering-concrete': Crop,
   'engineering-hydraulic': Minimize2, 'engineering-workbook': Table2,
   'clinical-calculator': Shield,
+  'ilogbook-health': FileText,
   'menstrual-tracker': CalendarDays,
   finance: Wallet,
   'finance-personal': Wallet,

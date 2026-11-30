@@ -37,6 +37,7 @@ export type ToolId =
   | 'engineering-hydraulic'
   | 'engineering-workbook'
   | 'clinical-calculator'
+  | 'ilogbook-health'
   | 'document-scanner'
   | 'menstrual-tracker'
   | 'office-suite'

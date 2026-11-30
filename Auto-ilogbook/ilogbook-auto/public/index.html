@@ -1,0 +1,645 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iLogbook Auto-Input</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f7;--surface:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--blue:#0071e3;--blue-hover:#0077ed;--green:#248a3d;--red:#d70015;--amber:#8a5a00;--shadow:0 2px 8px rgba(0,0,0,.035)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100% - 32px,760px);margin:0 auto;padding:44px 0 64px}
+.header{margin-bottom:28px;padding:0 4px}
+.eyebrow{margin:0 0 7px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.header h1{margin:0;font-size:28px;font-weight:650;line-height:1.15}
+.header .sub{margin:8px 0 0;color:var(--muted);font-size:14px}
+.menu{display:flex;gap:8px;margin:20px 0 16px;padding:5px;border:1px solid var(--line);border-radius:12px;background:#ececf0}
+.menu button{flex:1;border-color:transparent;background:transparent;color:var(--muted);font-weight:600}
+.menu button[aria-selected="true"]{border-color:rgba(0,0,0,.06);background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.menu-view[hidden]{display:none}
+.card{margin-bottom:12px;padding:20px 22px;background:var(--surface);border:1px solid rgba(0,0,0,.045);border-radius:14px;box-shadow:var(--shadow);transition:opacity .2s ease}
+.card.off{opacity:.48;pointer-events:none}
+.card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px;font-weight:600}
+.card h2 .step{display:inline-flex;width:23px;height:23px;align-items:center;justify-content:center;border-radius:50%;background:#e8f2ff;color:var(--blue);font-size:12px;font-weight:650}
+.card p{max-width:620px;margin:0;color:var(--muted);font-size:13px}
+input,select,button{min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,113,227,.13)}
+input[type=file]{width:100%;padding:7px;cursor:pointer;background:#fbfbfd}
+input[type=file]::file-selector-button{margin-right:10px;padding:6px 10px;border:0;border-radius:6px;background:#ececf0;color:var(--text);font:inherit;cursor:pointer}
+button{cursor:pointer;font-weight:550}
+.btn-primary{padding:8px 16px;border-color:var(--blue);background:var(--blue);color:#fff}
+.btn-primary:hover{border-color:var(--blue-hover);background:var(--blue-hover)}
+.btn-primary:disabled{opacity:.48;cursor:not-allowed}
+.btn-sec{padding:8px 16px;background:#fff;color:var(--text)}
+.btn-sec:hover{background:#f5f5f7}
+.btn-danger{padding:8px 16px;border-color:#f0c7cb;background:#fff;color:var(--red)}
+.btn-danger:hover{background:#fff5f5}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.row>input{flex:1;min-width:140px}
+.row>select{min-width:180px}
+.field-label{width:100%;color:var(--muted);font-size:12px;font-weight:550}
+#sheet{width:100%}
+.ai-text{width:100%;min-height:150px;resize:vertical}
+.patient-entry{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfe}
+.patient-entry-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-weight:600}
+.patient-entry textarea{width:100%;min-height:120px;resize:vertical}
+.patient-count{padding:10px 12px;border-radius:9px;background:#eef5fa;color:#344e60;font-size:13px}
+.ai-status-line{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+#aiPreview{margin-top:10px}
+.draft-item{padding:12px 0;border-top:1px solid #ededf0}
+.draft-item summary{cursor:pointer;font-weight:600}
+.draft-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.draft-field{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:12px}
+.draft-field.wide{grid-column:1/-1}
+.draft-field input,.draft-field select,.draft-field textarea{width:100%;min-width:0;min-height:36px;padding:7px 9px;font-size:13px}
+.draft-field textarea{resize:vertical}
+.draft-hint{color:var(--muted);font-size:11px}
+.ai-warning{color:var(--amber);font-size:12px}
+#cap{max-height:70px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+#capbox{margin-top:10px}
+#log{height:250px;margin-top:16px;padding:14px;overflow-y:auto;border:1px solid #292a2d;border-radius:10px;background:#1d1d1f;color:#e8e8ed;font:12px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;scroll-behavior:smooth}
+#log:empty::before{color:#98989d;content:'Log scraping akan muncul di sini'}
+.ok{color:var(--green)}.err{color:var(--red)}.warn{color:var(--amber)}.info{color:var(--muted)}
+.msg{margin-top:10px;font-size:13px}.bad{margin-top:4px;color:var(--red);font-size:12px}
+table{width:100%;margin-top:10px;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 9px;border-bottom:1px solid #ededf0;text-align:left}
+th{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.status-badge.connected{background:#e5f6e9;color:#176b2c}
+.status-badge.disconnected{background:#fff0f0;color:#b4232f}
+label.check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;user-select:none}
+label.check input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--blue)}
+.template-link{color:var(--blue);font-size:13px;font-weight:550;text-decoration:none}
+.template-link:hover{text-decoration:underline}
+.warning-box{margin-top:12px;padding:11px 13px;border:1px solid #f0dca9;border-radius:9px;background:#fff9e9;color:#765000;font-size:12px}
+@media(max-width:560px){main{width:calc(100% - 24px);padding-top:28px}.header{margin-bottom:20px}.header h1{font-size:24px}.card{padding:17px 16px}.row>select{width:100%}.row>input{min-width:calc(50% - 6px)}.draft-fields{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+
+<div class="header">
+  <p class="eyebrow">iLogbook · Workspace</p>
+  <h1>Auto-Input</h1>
+  <p class="sub">Buat workbook dari catatan atau lanjutkan ke pengisian logbook.</p>
+</div>
+
+<nav class="menu" role="tablist" aria-label="Menu utama">
+  <button type="button" role="tab" id="tabTemplate" aria-controls="templateView" aria-selected="true">Buat template</button>
+  <button type="button" role="tab" id="tabAutomation" aria-controls="automationView" aria-selected="false">Otomasi logbook</button>
+</nav>
+
+<div class="menu-view" id="templateView" role="tabpanel" aria-labelledby="tabTemplate">
+<section class="card" id="s1">
+  <h2><span class="step">1</span> Siapkan workbook</h2>
+  <p>Unggah workbook yang sudah diisi untuk menambahkan draft, atau unduh template kosong.</p>
+  <input type="file" id="file" accept=".xlsx" aria-label="Unggah workbook untuk pembuatan draft">
+  <div class="row"><a href="/ilogbook-automation/template" class="template-link">Unduh template kosong XLSX</a></div>
+  <div id="sum" class="msg"></div>
+</section>
+
+<section class="card off" id="aiSection">
+  <h2><span class="step">2</span> Teks menjadi draft</h2>
+  <p>Masukkan satu catatan per pasien. Tambahkan pasien satu per satu, lalu buat dan validasi semua draft sebelum dimasukkan ke workbook.</p>
+  <div class="row">
+    <label class="field-label" for="aiSheet">Jenis logbook</label>
+    <select id="aiSheet"><option value="">Pilih jenis logbook</option></select>
+  </div>
+  <label class="field-label" for="patientNotes">Catatan pasien</label>
+  <div id="patientNotes"></div>
+  <div id="patientCount" class="patient-count" aria-live="polite"></div>
+  <label class="check" style="margin-top:10px"><input type="checkbox" id="aiConsent"> Saya setuju mengirim catatan di atas ke Gemini melalui AI Keuangan untuk membuat draft.</label>
+  <div class="row"><button class="btn-sec" type="button" id="addPatient">+ Tambah pasien</button></div>
+  <div class="row">
+    <button class="btn-primary" id="aiGenerate" disabled>Buat & validasi draft</button>
+    <span class="ai-status-line"><span id="aiStatus" class="status-badge disconnected">Memeriksa Gemini…</span></span>
+  </div>
+  <div id="aiCount" class="msg" aria-live="polite"></div>
+  <div id="aiWarnings" class="msg"></div>
+  <div id="aiPreview"></div>
+  <div class="row"><button class="btn-sec" id="aiValidate" hidden>Validasi draft</button></div>
+  <div class="row">
+    <button class="btn-sec" id="aiDownload" disabled>Tambah ke template & unduh</button>
+    <span id="aiDownloadMsg" class="msg" aria-live="polite"></span>
+  </div>
+  <div class="row"><button class="btn-primary" id="goAutomation" hidden>Lanjut ke otomasi →</button></div>
+  <div class="warning-box">Catatan dikirim ke Gemini melalui endpoint AI Keuangan. Hapus identitas pasien yang tidak diperlukan. Workbook dan sesi otomasi berada sementara di memori Render; restart dapat menghapusnya.</div>
+</section>
+</div>
+
+<div class="menu-view" id="automationView" role="tabpanel" aria-labelledby="tabAutomation" hidden>
+<section class="card" id="automationWorkbook">
+  <h2><span class="step">1</span> Workbook otomasi</h2>
+  <p>Workbook dari menu Buat template langsung tersedia di sini setelah draft disimpan. Kamu juga bisa unggah workbook lain.</p>
+  <div id="automationReady" class="msg">Belum ada workbook. Unggah file XLSX untuk melanjutkan.</div>
+  <input type="file" id="automationFile" accept=".xlsx" aria-label="Unggah workbook untuk otomasi">
+</section>
+<section class="card" id="s2">
+  <h2><span class="step">2</span> Login iLogbook</h2>
+  <p>Browser headless berjalan pada layanan Render. Masukkan akun iLogbook dan ketik CAPTCHA yang ditampilkan di sini. Kredensial hanya disimpan sementara di memori layanan.</p>
+
+  <div id="webLoginForm" style="margin-top:14px">
+    <div class="row">
+      <input id="u" type="email" placeholder="Email / username iLogbook" autocomplete="username">
+      <input id="p" type="password" placeholder="Password iLogbook" autocomplete="current-password">
+      <button class="btn-primary" id="go" type="button">Ambil Captcha</button>
+    </div>
+
+    <div id="capbox" hidden style="margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe">
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px">Kode CAPTCHA iLogbook:</div>
+      <div class="row" style="align-items:center;margin-top:0">
+        <img id="cap" alt="Captcha iLogbook" style="max-height:54px;min-height:40px;border-radius:6px;border:1px solid var(--line);background:#fff;padding:2px">
+        <button class="btn-sec" id="ref" type="button" title="Muat ulang captcha baru" style="padding:7px 12px;font-size:13px">🔄 Ganti Captcha</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input id="code" placeholder="Ketik kode CAPTCHA di sini" autocomplete="off" style="max-width:220px">
+        <button class="btn-primary" id="sub" type="button">Masuk (Login)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lmsg" class="msg"></div>
+</section>
+
+<section class="card off" id="s3">
+  <h2><span class="step">3</span> Jalankan otomasi</h2>
+  <p>Hanya sheet terpilih yang diproses. Sheet tanpa baris data tidak dapat dijalankan.</p>
+  <div class="row">
+    <label class="field-label" for="sheet">Jenis logbook</label>
+    <select id="sheet"></select>
+    <input id="from" type="number" min="2" placeholder="Dari baris" style="max-width:110px">
+    <input id="to" type="number" min="2" placeholder="Sampai baris" style="max-width:120px">
+  </div>
+  <div class="row">
+    <label class="check"><input type="checkbox" id="dry" checked> Mode uji (simpan sebagai draf)</label>
+  </div>
+  <div class="warning-box" id="dryWarn">
+    <strong>Mode uji aktif</strong> — data akan disimpan sebagai draf, bukan dikirim final. Hapus centang untuk submit final.
+  </div>
+  <div class="row">
+    <button class="btn-primary" id="run">Mulai otomasi</button>
+    <button class="btn-danger" id="stop">Hentikan</button>
+  </div>
+  <div id="log"></div>
+</section>
+</div>
+
+</main><script>
+const $=id=>document.getElementById(id);
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
+let uploaded=false,logged=false;
+let aiReady=false,aiBusy=false,aiExported=false,aiValidated=false,workbookSummary={},aiDraft={sheet:'',rows:[]};
+const SHEET_LABELS={RS_UKP:'RS · UKP',RS_TM:'RS · Tindakan Medis (TM)',PKM_UKP:'PKM · UKP',PKM_TM:'PKM · Tindakan Medis (TM)',PKM_UKM:'PKM · UKM'};
+
+function selectMenu(menu){
+  const template=menu==='template';
+  $('templateView').hidden=!template;
+  $('automationView').hidden=template;
+  $('tabTemplate').setAttribute('aria-selected',String(template));
+  $('tabAutomation').setAttribute('aria-selected',String(!template));
+  history.replaceState(null,'',template?'#template':'#automation');
+}
+$('tabTemplate').onclick=()=>selectMenu('template');
+$('tabAutomation').onclick=()=>selectMenu('automation');
+$('goAutomation').onclick=()=>selectMenu('automation');
+if(location.hash==='#automation')selectMenu('automation');
+
+function gate(){
+  $('aiSection').classList.toggle('off',!uploaded);
+  $('s3').classList.toggle('off',!(uploaded&&logged));
+  $('run').disabled=!(uploaded&&logged&&$('sheet').value);
+  if(uploaded){
+    const selected=$('sheet').selectedOptions[0]?.textContent||'Workbook dimuat';
+    $('automationReady').textContent=`Workbook siap untuk otomasi · ${selected}`;
+    $('automationReady').className='msg ok';
+  }else{
+    $('automationReady').textContent='Belum ada workbook. Unggah file XLSX untuk melanjutkan.';
+    $('automationReady').className='msg';
+  }
+  updateAIControls();
+}
+
+$('sheet').onchange=gate;
+
+function updateAIControls(){
+  const entries=[...$('patientNotes').querySelectorAll('textarea')];
+  const notes=entries.map(input=>input.value.trim());
+  const completed=notes.filter(Boolean).length;
+  const allComplete=completed===entries.length&&completed>0;
+  const sheet=$('aiSheet').value;
+  const existing=workbookSummary[sheet]?.total||0;
+  const staged=aiDraft.rows.length;
+  $('patientCount').textContent=`Template ${SHEET_LABELS[sheet]||sheet||'—'}: ${existing} data · Catatan pasien terisi: ${completed}/${entries.length} · Draft dibuat: ${staged}${staged&&!aiExported?` · Total setelah ditambahkan: ${existing+staged}`:''}`;
+  $('aiGenerate').disabled=!(uploaded&&aiReady&&sheet&&allComplete&&completed<=20&&$('aiConsent').checked&&!aiBusy);
+  $('addPatient').disabled=entries.length>=20||aiBusy;
+  $('aiValidate').hidden=!staged;
+  $('aiValidate').disabled=!staged||aiBusy;
+  $('aiDownload').disabled=!(staged&&aiValidated&&aiDraft.rows.every(row=>!row.errors.length)&&!aiBusy&&!aiExported);
+}
+
+function clearAIDraft(){
+  aiDraft={sheet:'',rows:[]};
+  aiExported=false;
+  aiValidated=false;
+  $('aiCount').textContent='';
+  $('aiWarnings').replaceChildren();
+  $('aiPreview').replaceChildren();
+  $('aiDownloadMsg').textContent='';
+  $('goAutomation').hidden=true;
+  updateAIControls();
+}
+
+function addPatientInput(value=''){
+  if(aiDraft.rows.length||aiExported)clearAIDraft();
+  const number=$('patientNotes').children.length+1;
+  const entry=document.createElement('div');
+  entry.className='patient-entry';
+  const head=document.createElement('div');
+  head.className='patient-entry-head';
+  const title=document.createElement('span');
+  title.textContent=`Pasien ${number}`;
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='btn-sec';remove.textContent='Hapus';
+  remove.disabled=number===1;
+  remove.onclick=()=>{entry.remove();renumberPatients();clearAIDraft()};
+  const input=document.createElement('textarea');
+  input.className='ai-text';input.placeholder=`Tempel catatan untuk pasien ${number}...`;input.value=value;
+  input.oninput=()=>{if(aiDraft.rows.length||aiExported)clearAIDraft();updateAIControls()};
+  head.append(title,remove);entry.append(head,input);$('patientNotes').append(entry);
+  updateAIControls();
+}
+
+function renumberPatients(){
+  [...$('patientNotes').children].forEach((entry,index)=>{
+    entry.querySelector('.patient-entry-head span').textContent=`Pasien ${index+1}`;
+    const remove=entry.querySelector('button');remove.disabled=index===0;
+    entry.querySelector('textarea').placeholder=`Tempel catatan untuk pasien ${index+1}...`;
+  });
+  updateAIControls();
+}
+
+async function refreshAIStatus(){
+  try{
+    const response=await fetch('/api/ilogbook/ai/status');
+    if(!response.ok)throw new Error(`Status aplikasi HTTP ${response.status}`);
+    const status=await response.json();
+    aiReady=status.reachable&&status.installed;
+    $('aiStatus').className=`status-badge ${aiReady?'connected':'disconnected'}`;
+    $('aiStatus').textContent=!status.reachable?`Gemini belum siap · ${status.error||'konfigurasi server'}`:`Siap · ${status.model}`;
+    $('aiStatus').title=`URL: ${status.url||'tidak diketahui'}${status.error?` · ${status.error}`:''}`;
+  }catch(error){
+    aiReady=false;
+    $('aiStatus').className='status-badge disconnected';
+    $('aiStatus').textContent=`Status AI gagal dimuat · ${error.message}`;
+    $('aiStatus').title='Periksa koneksi server aplikasi.';
+  }
+  updateAIControls();
+}
+
+function renderAIDraft(result,validated=false){
+  aiDraft={sheet:result.sheet,rows:result.rows};
+  aiExported=false;
+  aiValidated=validated&&result.rows.every(row=>!row.errors.length);
+  $('aiCount').className='msg';
+  const valid=result.rows.filter(row=>!row.errors.length).length;
+  const existing=workbookSummary[result.sheet]?.total||0;
+  $('aiCount').textContent=`Draft untuk ${SHEET_LABELS[result.sheet]||result.sheet}: ${result.count} pasien · ${valid} lolos pemeriksaan awal · ${result.count-valid} perlu diperbaiki. Template saat ini: ${existing} data. Periksa field, lalu klik Validasi draft.`;
+  $('aiWarnings').replaceChildren();
+  for(const warning of result.warnings||[]){
+    const item=document.createElement('div');
+    item.className='ai-warning';
+    item.textContent=warning;
+    $('aiWarnings').append(item);
+  }
+  $('aiPreview').replaceChildren();
+  result.rows.forEach((draftRow,rowIndex)=>{
+    const details=document.createElement('details');
+    details.className='draft-item';
+    details.open=rowIndex===0;
+    const summary=document.createElement('summary');
+    summary.textContent=draftRow.errors.length?`Baris ${rowIndex+1} · Perlu diperiksa: ${draftRow.errors.join('; ')}`:`Baris ${rowIndex+1} · Draft`;
+    details.append(summary);
+    const fields=document.createElement('div');
+    fields.className='draft-fields';
+    for(const[field,value]of Object.entries(draftRow.data)){
+      const label=document.createElement('label');
+      label.className='draft-field'+(['anamnesis','pemeriksaan_fisik','pemeriksaan_penunjang','farmakoterapi','non_farmakoterapi','monitoring_evaluasi','sop','latar_belakang','gambaran_pelaksanaan','hasil_pelaksanaan','permasalahan','perencanaan_intervensi','ringkasan_pelaksanaan','hasil_saran'].includes(field)?' wide':'');
+      const caption=document.createElement('span');
+      caption.textContent=field;
+      const choices=result.dropdownOptions?.[field];
+      let control;
+      if(Array.isArray(choices)&&choices.length){
+        control=document.createElement('select');
+        control.add(new Option('Pilih dari template…','-'));
+        choices.forEach(option=>control.add(new Option(option,option)));
+        control.value=choices.includes(value)?value:'-';
+      }else if(['diagnosis','diagnosis_banding'].includes(field)&&draftRow.diagnosisOptions?.length){
+        control=document.createElement('input');
+        control.value=value;
+        const list=document.createElement('datalist');
+        list.id=`diagnosis-options-${rowIndex}-${field}`;
+        draftRow.diagnosisOptions.forEach(option=>list.append(new Option(option,option)));
+        control.setAttribute('list',list.id);
+        label.append(list);
+      }else if(field==='tanggal_pelayanan'){
+        control=document.createElement('input');
+        control.type='date';
+        control.value=value==='-'?'':value;
+      }else{
+        control=document.createElement(value.length>100||label.classList.contains('wide')?'textarea':'input');
+        control.value=value;
+      }
+      control.oninput=control.onchange=()=>{
+        aiDraft.rows[rowIndex].data[field]=control.value;
+        aiValidated=false;
+        $('aiCount').className='msg';
+        $('aiCount').textContent='Draft berubah. Klik Validasi draft lagi sebelum menambahkannya ke template.';
+        updateAIControls();
+      };
+      label.append(caption,control);
+      if(Array.isArray(choices)&&choices.length){
+        const hint=document.createElement('small');
+        hint.className='draft-hint';
+        hint.textContent='Opsi sesuai CODEBOOK template.';
+        label.append(hint);
+      }else if(['diagnosis','diagnosis_banding'].includes(field)&&draftRow.diagnosisOptions?.length){
+        const hint=document.createElement('small');
+        hint.className='draft-hint';
+        hint.textContent='Saran dari MASTER_ICD10; pisahkan beberapa diagnosis dengan titik koma.';
+        label.append(hint);
+      }
+      fields.append(label);
+    }
+    details.append(fields);
+    $('aiPreview').append(details);
+  });
+  $('aiDownloadMsg').textContent='';
+  updateAIControls();
+}
+
+async function generateAIDraft(){
+  aiBusy=true;
+  aiDraft={sheet:'',rows:[]};
+  aiExported=false;
+  aiValidated=false;
+  $('aiCount').className='msg';
+  $('aiCount').textContent='Memproses catatan lewat Gemini…';
+  $('aiWarnings').replaceChildren();
+  $('aiPreview').replaceChildren();
+  $('aiDownloadMsg').textContent='';
+  updateAIControls();
+  let partial=null;
+  try{
+    const notes=[...$('patientNotes').querySelectorAll('textarea')].map(input=>input.value.trim()).filter(Boolean);
+    const sheet=$('aiSheet').value;
+    const batchSize=2;
+    const combined={sheet,count:0,rows:[],dropdownOptions:{}};
+    for(let start=0;start<notes.length;start+=batchSize){
+      const batch=notes.slice(start,start+batchSize);
+      $('aiCount').textContent=`Memproses pasien ${start+1}–${start+batch.length} dari ${notes.length}…`;
+      const result=await post('/api/ilogbook/ai/generate',{sheet,text:batch.join('\n---\n')});
+      if(!result.ok)throw new Error(result.error||'Gagal membuat draft');
+      combined.rows.push(...result.rows);
+      combined.count=combined.rows.length;
+      combined.dropdownOptions=result.dropdownOptions||combined.dropdownOptions;
+      partial={...combined,rows:[...combined.rows]};
+    }
+    renderAIDraft(partial||combined);
+  }catch(error){
+    if(partial)renderAIDraft(partial);
+    $('aiCount').className='msg bad';
+    $('aiCount').textContent=partial
+      ?`Berhenti setelah ${partial.count} pasien; draft yang selesai tetap tersedia. ${error.message}`
+      :error.message;
+  }finally{aiBusy=false;updateAIControls()}
+}
+
+async function validateAIDraft(){
+  if(!aiDraft.rows.length)return;
+  aiBusy=true;
+  $('aiCount').textContent='Memvalidasi semua draft dengan master, pilihan CODEBOOK, dan field wajib…';
+  updateAIControls();
+  try{
+    const result=await post('/api/ilogbook/ai/validate',{sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
+    if(!result.ok)throw new Error(result.error||'Gagal memvalidasi draft');
+    renderAIDraft(result,true);
+    $('aiCount').className=result.invalid?'msg bad':'msg ok';
+    $('aiCount').textContent=`Hasil validasi: ${result.valid} siap ditambahkan, ${result.invalid} perlu diperbaiki. Template saat ini: ${workbookSummary[aiDraft.sheet]?.total||0} data.`;
+  }catch(error){
+    $('aiCount').className='msg bad';
+    $('aiCount').textContent=error.message;
+  }finally{aiBusy=false;updateAIControls()}
+}
+
+async function downloadAIDraft(){
+  aiBusy=true;
+  $('aiDownloadMsg').className='msg';
+  $('aiDownloadMsg').textContent='Menyimpan draft ke workbook…';
+  updateAIControls();
+  try{
+    const result=await post('/api/ilogbook/ai/export',{sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
+    if(!result.ok)throw new Error(result.error||'Gagal menyiapkan workbook');
+    const response=await fetch('/api/ilogbook/ai/download');
+    if(!response.ok)throw new Error('Workbook tidak dapat diunduh');
+    const url=URL.createObjectURL(await response.blob());
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=`ilogbook-${aiDraft.sheet}-draft-ai.xlsx`;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const total=result.summary[aiDraft.sheet]?.total||result.added;
+    let option=[...$('sheet').options].find(item=>item.value===aiDraft.sheet);
+    if(!option){option=new Option('',aiDraft.sheet);$('sheet').add(option)}
+    option.disabled=false;
+    option.textContent=`${SHEET_LABELS[aiDraft.sheet]||aiDraft.sheet} · ${aiDraft.sheet} · ${total} baris`;
+    $('sheet').value=aiDraft.sheet;
+    for(const row of $('sum').querySelectorAll('tr')){
+      if(row.cells[0]?.textContent===aiDraft.sheet){row.cells[1].textContent=total;row.cells[2].textContent=result.summary[aiDraft.sheet]?.invalid||0;}
+    }
+    aiExported=true;
+    workbookSummary=result.summary;
+    gate();
+    $('aiDownloadMsg').textContent=`${result.added} pasien ditambahkan. Template ${SHEET_LABELS[aiDraft.sheet]||aiDraft.sheet} sekarang berisi ${total} data. Workbook siap dipakai untuk otomasi.`;
+    $('goAutomation').hidden=false;
+  }catch(error){
+    $('aiDownloadMsg').className='msg bad';
+    $('aiDownloadMsg').textContent=error.message;
+  }finally{aiBusy=false;updateAIControls()}
+}
+
+async function loadAIChoices(summary){
+  $('aiSheet').innerHTML='<option value="">Pilih jenis logbook</option>';
+  for(const sheetName of Object.keys(summary)){
+    $('aiSheet').add(new Option(`${SHEET_LABELS[sheetName]||sheetName} · ${sheetName}`,sheetName));
+  }
+  updateAIControls();
+}
+
+$('aiSheet').onchange=clearAIDraft;
+$('addPatient').onclick=()=>{if($('patientNotes').children.length<20)addPatientInput()};
+$('aiValidate').onclick=validateAIDraft;
+$('aiGenerate').onclick=generateAIDraft;
+$('aiDownload').onclick=downloadAIDraft;
+addPatientInput();
+refreshAIStatus();
+setInterval(refreshAIStatus,10000);
+
+$('dry').onchange = () => {
+  $('dryWarn').style.display = $('dry').checked ? 'block' : 'none';
+};
+
+async function uploadWorkbook(file,source){
+  if(!file)return;
+  if(file.size>10*1024*1024){
+    const target=source==='template'?'sum':'automationReady';
+    $(target).innerHTML='<span class="bad">❌ Workbook maksimal 10 MB pada layanan gratis.</span>';
+    return;
+  }
+  const f=new FormData();f.append('file',file);
+  $('automationReady').textContent='Memuat workbook…';
+  $('automationReady').className='msg';
+  const r=await fetch('/api/ilogbook/upload',{method:'POST',body:f}).then(r=>r.json());
+  if(!r.ok){
+    const target=source==='template'?'sum':'automationReady';
+    $(target).innerHTML='<span class="bad">❌ '+r.error+'</span>';
+    return;
+  }
+  let h='<table><tr><th>Sheet</th><th>Baris</th><th>Tidak Valid</th></tr>';
+  $('sheet').innerHTML='';
+  clearAIDraft();
+  let firstAvailableSheet='';
+  for(const[sheetName,summary]of Object.entries(r.summary)){
+    h+=`<tr><td>${sheetName}</td><td>${summary.total}</td><td class="${summary.invalid?'bad':''}">${summary.invalid}</td></tr>`;
+    const option=new Option(`${SHEET_LABELS[sheetName]||sheetName} · ${sheetName} · ${summary.total?summary.total+' baris':'kosong'}`,sheetName);
+    option.disabled=!summary.total;
+    $('sheet').add(option);
+    if(summary.total&&!firstAvailableSheet)firstAvailableSheet=sheetName;
+  }
+  $('sheet').value=firstAvailableSheet;
+  loadAIChoices(r.summary);
+  h+='</table>';
+  for(const[s,v]of Object.entries(r.summary)){
+    v.errors.forEach(x=>h+=`<div class="bad">⚠ ${s} baris ${x.row}: ${x.errors.join('; ')}</div>`);
+  }
+  $('sum').innerHTML=h;
+  workbookSummary=r.summary;
+  uploaded=true;
+  gate();
+  if(source==='automation')selectMenu('automation');
+}
+$('file').onchange=e=>uploadWorkbook(e.target.files[0],'template');
+$('automationFile').onchange=e=>uploadWorkbook(e.target.files[0],'automation');
+$('aiConsent').onchange=updateAIControls;
+
+const showCap=b=>{
+  $('cap').src='data:image/png;base64,'+b;
+  $('capbox').hidden=false;
+  $('code').value='';
+  setTimeout(()=>$('code').focus(),100);
+};
+
+$('go').onclick=async()=>{
+  const u=$('u').value.trim(),p=$('p').value;
+  if(!u||!p){
+    $('lmsg').innerHTML='<span class="bad">⚠ Masukkan email dan password iLogbook terlebih dahulu.</span>';
+    return;
+  }
+  $('go').disabled=true;
+  $('lmsg').innerHTML='⏳ Membuka browser host & mengambil CAPTCHA…';
+  try{
+    const r=await post('/api/ilogbook/login/start',{username:u,password:p});
+    if(r.ok&&r.captcha){
+      $('p').value='';
+      showCap(r.captcha);
+      $('lmsg').innerHTML='<span class="ok">✅ CAPTCHA dimuat. Masukkan kode lalu klik Masuk.</span>';
+    }else{
+      $('lmsg').innerHTML='<span class="bad">❌ '+(r.error||'Gagal mengambil CAPTCHA')+'</span>';
+    }
+  }catch(err){
+    $('lmsg').innerHTML='<span class="bad">❌ '+err.message+'</span>';
+  }finally{
+    $('go').disabled=false;
+  }
+};
+
+$('ref').onclick=async()=>{
+  $('ref').disabled=true;
+  $('lmsg').innerHTML='⏳ Mengambil CAPTCHA baru…';
+  try{
+    const r=await post('/api/ilogbook/login/captcha-refresh');
+    if(r.ok&&r.captcha){
+      showCap(r.captcha);
+      $('lmsg').innerHTML='<span class="ok">✅ CAPTCHA diperbarui.</span>';
+    }else{
+      $('lmsg').innerHTML='<span class="bad">❌ '+(r.error||'Gagal memperbarui CAPTCHA')+'</span>';
+    }
+  }catch(err){
+    $('lmsg').innerHTML='<span class="bad">❌ '+err.message+'</span>';
+  }finally{
+    $('ref').disabled=false;
+  }
+};
+
+$('sub').onclick=async()=>{
+  const code=$('code').value.trim();
+  if(!code){
+    $('lmsg').innerHTML='<span class="bad">⚠ Masukkan kode CAPTCHA terlebih dahulu.</span>';
+    $('code').focus();
+    return;
+  }
+  $('sub').disabled=true;
+  $('lmsg').innerHTML='⏳ Memproses login iLogbook…';
+  try{
+    const r=await post('/api/ilogbook/login/submit',{captcha:code});
+    if(r.ok){
+      logged=true;
+      $('lmsg').innerHTML='<span class="ok">✅ Login berhasil! Sesi browser siap untuk otomasi.</span>';
+      $('capbox').hidden=true;
+      gate();
+    }else{
+      $('lmsg').innerHTML='<span class="bad">❌ '+(r.error||'Login gagal')+'</span>';
+      if(r.captcha)showCap(r.captcha);
+    }
+  }catch(err){
+    $('lmsg').innerHTML='<span class="bad">❌ '+err.message+'</span>';
+  }finally{
+    $('sub').disabled=false;
+  }
+};
+
+$('code').onkeydown=e=>{if(e.key==='Enter'){$('sub').click()}};
+$('u').onkeydown=e=>{if(e.key==='Enter'){$('p').focus()}};
+$('p').onkeydown=e=>{if(e.key==='Enter'){$('go').click()}};
+
+$('run').onclick=async()=>{
+  const confirmation=$('dry').checked
+    ?'Mode uji akan menyimpan tiap baris pada sheet terpilih sebagai draf di iLogbook. Draf belum dikirim final. Lanjutkan?'
+    :'⚠️ Submit sungguhan untuk sheet terpilih ke iLogbook?\n\nPastikan data sudah benar.\nKlik OK untuk lanjut.';
+  if(!confirm(confirmation))return;
+  $('log').innerHTML='';
+  $('run').disabled=true;
+  try{
+    const r=await post('/api/ilogbook/run',{sheet:$('sheet').value,from:+$('from').value||1,to:+$('to').value||9999,dryRun:$('dry').checked});
+    if(!r.ok)add({t:'',type:'err',msg:'❌ '+r.error});
+    else startKeepAlive();
+  }finally{gate()}
+};
+
+$('stop').onclick=()=>post('/api/ilogbook/stop');
+
+function add(e){
+  const d=document.createElement('div');
+  d.className=e.type;
+  const icon = e.type==='ok'?'✅':e.type==='err'?'❌':e.type==='warn'?'⚠️':'';
+  d.textContent=`${e.t} ${icon} ${e.msg}`;
+  $('log').append(d);
+  $('log').scrollTop=1e9;
+}
+
+const es=new EventSource('/api/ilogbook/events');
+let keepAliveTimer;
+function startKeepAlive(){
+  clearInterval(keepAliveTimer);
+  keepAliveTimer=setInterval(()=>fetch('/healthz',{cache:'no-store'}).catch(()=>{}),3*60*1000);
+}
+function stopKeepAlive(){clearInterval(keepAliveTimer);keepAliveTimer=undefined}
+es.onmessage=m=>{
+  const event=JSON.parse(m.data); add(event);
+  if(event.msg.startsWith('Selesai.')||event.msg==='Dihentikan pengguna')stopKeepAlive();
+};
+es.onerror=()=>{add({t:'',type:'err',msg:'Koneksi ke server terputus'})};
+</script></body></html>
