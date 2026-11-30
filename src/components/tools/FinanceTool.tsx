@@ -165,7 +165,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
 
   const profile = store?.profiles.find((item) => item.id === profileId) ?? store?.profiles[0];
   const currentEntries = useMemo(() => (store?.entries ?? []).filter((entry) => entry.profileId === profile?.id && entry.book === book), [store?.entries, profile?.id, book]);
-  const ledgerAccounts = (store?.accounts ?? []).filter((item) => item.profileId === profile?.id && item.book === book);
+  const ledgerAccounts = useMemo(() => (store?.accounts ?? []).filter((item) => item.profileId === profile?.id && item.book === book), [store?.accounts, profile?.id, book]);
   const selectableSourceAccounts = kind === 'expense' ? ledgerAccounts.filter((item) => item.accountType !== 'loan') : ledgerAccounts.filter((item) => !item.accountType || item.accountType === 'cash');
   const activeAccount = selectableSourceAccounts.find((item) => item.id === account) ?? selectableSourceAccounts[0];
   const selectableDestinationAccounts = ledgerAccounts.filter((item) => item.id !== activeAccount?.id && (kind === 'transfer' ? !item.accountType || item.accountType === 'cash' : kind === 'borrow' || kind === 'debt_payment' ? item.accountType === 'credit_card' || item.accountType === 'loan' : true));
@@ -180,14 +180,14 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   }, [periodMode, month, customStart, customEnd]);
   const periodLabel = periodMode === 'all' ? 'Semua tanggal' : periodMode === 'custom' ? `${periodBounds.start} – ${periodBounds.end}` : periodMode === 'quarter' ? `Kuartal ${Math.floor((Number(month.slice(5, 7)) - 1) / 3) + 1} ${month.slice(0, 4)}` : periodMode === 'year' ? month.slice(0, 4) : monthLabel(month);
   const monthEntries = useMemo(() => currentEntries.filter((entry) => (!periodBounds.start || entry.date >= periodBounds.start) && (!periodBounds.end || entry.date <= periodBounds.end)).sort((a, b) => b.date.localeCompare(a.date)), [currentEntries, periodBounds]);
-  const reportCategories = [...new Set(monthEntries.map((entry) => entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
-  const reportEntries = reportCoa === 'all' ? monthEntries : monthEntries.filter((entry) => (entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category) === reportCoa);
-  const reportIncome = reportEntries.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
-  const reportExpenses = reportEntries.reduce((sum, item) => sum + (item.kind === 'expense' ? item.amount : item.kind === 'debt_payment' ? Math.max(0, item.amount - (item.principalAmount ?? item.amount)) : 0), 0);
-  const reportExpenseGroups = reportEntries.reduce<{ name: string; value: number }[]>((groups, entry) => { const value = entry.kind === 'expense' ? entry.amount : entry.kind === 'debt_payment' ? Math.max(0, entry.amount - (entry.principalAmount ?? entry.amount)) : 0; if (value) { const name = entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category; const existing = groups.find((item) => item.name === name); if (existing) existing.value += value; else groups.push({ name, value }); } return groups; }, []).sort((a, b) => b.value - a.value);
-  const income = monthEntries.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
-  const expenses = monthEntries.reduce((sum, item) => sum + (item.kind === 'expense' ? item.amount : item.kind === 'debt_payment' ? Math.max(0, item.amount - (item.principalAmount ?? item.amount)) : 0), 0);
-  const accountBalances = ledgerAccounts.map((ledger) => ({ ...ledger, balance: ledger.openingBalance + currentEntries.reduce((sum, entry) => {
+  const reportCategories = useMemo(() => [...new Set(monthEntries.map((entry) => entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')), [monthEntries]);
+  const reportEntries = useMemo(() => reportCoa === 'all' ? monthEntries : monthEntries.filter((entry) => (entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category) === reportCoa), [monthEntries, reportCoa]);
+  const reportIncome = useMemo(() => reportEntries.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0), [reportEntries]);
+  const reportExpenses = useMemo(() => reportEntries.reduce((sum, item) => sum + (item.kind === 'expense' ? item.amount : item.kind === 'debt_payment' ? Math.max(0, item.amount - (item.principalAmount ?? item.amount)) : 0), 0), [reportEntries]);
+  const reportExpenseGroups = useMemo(() => reportEntries.reduce<{ name: string; value: number }[]>((groups, entry) => { const value = entry.kind === 'expense' ? entry.amount : entry.kind === 'debt_payment' ? Math.max(0, entry.amount - (entry.principalAmount ?? entry.amount)) : 0; if (value) { const name = entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category; const existing = groups.find((item) => item.name === name); if (existing) existing.value += value; else groups.push({ name, value }); } return groups; }, []).sort((a, b) => b.value - a.value), [reportEntries]);
+  const income = useMemo(() => monthEntries.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0), [monthEntries]);
+  const expenses = useMemo(() => monthEntries.reduce((sum, item) => sum + (item.kind === 'expense' ? item.amount : item.kind === 'debt_payment' ? Math.max(0, item.amount - (item.principalAmount ?? item.amount)) : 0), 0), [monthEntries]);
+  const accountBalances = useMemo(() => ledgerAccounts.map((ledger) => ({ ...ledger, balance: ledger.openingBalance + currentEntries.reduce((sum, entry) => {
     if (entry.accountId === ledger.id) {
       if (ledger.accountType === 'credit_card' || ledger.accountType === 'loan') return sum + (entry.kind === 'expense' ? entry.amount : 0);
       if (entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow') return sum + entry.amount;
@@ -198,9 +198,9 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       if (entry.kind === 'debt_payment') return sum - (entry.principalAmount ?? entry.amount);
     }
     return sum;
-  }, 0) }));
-  const allCash = accountBalances.filter((item) => !item.accountType || item.accountType === 'cash').reduce((sum, item) => sum + item.balance, 0);
-  const totalLiabilities = accountBalances.filter((item) => item.accountType === 'credit_card' || item.accountType === 'loan').reduce((sum, item) => sum + item.balance, 0);
+  }, 0) })), [ledgerAccounts, currentEntries]);
+  const allCash = useMemo(() => accountBalances.filter((item) => !item.accountType || item.accountType === 'cash').reduce((sum, item) => sum + item.balance, 0), [accountBalances]);
+  const totalLiabilities = useMemo(() => accountBalances.filter((item) => item.accountType === 'credit_card' || item.accountType === 'loan').reduce((sum, item) => sum + item.balance, 0), [accountBalances]);
   const categories = book === 'personal' ? PERSONAL_CATEGORIES : BUSINESS_CATEGORIES;
   const visibleEntryKinds = section === 'debts' ? ENTRY_KINDS.filter((item) => item.value === 'expense' || item.value === 'borrow' || item.value === 'debt_payment') : ENTRY_KINDS;
   const costBySale = useMemo(() => {
@@ -216,7 +216,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     }
     return costs;
   }, [currentEntries]);
-  const reportProfit = reportIncome - reportExpenses + reportEntries.filter((entry) => entry.kind === 'sell').reduce((sum, entry) => sum + entry.amount - (costBySale.get(entry.id) ?? 0), 0);
+  const reportProfit = useMemo(() => reportIncome - reportExpenses + reportEntries.filter((entry) => entry.kind === 'sell').reduce((sum, entry) => sum + entry.amount - (costBySale.get(entry.id) ?? 0), 0), [reportIncome, reportExpenses, reportEntries, costBySale]);
 
   const holdings = useMemo(() => {
     const positions = new Map<string, { key: string; label: string; symbol: string; assetType: AssetType; quantity: number; cost: number }>();
@@ -230,23 +230,23 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     }
     return [...positions.values()].filter((item) => item.quantity > 0.00000001);
   }, [currentEntries]);
-  const investmentValue = holdings.reduce((sum, holding) => sum + holding.quantity * (store?.quotes[holding.key]?.price ?? (holding.cost / Math.max(holding.quantity, 1e-9))), 0);
+  const investmentValue = useMemo(() => holdings.reduce((sum, holding) => sum + holding.quantity * (store?.quotes[holding.key]?.price ?? (holding.cost / Math.max(holding.quantity, 1e-9))), 0), [holdings, store?.quotes]);
   const netWorth = allCash + investmentValue - totalLiabilities;
-  const realizedGain = monthEntries.filter((entry) => entry.kind === 'sell').reduce((sum, entry) => sum + entry.amount - (costBySale.get(entry.id) ?? 0), 0);
-  const cashMovement = monthEntries.reduce((sum, entry) => {
+  const realizedGain = useMemo(() => monthEntries.filter((entry) => entry.kind === 'sell').reduce((sum, entry) => sum + entry.amount - (costBySale.get(entry.id) ?? 0), 0), [monthEntries, costBySale]);
+  const cashMovement = useMemo(() => monthEntries.reduce((sum, entry) => {
     const sourceIsCash = !ledgerAccounts.find((item) => item.id === entry.accountId)?.accountType || ledgerAccounts.find((item) => item.id === entry.accountId)?.accountType === 'cash';
     if (entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow') return sum + entry.amount;
     if (entry.kind === 'expense') return sum - (sourceIsCash ? entry.amount : 0);
     if (entry.kind === 'buy' || entry.kind === 'debt_payment') return sum - entry.amount;
     return sum;
-  }, 0);
+  }, 0), [monthEntries, ledgerAccounts]);
   const profit = book === 'personal' ? cashMovement : income - expenses + realizedGain;
   const expenseGroups = useMemo(() => {
     const groups = new Map<string, number>();
     monthEntries.forEach((entry) => { const expense = entry.kind === 'expense' ? entry.amount : entry.kind === 'debt_payment' ? Math.max(0, entry.amount - (entry.principalAmount ?? entry.amount)) : 0; if (expense) { const categoryName = entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category; groups.set(categoryName, (groups.get(categoryName) ?? 0) + expense); } });
     return [...groups.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   }, [monthEntries]);
-  const largestExpense = monthEntries.filter((entry) => entry.kind === 'expense').sort((a, b) => b.amount - a.amount)[0];
+  const largestExpense = useMemo(() => monthEntries.filter((entry) => entry.kind === 'expense').sort((a, b) => b.amount - a.amount)[0], [monthEntries]);
   const monthlyTrend = useMemo(() => {
     const anchor = periodBounds.end || new Date().toISOString().slice(0, 10);
     const [year, monthNumber] = anchor.slice(0, 7).split('-').map(Number);
@@ -500,6 +500,8 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const makeReportInWorker = async () => {
     if (!store || !profile) return;
     setBusy(true); setBusyAction('Menyiapkan data laporan…');
+    // Let React paint the busy state before walking a potentially large local ledger.
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     const metrics = [
       { label: book === 'personal' ? 'PEMASUKAN' : 'PENDAPATAN', value: reportIncome },
       { label: book === 'personal' ? 'PENGELUARAN' : 'BEBAN', value: reportExpenses },
@@ -508,7 +510,19 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       { label: 'TOTAL INVESTASI', value: investmentValue },
       { label: book === 'personal' ? 'KEKAYAAN BERSIH' : 'ASET BERSIH', value: netWorth },
     ];
-    const receipts = includeReceipts ? reportEntries.flatMap((entry) => entry.receipt ? [{ date: entry.date, description: entry.description, name: entry.receipt.name, type: entry.receipt.type, data: entry.receipt.data }] : []) : [];
+    const entries: Array<{ date: string; description: string; category: string; account: string; amount: number; kind: string }> = [];
+    const receipts: Array<{ date: string; description: string; name: string; type: string; data: string }> = [];
+    // Yield in small batches so a large history never makes the page look frozen.
+    for (let end = reportEntries.length; end > 0; end -= 250) {
+      const start = Math.max(0, end - 250);
+      setBusyAction(`Menyiapkan transaksi ${reportEntries.length - end + Math.min(250, end)} dari ${reportEntries.length}…`);
+      for (let index = end - 1; index >= start; index -= 1) {
+        const entry = reportEntries[index];
+        entries.push({ date: entry.date, description: entry.description, category: entry.category, account: ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account, amount: entry.amount, kind: entry.kind });
+        if (includeReceipts && entry.receipt) receipts.push({ date: entry.date, description: entry.description, name: entry.receipt.name, type: entry.receipt.type, data: entry.receipt.data });
+      }
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    }
     const reportData = {
       title: book === 'personal' ? 'LAPORAN KEUANGAN PRIBADI' : 'LAPORAN KEUANGAN PERUSAHAAN',
       subtitle: `${book === 'personal' ? profile.name : profile.businessName || profile.name} | ${periodLabel}${reportCoa !== 'all' ? ` | COA: ${reportCoa}` : ''} | Dibuat ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date())}`,
@@ -517,7 +531,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       categories: reportExpenseGroups.map(({ name, value }) => ({ name, value })),
       accounts: accountBalances.map((item) => ({ name: item.name, balance: item.balance, liability: item.accountType === 'credit_card' || item.accountType === 'loan' })),
       holdings: holdings.map((item) => ({ label: item.label, quantity: item.quantity, unit: item.assetType === 'gold' ? 'gram' : item.assetType === 'stock' ? 'lembar' : 'unit', value: item.quantity * (store.quotes[item.key]?.price ?? item.cost / Math.max(item.quantity, 1e-9)) })),
-      entries: [...reportEntries].reverse().map((entry) => ({ date: entry.date, description: entry.description, category: entry.category, account: ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account, amount: entry.amount, kind: entry.kind })),
+      entries,
       receipts,
     };
     try {
