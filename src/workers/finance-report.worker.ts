@@ -13,6 +13,7 @@ const money = (value: number) => `Rp ${Math.round(Number.isFinite(value) ? value
 worker.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
     const report = data.data;
+    worker.postMessage({ progress: 'Membuka template laporan…' });
     const pdf = await PDFDocument.create();
     const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
     const W = 595; const H = 842; const margin = 38;
@@ -30,6 +31,7 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
       drawText(page, report.subtitle, margin, H - 57, 8, false, rgb(0.78, 0.84, 0.94));
     };
     const cover = pdf.addPage([W, H]);
+    worker.postMessage({ progress: 'Menyusun ringkasan laporan…' });
     cover.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(0.975, 0.98, 0.99) });
     cover.drawRectangle({ x: 0, y: 714, width: W, height: 128, color: navy });
     drawText(cover, report.title, margin, 790, 10, true, rgb(0.64, 0.76, 1));
@@ -66,6 +68,7 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
       ...report.holdings.map((item) => ({ left: item.label, middle: `${item.quantity.toLocaleString('id-ID')} ${item.unit}`, right: money(item.value) })),
       ...report.entries.map((item) => ({ left: `${item.date} · ${item.description}`, middle: `${item.category} / ${item.account}`, right: money(item.amount) })),
     ];
+    worker.postMessage({ progress: `Menyiapkan ${rows.length} baris rincian…` });
     let page = pdf.addPage([W, H]); header(page, 'RINCIAN AKUN DAN TRANSAKSI');
     const drawTableHeader = (top: number) => { page.drawRectangle({ x: margin, y: top - 7, width: W - 2 * margin, height: 22, color: pale }); drawText(page, 'KETERANGAN', margin + 8, top, 7, true); drawText(page, 'JENIS / AKUN', 315, top, 7, true, muted, 120); drawText(page, 'NOMINAL', 455, top, 7, true, muted, 100); return top - 28; };
     let y = drawTableHeader(750);
@@ -73,7 +76,10 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
       if (y < 58) { page = pdf.addPage([W, H]); header(page, 'RINCIAN AKUN DAN TRANSAKSI'); y = drawTableHeader(755); }
       const item = rows[index]; drawText(page, item.left, margin + 8, y, 7.2, false, navy, 265); drawText(page, item.middle, 315, y, 6.8, false, muted, 120); drawText(page, item.right, 455, y, 7, true, navy, 100);
       page.drawLine({ start: { x: margin, y: y - 5 }, end: { x: W - margin, y: y - 5 }, thickness: 0.35, color: line }); y -= 21;
-      if (index > 0 && index % 40 === 0) { worker.postMessage({ progress: `Menyusun halaman laporan (${index}/${rows.length})…` }); await new Promise((resolve) => setTimeout(resolve, 0)); }
+      if (index === 0 || (index + 1) % 20 === 0 || index === rows.length - 1) {
+        worker.postMessage({ progress: `Menyusun rincian laporan (${index + 1}/${rows.length})…` });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
     }
     for (let index = 0; index < report.receipts.length; index += 1) {
       const receipt = report.receipts[index]; worker.postMessage({ progress: `Memasukkan bon ${index + 1}/${report.receipts.length}…` });
