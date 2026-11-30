@@ -3,6 +3,7 @@ import { Download, FileImage, Plus, RefreshCw, Trash2, LoaderCircle } from 'luci
 import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
 import { FinancialAssistant } from './FinancialAssistant';
+import { FinanceForecast } from './FinanceForecast';
 
 type Book = 'personal' | 'business';
 type FinanceSection = 'overview' | 'transactions' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
@@ -92,7 +93,8 @@ function readAsDataUrl(file: File) {
 
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob); const link = document.createElement('a');
-  link.href = url; link.download = filename; link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  link.href = url; link.download = filename; link.style.display = 'none'; document.body.appendChild(link);
+  link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function monthLabel(month: string) {
@@ -336,7 +338,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       const pdf = await PDFDocument.create(); const font = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
       const W = 595; const H = 842; const margin = 38;
       const navy = rgb(0.055, 0.09, 0.16); const blue = rgb(0.16, 0.36, 0.82); const paleBlue = rgb(0.92, 0.95, 1); const slate = rgb(0.29, 0.34, 0.42); const muted = rgb(0.43, 0.48, 0.56); const line = rgb(0.88, 0.90, 0.93); const rose = rgb(0.86, 0.23, 0.34); const green = rgb(0.08, 0.55, 0.38); const white = rgb(1, 1, 1);
-      const clean = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\xFF]/g, '?');
+      const clean = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '?');
       const fit = (value: string, size: number, maxWidth: number, strong = false) => { const selected = strong ? bold : font; let result = clean(value); while (result.length && selected.widthOfTextAtSize(result, size) > maxWidth) result = `${result.slice(0, -2)}...`; return result; };
       const text = (page: PDFPage, value: string, x: number, y: number, size = 9, color = navy, strong = false, maxWidth = W - 2 * margin) => page.drawText(fit(value, size, maxWidth, strong), { x, y, size, font: strong ? bold : font, color });
       const header = (page: PDFPage, title: string, subtitle: string) => { page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: white }); page.drawRectangle({ x: 0, y: H - 76, width: W, height: 76, color: navy }); text(page, title, margin, H - 37, 18, white, true, W - 2 * margin); text(page, subtitle, margin, H - 58, 9, rgb(0.78, 0.84, 0.94), false); page.drawLine({ start: { x: margin, y: 31 }, end: { x: W - margin, y: 31 }, thickness: 0.7, color: line }); };
@@ -462,8 +464,8 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       }
       const pdfBytes = await pdf.save();
       const pdfBuffer = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength) as ArrayBuffer;
-      saveBlob(new Blob([pdfBuffer], { type: 'application/pdf' }), `laporan-${book}-${periodMode === 'custom' ? `${periodBounds.start}-${periodBounds.end}` : periodMode === 'all' ? 'semua-tanggal' : month}.pdf`); setNotice('Laporan PDF berhasil dibuat.');
-    } catch { setNotice('PDF gagal dibuat. Coba kurangi jumlah bon yang disertakan.'); }
+      saveBlob(new Blob([pdfBuffer], { type: 'application/pdf' }), `laporan-${book}-${periodMode === 'custom' ? `${periodBounds.start}-${periodBounds.end}` : periodMode === 'all' ? 'semua-tanggal' : month}.pdf`); setNotice('PDF berhasil dibuat. Jika unduhan tidak langsung muncul, periksa daftar unduhan browser.');
+    } catch (error) { console.error('Gagal membuat PDF keuangan:', error); setNotice(error instanceof Error ? `PDF gagal dibuat: ${error.message}` : 'PDF gagal dibuat. Coba lagi tanpa menyertakan bon.'); }
     finally { setBusy(false); setBusyAction(''); }
   };
 
@@ -515,6 +517,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold text-slate-900">Tren enam bulan</h2><p className="mt-1 text-xs text-slate-500">Pemasukan dan pengeluaran per bulan</p></div>
         {monthlyTrend.some((item) => item.income || item.expense) ? <><div className="mt-4 flex items-center gap-4 text-[10px] text-slate-600"><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-blue-500"/>{book === 'personal' ? 'Pemasukan' : 'Pendapatan'}</span><span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-rose-500"/>{book === 'personal' ? 'Pengeluaran' : 'Beban'}</span></div><svg viewBox="0 0 600 210" role="img" aria-label="Grafik pemasukan dan pengeluaran enam bulan" className="mt-2 h-auto w-full overflow-visible"><line x1="25" y1="165" x2="585" y2="165" stroke="#cbd5e1" strokeWidth="1"/>{monthlyTrend.map((item, index) => { const x = 42 + index * 92; const incomeHeight = item.income / trendMax * 125; const expenseHeight = item.expense / trendMax * 125; return <g key={item.key}><rect x={x} y={165 - incomeHeight} width="27" height={incomeHeight} rx="4" fill="#3b82f6"><title>{item.label}: pemasukan {money(item.income)}</title></rect><rect x={x + 33} y={165 - expenseHeight} width="27" height={expenseHeight} rx="4" fill="#f43f5e"><title>{item.label}: pengeluaran {money(item.expense)}</title></rect><text x={x + 30} y="188" textAnchor="middle" fill="#64748b" fontSize="11">{item.label}</text></g>; })}</svg></> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Tambahkan transaksi agar tren bulanan tampil.</p>}
       </article>
+      <div className="lg:col-span-2"><FinanceForecast history={monthlyTrend} categories={expenseGroups} book={book}/></div>
       <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold text-slate-900">Komposisi aset</h2><p className="mt-1 text-xs text-slate-500">Berdasarkan saldo dan nilai investasi saat ini</p></div>{(() => { const cash = Math.max(0, allCash); const invested = Math.max(0, investmentValue); const total = cash + invested; const cashShare = total ? cash / total * 100 : 0; return total ? <div className="mt-4"><div className="flex h-4 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Kas ${cashShare.toFixed(0)} persen, investasi ${(100 - cashShare).toFixed(0)} persen`}><div className="bg-emerald-500" style={{ width: `${cashShare}%` }}/><div className="bg-violet-500" style={{ width: `${100 - cashShare}%` }}/></div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-emerald-50 p-3"><p className="text-[10px] font-medium text-emerald-800">Kas · {cashShare.toFixed(0)}%</p><p className="mt-1 text-sm font-bold text-slate-900">{money(cash)}</p></div><div className="rounded-xl bg-violet-50 p-3"><p className="text-[10px] font-medium text-violet-800">Investasi · {(100 - cashShare).toFixed(0)}%</p><p className="mt-1 text-sm font-bold text-slate-900">{money(invested)}</p></div></div><p className="mt-3 text-[10px] text-slate-500">Total aset tercatat: {money(total)}</p></div> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Catat saldo kas atau pembelian aset untuk melihat komposisinya.</p>; })()}</article>
       <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Transaksi terbesar periode ini' : 'Beban terbesar periode ini'}</h2><p className="mt-1 text-xs text-slate-500">Pengeluaran tunggal tertinggi · {periodLabel}</p></div>{largestExpense ? <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50 p-4"><p className="text-xs text-rose-800">{largestExpense.date} · {largestExpense.category}</p><p className="mt-1 truncate font-semibold text-slate-900">{largestExpense.description}</p><p className="mt-2 text-xl font-bold text-rose-700">{money(largestExpense.amount)}</p></div> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada pengeluaran untuk dibandingkan.</p>}</article>
     </section>}
