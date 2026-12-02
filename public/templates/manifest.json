@@ -175,6 +175,33 @@
           "height": 0.78
         }
       ]
+    },
+    {
+      "id": "sylvanian3",
+      "name": "Sylvanian Meadow 1x3",
+      "thumbnail": "/templates/frames/sylvanian-meadow.png",
+      "frame": "/templates/frames/sylvanian-meadow.png",
+      "aspectRatio": 0.3335214446952596,
+      "slots": [
+        {
+          "x": 0.14890016920473773,
+          "y": 0.055869074492099324,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        },
+        {
+          "x": 0.14890016920473773,
+          "y": 0.3448081264108352,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        },
+        {
+          "x": 0.14890016920473773,
+          "y": 0.6331828442437923,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        }
+      ]
     }
   ],
   "frameStyles": [
