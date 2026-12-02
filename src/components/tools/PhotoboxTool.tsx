@@ -45,6 +45,9 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const streamRef = useRef<MediaStream | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const rtcRef = useRef<RTCPeerConnection | null>(null);
+  const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
+  const roomConnectingRef = useRef(false);
+  const retryTimerRef = useRef<number | null>(null);
   const hostRef = useRef(false);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const [layoutId, setLayoutId] = useState('strip4');
@@ -77,7 +80,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     if (seasonalTheme === 'newyear') setFrameId('champagne');
   }, [seasonalTheme]);
 
-  useEffect(() => () => { socketRef.current?.close(); rtcRef.current?.close(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
+  useEffect(() => () => { if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current); socketRef.current?.close(); rtcRef.current?.close(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
   useEffect(() => { if (videoRef.current && streamRef.current) videoRef.current.srcObject = streamRef.current; }, [cameraOn]);
 
   async function toggleCamera() {
@@ -108,39 +111,52 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     const timer = window.setInterval(() => { remaining -= 1; if (remaining <= 0) { window.clearInterval(timer); setCountdown(null); takePhoto(); } else setCountdown(remaining); }, 1000);
   }
   async function connectRoom(action: 'create' | 'join') {
-    if (!streamRef.current) { try { streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); setCameraOn(true); } catch { setError('Izinkan kamera sebelum membuat atau bergabung ke sesi bersama.'); return; } }
+    if (roomConnectingRef.current || roomCode) return;
+    roomConnectingRef.current = true;
+    if (!streamRef.current) { try { streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); setCameraOn(true); } catch { roomConnectingRef.current = false; setError('Izinkan kamera sebelum membuat atau bergabung ke sesi bersama.'); return; } }
+    let attempts = 0;
+    const openSocket = () => {
     const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/photobox`);
-    socketRef.current = socket; setRoomStatus('Menghubungkan…');
-    socket.onopen = () => socket.send(JSON.stringify(action === 'create' ? { type: 'create' } : { type: 'join', code: joinCode.trim() }));
+    socketRef.current = socket; setRoomStatus(action === 'join' && attempts ? `Mencari room… percobaan ${attempts + 1}/5` : 'Menghubungkan…');
+    let opened = false;
+    const retryJoin = () => {
+      if (action !== 'join' || attempts >= 4) { roomConnectingRef.current = false; return false; }
+      attempts += 1; setRoomStatus(`Room belum terlihat, mencoba lagi (${attempts}/4)…`);
+      retryTimerRef.current = window.setTimeout(openSocket, 900 * attempts); return true;
+    };
+    socket.onopen = () => { opened = true; socket.send(JSON.stringify(action === 'create' ? { type: 'create' } : { type: 'join', code: joinCode.trim().toUpperCase() })); };
     socket.onmessage = async (event) => {
       const message = JSON.parse(event.data);
-      if (message.type === 'created') { setRoomCode(message.code); hostRef.current = true; setIsHost(true); setRoomStatus('Menunggu teman bergabung'); }
-      if (message.type === 'joined') { setRoomCode(message.code); setRoomStatus('Terhubung ke sesi'); }
-      if (message.type === 'error') setRoomStatus(message.message);
+      if (message.type === 'created') { roomConnectingRef.current = false; setRoomCode(message.code); hostRef.current = true; setIsHost(true); setRoomStatus('Menunggu teman bergabung'); }
+      if (message.type === 'joined') { roomConnectingRef.current = false; setRoomCode(message.code); setRoomStatus('Terhubung ke sesi'); }
+      if (message.type === 'error') { if (message.code === 'ROOM_UNAVAILABLE' && retryJoin()) { socket.close(); return; } roomConnectingRef.current = false; setRoomStatus(message.message); }
       if (message.type === 'peer-left') { setRemoteReady(false); setRoomStatus('Teman terputus'); rtcRef.current?.close(); rtcRef.current = null; }
       if (message.type === 'peer-joined') {
         setRoomStatus('Teman bergabung · menyambungkan video');
         if (hostRef.current && streamRef.current) {
           const pc = createPeer(); streamRef.current.getTracks().forEach((track) => pc.addTrack(track, streamRef.current!));
-          const offer = await pc.createOffer(); await pc.setLocalDescription(offer); socket.send(JSON.stringify({ type: 'offer', description: pc.localDescription }));
+          const offer = await pc.createOffer(); await pc.setLocalDescription(offer); if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'offer', description: pc.localDescription }));
         }
       }
       if (message.type === 'offer' && streamRef.current) {
         const pc = createPeer(); streamRef.current.getTracks().forEach((track) => pc.addTrack(track, streamRef.current!));
-        await pc.setRemoteDescription(message.description); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); socket.send(JSON.stringify({ type: 'answer', description: pc.localDescription }));
+        await pc.setRemoteDescription(message.description); await flushPendingIce(pc); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'answer', description: pc.localDescription }));
       }
-      if (message.type === 'answer') await rtcRef.current?.setRemoteDescription(message.description);
-      if (message.type === 'ice' && message.candidate) await rtcRef.current?.addIceCandidate(message.candidate);
+      if (message.type === 'answer' && rtcRef.current) { await rtcRef.current.setRemoteDescription(message.description); await flushPendingIce(rtcRef.current); }
+      if (message.type === 'ice' && message.candidate) { const pc = rtcRef.current; if (pc?.remoteDescription) await pc.addIceCandidate(message.candidate); else pendingIceRef.current.push(message.candidate); }
       if (message.type === 'capture' && message.photo) setPhotos((current) => [...current, message.photo].slice(-layout.count));
       if (message.type === 'countdown') { let left = message.value; setCountdown(left); const timer = window.setInterval(() => { left -= 1; if (left <= 0) { window.clearInterval(timer); setCountdown(null); takePhoto(); } else setCountdown(left); }, 1000); }
       if (message.type === 'layout') setLayoutId(message.layoutId);
       if (message.type === 'frame') setFrameId(message.frameId);
     };
-    socket.onclose = () => setRoomStatus('Sesi berakhir');
-    socket.onerror = () => setRoomStatus('Koneksi sesi gagal. Pastikan server mendukung WebSocket.');
+    socket.onclose = () => { if (!opened && retryJoin()) return; if (roomConnectingRef.current && retryTimerRef.current === null) roomConnectingRef.current = false; if (!roomConnectingRef.current && roomCode) setRoomStatus('Sesi berakhir'); };
+    socket.onerror = () => { if (action !== 'join') setRoomStatus('Koneksi sesi gagal. Periksa koneksi internet lalu coba lagi.'); };
+    };
+    setRoomStatus('Menghubungkan…'); openSocket();
   }
+  async function flushPendingIce(pc: RTCPeerConnection) { const candidates = pendingIceRef.current.splice(0); for (const candidate of candidates) await pc.addIceCandidate(candidate); }
   function createPeer() {
-    rtcRef.current?.close(); const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); rtcRef.current = pc;
+    rtcRef.current?.close(); pendingIceRef.current = []; const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); rtcRef.current = pc;
     pc.onicecandidate = (event) => { if (event.candidate) socketRef.current?.send(JSON.stringify({ type: 'ice', candidate: event.candidate })); };
     pc.ontrack = (event) => { if (remoteVideoRef.current) remoteVideoRef.current.srcObject = event.streams[0]; setRemoteReady(true); setRoomStatus('Video tersambung'); };
     return pc;
@@ -216,7 +232,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       <div className="relative flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.24em] text-[#a05c54]"> {seasonalTheme === 'christmas' ? '✦ MERRY CHRISTMAS · PHOTOBOOTH ✦' : seasonalTheme === 'newyear' ? '✦ NEW YEAR · 2027 EDITION ✦' : 'A LITTLE WINTER MAGIC'}</p><h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[#573b38] sm:text-4xl">Photobox <span className="text-[#b87568]">{seasonalTheme === 'christmas' ? '❄' : seasonalTheme === 'newyear' ? '✦' : '♡'}</span></h1><p className="mt-2 max-w-xl text-sm leading-6 text-[#796661]">{seasonalTheme === 'christmas' ? 'Bingkai momen Natalmu dengan strip foto penuh salju dan cahaya.' : seasonalTheme === 'newyear' ? 'Rayakan cerita baru dengan strip foto penuh kilau dan confetti.' : 'Simpan momen kecil dalam bingkai hangat ala kamera analog.'}</p></div><span className="photobox-edition-badge rounded-full border border-[#e7cbbb] bg-white/70 px-3 py-1.5 text-xs font-medium text-[#91554f]">{seasonalTheme === 'christmas' ? '🎄 MERRY & BRIGHT' : seasonalTheme === 'newyear' ? '🥂 CHEERS TO 2027' : '♡ WINTER EDITION'}</span></div>
     </header>
       <div className="flex gap-2 px-4 pt-4 sm:px-7"><button onClick={() => setShared(false)} className={`rounded-full px-4 py-2 text-xs font-semibold ${!shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}>Solo</button><button onClick={() => setShared(true)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}><Users size={14}/> Sesi bersama</button></div>
-      {shared && <section className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif font-semibold">Sesi bersama</h2><p className="mt-1 text-xs text-[#8b7770]">{roomStatus}{roomCode ? ` · ${roomCode}` : ''}</p></div>{roomCode && <button onClick={() => void navigator.clipboard?.writeText(roomCode)} className="inline-flex items-center gap-1 rounded-lg bg-[#f7e9df] px-3 py-2 text-xs font-semibold text-[#89554d]"><Copy size={13}/> Salin kode</button>}</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => connectRoom('create')} disabled={!!roomCode} className="rounded-lg bg-[#a95554] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buat room</button><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="XMAS-1234" className="w-32 rounded-lg border border-[#eaded1] bg-white px-3 py-2 text-xs uppercase"/><button onClick={() => connectRoom('join')} disabled={!!roomCode || !joinCode} className="rounded-lg border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] disabled:opacity-50">Gabung</button></div>{remoteReady && <div className="mt-3 overflow-hidden rounded-xl border-[5px] border-white bg-[#e8dcd0] shadow" style={{ aspectRatio: layout.aspect }}><video ref={remoteVideoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ filter: selectedFilter }}/><p className="px-2 py-1 text-[10px] text-[#806a63]">Kamera teman</p></div>}<p className="mt-2 text-[11px] text-[#8b7770]">Untuk video dua arah, kedua perangkat perlu membuka kamera. Browser meminta izin kamera saat dibuka.</p></section>}
+      {shared && <section className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif font-semibold">Sesi bersama</h2><p className="mt-1 text-xs text-[#8b7770]">{roomStatus}{roomCode ? ` · ${roomCode}` : ''}</p></div>{roomCode && <button onClick={() => void navigator.clipboard?.writeText(roomCode)} className="inline-flex items-center gap-1 rounded-lg bg-[#f7e9df] px-3 py-2 text-xs font-semibold text-[#89554d]"><Copy size={13}/> Salin kode</button>}</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => connectRoom('create')} disabled={!!roomCode} className="rounded-lg bg-[#a95554] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buat room</button><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="XMAS-123456" className="w-32 rounded-lg border border-[#eaded1] bg-white px-3 py-2 text-xs uppercase"/><button onClick={() => connectRoom('join')} disabled={!!roomCode || !joinCode} className="rounded-lg border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] disabled:opacity-50">Gabung</button></div>{remoteReady && <div className="mt-3 overflow-hidden rounded-xl border-[5px] border-white bg-[#e8dcd0] shadow" style={{ aspectRatio: layout.aspect }}><video ref={remoteVideoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ filter: selectedFilter }}/><p className="px-2 py-1 text-[10px] text-[#806a63]">Kamera teman</p></div>}<p className="mt-2 text-[11px] text-[#8b7770]">Untuk video dua arah, kedua perangkat perlu membuka kamera. Browser meminta izin kamera saat dibuka.</p></section>}
       <div className="grid gap-6 p-4 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
       <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-serif text-lg font-semibold">Pilih layout</h2><p className="mt-0.5 text-[11px] text-[#8b7770]">Foto tetap tersimpan saat ganti grid atau bingkai ♡</p></div><span className="text-xs text-[#8b7770]">{LAYOUTS.length} grid</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{LAYOUTS.map((item) => <button key={item.id} onClick={() => { setLayoutId(item.id); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.id })); }} className={`photobox-layout-card rounded-2xl border p-3 text-left transition ${layoutId === item.id ? 'photobox-layout-card-selected border-[#bd8172] bg-[#f7e9df] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/70 hover:border-[#d7aa9a]'}`}><div className="mx-auto mb-3 flex w-[72px] items-center justify-center rounded-md border-2 p-1.5 shadow-sm" style={{ aspectRatio: item.aspect, backgroundColor: frame.paper, borderColor: frame.trim }}><div className="grid h-full w-full gap-1" style={{ gridTemplateColumns: `repeat(${item.columns}, 1fr)`, gridTemplateRows: `repeat(${Math.ceil(item.count / item.columns)}, 1fr)` }}>{Array.from({ length: item.count }, (_, i) => photos[i] ? <img key={i} src={photos[i]} alt={`Pratinjau foto ${i + 1}`} className="h-full w-full rounded-[3px] object-cover" style={{ filter: selectedFilter }} /> : <span key={i} className="photobox-layout-placeholder grid place-items-center rounded-[3px] text-[9px]" style={{ background: `linear-gradient(145deg, ${frame.paper}, ${frame.trim}55)`, color: frame.trim }}><span>{slotEmojis[i % slotEmojis.length]}</span><small>{frame.mark}</small></span>)}</div></div><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] text-[#8b7770]">{item.note}</span></button>)}</div>
       <div className="mt-6 mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Pilih tema bingkai</h2><span className="text-xs text-[#8b7770]">{visibleFrames.length} desain {seasonalTheme === 'default' ? 'tersedia' : seasonalTheme === 'christmas' ? 'Natal' : 'Tahun Baru'}</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{visibleFrames.map((item) => <button key={item.id} type="button" onClick={() => { setFrameId(item.id); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice flex items-center gap-2 rounded-xl border p-2 text-left text-[11px] font-medium transition ${frameId === item.id ? 'border-[#bd8172] bg-[#fff8f0] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/75 hover:border-[#d7aa9a]'}`}><span className="grid h-10 w-9 shrink-0 place-items-center rounded-md border-2 text-base shadow-sm" style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper }}>{item.mark}</span><span>{item.name}</span></button>)}</div>

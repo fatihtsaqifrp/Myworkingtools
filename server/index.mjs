@@ -607,13 +607,15 @@ photoboxWss.on('connection', (client) => {
     let message; try { message = JSON.parse(raw.toString()); } catch { return; }
     if (message.type === 'create') {
       if (client.roomCode) return;
-      let code; do { code = `XMAS-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`; } while (photoboxRooms.has(code));
+      let code; do { code = `XMAS-${String(Math.floor(Math.random() * 1000000)).padStart(6, '0')}`; } while (photoboxRooms.has(code));
       const room = { peers: new Set([client]), timer: setTimeout(() => { for (const peer of room.peers) peer.close(1000, 'Room expired'); photoboxRooms.delete(code); }, 3 * 60 * 60 * 1000) };
       photoboxRooms.set(code, room); client.roomCode = code; client.send(JSON.stringify({ type: 'created', code })); return;
     }
     if (message.type === 'join') {
       const code = String(message.code || '').toUpperCase(); const room = photoboxRooms.get(code);
-      if (!room || room.peers.size >= 2 || client.roomCode) { client.send(JSON.stringify({ type: 'error', message: 'Room tidak ditemukan atau sudah penuh.' })); return; }
+      if (!room) { client.send(JSON.stringify({ type: 'error', code: 'ROOM_UNAVAILABLE', message: 'Room belum ditemukan. Periksa kode atau coba lagi sebentar.' })); return; }
+      if (room.peers.size >= 2) { client.send(JSON.stringify({ type: 'error', code: 'ROOM_FULL', message: 'Room ini sudah penuh.' })); return; }
+      if (client.roomCode) { client.send(JSON.stringify({ type: 'error', code: 'CLIENT_ALREADY_IN_ROOM', message: 'Perangkat ini sudah terhubung ke room lain.' })); return; }
       room.peers.add(client); client.roomCode = code; client.send(JSON.stringify({ type: 'joined', code, host: false })); roomSend(room, client, { type: 'peer-joined' }); return;
     }
     const room = photoboxRooms.get(client.roomCode);
