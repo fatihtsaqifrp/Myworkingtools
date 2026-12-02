@@ -1,17 +1,30 @@
 import { Moon, Sun } from 'lucide-react';
+import { useRef } from 'react';
 import type { ToolId } from '../../types';
 import { getToolFileFormat } from '../../utils/file-format';
+import type { SeasonalTheme } from './SeasonalEffects';
 
 interface NavbarProps {
   activeTool: ToolId | null;
   onSelectTool: (id: ToolId | null) => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
+  seasonalTheme: SeasonalTheme;
+  onOpenThemeAdmin: () => void;
 }
 
-export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode }: NavbarProps) {
+export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
+  const konversiClicks = useRef(0);
+  const clickReset = useRef<number | undefined>(undefined);
+  function handleKonversiClick() {
+    konversiClicks.current += 1;
+    window.clearTimeout(clickReset.current);
+    if (konversiClicks.current >= 3) { konversiClicks.current = 0; onOpenThemeAdmin(); return; }
+    clickReset.current = window.setTimeout(() => { konversiClicks.current = 0; }, 2000);
+  }
+  const seasonalLogo = seasonalTheme === 'christmas' || seasonalTheme === 'newyear';
   return (
-    <header className="bg-transparent">
+    <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme}`}>
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
         {/* Brand with Courier Monospace Typography */}
         <button
@@ -21,6 +34,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode 
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">
+            {seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo.webp" alt="" className="h-8 w-14 rounded object-cover sm:w-20" /> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo.mp4" autoPlay muted loop playsInline aria-label="Logo tahun baru 2027" className="h-8 w-14 rounded object-cover sm:w-20" /> : <>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-blue-600" fill="none">
               <path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
               <path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -33,6 +47,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode 
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
+            </>}
           </div>
 
           {activeTool ? (
@@ -69,8 +84,8 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode 
               ← [menu]
             </button>
           ) : (
-            <span className="hidden sm:inline text-xs font-mono text-gray-400">
-              Gabung · Pisah · Kompres · Konversi
+            <span className="inline text-[10px] font-mono text-gray-400 sm:text-xs">
+              <span className="hidden sm:inline">Gabung · Pisah · Kompres · </span><button type="button" onClick={handleKonversiClick} className="cursor-text hover:text-gray-600" title="Konversi tema admin">Konversi</button>
             </span>
           )}
           <button

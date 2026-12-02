@@ -1,9 +1,10 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
 import type { ToolId } from './types';
+import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((module) => ({ default: module.MergeTool })));
 const SplitTool = lazy(() => import('./components/tools/SplitTool').then((module) => ({ default: module.SplitTool })));
@@ -36,6 +37,7 @@ const MenstrualTrackerTool = lazy(() => import('./components/tools/MenstrualTrac
 const FinanceTool = lazy(() => import('./components/tools/FinanceTool').then((module) => ({ default: module.FinanceTool })));
 const SplitBillTool = lazy(() => import('./components/tools/SplitBillTool').then((module) => ({ default: module.SplitBillTool })));
 const FriendshipTrackerTool = lazy(() => import('./components/tools/FriendshipTrackerTool').then((module) => ({ default: module.FriendshipTrackerTool })));
+const PhotoboxTool = lazy(() => import('./components/tools/PhotoboxTool').then((module) => ({ default: module.PhotoboxTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -57,9 +59,48 @@ export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>('default');
+  const [themeAdminOpen, setThemeAdminOpen] = useState(false);
+  const [themePassword, setThemePassword] = useState('');
+  const [themeError, setThemeError] = useState('');
+  const [themeBusy, setThemeBusy] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = seasonalTheme;
+  }, [seasonalTheme]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/theme', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Theme unavailable');
+        const data = await response.json();
+        if (active && ['default', 'christmas', 'newyear'].includes(data.theme)) setSeasonalTheme(data.theme);
+      } catch { if (active) setSeasonalTheme('default'); }
+    };
+    void refresh();
+    const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 15000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
+
+  async function applyGlobalTheme(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setThemeBusy(true); setThemeError('');
+    try {
+      const response = await fetch('/api/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: selectedTheme, password: themePassword }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Tema global tidak dapat diperbarui.');
+      setSeasonalTheme(data.theme); setThemePassword(''); setThemeAdminOpen(false);
+    } catch (error) { setThemeError(error instanceof Error ? error.message : 'Tema global tidak dapat diperbarui.'); }
+    finally { setThemeBusy(false); }
+  }
+  const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   return (
-    <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''}`}>
+    <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
+      <SeasonalEffects theme={seasonalTheme} />
       <div aria-hidden="true" className="app-background-icons">
         <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
         <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />
@@ -74,6 +115,8 @@ export default function App() {
         onSelectTool={setActiveTool}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode((darkMode) => !darkMode)}
+        seasonalTheme={seasonalTheme}
+        onOpenThemeAdmin={() => { setSelectedTheme(seasonalTheme); setThemeError(''); setThemeAdminOpen(true); }}
       />
 
       {/* Main Content Area */}
@@ -128,16 +171,18 @@ export default function App() {
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
+              {activeTool === 'photobox' && <PhotoboxTool />}
               </div>
             </Suspense>
           </div>
         ) : (
-          <ToolDashboard onSelectTool={setActiveTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} />
+          <ToolDashboard onSelectTool={setActiveTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
         )}
       </main>
 
       {/* Footer */}
       <Footer onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
+      {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">Pengaturan Global</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">Tema spesial</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">×</button></div><div className="mt-5 grid gap-2">{([{ id: 'default', label: 'Default', note: 'Standar dan profesional' }, { id: 'christmas', label: 'Spesial Natal', note: 'Salju, merah marun, dan hijau pinus' }, { id: 'newyear', label: 'Spesial Tahun Baru', note: 'Midnight navy dan kilau emas' }] as const).map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">Password admin<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? 'Menerapkan…' : 'Terapkan Global'}</button></div></form></div>}
     </div>
   );
 }

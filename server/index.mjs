@@ -1,9 +1,10 @@
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
+import { WebSocketServer } from 'ws';
 import CloudConvert from 'cloudconvert';
 import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-receipt.mjs';
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
@@ -25,6 +26,14 @@ const MIME_TYPES = {
 };
 const recentRequests = new Map();
 const aiJobs = new Map();
+const THEME_VALUES = new Set(['default', 'christmas', 'newyear']);
+const THEME_STATE_PATH = resolve(process.env.THEME_STATE_FILE || 'data/active-theme.json');
+let activeTheme = THEME_VALUES.has(process.env.ACTIVE_THEME) ? process.env.ACTIVE_THEME : 'default';
+try {
+  const savedTheme = JSON.parse(await readFile(THEME_STATE_PATH, 'utf8')).theme;
+  if (THEME_VALUES.has(savedTheme)) activeTheme = savedTheme;
+} catch { /* Environment/default theme is used when persistent storage is unavailable. */ }
+const photoboxRooms = new Map();
 
 function setHeaders(response) {
   response.setHeader('X-Frame-Options', 'DENY');
@@ -33,12 +42,32 @@ function setHeaders(response) {
   response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'");
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'");
 }
 
 function json(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(body));
+}
+
+async function updateTheme(request, response) {
+  if (request.method === 'GET') return json(response, 200, { theme: activeTheme });
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 8)) return json(response, 429, { error: 'Terlalu banyak percobaan. Coba lagi sebentar.' });
+  let body;
+  try { body = await requestJson(request, 4096); } catch { return json(response, 400, { error: 'Request tidak valid.' }); }
+  if (!THEME_VALUES.has(body?.theme)) return json(response, 400, { error: 'Tema tidak dikenal.' });
+  if (typeof body.password !== 'string' || body.password !== (process.env.THEME_ADMIN_KEY || 'fatih2026')) return json(response, 401, { error: 'Password admin salah.' });
+  activeTheme = body.theme;
+  try { await mkdir(resolve(THEME_STATE_PATH, '..'), { recursive: true }); await writeFile(THEME_STATE_PATH, JSON.stringify({ theme: activeTheme, updatedAt: new Date().toISOString() })); } catch { /* Render ephemeral disks still keep the theme in process memory. */ }
+  return json(response, 200, { theme: activeTheme });
+}
+
+async function requestJson(request, maxBytes) {
+  let size = 0; const chunks = [];
+  for await (const chunk of request) { size += chunk.length; if (size > maxBytes) throw new Error('Too large'); chunks.push(chunk); }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
 function isSameOrigin(request) {
@@ -531,6 +560,7 @@ const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
+    if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/ilogbook-automation' || pathname.startsWith('/ilogbook-automation/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
@@ -553,6 +583,43 @@ const server = createServer(async (request, response) => {
     if (!response.headersSent) return json(response, 500, { error: 'Terjadi kesalahan server. Coba lagi.' });
     response.destroy();
   }
+});
+
+const photoboxWss = new WebSocketServer({ noServer: true, maxPayload: 5 * 1024 * 1024 });
+server.on('upgrade', (request, socket, head) => {
+  const url = new URL(request.url, 'http://localhost');
+  if (url.pathname !== '/ws/photobox' || (request.headers.origin && new URL(request.headers.origin).host !== request.headers.host)) {
+    socket.destroy(); return;
+  }
+  photoboxWss.handleUpgrade(request, socket, head, (client) => photoboxWss.emit('connection', client, request));
+});
+function roomSend(room, sender, payload) {
+  for (const peer of room.peers) if (peer !== sender && peer.readyState === 1) peer.send(JSON.stringify(payload));
+}
+photoboxWss.on('connection', (client) => {
+  client.roomCode = null;
+  client.on('message', (raw) => {
+    let message; try { message = JSON.parse(raw.toString()); } catch { return; }
+    if (message.type === 'create') {
+      if (client.roomCode) return;
+      let code; do { code = `XMAS-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`; } while (photoboxRooms.has(code));
+      const room = { peers: new Set([client]), timer: setTimeout(() => { for (const peer of room.peers) peer.close(1000, 'Room expired'); photoboxRooms.delete(code); }, 3 * 60 * 60 * 1000) };
+      photoboxRooms.set(code, room); client.roomCode = code; client.send(JSON.stringify({ type: 'created', code })); return;
+    }
+    if (message.type === 'join') {
+      const code = String(message.code || '').toUpperCase(); const room = photoboxRooms.get(code);
+      if (!room || room.peers.size >= 2 || client.roomCode) { client.send(JSON.stringify({ type: 'error', message: 'Room tidak ditemukan atau sudah penuh.' })); return; }
+      room.peers.add(client); client.roomCode = code; client.send(JSON.stringify({ type: 'joined', code, host: false })); roomSend(room, client, { type: 'peer-joined' }); return;
+    }
+    const room = photoboxRooms.get(client.roomCode);
+    if (!room) return;
+    if (['offer', 'answer', 'ice', 'capture', 'countdown', 'layout', 'frame'].includes(message.type)) roomSend(room, client, message);
+  });
+  client.on('close', () => {
+    const code = client.roomCode; const room = photoboxRooms.get(code); if (!room) return;
+    room.peers.delete(client); roomSend(room, client, { type: 'peer-left' });
+    if (!room.peers.size) { clearTimeout(room.timer); photoboxRooms.delete(code); }
+  });
 });
 
 let ilogbookProcess;

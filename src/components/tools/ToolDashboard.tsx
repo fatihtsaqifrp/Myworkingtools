@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage,
+  ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../types';
+import type { SeasonalTheme } from '../layout/SeasonalEffects';
 
 interface ToolItem {
   id: ToolId;
@@ -18,6 +19,7 @@ interface ToolDashboardProps {
   onSelectTool: (id: ToolId) => void;
   activeGroup: string | null;
   onActiveGroupChange: (group: string | null) => void;
+  seasonalTheme: SeasonalTheme;
 }
 
 const TOOLS: ToolItem[] = [
@@ -45,6 +47,7 @@ const TOOLS: ToolItem[] = [
   { id: 'media', title: 'Kompres audio atau video', description: 'Kompres, potong, atau ekstrak audio dari video.', group: 'Media' },
   { id: 'calculator', title: 'Kalkulator ilmiah', description: 'Hitung dengan fungsi ilmiah dan riwayat.', group: 'Lainnya' },
   { id: 'games', title: 'Permainan', description: 'Mainkan Sudoku, 2048, dan Zip.', group: 'Lainnya' },
+  { id: 'photobox', title: 'Photobox', description: 'Ambil foto, pilih grid retro, dan unduh kolase.', group: 'Lainnya' },
   { id: 'engineering-data', title: 'Grafik Data', description: 'Ubah file tabel jadi grafik yang mudah dibaca.', group: 'Engineering' },
   { id: 'engineering-math', title: 'Kalkulator Rumus', description: 'Hitung grafik dan persamaan dengan contoh siap pakai.', group: 'Engineering' },
   { id: 'engineering-units', title: 'Konversi Satuan', description: 'Samakan satuan suhu, energi, tekanan, dan lainnya.', group: 'Engineering' },
@@ -101,11 +104,12 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   finance: Wallet,
   'finance-personal': Wallet,
   'finance-business': Wallet,
-  'split-bill': Receipt,
+  'split-bill': Receipt, photobox: Camera,
 };
 
-export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }: ToolDashboardProps) {
+export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
   const [search, setSearch] = useState('');
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const groupsRef = useRef<HTMLElement>(null);
   const query = search.trim().toLocaleLowerCase('id');
   const filteredTools = useMemo(() => {
@@ -152,6 +156,8 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange }
           )}
         </div>
       </header>
+
+      {seasonalTheme !== 'default' && !bannerDismissed && <aside className={`seasonal-welcome seasonal-welcome-${seasonalTheme}`}><span aria-hidden="true" className="text-2xl">{seasonalTheme === 'christmas' ? '❄︎  ✦  ♡' : '✦  ✨  ✦'}</span><div><p className="text-sm font-semibold">{seasonalTheme === 'christmas' ? 'Selamat Natal!' : 'Selamat Tahun Baru 2027!'}</p><p className="mt-0.5 text-xs opacity-85">{seasonalTheme === 'christmas' ? 'Semoga harimu hangat, damai, dan penuh momen indah.' : 'Siap produktif di tahun yang baru?'}</p></div><button type="button" onClick={() => setBannerDismissed(true)} aria-label="Tutup banner sementara" className="ml-auto rounded-full px-2 py-1 text-lg leading-none opacity-75 hover:bg-black/5 hover:opacity-100">×</button></aside>}
 
       {!query && !activeGroup ? (
         <section ref={groupsRef} className="scroll-mt-8">

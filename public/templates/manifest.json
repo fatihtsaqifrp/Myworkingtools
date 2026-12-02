@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "description": "Template layout Photobox; slot dinyatakan sebagai koordinat relatif 0-1.",
+  "templates": [
+    {
+      "id": "strip3",
+      "name": "Photo Strip 1x3",
+      "thumbnail": "/templates/frames/strip3.svg",
+      "frame": "/templates/frames/strip3.svg",
+      "aspectRatio": 0.667,
+      "slots": [
+        {
+          "x": 0.08,
+          "y": 0.035,
+          "width": 0.84,
+          "height": 0.29
+        },
+        {
+          "x": 0.08,
+          "y": 0.355,
+          "width": 0.84,
+          "height": 0.29
+        },
+        {
+          "x": 0.08,
+          "y": 0.675,
+          "width": 0.84,
+          "height": 0.29
+        }
+      ]
+    },
+    {
+      "id": "strip4",
+      "name": "Photo Strip 1x4",
+      "thumbnail": "/templates/frames/strip4.svg",
+      "frame": "/templates/frames/strip4.svg",
+      "aspectRatio": 0.5,
+      "slots": [
+        {
+          "x": 0.08,
+          "y": 0.035,
+          "width": 0.84,
+          "height": 0.21
+        },
+        {
+          "x": 0.08,
+          "y": 0.275,
+          "width": 0.84,
+          "height": 0.21
+        },
+        {
+          "x": 0.08,
+          "y": 0.515,
+          "width": 0.84,
+          "height": 0.21
+        },
+        {
+          "x": 0.08,
+          "y": 0.755,
+          "width": 0.84,
+          "height": 0.21
+        }
+      ]
+    },
+    {
+      "id": "grid22",
+      "name": "Classic 2x2",
+      "thumbnail": "/templates/frames/grid22.svg",
+      "frame": "/templates/frames/grid22.svg",
+      "aspectRatio": 1,
+      "slots": [
+        {
+          "x": 0.06,
+          "y": 0.06,
+          "width": 0.41,
+          "height": 0.41
+        },
+        {
+          "x": 0.53,
+          "y": 0.06,
+          "width": 0.41,
+          "height": 0.41
+        },
+        {
+          "x": 0.06,
+          "y": 0.53,
+          "width": 0.41,
+          "height": 0.41
+        },
+        {
+          "x": 0.53,
+          "y": 0.53,
+          "width": 0.41,
+          "height": 0.41
+        }
+      ]
+    },
+    {
+      "id": "grid23",
+      "name": "Multi-pose 2x3",
+      "thumbnail": "/templates/frames/grid23.svg",
+      "frame": "/templates/frames/grid23.svg",
+      "aspectRatio": 0.667,
+      "slots": [
+        {
+          "x": 0.06,
+          "y": 0.04,
+          "width": 0.41,
+          "height": 0.29
+        },
+        {
+          "x": 0.53,
+          "y": 0.04,
+          "width": 0.41,
+          "height": 0.29
+        },
+        {
+          "x": 0.06,
+          "y": 0.355,
+          "width": 0.41,
+          "height": 0.29
+        },
+        {
+          "x": 0.53,
+          "y": 0.355,
+          "width": 0.41,
+          "height": 0.29
+        },
+        {
+          "x": 0.06,
+          "y": 0.67,
+          "width": 0.41,
+          "height": 0.29
+        },
+        {
+          "x": 0.53,
+          "y": 0.67,
+          "width": 0.41,
+          "height": 0.29
+        }
+      ]
+    },
+    {
+      "id": "polaroid",
+      "name": "Polaroid Single",
+      "thumbnail": "/templates/frames/polaroid.svg",
+      "frame": "/templates/frames/polaroid.svg",
+      "aspectRatio": 0.8,
+      "slots": [
+        {
+          "x": 0.08,
+          "y": 0.07,
+          "width": 0.84,
+          "height": 0.7
+        }
+      ]
+    },
+    {
+      "id": "double",
+      "name": "Polaroid Double",
+      "thumbnail": "/templates/frames/double.svg",
+      "frame": "/templates/frames/double.svg",
+      "aspectRatio": 1,
+      "slots": [
+        {
+          "x": 0.05,
+          "y": 0.08,
+          "width": 0.42,
+          "height": 0.78
+        },
+        {
+          "x": 0.53,
+          "y": 0.08,
+          "width": 0.42,
+          "height": 0.78
+        }
+      ]
+    }
+  ],
+  "frameStyles": [
+    {
+      "id": "winter",
+      "name": "Winter rose",
+      "asset": "/templates/frames/winter.svg",
+      "paper": "#f8f1e5",
+      "trim": "#a95554",
+      "decoration": "✦"
+    },
+    {
+      "id": "cherry",
+      "name": "Cherry soda",
+      "asset": "/templates/frames/cherry.svg",
+      "paper": "#fff0ed",
+      "trim": "#d83b58",
+      "decoration": "♥"
+    },
+    {
+      "id": "rose",
+      "name": "Rose garden",
+      "asset": "/templates/frames/rose.svg",
+      "paper": "#f8e7e9",
+      "trim": "#ad647b",
+      "decoration": "❀"
+    },
+    {
+      "id": "lavender",
+      "name": "Lavender dream",
+      "asset": "/templates/frames/lavender.svg",
+      "paper": "#f0eafa",
+      "trim": "#8066a8",
+      "decoration": "✿"
+    },
+    {
+      "id": "sage",
+      "name": "Sage botanical",
+      "asset": "/templates/frames/sage.svg",
+      "paper": "#eaf0e5",
+      "trim": "#58755d",
+      "decoration": "❧"
+    },
+    {
+      "id": "lemon",
+      "name": "Lemon cream",
+      "asset": "/templates/frames/lemon.svg",
+      "paper": "#fff6d9",
+      "trim": "#b68a28",
+      "decoration": "✳"
+    },
+    {
+      "id": "sky",
+      "name": "Baby blue",
+      "asset": "/templates/frames/sky.svg",
+      "paper": "#e8f3f7",
+      "trim": "#5687a2",
+      "decoration": "☁"
+    },
+    {
+      "id": "peach",
+      "name": "Peachy",
+      "asset": "/templates/frames/peach.svg",
+      "paper": "#fff0e4",
+      "trim": "#c77b57",
+      "decoration": "♡"
+    },
+    {
+      "id": "disco",
+      "name": "Disco 80s",
+      "asset": "/templates/frames/disco.svg",
+      "paper": "#f3e5f0",
+      "trim": "#9b4c94",
+      "decoration": "✦"
+    },
+    {
+      "id": "checker",
+      "name": "Picnic check",
+      "asset": "/templates/frames/checker.svg",
+      "paper": "#fff5e8",
+      "trim": "#b65350",
+      "decoration": "▦"
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight blue",
+      "asset": "/templates/frames/midnight.svg",
+      "paper": "#e8eaf2",
+      "trim": "#424c75",
+      "decoration": "☾"
+    },
+    {
+      "id": "kraft",
+      "name": "Kraft paper",
+      "asset": "/templates/frames/kraft.svg",
+      "paper": "#ead6b8",
+      "trim": "#70513e",
+      "decoration": "✎"
+    },
+    {
+      "id": "candy",
+      "name": "Candy stripe",
+      "asset": "/templates/frames/candy.svg",
+      "paper": "#fff0f4",
+      "trim": "#cb5575",
+      "decoration": "✿"
+    },
+    {
+      "id": "chrome",
+      "name": "Silver star",
+      "asset": "/templates/frames/chrome.svg",
+      "paper": "#eef0f1",
+      "trim": "#64717a",
+      "decoration": "✧"
+    },
+    {
+      "id": "tropical",
+      "name": "Tropical",
+      "asset": "/templates/frames/tropical.svg",
+      "paper": "#e8f2e8",
+      "trim": "#377c6a",
+      "decoration": "❋"
+    },
+    {
+      "id": "minimal",
+      "name": "Minimal cream",
+      "asset": "/templates/frames/minimal.svg",
+      "paper": "#faf8f2",
+      "trim": "#867a68",
+      "decoration": "·"
+    }
+  ]
+}

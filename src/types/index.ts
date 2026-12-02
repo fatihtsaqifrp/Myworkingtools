@@ -19,6 +19,7 @@ export type ToolId =
   | 'bulk-ocr'
   | 'calculator'
   | 'games'
+  | 'photobox'
   | 'convert-documents'
   | 'engineering-suite'
   | 'engineering-data'

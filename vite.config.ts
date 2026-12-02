@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': { target: 'http://localhost:10000' },
+      '/ws': { target: 'ws://localhost:10000', ws: true },
     },
   },
   plugins: [
