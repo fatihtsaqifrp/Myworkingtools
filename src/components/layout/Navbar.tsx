@@ -45,7 +45,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-          </div> : seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo-v2.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo" /> : <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo" />}
+          </div> : seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo-transparent-v3.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo seasonal-special-logo-christmas" /> : <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo seasonal-special-logo-newyear" />}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>

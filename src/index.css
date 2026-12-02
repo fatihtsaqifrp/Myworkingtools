@@ -260,6 +260,13 @@ body {
   object-position: center;
   mix-blend-mode: multiply;
 }
+.seasonal-special-logo-christmas {
+  width: min(190px, 48vw);
+  height: auto;
+  max-height: 80px;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
 
 .app-shell[data-theme="christmas"] .app-background-icons,
 .app-shell[data-theme="christmas"] .dashboard-hero-orbit,
