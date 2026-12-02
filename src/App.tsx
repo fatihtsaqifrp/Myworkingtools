@@ -67,23 +67,35 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = seasonalTheme;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = seasonalTheme === 'christmas' ? '#991b1b' : seasonalTheme === 'newyear' ? '#0f172a' : '#2563eb';
   }, [seasonalTheme]);
 
   useEffect(() => {
     let active = true;
+    let hasSyncedTheme = false;
+    let reconnectTimer: number | undefined;
+    let themeSocket: WebSocket | null = null;
     const refresh = async () => {
       try {
         const response = await fetch('/api/theme', { cache: 'no-store' });
         if (!response.ok) throw new Error('Theme unavailable');
         const data = await response.json();
-        if (active && ['default', 'christmas', 'newyear'].includes(data.theme)) setSeasonalTheme(data.theme);
-      } catch { if (active) setSeasonalTheme('default'); }
+        if (active && ['default', 'christmas', 'newyear'].includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); }
+      } catch { if (active && !hasSyncedTheme) setSeasonalTheme('default'); }
+    };
+    const connectThemeSocket = () => {
+      if (!active) return;
+      themeSocket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/theme`);
+      themeSocket.onmessage = (event) => { try { const data = JSON.parse(event.data); if (['default', 'christmas', 'newyear'].includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); } } catch { /* Ignore malformed event and continue polling. */ } };
+      themeSocket.onclose = () => { if (active) reconnectTimer = window.setTimeout(connectThemeSocket, 5000); };
     };
     void refresh();
-    const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 15000);
+    connectThemeSocket();
+    const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 30000);
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { active = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { active = false; window.clearInterval(interval); window.clearTimeout(reconnectTimer); themeSocket?.close(); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
 
   async function applyGlobalTheme(event: FormEvent<HTMLFormElement>) {

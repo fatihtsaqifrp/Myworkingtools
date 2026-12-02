@@ -61,6 +61,7 @@ async function updateTheme(request, response) {
   if (typeof body.password !== 'string' || body.password !== (process.env.THEME_ADMIN_KEY || 'fatih2026')) return json(response, 401, { error: 'Password admin salah.' });
   activeTheme = body.theme;
   try { await mkdir(resolve(THEME_STATE_PATH, '..'), { recursive: true }); await writeFile(THEME_STATE_PATH, JSON.stringify({ theme: activeTheme, updatedAt: new Date().toISOString() })); } catch { /* Render ephemeral disks still keep the theme in process memory. */ }
+  if (themeWss) for (const client of themeWss.clients) if (client.readyState === 1) client.send(JSON.stringify({ theme: activeTheme }));
   return json(response, 200, { theme: activeTheme });
 }
 
@@ -586,13 +587,17 @@ const server = createServer(async (request, response) => {
 });
 
 const photoboxWss = new WebSocketServer({ noServer: true, maxPayload: 5 * 1024 * 1024 });
+const themeWss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 server.on('upgrade', (request, socket, head) => {
   const url = new URL(request.url, 'http://localhost');
-  if (url.pathname !== '/ws/photobox' || (request.headers.origin && new URL(request.headers.origin).host !== request.headers.host)) {
+  if (request.headers.origin && new URL(request.headers.origin).host !== request.headers.host) {
     socket.destroy(); return;
   }
-  photoboxWss.handleUpgrade(request, socket, head, (client) => photoboxWss.emit('connection', client, request));
+  const wss = url.pathname === '/ws/photobox' ? photoboxWss : url.pathname === '/ws/theme' ? themeWss : null;
+  if (!wss) { socket.destroy(); return; }
+  wss.handleUpgrade(request, socket, head, (client) => wss.emit('connection', client, request));
 });
+themeWss.on('connection', (client) => client.send(JSON.stringify({ theme: activeTheme })));
 function roomSend(room, sender, payload) {
   for (const peer of room.peers) if (peer !== sender && peer.readyState === 1) peer.send(JSON.stringify(payload));
 }

@@ -109,7 +109,6 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
   const [search, setSearch] = useState('');
-  const [bannerDismissed, setBannerDismissed] = useState(false);
   const groupsRef = useRef<HTMLElement>(null);
   const query = search.trim().toLocaleLowerCase('id');
   const filteredTools = useMemo(() => {
@@ -159,8 +158,6 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
         </div>
       </header>
 
-      {seasonalTheme !== 'default' && !bannerDismissed && <aside className={`seasonal-welcome seasonal-welcome-${seasonalTheme}`}><span aria-hidden="true" className="text-2xl">{seasonalTheme === 'christmas' ? '❄︎  ✦  ♡' : '✦  ✨  ✦'}</span><div><p className="text-sm font-semibold">{seasonalTheme === 'christmas' ? 'Selamat Natal!' : 'Selamat Tahun Baru 2027!'}</p><p className="mt-0.5 text-xs opacity-85">{seasonalTheme === 'christmas' ? 'Semoga harimu hangat, damai, dan penuh momen indah.' : 'Siap produktif di tahun yang baru?'}</p></div><button type="button" onClick={() => setBannerDismissed(true)} aria-label="Tutup banner sementara" className="ml-auto rounded-full px-2 py-1 text-lg leading-none opacity-75 hover:bg-black/5 hover:opacity-100">×</button></aside>}
-
       {!query && !activeGroup ? (
         <section ref={groupsRef} className="scroll-mt-8">
         <div className="mb-5">
@@ -168,7 +165,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <p className="mt-1 text-sm text-slate-500">Semua alat tersusun rapi, tinggal pilih yang kamu perlu.</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {GROUPS.map((group) => {
+          {GROUPS.map((group, index) => {
             const count = TOOLS.filter((tool) => tool.group === group.name).length;
             const GroupIcon = group.icon;
             return (
@@ -176,8 +173,9 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 key={group.name}
                 type="button"
                 onClick={() => onActiveGroupChange(group.name)}
-                className="tool-card group relative isolate flex min-h-36 flex-col items-start overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                className={`tool-card group relative isolate flex min-h-36 flex-col items-start overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
               >
+                {seasonalTheme !== 'default' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalTheme === 'christmas' ? ['🎄', '🎁', '❄️', '🔔', '🍪', '⭐'][index % 6] : ['🎆', '🥂', '✨', '🎊', '⭐', '🕛'][index % 6]}</span>}
                 <GroupIcon className="tool-card-icon" size={76} strokeWidth={1.2} aria-hidden="true" />
                 <span className="relative z-10 text-lg font-semibold text-slate-900 transition-colors group-hover:text-blue-700">{group.name}</span>
                 <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{group.description}</span>

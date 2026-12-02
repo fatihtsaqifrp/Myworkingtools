@@ -255,6 +255,11 @@ body {
   filter: drop-shadow(0 3px 8px rgb(15 23 42 / 10%));
 }
 
+.app-shell[data-theme="christmas"] .app-background-icons,
+.app-shell[data-theme="christmas"] .dashboard-hero-orbit,
+.app-shell[data-theme="newyear"] .app-background-icons,
+.app-shell[data-theme="newyear"] .dashboard-hero-orbit { display: none; }
+
 .seasonal-hero-decor {
   position: absolute;
   z-index: 1;
@@ -417,6 +422,16 @@ body {
 .photobox-theme-newyear .photobox-grid-slot { border-radius: 5px !important; box-shadow: 0 0 0 2px rgb(255 255 255 / 78%), 0 4px 12px rgb(30 41 59 / 14%); }
 .photobox-theme-newyear .photobox-grid-slot-empty::before { position: absolute; top: 4px; left: 7px; color: #b8870b; content: "✧"; font-size: 13px; }
 .photobox-theme-newyear .photobox-grid-slot-empty::after { position: absolute; right: 7px; bottom: 3px; color: #64748b; content: "✦"; font-size: 12px; }
+
+.seasonal-category-card { box-shadow: 0 12px 28px rgb(43 35 31 / 8%); }
+.seasonal-category-card-christmas { border-color: #dbc997 !important; background: linear-gradient(145deg, #fffdf7 0%, #f3faf4 56%, #fff2f0 100%) !important; }
+.seasonal-category-card-christmas::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: repeating-linear-gradient(90deg, #17633c 0 12px, #b91c1c 12px 24px, #eabf55 24px 32px); content: ""; opacity: .9; }
+.seasonal-category-card-newyear { border-color: #d7bb64 !important; background: linear-gradient(145deg, #fffdf5, #f6f7fb 56%, #fff9e7) !important; }
+.seasonal-category-card-newyear::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: linear-gradient(90deg, #172554, #eab308, #94a3b8); content: ""; }
+.seasonal-category-sticker { position: absolute; z-index: 2; top: 12px; right: 16px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 14px; background: rgb(255 255 255 / 78%); box-shadow: 0 4px 12px rgb(48 37 31 / 10%); font-size: 23px; transform: rotate(7deg); transition: transform .25s ease; }
+.seasonal-category-card:hover .seasonal-category-sticker { transform: rotate(-8deg) scale(1.12); }
+.seasonal-category-card-christmas .tool-card-icon { color: #17633c; opacity: .09; }
+.seasonal-category-card-newyear .tool-card-icon { color: #b8870b; opacity: .11; }
 
 @keyframes photobox-sticker-float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
 

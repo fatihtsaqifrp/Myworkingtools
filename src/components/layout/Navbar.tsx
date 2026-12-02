@@ -22,7 +22,6 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
     if (konversiClicks.current >= 3) { konversiClicks.current = 0; onOpenThemeAdmin(); return; }
     clickReset.current = window.setTimeout(() => { konversiClicks.current = 0; }, 2000);
   }
-  const seasonalLogo = seasonalTheme === 'christmas' || seasonalTheme === 'newyear';
   return (
     <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme}`}>
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
@@ -33,7 +32,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
           aria-label="fatihworkingtools - kembali ke semua alat"
           className="flex cursor-pointer items-center gap-2 select-none"
         >
-          <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">
+          {seasonalTheme === 'default' ? <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-blue-600" fill="none">
               <path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
               <path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -46,15 +45,13 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-          </div>
-          {seasonalTheme === 'christmas' && <img src="/seasonal/christmas-logo.webp" alt="Logo spesial Natal" className="h-7 w-10 rounded-md border border-amber-300 object-cover shadow-sm" />}
-          {seasonalTheme === 'newyear' && <video src="/seasonal/newyear-logo.mp4" autoPlay muted loop playsInline aria-label="Logo Tahun Baru 2027" className="h-7 w-10 rounded-md border border-amber-400 object-cover shadow-sm" />}
+          </div> : seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo-v2.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo" /> : <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo" />}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>
               {getToolFileFormat(activeTool).label}
             </span>
-          ) : (
+          ) : seasonalTheme === 'default' ? (
             <div className="home-format-cloud" aria-label="Format file: PDF, XLSX, PNG, DOCX, dan MP3">
               <span className="home-format-file home-format-file-pdf">
                 <svg aria-hidden="true" viewBox="0 0 30 34" className="h-8 w-7" fill="none">
@@ -70,7 +67,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="home-format-mini home-format-mini-docx">DOCX</span>
               <span className="home-format-mini home-format-mini-mp3">MP3</span>
             </div>
-          )}
+          ) : null}
         </button>
 
         {/* Right Navigation */}

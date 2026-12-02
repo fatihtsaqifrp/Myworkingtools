@@ -17,7 +17,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: null,
       filename: 'sw-v2.js',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'seasonal/*'],
       manifest: {
         name: 'fatihworkingtools — PDF, Office & Productivity Tools',
         short_name: 'fatihworkingtools',
