@@ -18,7 +18,7 @@ const FILTERS = [{ id: 'none', label: 'Original', css: 'none' }, { id: 'vintage'
 const FRAMES: FrameStyle[] = [
   { id: 'plain', name: 'Plain white · no margin', paper: '#ffffff', trim: '#ffffff', mark: '', season: 'classic', hint: 'Putih polos, tanpa bingkai atau jarak antar foto' },
   { id: 'sylvanian-meadow', name: 'Sylvanian Meadow · 3 pose', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/sylvanian-meadow.png', layoutId: 'sylvanian3', hint: 'Otomatis memakai grid 1 × 3 persegi', slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
-  { id: 'sylvanian', name: 'Sylvanian friends', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png' },
+  { id: 'sylvanian', name: 'Sylvanian friends · full frame', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png', layoutId: 'polaroid', hint: 'Bingkai utuh untuk satu foto portrait' },
   { id: 'winter', name: 'Winter rose', paper: '#f8f1e5', trim: '#a95554', mark: '✦', season: 'christmas' },
   { id: 'cherry', name: 'Cherry soda', paper: '#fff0ed', trim: '#d83b58', mark: '♥', season: 'christmas' },
   { id: 'rose', name: 'Rose garden', paper: '#f8e7e9', trim: '#ad647b', mark: '❀', season: 'christmas' },
@@ -292,13 +292,15 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     if (!exportPhotos.length && triggerDownload) return;
     if (frame.template) { void renderPhotoTemplate(triggerDownload, exportPhotos); return; }
     const plain = frame.id === 'plain';
-    const theme = plain ? 'classic' : seasonalTheme === 'default' ? frame.season : seasonalTheme;
+    const fullFrame = frame.id === 'sylvanian';
+    const minimalOutput = plain || fullFrame;
+    const theme = minimalOutput ? 'classic' : seasonalTheme === 'default' ? frame.season : seasonalTheme;
     const isChristmas = theme === 'christmas'; const isNewYear = theme === 'newyear';
     const accent = frame.trim;
     const accentBright = isChristmas ? '#17633c' : isNewYear ? '#d4a82f' : frame.paper;
-    const width = 1200; const columns = layout.columns; const rows = Math.ceil(layout.count / columns); const gap = plain ? 0 : 24; const margin = plain ? 0 : 68;
-    const topSpace = plain ? 0 : 136; const bottomSpace = plain ? 0 : 120;
-    const cellW = (width - margin * 2 - gap * (columns - 1)) / columns; const cellH = cellW * (layout.aspect === '1 / 1' ? 1 : layout.aspect === '4 / 5' ? 1.25 : 1.5);
+    const width = 1200; const columns = layout.columns; const rows = Math.ceil(layout.count / columns); const gap = minimalOutput ? 0 : 24; const margin = minimalOutput ? 0 : 68;
+    const topSpace = minimalOutput ? 0 : 136; const bottomSpace = minimalOutput ? 0 : 120;
+    const cellW = (width - margin * 2 - gap * (columns - 1)) / columns; const cellH = cellW / photoAspect;
     const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = topSpace + rows * cellH + (rows - 1) * gap + bottomSpace;
     const ctx = canvas.getContext('2d'); if (!ctx) return;
     const roundRect = (x: number, y: number, w: number, h: number, radius: number) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); };
@@ -320,7 +322,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       for (let i = 0; i < 84; i += 1) { const x = (i * 173 + 41) % width; const y = (i * 281 + 27) % canvas.height; drawSpark(x, y, 6 + (i % 4) * 2, i % 3 === 0 ? '#667895' : '#d0a52b'); }
       ctx.fillStyle = 'rgba(23,37,84,.045)'; ctx.fillRect(0, 0, width, canvas.height);
     }
-    if (!plain) {
+    if (!minimalOutput) {
       ctx.strokeStyle = accent; ctx.lineWidth = 12; roundRect(14, 14, width - 28, canvas.height - 28, 34); ctx.stroke();
       ctx.strokeStyle = accentBright; ctx.lineWidth = 4; roundRect(31, 31, width - 62, canvas.height - 62, 27); ctx.stroke();
       const title = isChristmas ? 'MERRY CHRISTMAS' : isNewYear ? 'HAPPY NEW YEAR · 2027' : `${frame.mark} ${frame.name.toUpperCase()} ${frame.mark}`;
@@ -337,7 +339,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       Array.from({ length: layout.count }, (_, index) => {
         const img = imgs[index];
         const x = margin + (index % columns) * (cellW + gap); const y = topSpace + Math.floor(index / columns) * (cellH + gap);
-        if (!plain) {
+        if (!minimalOutput) {
           ctx!.save(); ctx!.shadowColor = 'rgba(50,28,20,.24)'; ctx!.shadowBlur = 18; ctx!.shadowOffsetY = 8; ctx!.fillStyle = frame.paper; roundRect(x - 20, y - 24, cellW + 40, cellH + 52, 18); ctx!.fill(); ctx!.restore();
           ctx!.strokeStyle = accent; ctx!.lineWidth = 9; roundRect(x - 16, y - 20, cellW + 32, cellH + 44, 15); ctx!.stroke();
           ctx!.strokeStyle = accentBright; ctx!.lineWidth = 3; roundRect(x - 7, y - 11, cellW + 14, cellH + 26, 10); ctx!.stroke();
@@ -349,15 +351,17 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           ctx!.drawImage(img, x + (cellW - iw) / 2, y + (cellH - ih) / 2, iw, ih);
         } else {
           ctx!.fillStyle = `${frame.trim}12`; ctx!.fillRect(x, y, cellW, cellH);
-          if (isChristmas) drawSnowflake(x + cellW / 2, y + cellH * .43, Math.min(cellW, cellH) * .06);
-          else if (isNewYear) drawSpark(x + cellW / 2, y + cellH * .43, Math.min(cellW, cellH) * .06, accentBright);
-          ctx!.fillStyle = accent; ctx!.font = 'bold 22px Georgia'; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.fillText(`POSE ${index + 1}`, x + cellW / 2, y + cellH * .58);
+          if (!fullFrame) {
+            if (isChristmas) drawSnowflake(x + cellW / 2, y + cellH * .43, Math.min(cellW, cellH) * .06);
+            else if (isNewYear) drawSpark(x + cellW / 2, y + cellH * .43, Math.min(cellW, cellH) * .06, accentBright);
+            ctx!.fillStyle = accent; ctx!.font = 'bold 22px Georgia'; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.fillText(`POSE ${index + 1}`, x + cellW / 2, y + cellH * .58);
+          }
         }
         ctx!.restore();
         if (overlayImage?.complete && overlayImage.naturalWidth) ctx!.drawImage(overlayImage, x, y, cellW, cellH);
         if (isChristmas) { if (frame.id === 'holly' || frame.id === 'sage') { drawSpark(x + 20, y + 22, 11, accentBright); drawSpark(x + cellW - 20, y + 22, 11, accentBright); } else { drawSnowflake(x + 20, y + 22, 12); drawSnowflake(x + cellW - 20, y + 22, 12); } }
         if (isNewYear) { drawSpark(x + 20, y + 22, 11, '#d0a52b'); drawSpark(x + cellW - 20, y + 22, 11, '#d0a52b'); }
-        if (!plain) { ctx!.fillStyle = accent; ctx!.font = 'bold 17px Georgia'; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.fillText(`${frame.mark}  POSE ${index + 1}  ${frame.mark}`, x + cellW / 2, y + cellH + 9); }
+        if (!minimalOutput) { ctx!.fillStyle = accent; ctx!.font = 'bold 17px Georgia'; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.fillText(`${frame.mark}  POSE ${index + 1}  ${frame.mark}`, x + cellW / 2, y + cellH + 9); }
       });
       const edition = isChristmas ? 'christmas' : isNewYear ? 'new-year-2027' : 'classic';
       const imageData = canvas!.toDataURL('image/jpeg', .94); setRenderedPreview(imageData);
