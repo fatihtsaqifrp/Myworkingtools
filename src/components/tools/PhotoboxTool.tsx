@@ -50,6 +50,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const retryTimerRef = useRef<number | null>(null);
   const hostRef = useRef(false);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
+  const conferenceVideoRef = useRef<HTMLVideoElement>(null);
   const [layoutId, setLayoutId] = useState('strip4');
   const [frameId, setFrameId] = useState('winter');
   const [filter, setFilter] = useState('vintage');
@@ -81,7 +82,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }, [seasonalTheme]);
 
   useEffect(() => () => { if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current); socketRef.current?.close(); rtcRef.current?.close(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
-  useEffect(() => { if (videoRef.current && streamRef.current) videoRef.current.srcObject = streamRef.current; }, [cameraOn]);
+  useEffect(() => { if (videoRef.current && streamRef.current) videoRef.current.srcObject = streamRef.current; if (conferenceVideoRef.current && streamRef.current) conferenceVideoRef.current.srcObject = streamRef.current; }, [cameraOn]);
 
   async function toggleCamera() {
     if (cameraOn) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; setCameraOn(false); return; }
@@ -96,9 +97,21 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     let sx = 0; let sy = 0; let cropWidth = sourceWidth; let cropHeight = sourceHeight;
     if (sourceAspect > photoAspect) { cropWidth = sourceHeight * photoAspect; sx = (sourceWidth - cropWidth) / 2; }
     else { cropHeight = sourceWidth / photoAspect; sy = (sourceHeight - cropHeight) / 2; }
-    const canvas = document.createElement('canvas'); canvas.width = Math.round(cropWidth); canvas.height = Math.round(cropHeight);
+    const canvas = document.createElement('canvas');
+    const sharedCapture = shared && hostRef.current && remoteVideoRef.current?.readyState && remoteVideoRef.current.readyState >= 2;
+    canvas.width = sharedCapture ? 1200 : Math.round(cropWidth); canvas.height = sharedCapture ? Math.round(1200 / photoAspect) : Math.round(cropHeight);
     const context = canvas.getContext('2d'); if (!context) return;
-    context.filter = selectedFilter; context.translate(canvas.width, 0); context.scale(-1, 1); context.drawImage(video, sx, sy, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    context.filter = selectedFilter;
+    if (sharedCapture) {
+      const drawPerson = (source: HTMLVideoElement, x: number, width: number, mirror: boolean) => {
+        const targetAspect = width / canvas.height; const aspect = source.videoWidth / source.videoHeight;
+        let w = source.videoWidth; let h = source.videoHeight; let left = 0; let top = 0;
+        if (aspect > targetAspect) { w = source.videoHeight * targetAspect; left = (source.videoWidth - w) / 2; } else { h = source.videoWidth / targetAspect; top = (source.videoHeight - h) / 2; }
+        context!.save(); if (mirror) { context!.translate(x + width, 0); context!.scale(-1, 1); context!.drawImage(source, left, top, w, h, 0, 0, width, canvas.height); } else context!.drawImage(source, left, top, w, h, x, 0, width, canvas.height); context!.restore();
+      };
+      drawPerson(video, 0, canvas.width / 2, true); drawPerson(remoteVideoRef.current!, canvas.width / 2, canvas.width / 2, false);
+      context.strokeStyle = '#fffdf8'; context.lineWidth = 8; context.beginPath(); context.moveTo(canvas.width / 2, 0); context.lineTo(canvas.width / 2, canvas.height); context.stroke();
+    } else { context.translate(canvas.width, 0); context.scale(-1, 1); context.drawImage(video, sx, sy, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height); }
     const photo = canvas.toDataURL('image/jpeg', .94);
     setPhotos((current) => [...current, photo].slice(-layout.count));
     if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'capture', photo }));
@@ -130,6 +143,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       if (message.type === 'created') { roomConnectingRef.current = false; setRoomCode(message.code); hostRef.current = true; setIsHost(true); setRoomStatus('Menunggu teman bergabung'); }
       if (message.type === 'joined') { roomConnectingRef.current = false; setRoomCode(message.code); setRoomStatus('Terhubung ke sesi'); }
       if (message.type === 'error') { if (message.code === 'ROOM_UNAVAILABLE' && retryJoin()) { socket.close(); return; } roomConnectingRef.current = false; setRoomStatus(message.message); }
+      if (message.type === 'shutter' && hostRef.current) beginSharedSequence();
       if (message.type === 'peer-left') { setRemoteReady(false); setRoomStatus('Teman terputus'); rtcRef.current?.close(); rtcRef.current = null; }
       if (message.type === 'peer-joined') {
         setRoomStatus('Teman bergabung · menyambungkan video');
@@ -145,7 +159,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       if (message.type === 'answer' && rtcRef.current) { await rtcRef.current.setRemoteDescription(message.description); await flushPendingIce(rtcRef.current); }
       if (message.type === 'ice' && message.candidate) { const pc = rtcRef.current; if (pc?.remoteDescription) await pc.addIceCandidate(message.candidate); else pendingIceRef.current.push(message.candidate); }
       if (message.type === 'capture' && message.photo) setPhotos((current) => [...current, message.photo].slice(-layout.count));
-      if (message.type === 'countdown') { let left = message.value; setCountdown(left); const timer = window.setInterval(() => { left -= 1; if (left <= 0) { window.clearInterval(timer); setCountdown(null); takePhoto(); } else setCountdown(left); }, 1000); }
+      if (message.type === 'countdown' && !hostRef.current) { let left = message.value; setCountdown(left); const timer = window.setInterval(() => { left -= 1; if (left <= 0) { window.clearInterval(timer); setCountdown(null); } else setCountdown(left); }, 1000); }
       if (message.type === 'layout') setLayoutId(message.layoutId);
       if (message.type === 'frame') setFrameId(message.frameId);
     };
@@ -162,8 +176,15 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     return pc;
   }
   function sharedCountdown() {
-    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'countdown', value: delay }));
-    startSequence();
+    if (socketRef.current?.readyState !== WebSocket.OPEN) { setRoomStatus('Hubungkan ke room sebelum mengambil foto bersama.'); return; }
+    if (hostRef.current) beginSharedSequence();
+    else socketRef.current.send(JSON.stringify({ type: 'shutter' }));
+  }
+  function beginSharedSequence() {
+    if (photos.length >= layout.count) setPhotos([]);
+    socketRef.current?.send(JSON.stringify({ type: 'countdown', value: delay }));
+    let remaining = delay; setCountdown(remaining);
+    const timer = window.setInterval(() => { remaining -= 1; if (remaining <= 0) { window.clearInterval(timer); setCountdown(null); takePhoto(); } else setCountdown(remaining); }, 1000);
   }
   function addUploads(files: FileList | null) {
     if (!files) return;
@@ -232,7 +253,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       <div className="relative flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.24em] text-[#a05c54]"> {seasonalTheme === 'christmas' ? '✦ MERRY CHRISTMAS · PHOTOBOOTH ✦' : seasonalTheme === 'newyear' ? '✦ NEW YEAR · 2027 EDITION ✦' : 'A LITTLE WINTER MAGIC'}</p><h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[#573b38] sm:text-4xl">Photobox <span className="text-[#b87568]">{seasonalTheme === 'christmas' ? '❄' : seasonalTheme === 'newyear' ? '✦' : '♡'}</span></h1><p className="mt-2 max-w-xl text-sm leading-6 text-[#796661]">{seasonalTheme === 'christmas' ? 'Bingkai momen Natalmu dengan strip foto penuh salju dan cahaya.' : seasonalTheme === 'newyear' ? 'Rayakan cerita baru dengan strip foto penuh kilau dan confetti.' : 'Simpan momen kecil dalam bingkai hangat ala kamera analog.'}</p></div><span className="photobox-edition-badge rounded-full border border-[#e7cbbb] bg-white/70 px-3 py-1.5 text-xs font-medium text-[#91554f]">{seasonalTheme === 'christmas' ? '🎄 MERRY & BRIGHT' : seasonalTheme === 'newyear' ? '🥂 CHEERS TO 2027' : '♡ WINTER EDITION'}</span></div>
     </header>
       <div className="flex gap-2 px-4 pt-4 sm:px-7"><button onClick={() => setShared(false)} className={`rounded-full px-4 py-2 text-xs font-semibold ${!shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}>Solo</button><button onClick={() => setShared(true)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}><Users size={14}/> Sesi bersama</button></div>
-      {shared && <section className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif font-semibold">Sesi bersama</h2><p className="mt-1 text-xs text-[#8b7770]">{roomStatus}{roomCode ? ` · ${roomCode}` : ''}</p></div>{roomCode && <button onClick={() => void navigator.clipboard?.writeText(roomCode)} className="inline-flex items-center gap-1 rounded-lg bg-[#f7e9df] px-3 py-2 text-xs font-semibold text-[#89554d]"><Copy size={13}/> Salin kode</button>}</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => connectRoom('create')} disabled={!!roomCode} className="rounded-lg bg-[#a95554] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buat room</button><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="XMAS-123456" className="w-32 rounded-lg border border-[#eaded1] bg-white px-3 py-2 text-xs uppercase"/><button onClick={() => connectRoom('join')} disabled={!!roomCode || !joinCode} className="rounded-lg border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] disabled:opacity-50">Gabung</button></div>{remoteReady && <div className="mt-3 overflow-hidden rounded-xl border-[5px] border-white bg-[#e8dcd0] shadow" style={{ aspectRatio: layout.aspect }}><video ref={remoteVideoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ filter: selectedFilter }}/><p className="px-2 py-1 text-[10px] text-[#806a63]">Kamera teman</p></div>}<p className="mt-2 text-[11px] text-[#8b7770]">Untuk video dua arah, kedua perangkat perlu membuka kamera. Browser meminta izin kamera saat dibuka.</p></section>}
+      {shared && <section className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif font-semibold">Sesi bersama</h2><p className="mt-1 text-xs text-[#8b7770]">{roomStatus}{roomCode ? ` · ${roomCode}` : ''}</p></div>{roomCode && <button onClick={() => void navigator.clipboard?.writeText(roomCode)} className="inline-flex items-center gap-1 rounded-lg bg-[#f7e9df] px-3 py-2 text-xs font-semibold text-[#89554d]"><Copy size={13}/> Salin kode</button>}</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => connectRoom('create')} disabled={!!roomCode} className="rounded-lg bg-[#a95554] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buat room</button><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="XMAS-123456" className="w-32 rounded-lg border border-[#eaded1] bg-white px-3 py-2 text-xs uppercase"/><button onClick={() => connectRoom('join')} disabled={!!roomCode || !joinCode} className="rounded-lg border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] disabled:opacity-50">Gabung</button></div>{roomCode && <div className="mt-3"><div className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-[#806a63]"><Video size={13}/>{remoteReady ? 'Video conference · foto masuk ke grid bersama' : 'Menunggu kamera teman tersambung…'}</div><div className="grid max-w-md grid-cols-2 gap-2"><div className="relative aspect-video overflow-hidden rounded-xl border-2 border-white bg-[#e8dcd0] shadow-sm"><video ref={conferenceVideoRef} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" style={{ filter: selectedFilter }}/><span className="absolute bottom-1 left-1 rounded-full bg-black/50 px-2 py-0.5 text-[9px] text-white">Kamu</span></div><div className="relative aspect-video overflow-hidden rounded-xl border-2 border-white bg-[#e8dcd0] shadow-sm"><video ref={remoteVideoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ filter: selectedFilter }}/>{!remoteReady && <div className="absolute inset-0 grid place-items-center text-xs text-[#806a63]">Menunggu teman</div>}<span className="absolute bottom-1 left-1 rounded-full bg-black/50 px-2 py-0.5 text-[9px] text-white">Teman</span></div></div><p className="mt-2 text-[10px] text-[#8b7770]">{isHost ? 'Kamu mengatur shutter. Setiap shutter menggabungkan kamera kalian menjadi satu foto di grid yang sama.' : 'Tekan shutter untuk meminta host mengambil foto bersama.'}</p></div>}</section>}
       <div className="grid gap-6 p-4 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
       <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-serif text-lg font-semibold">Pilih layout</h2><p className="mt-0.5 text-[11px] text-[#8b7770]">Foto tetap tersimpan saat ganti grid atau bingkai ♡</p></div><span className="text-xs text-[#8b7770]">{LAYOUTS.length} grid</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{LAYOUTS.map((item) => <button key={item.id} onClick={() => { setLayoutId(item.id); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.id })); }} className={`photobox-layout-card rounded-2xl border p-3 text-left transition ${layoutId === item.id ? 'photobox-layout-card-selected border-[#bd8172] bg-[#f7e9df] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/70 hover:border-[#d7aa9a]'}`}><div className="mx-auto mb-3 flex w-[72px] items-center justify-center rounded-md border-2 p-1.5 shadow-sm" style={{ aspectRatio: item.aspect, backgroundColor: frame.paper, borderColor: frame.trim }}><div className="grid h-full w-full gap-1" style={{ gridTemplateColumns: `repeat(${item.columns}, 1fr)`, gridTemplateRows: `repeat(${Math.ceil(item.count / item.columns)}, 1fr)` }}>{Array.from({ length: item.count }, (_, i) => photos[i] ? <img key={i} src={photos[i]} alt={`Pratinjau foto ${i + 1}`} className="h-full w-full rounded-[3px] object-cover" style={{ filter: selectedFilter }} /> : <span key={i} className="photobox-layout-placeholder grid place-items-center rounded-[3px] text-[9px]" style={{ background: `linear-gradient(145deg, ${frame.paper}, ${frame.trim}55)`, color: frame.trim }}><span>{slotEmojis[i % slotEmojis.length]}</span><small>{frame.mark}</small></span>)}</div></div><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] text-[#8b7770]">{item.note}</span></button>)}</div>
       <div className="mt-6 mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Pilih tema bingkai</h2><span className="text-xs text-[#8b7770]">{visibleFrames.length} desain {seasonalTheme === 'default' ? 'tersedia' : seasonalTheme === 'christmas' ? 'Natal' : 'Tahun Baru'}</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{visibleFrames.map((item) => <button key={item.id} type="button" onClick={() => { setFrameId(item.id); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice flex items-center gap-2 rounded-xl border p-2 text-left text-[11px] font-medium transition ${frameId === item.id ? 'border-[#bd8172] bg-[#fff8f0] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/75 hover:border-[#d7aa9a]'}`}><span className="grid h-10 w-9 shrink-0 place-items-center rounded-md border-2 text-base shadow-sm" style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper }}>{item.mark}</span><span>{item.name}</span></button>)}</div>
