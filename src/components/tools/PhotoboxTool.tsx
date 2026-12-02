@@ -14,6 +14,7 @@ const LAYOUTS: Layout[] = [
 ];
 const FILTERS = [{ id: 'none', label: 'Original', css: 'none' }, { id: 'vintage', label: '80s cozy', css: 'sepia(.22) saturate(.85) hue-rotate(-8deg)' }, { id: 'bw', label: 'B&W', css: 'grayscale(1)' }, { id: 'sepia', label: 'Sepia', css: 'sepia(.75)' }, { id: 'warm', label: 'Warm', css: 'sepia(.18) saturate(1.3)' }];
 const FRAMES: FrameStyle[] = [
+  { id: 'sylvanian', name: 'Sylvanian friends', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png' },
   { id: 'winter', name: 'Winter rose', paper: '#f8f1e5', trim: '#a95554', mark: '✦', season: 'christmas' },
   { id: 'cherry', name: 'Cherry soda', paper: '#fff0ed', trim: '#d83b58', mark: '♥', season: 'christmas' },
   { id: 'rose', name: 'Rose garden', paper: '#f8e7e9', trim: '#ad647b', mark: '❀', season: 'christmas' },
@@ -38,7 +39,6 @@ const FRAMES: FrameStyle[] = [
   { id: 'kraft', name: 'Kraft paper', paper: '#ead6b8', trim: '#70513e', mark: '✎', season: 'classic' },
   { id: 'tropical', name: 'Tropical', paper: '#e8f2e8', trim: '#377c6a', mark: '❋', season: 'classic' },
   { id: 'minimal', name: 'Minimal cream', paper: '#faf8f2', trim: '#867a68', mark: '·', season: 'classic' },
-  { id: 'sylvanian', name: 'Sylvanian friends', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png' },
 ];
 
 export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: SeasonalTheme }) {
