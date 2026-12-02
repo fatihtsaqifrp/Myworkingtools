@@ -34,7 +34,6 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">
-            {seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo.webp" alt="" className="h-8 w-14 rounded object-cover sm:w-20" /> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo.mp4" autoPlay muted loop playsInline aria-label="Logo tahun baru 2027" className="h-8 w-14 rounded object-cover sm:w-20" /> : <>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-blue-600" fill="none">
               <path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
               <path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -47,8 +46,9 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-            </>}
           </div>
+          {seasonalTheme === 'christmas' && <img src="/seasonal/christmas-logo.webp" alt="Logo spesial Natal" className="h-7 w-10 rounded-md border border-amber-300 object-cover shadow-sm" />}
+          {seasonalTheme === 'newyear' && <video src="/seasonal/newyear-logo.mp4" autoPlay muted loop playsInline aria-label="Logo Tahun Baru 2027" className="h-7 w-10 rounded-md border border-amber-400 object-cover shadow-sm" />}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>

@@ -120,7 +120,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -171,7 +171,7 @@ export default function App() {
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
-              {activeTool === 'photobox' && <PhotoboxTool />}
+              {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
               </div>
             </Suspense>
           </div>

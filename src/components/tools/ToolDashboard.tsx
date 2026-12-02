@@ -120,14 +120,16 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-      <header className="dashboard-hero relative mb-8 px-2 py-12 text-center sm:mb-10 sm:py-16">
+      <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme}` : ''}`}>
+        {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true"><div className="seasonal-garland"><span>🔴</span><span>🟡</span><span>🟢</span><span>🔴</span><span>🟡</span><span>🟢</span><span>🔴</span><span>🟡</span><span>🟢</span></div><span className="seasonal-hero-sticker seasonal-sticker-tree">🎄</span><span className="seasonal-hero-sticker seasonal-sticker-gift">🎁</span><span className="seasonal-hero-sticker seasonal-sticker-snow">❄️</span><span className="seasonal-hero-sticker seasonal-sticker-bell">🔔</span><div className="seasonal-holly seasonal-holly-left">❧</div><div className="seasonal-holly seasonal-holly-right">❧</div></div>}
+        {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
         <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
         <div className="relative z-10 mx-auto max-w-3xl">
-          <p className="text-sm font-semibold tracking-wide text-blue-700">Alat untuk file</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">Beresin file, <span className="text-blue-600">tanpa ribet.</span></h1>
-          <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600">Pilih alat, masukkan file, lalu beres. Semua bisa dilakukan langsung di sini.</p>
+          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">Alat untuk file</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalTheme === 'christmas' ? '✦ SEASON OF GIVING · WINTER MAGIC ✦' : '✦ A FRESH START · A BRIGHTER YEAR ✦'}</p>}
+          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'christmas' ? <>Selamat Natal, <span>beresin file dengan hangat.</span></> : seasonalTheme === 'newyear' ? <>Hello, <span>2027!</span></> : <>Beresin file, <span className="text-blue-600">tanpa ribet.</span></>}</h1>
+          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'christmas' ? 'Semoga setiap dokumen rapi dan setiap momen terasa lebih istimewa.' : seasonalTheme === 'newyear' ? 'Awali tahun baru dengan ide segar dan semua pekerjaan yang lebih tertata.' : 'Pilih alat, masukkan file, lalu beres. Semua bisa dilakukan langsung di sini.'}</p>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">Cari alat</span>
             <input

@@ -184,7 +184,8 @@
       "asset": "/templates/frames/winter.svg",
       "paper": "#f8f1e5",
       "trim": "#a95554",
-      "decoration": "✦"
+      "decoration": "✦",
+      "season": "christmas"
     },
     {
       "id": "cherry",
@@ -192,7 +193,8 @@
       "asset": "/templates/frames/cherry.svg",
       "paper": "#fff0ed",
       "trim": "#d83b58",
-      "decoration": "♥"
+      "decoration": "♥",
+      "season": "christmas"
     },
     {
       "id": "rose",
@@ -200,15 +202,8 @@
       "asset": "/templates/frames/rose.svg",
       "paper": "#f8e7e9",
       "trim": "#ad647b",
-      "decoration": "❀"
-    },
-    {
-      "id": "lavender",
-      "name": "Lavender dream",
-      "asset": "/templates/frames/lavender.svg",
-      "paper": "#f0eafa",
-      "trim": "#8066a8",
-      "decoration": "✿"
+      "decoration": "❀",
+      "season": "christmas"
     },
     {
       "id": "sage",
@@ -216,63 +211,8 @@
       "asset": "/templates/frames/sage.svg",
       "paper": "#eaf0e5",
       "trim": "#58755d",
-      "decoration": "❧"
-    },
-    {
-      "id": "lemon",
-      "name": "Lemon cream",
-      "asset": "/templates/frames/lemon.svg",
-      "paper": "#fff6d9",
-      "trim": "#b68a28",
-      "decoration": "✳"
-    },
-    {
-      "id": "sky",
-      "name": "Baby blue",
-      "asset": "/templates/frames/sky.svg",
-      "paper": "#e8f3f7",
-      "trim": "#5687a2",
-      "decoration": "☁"
-    },
-    {
-      "id": "peach",
-      "name": "Peachy",
-      "asset": "/templates/frames/peach.svg",
-      "paper": "#fff0e4",
-      "trim": "#c77b57",
-      "decoration": "♡"
-    },
-    {
-      "id": "disco",
-      "name": "Disco 80s",
-      "asset": "/templates/frames/disco.svg",
-      "paper": "#f3e5f0",
-      "trim": "#9b4c94",
-      "decoration": "✦"
-    },
-    {
-      "id": "checker",
-      "name": "Picnic check",
-      "asset": "/templates/frames/checker.svg",
-      "paper": "#fff5e8",
-      "trim": "#b65350",
-      "decoration": "▦"
-    },
-    {
-      "id": "midnight",
-      "name": "Midnight blue",
-      "asset": "/templates/frames/midnight.svg",
-      "paper": "#e8eaf2",
-      "trim": "#424c75",
-      "decoration": "☾"
-    },
-    {
-      "id": "kraft",
-      "name": "Kraft paper",
-      "asset": "/templates/frames/kraft.svg",
-      "paper": "#ead6b8",
-      "trim": "#70513e",
-      "decoration": "✎"
+      "decoration": "❧",
+      "season": "christmas"
     },
     {
       "id": "candy",
@@ -280,7 +220,71 @@
       "asset": "/templates/frames/candy.svg",
       "paper": "#fff0f4",
       "trim": "#cb5575",
-      "decoration": "✿"
+      "decoration": "✿",
+      "season": "christmas"
+    },
+    {
+      "id": "gingerbread",
+      "name": "Gingerbread",
+      "asset": "/templates/frames/gingerbread.svg",
+      "paper": "#f8e7cf",
+      "trim": "#8e5435",
+      "decoration": "🍪",
+      "season": "christmas"
+    },
+    {
+      "id": "holly",
+      "name": "Holly berry",
+      "asset": "/templates/frames/holly.svg",
+      "paper": "#edf4e9",
+      "trim": "#17633c",
+      "decoration": "🍒",
+      "season": "christmas"
+    },
+    {
+      "id": "santa",
+      "name": "Santa party",
+      "asset": "/templates/frames/santa.svg",
+      "paper": "#fff0ef",
+      "trim": "#b91c1c",
+      "decoration": "🎅",
+      "season": "christmas"
+    },
+    {
+      "id": "snowflake",
+      "name": "Snowflake",
+      "asset": "/templates/frames/snowflake.svg",
+      "paper": "#edf8ff",
+      "trim": "#5692b8",
+      "decoration": "❄",
+      "season": "christmas"
+    },
+    {
+      "id": "disco",
+      "name": "Disco 80s",
+      "asset": "/templates/frames/disco.svg",
+      "paper": "#f3e5f0",
+      "trim": "#9b4c94",
+      "decoration": "✦",
+      "season": "newyear"
+    },
+    {
+      "id": "checker",
+      "name": "Picnic check",
+      "asset": "/templates/frames/checker.svg",
+      "paper": "#fff5e8",
+      "trim": "#b65350",
+      "decoration": "▦",
+      "season": "newyear"
+    },
+    {
+      "id": "midnight",
+      "name": "Midnight blue",
+      "asset": "/templates/frames/midnight.svg",
+      "paper": "#e8eaf2",
+      "trim": "#424c75",
+      "decoration": "☾",
+      "season": "newyear"
     },
     {
       "id": "chrome",
@@ -288,7 +292,89 @@
       "asset": "/templates/frames/chrome.svg",
       "paper": "#eef0f1",
       "trim": "#64717a",
-      "decoration": "✧"
+      "decoration": "✧",
+      "season": "newyear"
+    },
+    {
+      "id": "champagne",
+      "name": "Champagne toast",
+      "asset": "/templates/frames/champagne.svg",
+      "paper": "#fff5d8",
+      "trim": "#ad8122",
+      "decoration": "🥂",
+      "season": "newyear"
+    },
+    {
+      "id": "fireworks",
+      "name": "Fireworks",
+      "asset": "/templates/frames/fireworks.svg",
+      "paper": "#e9eaf5",
+      "trim": "#51459a",
+      "decoration": "🎆",
+      "season": "newyear"
+    },
+    {
+      "id": "countdown",
+      "name": "Midnight countdown",
+      "asset": "/templates/frames/countdown.svg",
+      "paper": "#e8edf5",
+      "trim": "#24365b",
+      "decoration": "12",
+      "season": "newyear"
+    },
+    {
+      "id": "confetti",
+      "name": "Gold confetti",
+      "asset": "/templates/frames/confetti.svg",
+      "paper": "#fff8e7",
+      "trim": "#b08316",
+      "decoration": "✨",
+      "season": "newyear"
+    },
+    {
+      "id": "lavender",
+      "name": "Lavender dream",
+      "asset": "/templates/frames/lavender.svg",
+      "paper": "#f0eafa",
+      "trim": "#8066a8",
+      "decoration": "✿",
+      "season": "classic"
+    },
+    {
+      "id": "lemon",
+      "name": "Lemon cream",
+      "asset": "/templates/frames/lemon.svg",
+      "paper": "#fff6d9",
+      "trim": "#b68a28",
+      "decoration": "✳",
+      "season": "classic"
+    },
+    {
+      "id": "sky",
+      "name": "Baby blue",
+      "asset": "/templates/frames/sky.svg",
+      "paper": "#e8f3f7",
+      "trim": "#5687a2",
+      "decoration": "☁",
+      "season": "classic"
+    },
+    {
+      "id": "peach",
+      "name": "Peachy",
+      "asset": "/templates/frames/peach.svg",
+      "paper": "#fff0e4",
+      "trim": "#c77b57",
+      "decoration": "♡",
+      "season": "classic"
+    },
+    {
+      "id": "kraft",
+      "name": "Kraft paper",
+      "asset": "/templates/frames/kraft.svg",
+      "paper": "#ead6b8",
+      "trim": "#70513e",
+      "decoration": "✎",
+      "season": "classic"
     },
     {
       "id": "tropical",
@@ -296,7 +382,8 @@
       "asset": "/templates/frames/tropical.svg",
       "paper": "#e8f2e8",
       "trim": "#377c6a",
-      "decoration": "❋"
+      "decoration": "❋",
+      "season": "classic"
     },
     {
       "id": "minimal",
@@ -304,7 +391,8 @@
       "asset": "/templates/frames/minimal.svg",
       "paper": "#faf8f2",
       "trim": "#867a68",
-      "decoration": "·"
+      "decoration": "·",
+      "season": "classic"
     }
   ]
 }
