@@ -620,7 +620,7 @@ photoboxWss.on('connection', (client) => {
     }
     const room = photoboxRooms.get(client.roomCode);
     if (!room) return;
-    if (['offer', 'answer', 'ice', 'capture', 'countdown', 'shutter', 'layout', 'frame'].includes(message.type)) roomSend(room, client, message);
+    if (['offer', 'answer', 'ice', 'shared-capture', 'camera-preview', 'countdown', 'shutter', 'layout', 'frame'].includes(message.type)) roomSend(room, client, message);
   });
   client.on('close', () => {
     const code = client.roomCode; const room = photoboxRooms.get(code); if (!room) return;
