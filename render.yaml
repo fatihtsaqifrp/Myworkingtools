@@ -20,5 +20,3 @@ services:
         sync: false
       - key: GEMINI_SIMILARITY_API_KEY
         sync: false
-      - key: GOOGLE_DRIVE_CLIENT_ID
-        sync: false

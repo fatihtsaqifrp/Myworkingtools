@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  hashSiteBackupSnapshot,
-  validateSiteBackupSnapshot,
-} from '../src/utils/site-data-backup.ts';
+import { validateSiteBackupSnapshot } from '../src/utils/site-data-backup.ts';
 
 function snapshot() {
   return {
@@ -37,32 +34,19 @@ test('rejects malformed saved values and invalid research pages', () => {
   assert.throws(() => validateSiteBackupSnapshot(malformedResearch), /Halaman notebook/);
 });
 
-test('hash is stable across timestamps and object key ordering', async () => {
-  const first = snapshot();
-  first.data.finance = {
+test('accepts valid finance data and rejects invalid finance records', () => {
+  const valid = snapshot();
+  valid.data.finance = {
     id: 'main',
     value: {
       profiles: [{ id: 'p1', name: 'Saya' }],
-      entries: [{ id: 'e1', profileId: 'p1', amount: 25, optionalValue: undefined }],
+      entries: [{ id: 'e1', profileId: 'p1', amount: 25 }],
+      accounts: [],
       quotes: {},
     },
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
-  const second = {
-    ...first,
-    createdAt: '2026-02-01T00:00:00.000Z',
-    data: {
-      ...first.data,
-      finance: {
-        updatedAt: '2026-02-01T00:00:00.000Z',
-        value: {
-          quotes: {},
-          entries: [{ optionalValue: undefined, amount: 25, profileId: 'p1', id: 'e1' }],
-          profiles: [{ name: 'Saya', id: 'p1' }],
-        },
-        id: 'main',
-      },
-    },
-  };
-  assert.equal(await hashSiteBackupSnapshot(first), await hashSiteBackupSnapshot(second));
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.finance.value.entries = [{ id: 'e1', amount: 25 }];
+  assert.throws(() => validateSiteBackupSnapshot(valid), /Transaksi keuangan/);
 });

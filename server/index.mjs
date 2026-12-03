@@ -49,9 +49,9 @@ function setHeaders(response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
-  response.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; font-src 'self' data:; object-src 'none'");
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'");
 }
 
 function json(response, status, body) {
@@ -92,12 +92,6 @@ async function createShortLink(request, response) {
   if (shortLinks.size >= MAX_SHORT_LINKS) return json(response, 503, { error: 'Penyimpanan sementara penuh. Coba lagi setelah server dimulai ulang.' });
   shortLinks.set(slug, destination);
   return json(response, 201, { slug, path: `/${slug}` });
-}
-
-function getDriveConfig(request, response) {
-  if (request.method !== 'GET') return json(response, 405, { error: 'Metode request tidak didukung.' });
-  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
-  return json(response, 200, { clientId: process.env.GOOGLE_DRIVE_CLIENT_ID ?? '' });
 }
 
 async function requestJson(request, maxBytes) {
@@ -598,7 +592,6 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
     if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/short-links') return await createShortLink(request, response);
-    if (pathname === '/api/drive-config') return getDriveConfig(request, response);
     if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/ilogbook-automation' || pathname.startsWith('/ilogbook-automation/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
