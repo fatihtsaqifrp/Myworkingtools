@@ -3,6 +3,7 @@ import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lu
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
+import { SiteDataBackupAgent, SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
@@ -115,6 +116,7 @@ export default function App() {
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
+      <SiteDataBackupAgent />
       <div aria-hidden="true" className="app-background-icons">
         <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
         <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />
@@ -187,6 +189,7 @@ export default function App() {
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
               {activeTool === 'link-shortener' && <LinkShortenerTool />}
+              {activeTool === 'site-backup' && <SiteDataBackupTool />}
               </div>
             </Suspense>
           </div>

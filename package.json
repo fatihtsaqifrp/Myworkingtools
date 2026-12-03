@@ -9,7 +9,8 @@
     "start": "node server/index.mjs",
     "preview": "vite preview",
     "test:ocr": "node --test tests/ocr-function.test.mjs",
-    "test:games": "node --experimental-strip-types --test tests/mini-games.test.mjs"
+    "test:games": "node --experimental-strip-types --test tests/mini-games.test.mjs",
+    "test:site-backup": "node --experimental-strip-types --test tests/site-data-backup.test.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -54,7 +55,6 @@
     "papaparse": "^5.7.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
-    "pg": "^8.23.1",
     "pizzip": "^3.3.0",
     "pptx-browser": "^4.1.5",
     "pptxgenjs": "^4.0.1",

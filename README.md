@@ -1,6 +1,6 @@
 # fatihworkingtools — PDF, Office & Productivity Tools
 
-Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud memberi tahu pengguna dan memerlukan konfigurasi server. PostgreSQL opsional hanya dipakai untuk backup buku keuangan.
+Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud memberi tahu pengguna dan memerlukan konfigurasi server.
 
 Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat dijamin di bawah satu menit untuk semua file. Ukuran/jumlah file, WASM yang perlu dimuat pertama kali, memori, dan kecepatan perangkat memengaruhi hasil.
 
@@ -250,20 +250,20 @@ npm run build
 
 ---
 
-## 🌐 Deploy ke Render (PostgreSQL opsional)
+## 🌐 Deploy ke Render
 
-Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook. PostgreSQL hanya diperlukan untuk backup cloud buku keuangan; fitur lain tetap berjalan tanpa database. Blueprint meminta `DATABASE_URL` sebagai secret dan tidak membuat database baru.
+Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook. Backup browser memakai Google Drive milik pengguna; tidak memerlukan database PostgreSQL.
 
 Tema global mengikuti jadwal otomatis zona waktu Asia/Jakarta: Natal pada 1–28 Desember 2026, Tahun Baru pada 29 Desember 2026–10 Januari 2027, lalu kembali ke tema default mulai 11 Januari. Jadwal dihitung dari tanggal saat ini, bukan file penyimpanan Render, jadi tidak kembali ke default saat deploy selama masih dalam periode tematik.
 
-Backup keuangan perlu diaktifkan secara eksplisit di browser; sebelum itu tidak ada data keuangan yang dikirim. Setelah aktif, satu snapshot per token browser/perangkat (maksimal 512 KiB) berisi profil, transaksi, rekening, dan nilai investasi; file bon tidak diunggah. Server menyimpan hash token, bukan token aslinya. Sinkronisasi berjalan saat membuka buku, setelah perubahan, dan saat koneksi kembali online. Jika data lama lokal dan cloud tidak punya waktu perubahan yang dapat dibandingkan, aplikasi meminta pilihan sebelum menimpa data. Ini backup keadaan terakhir, bukan riwayat versi. Data lokal dan ekspor JSON tetap disarankan.
+Backup Google Drive harus diaktifkan secara eksplisit dan memerlukan persetujuan pengguna serta login Google. Satu file JSON terkompresi disimpan di `appDataFolder` tersembunyi milik akun Google tersebut. Cakupan mencakup data keuangan beserta bon, dokumen Office, notebook riset berupa teks hasil ekstraksi, catatan pelacak siklus dan hubungan, serta hasil dan pengaturan pemeriksa kemiripan. Cache, API key, link pendek sementara yang hanya tersimpan di server, dan file asli yang tidak disimpan aplikasi tidak dicadangkan. Ukuran dibatasi maksimal 50 MB setelah kompresi dan 100 MB sebelum kompresi. Karena sebagian data sensitif, jangan aktifkan pada akun Google bersama. Sinkronisasi dua arah berlangsung selagi halaman terbuka, online, dan sesi Google aktif; sesi perlu dihubungkan ulang setelah halaman dimuat ulang atau token berakhir. Jika perubahan lokal dan Drive bentrok, pengguna harus memilih versi yang dipakai. Ini bukan riwayat versi; unduh backup JSON lokal secara berkala.
 
-Untuk memakai database Render yang sudah ada, buka Environment pada web service dan isi `DATABASE_URL` dengan **Internal Database URL** database yang sama region. Jangan memasukkan URL/password database ke GitHub atau source code. Database Free Render berukuran 1 GB kedaluwarsa setelah 30 hari, lalu datanya dihapus setelah masa tenggang 14 hari; database Free juga tidak menyediakan backup terkelola. Setelah database diganti, data lokal di browser dapat tersinkron ke database baru selama data browser dan token perangkat masih ada.
+Untuk mengaktifkan Drive, buat OAuth 2.0 **Web application client ID** di Google Cloud, aktifkan Google Drive API, dan tambahkan origin situs Render sebagai authorized JavaScript origin. Isi `GOOGLE_DRIVE_CLIENT_ID` pada Environment web service Render. Client ID ini bersifat publik; jangan menaruh client secret di frontend. Atur OAuth consent screen dan test users bila aplikasinya masih dalam mode testing. Pengguna mengotorisasi akses terbatas ke `drive.appdata`; token hanya disimpan sementara di memori browser.
 
 Layanan web ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
 
 1. Push repository ke GitHub dan buat/sinkronkan Blueprint Render dari repository tersebut.
-2. Untuk backup cloud, isi `DATABASE_URL` di Environment web service memakai Internal Database URL. Isi `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, dan `GEMINI_SIMILARITY_API_KEY` diperlukan hanya untuk fitur terkait.
+2. Untuk backup Drive, isi `GOOGLE_DRIVE_CLIENT_ID` pada Environment web service. Isi `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, dan `GEMINI_SIMILARITY_API_KEY` diperlukan hanya untuk fitur terkait.
 3. Render membangun satu Docker image berisi aplikasi, Playwright, dan Chromium. Health check tersedia di `/api/health`.
 
 Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai `GEMINI_RESEARCH_API_KEY`. Pemeriksa kemiripan memakai `GEMINI_SIMILARITY_API_KEY` yang terpisah. Atur secret melalui Environment Render atau environment lokal saat menjalankan server.

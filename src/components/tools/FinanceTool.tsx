@@ -4,8 +4,6 @@ import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
 import { FinancialAssistant } from './FinancialAssistant';
 import { FinanceForecast } from './FinanceForecast';
-import { disableFinanceBackup, enableFinanceBackup, isFinanceBackupEnabled, pullFinanceBackup, pushFinanceBackup, type FinanceBackupSnapshot } from '../../utils/finance-backup';
-import type { FinanceCloudBackup } from '../../utils/finance-backup';
 
 type Book = 'personal' | 'business';
 type FinanceSection = 'overview' | 'transactions' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
@@ -21,7 +19,6 @@ type StoredFinance = { value: FinanceStore; updatedAt?: string };
 
 const DB_NAME = 'fatih-finance-ledger-v1';
 const STORE_NAME = 'app-state';
-let financeBackupSyncQueue: Promise<void> = Promise.resolve();
 const ENTRY_KINDS: { value: EntryKind; label: string }[] = [
   { value: 'income', label: 'Pemasukan' }, { value: 'expense', label: 'Pengeluaran' },
   { value: 'buy', label: 'Beli aset' }, { value: 'sell', label: 'Jual aset' }, { value: 'transfer', label: 'Transfer antar rekening' },
@@ -88,30 +85,6 @@ async function writeStore(value: FinanceStore) {
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error); };
   });
-}
-
-function makeFinanceBackupSnapshot(value: FinanceStore): FinanceBackupSnapshot {
-  return {
-    profiles: value.profiles,
-    entries: value.entries.map((entry) => {
-      const backupEntry = { ...entry };
-      delete backupEntry.receipt;
-      return backupEntry;
-    }),
-    accounts: value.accounts,
-    quotes: value.quotes,
-  };
-}
-
-function preserveLocalReceipts(remote: FinanceStore, local: FinanceStore | null): FinanceStore {
-  const receipts = new Map((local?.entries ?? []).filter((entry) => entry.receipt).map((entry) => [entry.id, entry.receipt]));
-  return {
-    ...remote,
-    entries: remote.entries.map((entry) => {
-      const receipt = receipts.get(entry.id);
-      return receipt ? { ...entry, receipt } : entry;
-    }),
-  };
 }
 
 function readAsDataUrl(file: File) {
@@ -181,13 +154,6 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [busyAction, setBusyAction] = useState('');
   const [saving, setSaving] = useState(false);
   const [includeReceipts, setIncludeReceipts] = useState(false);
-  const [syncReady, setSyncReady] = useState(false);
-  const [syncConsent, setSyncConsent] = useState(false);
-  const [syncBlocked, setSyncBlocked] = useState(false);
-  const [backupStatus, setBackupStatus] = useState<'disabled' | 'loading' | 'syncing' | 'synced' | 'error' | 'conflict'>('loading');
-  const [backupError, setBackupError] = useState('');
-  const [cloudBackup, setCloudBackup] = useState<FinanceCloudBackup | null>(null);
-  const syncRequestId = useRef(0);
   const initialEmptyStore = useRef<FinanceStore | null>(null);
 
   useEffect(() => {
@@ -201,79 +167,16 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       }
       if (!alive) return;
       const localStore = saved ? ensureLedgerAccounts(saved.value) : null;
-      let cloudEnabled = false;
-      try {
-        cloudEnabled = isFinanceBackupEnabled();
-      } catch {
-        setBackupError('Penyimpanan browser tidak mengizinkan token backup.');
-      }
-      if (!cloudEnabled) {
-        const initial = localStore ?? blankStore();
-        if (!localStore) initialEmptyStore.current = initial;
-        setStore(initial);
-        setProfileId(initial.profiles[0]?.id ?? '');
-        setBackupStatus('disabled');
-        setSyncReady(true);
-        return;
-      }
-      setSyncConsent(true);
-      let remoteBackup: FinanceCloudBackup | null = null;
-      let cloudAvailable = true;
-      try {
-        remoteBackup = await pullFinanceBackup();
-      } catch (error) {
-        cloudAvailable = false;
-        setBackupError(error instanceof Error ? error.message : 'Backup cloud tidak dapat dibaca.');
-      }
-      if (!alive) return;
-
-      let initial = localStore ?? blankStore();
-      if (remoteBackup && localStore) {
-        if (!saved?.updatedAt || !Number.isFinite(Date.parse(saved.updatedAt))) {
-          setCloudBackup(remoteBackup);
-          setSyncBlocked(true);
-          setBackupStatus('conflict');
-        } else if (Date.parse(remoteBackup.updatedAt) > Date.parse(saved.updatedAt)) {
-          initial = preserveLocalReceipts(remoteBackup.snapshot, localStore);
-          setBackupStatus('synced');
-        } else {
-          setBackupStatus('syncing');
-        }
-      } else if (remoteBackup) {
-        initial = ensureLedgerAccounts(remoteBackup.snapshot);
-        setBackupStatus('synced');
-      } else if (cloudAvailable) {
-        setBackupStatus('syncing');
-      } else {
-        setBackupStatus('error');
-      }
+      const initial = localStore ?? blankStore();
+      if (!localStore) initialEmptyStore.current = initial;
       setStore(initial);
       setProfileId(initial.profiles[0]?.id ?? '');
-      setSyncReady(true);
     })();
     return () => { alive = false; };
   }, []);
 
-  const runCloudSync = useCallback(async (value: FinanceStore) => {
-    const requestId = ++syncRequestId.current;
-    const snapshot = makeFinanceBackupSnapshot(value);
-    setBackupStatus('syncing');
-    setBackupError('');
-    const task = financeBackupSyncQueue.then(async () => { await pushFinanceBackup(snapshot); });
-    financeBackupSyncQueue = task.catch(() => undefined);
-    try {
-      await task;
-      if (requestId === syncRequestId.current) setBackupStatus('synced');
-    } catch (error) {
-      if (requestId === syncRequestId.current) {
-        setBackupStatus('error');
-        setBackupError(error instanceof Error ? error.message : 'Backup cloud gagal disinkronkan.');
-      }
-    }
-  }, []);
-
   useEffect(() => {
-    if (!store || !syncReady || syncBlocked) return;
+    if (!store) return;
     if (store === initialEmptyStore.current) return;
     let active = true;
     setSaving(true);
@@ -284,18 +187,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       }
     });
     return () => { active = false; };
-  }, [store, syncReady, syncBlocked]);
-
-  useEffect(() => {
-    if (!store || !syncReady || !syncConsent || syncBlocked) return;
-    const timer = window.setTimeout(() => { void runCloudSync(store); }, 1000);
-    const syncWhenOnline = () => { void runCloudSync(store); };
-    window.addEventListener('online', syncWhenOnline);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('online', syncWhenOnline);
-    };
-  }, [store, syncReady, syncConsent, syncBlocked, runCloudSync]);
+  }, [store]);
 
   const profile = store?.profiles.find((item) => item.id === profileId) ?? store?.profiles[0];
   const currentEntries = useMemo(() => (store?.entries ?? []).filter((entry) => entry.profileId === profile?.id && entry.book === book), [store?.entries, profile?.id, book]);
@@ -689,42 +581,6 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     } finally { setBusy(false); setBusyAction(''); }
   };
   const backup = () => { if (!store) return; saveBlob(new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' }), 'cadangan-keuangan.json'); };
-  const enableCloudSync = () => {
-    try {
-      enableFinanceBackup();
-      window.location.reload();
-    } catch {
-      setBackupStatus('error');
-      setBackupError('Token backup tidak dapat disimpan di browser ini.');
-    }
-  };
-  const disableCloudSync = () => {
-    try {
-      disableFinanceBackup();
-      setSyncConsent(false);
-      setSyncBlocked(false);
-      setCloudBackup(null);
-      setBackupError('');
-      setBackupStatus('disabled');
-    } catch {
-      setBackupStatus('error');
-      setBackupError('Pengaturan backup tidak dapat diubah di browser ini.');
-    }
-  };
-  const restoreCloudBackup = () => {
-    if (!cloudBackup || !store) return;
-    const restored = ensureLedgerAccounts(preserveLocalReceipts(cloudBackup.snapshot, store));
-    setSyncBlocked(false);
-    setCloudBackup(null);
-    setStore(restored);
-    setProfileId(restored.profiles[0]?.id ?? '');
-    setNotice('Cadangan cloud dipulihkan. Bon yang masih ada di perangkat ini tetap terpasang.');
-  };
-  const keepLocalAndSync = () => {
-    setSyncBlocked(false);
-    setCloudBackup(null);
-    setBackupStatus('syncing');
-  };
   const aiFinanceContext = {
     buku: book === 'personal' ? 'Pribadi' : 'Perusahaan', profil: book === 'business' ? profile?.businessName || profile?.name : profile?.name,
     periode: periodLabel, pemasukanPendapatan: income, pengeluaranBeban: expenses, arusKasBersihAtauHasilPeriode: profit,
@@ -739,14 +595,8 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   if (!store) return <div className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Membuka buku keuangan lokal…</div>;
 
   return <section className="mx-auto max-w-7xl space-y-5">
-    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{book === 'personal' ? 'Buku Keuangan Personal' : 'Buku Keuangan Perusahaan'}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{book === 'personal' ? 'Keuangan Pribadi' : `Keuangan Perusahaan${profile?.businessName ? ` · ${profile.businessName}` : ''}`}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{book === 'personal' ? 'Kelola arus kas, rekening, investasi, utang, dan kebiasaan belanja pribadi.' : 'Kelola pemasukan, biaya operasional, kas, aset, kewajiban, dan laporan perusahaan.'} Data tersimpan lokal; backup cloud perlu diaktifkan.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={!syncReady || !syncConsent || backupStatus === 'syncing' || syncBlocked} onClick={() => void runCloudSync(store)} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-50"><RefreshCw size={15} className={backupStatus === 'syncing' ? 'animate-spin' : ''}/>{backupStatus === 'syncing' ? 'Menyinkronkan…' : 'Sinkronkan'}</button><button type="button" onClick={backup} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><Download size={15}/>Cadangan JSON</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><FileImage size={15}/>Pulihkan<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event.target.files?.[0])}/></label></div></div>
+    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{book === 'personal' ? 'Buku Keuangan Personal' : 'Buku Keuangan Perusahaan'}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{book === 'personal' ? 'Keuangan Pribadi' : `Keuangan Perusahaan${profile?.businessName ? ` · ${profile.businessName}` : ''}`}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{book === 'personal' ? 'Kelola arus kas, rekening, investasi, utang, dan kebiasaan belanja pribadi.' : 'Kelola pemasukan, biaya operasional, kas, aset, kewajiban, dan laporan perusahaan.'} Data tetap tersimpan lokal; gunakan alat Backup Google Drive untuk sinkronisasi.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={backup} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><Download size={15}/>Cadangan JSON</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><FileImage size={15}/>Pulihkan<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event.target.files?.[0])}/></label></div></div>
     </header>
-    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{syncConsent ? 'Backup cloud aktif: seluruh profil, transaksi, rekening, dan nilai investasi pada browser ini tersinkron ke PostgreSQL saat online. Foto/PDF bon tetap hanya di browser agar hemat ruang.' : 'Backup cloud nonaktif. Jika diaktifkan, seluruh data keuangan pada browser ini akan dikirim dan disimpan di database aplikasi; file bon tetap hanya di browser.'} Token perangkat dibuat otomatis; gunakan profil terpisah bila perangkat dipakai bersama.</div>
-    {backupStatus === 'disabled' && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3"><p className="text-xs leading-5 text-slate-700">Aktifkan sekali untuk pull/push otomatis saat perangkat online. Halaman akan dimuat ulang untuk memeriksa backup lama. Kamu bisa mematikannya kapan saja.</p><button type="button" disabled={saving} onClick={enableCloudSync} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-50">{saving ? 'Menyimpan lokal…' : 'Aktifkan backup cloud'}</button></div>}
-    {backupStatus === 'synced' && <p role="status" className="text-xs text-emerald-700">Backup cloud berhasil disinkronkan.</p>}
-    {syncConsent && <button type="button" onClick={disableCloudSync} className="text-xs text-slate-500 underline hover:text-slate-800">Matikan sync (backup cloud tetap tersimpan)</button>}
-    {backupStatus === 'conflict' && cloudBackup && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p className="font-semibold">Ada backup cloud dan data lokal lama.</p><p className="mt-1 text-xs leading-5">Pilih data yang akan dipakai. Data lokal tidak akan ditimpa tanpa konfirmasi.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={restoreCloudBackup} className="rounded-lg bg-amber-900 px-3 py-2 text-xs font-semibold text-white">Pulihkan versi cloud</button><button type="button" onClick={keepLocalAndSync} className="rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-semibold text-amber-950">Pertahankan data lokal</button></div></div>}
-    {backupStatus === 'error' && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800">Backup cloud belum tersinkron: {backupError || 'periksa koneksi dan pengaturan DATABASE_URL di Render.'} Data lokal tetap tersedia; gunakan Sinkronkan setelah masalah teratasi.</p>}
     {notice && <p role="status" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">{notice}</p>}
     {saving && <p role="status" className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle size={14} className="animate-spin"/>Menyimpan perubahan di perangkat…</p>}
 
