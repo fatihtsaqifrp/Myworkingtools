@@ -5,6 +5,7 @@ import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
 import type { ToolId } from './types';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
+import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((module) => ({ default: module.MergeTool })));
 const SplitTool = lazy(() => import('./components/tools/SplitTool').then((module) => ({ default: module.SplitTool })));
@@ -38,6 +39,7 @@ const FinanceTool = lazy(() => import('./components/tools/FinanceTool').then((mo
 const SplitBillTool = lazy(() => import('./components/tools/SplitBillTool').then((module) => ({ default: module.SplitBillTool })));
 const FriendshipTrackerTool = lazy(() => import('./components/tools/FriendshipTrackerTool').then((module) => ({ default: module.FriendshipTrackerTool })));
 const PhotoboxTool = lazy(() => import('./components/tools/PhotoboxTool').then((module) => ({ default: module.PhotoboxTool })));
+const LinkShortenerTool = lazy(() => import('./components/tools/LinkShortenerTool').then((module) => ({ default: module.LinkShortenerTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -59,7 +61,7 @@ export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>('default');
+  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
   const [themeAdminOpen, setThemeAdminOpen] = useState(false);
   const [themePassword, setThemePassword] = useState('');
   const [themeError, setThemeError] = useState('');
@@ -82,7 +84,7 @@ export default function App() {
         if (!response.ok) throw new Error('Theme unavailable');
         const data = await response.json();
         if (active && ['default', 'christmas', 'newyear'].includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); }
-      } catch { if (active && !hasSyncedTheme) setSeasonalTheme('default'); }
+      } catch { if (active && !hasSyncedTheme) setSeasonalTheme(getScheduledSeasonalTheme()); }
     };
     const connectThemeSocket = () => {
       if (!active) return;
@@ -184,6 +186,7 @@ export default function App() {
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
+              {activeTool === 'link-shortener' && <LinkShortenerTool />}
               </div>
             </Suspense>
           </div>

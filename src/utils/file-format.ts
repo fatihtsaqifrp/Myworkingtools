@@ -27,6 +27,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   calculator: { label: 'CALC', color: 'text' },
   games: { label: 'PLAY', color: 'media' },
   photobox: { label: 'JPG', color: 'image' },
+  'link-shortener': { label: 'LINK', color: 'text' },
   'convert-documents': { label: 'PDF / DOCX / XLSX', color: 'document' },
   'engineering-suite': { label: 'TECH', color: 'text' },
   'engineering-data': { label: 'CSV / XLSX', color: 'spreadsheet' },

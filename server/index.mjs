@@ -1,13 +1,15 @@
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { WebSocketServer } from 'ws';
 import CloudConvert from 'cloudconvert';
 import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-receipt.mjs';
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
+import { getScheduledSeasonalTheme } from '../src/utils/seasonal-schedule.mjs';
+import { generateShortSlug, normalizeDestination, normalizeShortSlug } from './short-links.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
@@ -26,14 +28,21 @@ const MIME_TYPES = {
 };
 const recentRequests = new Map();
 const aiJobs = new Map();
+const shortLinks = new Map();
+const MAX_SHORT_LINKS = 10000;
 const THEME_VALUES = new Set(['default', 'christmas', 'newyear']);
-const THEME_STATE_PATH = resolve(process.env.THEME_STATE_FILE || 'data/active-theme.json');
-let activeTheme = THEME_VALUES.has(process.env.ACTIVE_THEME) ? process.env.ACTIVE_THEME : 'default';
-try {
-  const savedTheme = JSON.parse(await readFile(THEME_STATE_PATH, 'utf8')).theme;
-  if (THEME_VALUES.has(savedTheme)) activeTheme = savedTheme;
-} catch { /* Environment/default theme is used when persistent storage is unavailable. */ }
+let lastScheduledTheme = getScheduledSeasonalTheme();
+let activeTheme = lastScheduledTheme;
 const photoboxRooms = new Map();
+
+function getActiveTheme() {
+  const scheduledTheme = getScheduledSeasonalTheme();
+  if (scheduledTheme !== lastScheduledTheme) {
+    lastScheduledTheme = scheduledTheme;
+    activeTheme = scheduledTheme;
+  }
+  return activeTheme;
+}
 
 function setHeaders(response) {
   response.setHeader('X-Frame-Options', 'DENY');
@@ -51,7 +60,7 @@ function json(response, status, body) {
 }
 
 async function updateTheme(request, response) {
-  if (request.method === 'GET') return json(response, 200, { theme: activeTheme });
+  if (request.method === 'GET') return json(response, 200, { theme: getActiveTheme() });
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 8)) return json(response, 429, { error: 'Terlalu banyak percobaan. Coba lagi sebentar.' });
@@ -59,10 +68,30 @@ async function updateTheme(request, response) {
   try { body = await requestJson(request, 4096); } catch { return json(response, 400, { error: 'Request tidak valid.' }); }
   if (!THEME_VALUES.has(body?.theme)) return json(response, 400, { error: 'Tema tidak dikenal.' });
   if (typeof body.password !== 'string' || body.password !== (process.env.THEME_ADMIN_KEY || 'fatih2026')) return json(response, 401, { error: 'Password admin salah.' });
+  getActiveTheme();
   activeTheme = body.theme;
-  try { await mkdir(resolve(THEME_STATE_PATH, '..'), { recursive: true }); await writeFile(THEME_STATE_PATH, JSON.stringify({ theme: activeTheme, updatedAt: new Date().toISOString() })); } catch { /* Render ephemeral disks still keep the theme in process memory. */ }
   if (themeWss) for (const client of themeWss.clients) if (client.readyState === 1) client.send(JSON.stringify({ theme: activeTheme }));
   return json(response, 200, { theme: activeTheme });
+}
+
+async function createShortLink(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 10)) return json(response, 429, { error: 'Batas pembuatan link tercapai. Coba lagi satu menit lagi.' });
+  let body;
+  try { body = await requestJson(request, 8192); } catch { return json(response, 400, { error: 'Request tidak valid atau terlalu besar.' }); }
+  let destination; let customSlug;
+  try {
+    destination = normalizeDestination(body?.url);
+    customSlug = normalizeShortSlug(body?.slug ?? '');
+  } catch (error) {
+    return json(response, 400, { error: error instanceof Error ? error.message : 'Data link tidak valid.' });
+  }
+  const slug = customSlug || generateShortSlug(shortLinks);
+  if (shortLinks.has(slug)) return json(response, 409, { error: 'Akhiran link sudah dipakai. Pilih nama lain.' });
+  if (shortLinks.size >= MAX_SHORT_LINKS) return json(response, 503, { error: 'Penyimpanan sementara penuh. Coba lagi setelah server dimulai ulang.' });
+  shortLinks.set(slug, destination);
+  return json(response, 201, { slug, path: `/${slug}` });
 }
 
 async function requestJson(request, maxBytes) {
@@ -562,6 +591,7 @@ const server = createServer(async (request, response) => {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
     if (pathname === '/api/theme') return await updateTheme(request, response);
+    if (pathname === '/api/short-links') return await createShortLink(request, response);
     if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/ilogbook-automation' || pathname.startsWith('/ilogbook-automation/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
@@ -577,6 +607,12 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);
     if (pathname === '/api/cloudconvert/quota') return await getCloudConvertQuota(request, response);
     if (pathname.startsWith('/api/')) return json(response, 404, { error: 'Endpoint API tidak ditemukan. Pastikan deployment server terbaru sudah aktif.' });
+    const shortSlug = pathname.match(/^\/([a-z0-9][a-z0-9_-]{2,31})$/i)?.[1]?.toLowerCase();
+    const destination = shortSlug && shortLinks.get(shortSlug);
+    if (destination && (request.method === 'GET' || request.method === 'HEAD')) {
+      response.writeHead(302, { Location: destination, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' });
+      return response.end();
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: 'Metode request tidak didukung.' });
     return await serveStatic(request, response);
   } catch (error) {
@@ -597,7 +633,7 @@ server.on('upgrade', (request, socket, head) => {
   if (!wss) { socket.destroy(); return; }
   wss.handleUpgrade(request, socket, head, (client) => wss.emit('connection', client, request));
 });
-themeWss.on('connection', (client) => client.send(JSON.stringify({ theme: activeTheme })));
+themeWss.on('connection', (client) => client.send(JSON.stringify({ theme: getActiveTheme() })));
 function roomSend(room, sender, payload) {
   for (const peer of room.peers) if (peer !== sender && peer.readyState === 1) peer.send(JSON.stringify(payload));
 }

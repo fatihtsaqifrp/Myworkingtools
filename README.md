@@ -58,6 +58,7 @@ Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat di
 | **21. Bagi Tagihan** | Analisis foto/PDF bon dengan Gemini AI untuk mengambil nama dan jumlah item, PPN/pajak, layanan, tip, diskon, subtotal, dan total. Periksa hasilnya, tentukan siapa berbagi item, bagikan rincian, atau unduh laporan PDF bergrafik. |
 | **22. AI Research Studio** | Baca beberapa PDF di browser, tanya dokumen dengan konteks halaman relevan dan sitasi, buat rangkuman, flashcards, mindmap Mermaid, parafrase, dan draft presentasi PPTX. Memakai Gemini melalui backend dengan API key dari environment server. |
 | **23. Draft & Otomasi Logbook iLogbook** | Susun draft dengan Gemini dan olah workbook di Web Worker browser. Setelah ditinjau, unggah workbook ke Chromium headless di Render untuk mengisi form; pengguna memasukkan akun, menyelesaikan CAPTCHA, memeriksa mode uji, dan memilih submit. Tersedia pada menu Kesehatan. |
+| **24. Pemendek Link** | Buat link singkat dengan akhiran acak atau custom. Pemetaan disimpan sementara di memori server dan hilang saat server restart/deploy. |
 
 ### Suite dan modul tambahan
 
@@ -252,6 +253,8 @@ npm run build
 ## 🌐 Deploy ke Render (tanpa database)
 
 Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook; tidak perlu layanan kedua atau password aplikasi tambahan. Atur `GEMINI_RESEARCH_API_KEY` untuk endpoint AI Keuangan yang dipakai fitur draft iLogbook.
+
+Tema global mengikuti jadwal otomatis zona waktu Asia/Jakarta: Natal pada 1–28 Desember 2026, Tahun Baru pada 29 Desember 2026–10 Januari 2027, lalu kembali ke tema default mulai 11 Januari. Jadwal dihitung dari tanggal saat ini, bukan file penyimpanan Render, jadi tidak kembali ke default saat deploy selama masih dalam periode tematik.
 
 Layanan ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
 

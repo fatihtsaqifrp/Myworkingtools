@@ -20,6 +20,7 @@ export type ToolId =
   | 'calculator'
   | 'games'
   | 'photobox'
+  | 'link-shortener'
   | 'convert-documents'
   | 'engineering-suite'
   | 'engineering-data'

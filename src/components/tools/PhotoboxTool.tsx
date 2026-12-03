@@ -3,7 +3,7 @@ import { Camera, Download, ImagePlus, RotateCcw, Sparkles, Timer, Video, X, User
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 
 type Layout = { id: string; name: string; count: number; columns: number; aspect: string; previewAspect?: string; note: string };
-type PhotoSlot = { x: number; y: number; width: number; height: number };
+type PhotoSlot = { x: number; y: number; width: number; height: number; aboveTemplate?: boolean };
 type FrameStyle = { id: string; name: string; paper: string; trim: string; mark: string; season: 'christmas' | 'newyear' | 'classic'; overlay?: string; template?: string; templateAspect?: string; layoutId?: string; slots?: PhotoSlot[]; hint?: string };
 const LAYOUTS: Layout[] = [
   { id: 'sylvanian3', name: 'Sylvanian 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '1 / 3', note: 'Three square storybook moments' },
@@ -11,7 +11,7 @@ const LAYOUTS: Layout[] = [
   { id: 'guest2', name: 'Sylvanian friends · 2 × 3', count: 6, columns: 2, aspect: '1 / 1', previewAspect: '3 / 4', note: 'Six character-framed moments' },
   { id: 'guest3', name: 'Star party · 1 × 2', count: 2, columns: 1, aspect: '8 / 9', previewAspect: '3 / 4', note: 'Two square scrapbook windows' },
   { id: 'guest4', name: 'Ribbon party · 1 × 2', count: 2, columns: 1, aspect: '4 / 5', previewAspect: '9 / 16', note: 'Two tall portrait windows' },
-  { id: 'guest5', name: 'Birthday lace · 1 × 3', count: 3, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Three wide landscape windows' },
+  { id: 'guest5', name: 'Birthday lace · 1 × 4', count: 4, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Four wide birthday moments' },
   { id: 'guest6', name: 'Winter village · 2 × 2', count: 4, columns: 2, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Four snowy square moments' },
   { id: 'strip3', name: 'Strip 1 × 3', count: 3, columns: 1, aspect: '2 / 3', note: 'Classic photo strip' },
   { id: 'strip4', name: 'Strip 1 × 4', count: 4, columns: 1, aspect: '2 / 3', note: 'Long memories' },
@@ -26,10 +26,10 @@ const FRAMES: FrameStyle[] = [
   { id: 'sylvanian-meadow', name: 'Sylvanian Meadow · 3 pose', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/sylvanian-meadow.png', layoutId: 'sylvanian3', hint: 'Otomatis memakai grid 1 × 3 persegi', slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
   { id: 'sylvanian', name: 'Sylvanian friends · full frame', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png', layoutId: 'polaroid', hint: 'Bingkai utuh untuk satu foto portrait' },
   { id: 'guest-template-1', name: 'Sylvanian peach · storybook', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-1.png', templateAspect: '591 / 1772', layoutId: 'guest1', hint: '3 foto persegi · bingkai peach' , slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
-  { id: 'guest-template-2', name: 'Sylvanian friends · six poses', paper: '#b9c6de', trim: '#8394b4', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-2.png', templateAspect: '3 / 4', layoutId: 'guest2', hint: '6 foto · kolase 2 × 3', slots: [{ x: 120 / 1080, y: 100 / 1440, width: 330 / 1080, height: 350 / 1440 }, { x: 600 / 1080, y: 100 / 1440, width: 330 / 1080, height: 350 / 1440 }, { x: 120 / 1080, y: 550 / 1440, width: 330 / 1080, height: 350 / 1440 }, { x: 600 / 1080, y: 550 / 1440, width: 330 / 1080, height: 350 / 1440 }, { x: 120 / 1080, y: 990 / 1440, width: 330 / 1080, height: 350 / 1440 }, { x: 600 / 1080, y: 990 / 1440, width: 330 / 1080, height: 350 / 1440 }] },
-  { id: 'guest-template-3', name: 'Star party · scrapbook', paper: '#f2e99a', trim: '#df86a6', mark: '⭐', season: 'classic', template: '/templates/frames/guest-template-3.png', templateAspect: '3 / 4', layoutId: 'guest3', hint: '2 foto persegi · dekorasi bintang', slots: [{ x: 315 / 1080, y: 78 / 1440, width: 452 / 1080, height: 510 / 1440 }, { x: 315 / 1080, y: 747 / 1440, width: 452 / 1080, height: 510 / 1440 }] },
-  { id: 'guest-template-4', name: 'Ribbon party · 2 portraits', paper: '#f5dce5', trim: '#cb86a8', mark: '💎', season: 'classic', template: '/templates/frames/guest-template-4.png', templateAspect: '9 / 16', layoutId: 'guest4', hint: '2 foto portrait · pesta dan pita', slots: [{ x: 370 / 1080, y: 533 / 1920, width: 416 / 1080, height: 513 / 1920 }, { x: 370 / 1080, y: 1149 / 1920, width: 416 / 1080, height: 513 / 1920 }] },
-  { id: 'guest-template-5', name: 'Birthday lace · three shots', paper: '#dfb29f', trim: '#d5ae77', mark: '🕯️', season: 'christmas', template: '/templates/frames/guest-template-5.png', templateAspect: '9 / 16', layoutId: 'guest5', hint: '3 foto landscape · renda dan lilin', slots: [{ x: 326 / 1080, y: 340 / 1920, width: 437 / 1080, height: 256 / 1920 }, { x: 219 / 1080, y: 596 / 1920, width: 642 / 1080, height: 387 / 1920 }, { x: 116 / 1080, y: 983 / 1920, width: 856 / 1080, height: 387 / 1920 }] },
+  { id: 'guest-template-2', name: 'Sylvanian friends · six poses', paper: '#b9c6de', trim: '#8394b4', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-2.png', templateAspect: '3 / 4', layoutId: 'guest2', hint: '6 foto · kolase 2 × 3', slots: [{ x: 147 / 1080, y: 129 / 1440, width: 272 / 1080, height: 301 / 1440 }, { x: 632 / 1080, y: 117 / 1440, width: 284 / 1080, height: 312 / 1440 }, { x: 157 / 1080, y: 592 / 1440, width: 283 / 1080, height: 300 / 1440 }, { x: 642 / 1080, y: 580 / 1440, width: 283 / 1080, height: 312 / 1440 }, { x: 157 / 1080, y: 1043 / 1440, width: 272 / 1080, height: 297 / 1440 }, { x: 642 / 1080, y: 1031 / 1440, width: 283 / 1080, height: 309 / 1440 }] },
+  { id: 'guest-template-3', name: 'Star party · scrapbook', paper: '#f2e99a', trim: '#df86a6', mark: '⭐', season: 'classic', template: '/templates/frames/guest-template-3.png', templateAspect: '3 / 4', layoutId: 'guest3', hint: '2 foto persegi · dekorasi bintang', slots: [{ x: 315 / 1080, y: 78 / 1440, width: 452 / 1080, height: 509 / 1440 }, { x: 315 / 1080, y: 747 / 1440, width: 452 / 1080, height: 510 / 1440 }] },
+  { id: 'guest-template-4', name: 'Ribbon party · 2 portraits', paper: '#f5dce5', trim: '#cb86a8', mark: '💎', season: 'classic', template: '/templates/frames/guest-template-4.png', templateAspect: '9 / 16', layoutId: 'guest4', hint: '2 foto portrait · pesta dan pita', slots: [{ x: 370 / 1080, y: 533 / 1920, width: 416 / 1080, height: 400 / 1920 }, { x: 370 / 1080, y: 1149 / 1920, width: 416 / 1080, height: 400 / 1920 }] },
+  { id: 'guest-template-5', name: 'Birthday lace · four shots', paper: '#dfb29f', trim: '#d5ae77', mark: '🕯️', season: 'christmas', template: '/templates/frames/guest-template-5.png', templateAspect: '9 / 16', layoutId: 'guest5', hint: '4 foto landscape · renda dan lilin', slots: [{ x: 326 / 1080, y: 436 / 1920, width: 437 / 1080, height: 160 / 1920 }, { x: 255 / 1080, y: 597 / 1920, width: 561 / 1080, height: 392 / 1920 }, { x: 219 / 1080, y: 960 / 1920, width: 642 / 1080, height: 410 / 1920 }, { x: 116 / 1080, y: 1450 / 1920, width: 856 / 1080, height: 430 / 1920, aboveTemplate: true }] },
   { id: 'guest-template-6', name: 'Winter village · 2 × 2', paper: '#15151c', trim: '#f4ead4', mark: '🎄', season: 'christmas', template: '/templates/frames/guest-template-6.png', templateAspect: '9 / 16', layoutId: 'guest6', hint: '4 foto · desa Natal bersalju', slots: [{ x: 86 / 1080, y: 412 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 590 / 1080, y: 412 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 86 / 1080, y: 987 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 590 / 1080, y: 987 / 1920, width: 424 / 1080, height: 407 / 1920 }] },
   { id: 'winter', name: 'Winter rose', paper: '#f8f1e5', trim: '#a95554', mark: '✦', season: 'christmas' },
   { id: 'cherry', name: 'Cherry soda', paper: '#fff0ed', trim: '#d83b58', mark: '♥', season: 'christmas' },
@@ -283,7 +283,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = Math.round(canvas.width * templateImage.naturalHeight / templateImage.naturalWidth);
       const ctx = canvas.getContext('2d'); if (!ctx) return;
       ctx.fillStyle = frame.paper; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      frame.slots.forEach((slot, index) => {
+      const renderSlot = (slot: PhotoSlot, index: number) => {
         const x = slot.x * canvas.width; const y = slot.y * canvas.height; const width = slot.width * canvas.width; const height = slot.height * canvas.height;
         const image = photoImages[index];
         if (image) {
@@ -293,8 +293,10 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         } else {
           ctx.fillStyle = '#e5f5fb'; ctx.fillRect(x, y, width, height); ctx.fillStyle = '#6f97a5'; ctx.font = 'bold 32px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`POSE ${index + 1}`, x + width / 2, y + height / 2);
         }
-      });
+      };
+      frame.slots.forEach((slot, index) => { if (!slot.aboveTemplate) renderSlot(slot, index); });
       ctx.drawImage(templateImage, 0, 0, canvas.width, canvas.height);
+      frame.slots.forEach((slot, index) => { if (slot.aboveTemplate) renderSlot(slot, index); });
       const imageData = canvas.toDataURL('image/jpeg', .94); setRenderedPreview(imageData);
       if (triggerDownload) { const link = document.createElement('a'); link.download = `${frame.id}-photobox-${Date.now()}.jpg`; link.href = imageData; link.click(); }
     } catch { setError('Bingkai gagal dimuat. Muat ulang halaman lalu coba lagi.'); }
