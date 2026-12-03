@@ -1,6 +1,6 @@
 # fatihworkingtools — PDF, Office & Productivity Tools
 
-Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud (OCR dan background removal cloud) memberi tahu pengguna dan memerlukan konfigurasi server. Aplikasi mendukung PWA dan dapat di-deploy di Render tanpa database.
+Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud memberi tahu pengguna dan memerlukan konfigurasi server. PostgreSQL opsional hanya dipakai untuk backup buku keuangan.
 
 Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat dijamin di bawah satu menit untuk semua file. Ukuran/jumlah file, WASM yang perlu dimuat pertama kali, memori, dan kecepatan perangkat memengaruhi hasil.
 
@@ -250,16 +250,20 @@ npm run build
 
 ---
 
-## 🌐 Deploy ke Render (tanpa database)
+## 🌐 Deploy ke Render (PostgreSQL opsional)
 
-Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook; tidak perlu layanan kedua atau password aplikasi tambahan. Atur `GEMINI_RESEARCH_API_KEY` untuk endpoint AI Keuangan yang dipakai fitur draft iLogbook.
+Blueprint `render.yaml` membuat satu Docker web service. Service utama menjalankan aplikasi dan Chromium headless untuk otomasi iLogbook. PostgreSQL hanya diperlukan untuk backup cloud buku keuangan; fitur lain tetap berjalan tanpa database. Blueprint meminta `DATABASE_URL` sebagai secret dan tidak membuat database baru.
 
 Tema global mengikuti jadwal otomatis zona waktu Asia/Jakarta: Natal pada 1–28 Desember 2026, Tahun Baru pada 29 Desember 2026–10 Januari 2027, lalu kembali ke tema default mulai 11 Januari. Jadwal dihitung dari tanggal saat ini, bukan file penyimpanan Render, jadi tidak kembali ke default saat deploy selama masih dalam periode tematik.
 
-Layanan ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
+Backup keuangan perlu diaktifkan secara eksplisit di browser; sebelum itu tidak ada data keuangan yang dikirim. Setelah aktif, satu snapshot per token browser/perangkat (maksimal 512 KiB) berisi profil, transaksi, rekening, dan nilai investasi; file bon tidak diunggah. Server menyimpan hash token, bukan token aslinya. Sinkronisasi berjalan saat membuka buku, setelah perubahan, dan saat koneksi kembali online. Jika data lama lokal dan cloud tidak punya waktu perubahan yang dapat dibandingkan, aplikasi meminta pilihan sebelum menimpa data. Ini backup keadaan terakhir, bukan riwayat versi. Data lokal dan ekspor JSON tetap disarankan.
+
+Untuk memakai database Render yang sudah ada, buka Environment pada web service dan isi `DATABASE_URL` dengan **Internal Database URL** database yang sama region. Jangan memasukkan URL/password database ke GitHub atau source code. Database Free Render berukuran 1 GB kedaluwarsa setelah 30 hari, lalu datanya dihapus setelah masa tenggang 14 hari; database Free juga tidak menyediakan backup terkelola. Setelah database diganti, data lokal di browser dapat tersinkron ke database baru selama data browser dan token perangkat masih ada.
+
+Layanan web ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
 
 1. Push repository ke GitHub dan buat/sinkronkan Blueprint Render dari repository tersebut.
-2. Atur `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. Isi `OCR_SPACE_API_KEY` bila ingin menggunakan OCR umum/pemindai bon, `GEMINI_API_KEY` untuk bon Split Bill, dan `GEMINI_SIMILARITY_API_KEY` untuk kemiripan/parafrase. Semua key berada di Environment Render.
+2. Untuk backup cloud, isi `DATABASE_URL` di Environment web service memakai Internal Database URL. Isi `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, dan `GEMINI_SIMILARITY_API_KEY` diperlukan hanya untuk fitur terkait.
 3. Render membangun satu Docker image berisi aplikasi, Playwright, dan Chromium. Health check tersedia di `/api/health`.
 
 Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai `GEMINI_RESEARCH_API_KEY`. Pemeriksa kemiripan memakai `GEMINI_SIMILARITY_API_KEY` yang terpisah. Atur secret melalui Environment Render atau environment lokal saat menjalankan server.

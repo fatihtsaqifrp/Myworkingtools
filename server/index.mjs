@@ -10,6 +10,7 @@ import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-rec
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
 import { getScheduledSeasonalTheme } from '../src/utils/seasonal-schedule.mjs';
 import { generateShortSlug, normalizeDestination, normalizeShortSlug } from './short-links.mjs';
+import { FinanceBackupError, readFinanceBackup, writeFinanceBackup } from './finance-backup.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
@@ -92,6 +93,25 @@ async function createShortLink(request, response) {
   if (shortLinks.size >= MAX_SHORT_LINKS) return json(response, 503, { error: 'Penyimpanan sementara penuh. Coba lagi setelah server dimulai ulang.' });
   shortLinks.set(slug, destination);
   return json(response, 201, { slug, path: `/${slug}` });
+}
+
+async function syncFinanceBackup(request, response) {
+  if (!['GET', 'PUT'].includes(request.method)) return json(response, 405, { error: 'Metode request tidak didukung.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
+  if (isRateLimited(getClientIp(request), 30)) return json(response, 429, { error: 'Terlalu banyak sinkronisasi. Coba lagi sebentar.' });
+  const token = request.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/i)?.[1];
+  if (!token) return json(response, 401, { error: 'Token perangkat tidak valid.' });
+  try {
+    if (request.method === 'GET') return json(response, 200, { backup: await readFinanceBackup(token) });
+    let body;
+    try { body = await requestJson(request, 1024 * 1024); }
+    catch { return json(response, 400, { error: 'Data backup tidak valid atau terlalu besar.' }); }
+    return json(response, 200, { backup: await writeFinanceBackup(token, body?.snapshot) });
+  } catch (error) {
+    if (error instanceof FinanceBackupError) return json(response, error.status, { error: error.message });
+    console.error('Finance backup request failed:', error);
+    return json(response, 503, { error: 'Database backup tidak dapat diakses. Coba lagi saat layanan pulih.' });
+  }
 }
 
 async function requestJson(request, maxBytes) {
@@ -592,6 +612,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
     if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/short-links') return await createShortLink(request, response);
+    if (pathname === '/api/finance-backup') return await syncFinanceBackup(request, response);
     if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/ilogbook-automation' || pathname.startsWith('/ilogbook-automation/')) return proxyIlogbook(request, response, pathname);
     if (pathname === '/api/remove-background-cloud') return await removeBackgroundCloud(request, response);
