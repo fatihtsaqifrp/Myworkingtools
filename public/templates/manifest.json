@@ -202,6 +202,186 @@
           "height": 0.23419864559819414
         }
       ]
+    },
+    {
+      "id": "guest-template-1",
+      "name": "Sylvanian peach · Storybook",
+      "thumbnail": "/templates/frames/guest-template-1.png",
+      "frame": "/templates/frames/guest-template-1.png",
+      "aspectRatio": 0.3335214446952596,
+      "layoutId": "guest1",
+      "slots": [
+        {
+          "x": 0.14890016920473773,
+          "y": 0.055869074492099324,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        },
+        {
+          "x": 0.14890016920473773,
+          "y": 0.3448081264108352,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        },
+        {
+          "x": 0.14890016920473773,
+          "y": 0.6331828442437923,
+          "width": 0.7021996615905245,
+          "height": 0.23419864559819414
+        }
+      ]
+    },
+    {
+      "id": "guest-template-2",
+      "name": "Sylvanian friends · Six poses",
+      "thumbnail": "/templates/frames/guest-template-2.png",
+      "frame": "/templates/frames/guest-template-2.png",
+      "aspectRatio": 0.75,
+      "layoutId": "guest2",
+      "slots": [
+        {
+          "x": 0.1111111111111111,
+          "y": 0.06944444444444445,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        },
+        {
+          "x": 0.5555555555555556,
+          "y": 0.06944444444444445,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        },
+        {
+          "x": 0.1111111111111111,
+          "y": 0.3819444444444444,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        },
+        {
+          "x": 0.5555555555555556,
+          "y": 0.3819444444444444,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        },
+        {
+          "x": 0.1111111111111111,
+          "y": 0.6875,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        },
+        {
+          "x": 0.5555555555555556,
+          "y": 0.6875,
+          "width": 0.3055555555555556,
+          "height": 0.24305555555555555
+        }
+      ]
+    },
+    {
+      "id": "guest-template-3",
+      "name": "Star party · Scrapbook",
+      "thumbnail": "/templates/frames/guest-template-3.png",
+      "frame": "/templates/frames/guest-template-3.png",
+      "aspectRatio": 0.75,
+      "layoutId": "guest3",
+      "slots": [
+        {
+          "x": 0.2916666666666667,
+          "y": 0.05416666666666667,
+          "width": 0.4185185185185185,
+          "height": 0.3541666666666667
+        },
+        {
+          "x": 0.2916666666666667,
+          "y": 0.51875,
+          "width": 0.4185185185185185,
+          "height": 0.3541666666666667
+        }
+      ]
+    },
+    {
+      "id": "guest-template-4",
+      "name": "Ribbon party · Portraits",
+      "thumbnail": "/templates/frames/guest-template-4.png",
+      "frame": "/templates/frames/guest-template-4.png",
+      "aspectRatio": 0.5625,
+      "layoutId": "guest4",
+      "slots": [
+        {
+          "x": 0.3425925925925926,
+          "y": 0.27760416666666665,
+          "width": 0.3851851851851852,
+          "height": 0.2671875
+        },
+        {
+          "x": 0.3425925925925926,
+          "y": 0.5984375,
+          "width": 0.3851851851851852,
+          "height": 0.2671875
+        }
+      ]
+    },
+    {
+      "id": "guest-template-5",
+      "name": "Birthday lace · Three shots",
+      "thumbnail": "/templates/frames/guest-template-5.png",
+      "frame": "/templates/frames/guest-template-5.png",
+      "aspectRatio": 0.5625,
+      "layoutId": "guest5",
+      "slots": [
+        {
+          "x": 0.30185185185185187,
+          "y": 0.17708333333333334,
+          "width": 0.4046296296296296,
+          "height": 0.13333333333333333
+        },
+        {
+          "x": 0.20277777777777778,
+          "y": 0.3104166666666667,
+          "width": 0.5944444444444444,
+          "height": 0.2015625
+        },
+        {
+          "x": 0.10740740740740741,
+          "y": 0.5119791666666667,
+          "width": 0.7925925925925926,
+          "height": 0.2015625
+        }
+      ]
+    },
+    {
+      "id": "guest-template-6",
+      "name": "Winter village · Four shots",
+      "thumbnail": "/templates/frames/guest-template-6.png",
+      "frame": "/templates/frames/guest-template-6.png",
+      "aspectRatio": 0.5625,
+      "layoutId": "guest6",
+      "slots": [
+        {
+          "x": 0.07962962962962963,
+          "y": 0.21458333333333332,
+          "width": 0.3925925925925926,
+          "height": 0.21197916666666666
+        },
+        {
+          "x": 0.5462962962962963,
+          "y": 0.21458333333333332,
+          "width": 0.3925925925925926,
+          "height": 0.21197916666666666
+        },
+        {
+          "x": 0.07962962962962963,
+          "y": 0.5140625,
+          "width": 0.3925925925925926,
+          "height": 0.21197916666666666
+        },
+        {
+          "x": 0.5462962962962963,
+          "y": 0.5140625,
+          "width": 0.3925925925925926,
+          "height": 0.21197916666666666
+        }
+      ]
     }
   ],
   "frameStyles": [
