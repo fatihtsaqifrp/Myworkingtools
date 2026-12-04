@@ -16,7 +16,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      filename: 'sw-v2.js',
+      filename: 'sw-v3.js',
       includeAssets: ['favicon.svg', 'seasonal/*'],
       manifest: {
         name: 'fatihworkingtools — PDF, Office & Productivity Tools',
