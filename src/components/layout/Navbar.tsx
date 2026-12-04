@@ -87,7 +87,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
             href="https://fatih.luminaspace.id"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs font-mono font-semibold text-blue-600 hover:underline"
+            className="text-[10px] font-mono text-gray-400 transition-colors hover:text-gray-600 sm:text-xs"
             style={{ fontFamily: "'Courier New', Courier, monospace" }}
           >
             About Me
