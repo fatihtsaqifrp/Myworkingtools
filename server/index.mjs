@@ -1,7 +1,7 @@
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { WebSocketServer } from 'ws';
@@ -544,7 +544,15 @@ async function serveStatic(request, response) {
     if (info.isDirectory()) filePath = resolve(filePath, 'index.html');
     await stat(filePath);
   } catch {
-    filePath = resolve(DIST_DIR, 'index.html');
+    if (pathname.startsWith('/assets/')) return json(response, 404, { error: 'Aset tidak ditemukan. Muat ulang halaman untuk mengambil versi terbaru.' });
+    if (/^\/workbox-[^/]+\.js$/.test(pathname)) return json(response, 404, { error: 'Service worker asset tidak ditemukan.' });
+    if (/^\/sw-v\d+\.js$/.test(pathname)) {
+      const currentWorker = (await readdir(DIST_DIR)).filter((name) => /^sw-v\d+\.js$/.test(name)).sort((a, b) => Number(a.match(/v(\d+)/)?.[1]) - Number(b.match(/v(\d+)/)?.[1])).at(-1);
+      if (!currentWorker) return json(response, 404, { error: 'Service worker tidak tersedia.' });
+      filePath = resolve(DIST_DIR, currentWorker);
+    } else {
+      filePath = resolve(DIST_DIR, 'index.html');
+    }
   }
   try {
     const body = await readFile(filePath);
@@ -552,9 +560,10 @@ async function serveStatic(request, response) {
     const immutable = pathname.startsWith('/assets/') && /\.[a-f0-9]{8,}\./i.test(pathname);
     const workerAsset = pathname.startsWith('/assets/') && /(?:^|\/)[^/]*worker-[^/]*\.(?:js|mjs)$|(?:^|\/)ffmpeg-core-[^/]*\.js$/i.test(pathname);
     const serviceWorkerAsset = /^\/(?:sw[^/]*\.js|registerSW\.js|workbox-[^/]+\.js)$/.test(pathname);
+    const manifestAsset = pathname === '/manifest.webmanifest';
     response.writeHead(200, {
       'Content-Type': MIME_TYPES[extension] ?? 'application/octet-stream',
-      'Cache-Control': workerAsset ? 'no-store' : filePath.endsWith('index.html') || serviceWorkerAsset
+      'Cache-Control': workerAsset ? 'no-store' : filePath.endsWith('index.html') || serviceWorkerAsset || manifestAsset
         ? 'no-cache, no-store, must-revalidate'
         : immutable ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
     });
@@ -589,6 +598,11 @@ function proxyIlogbook(request, response, pathname) {
 const server = createServer(async (request, response) => {
   setHeaders(response);
   try {
+    const requestHost = String(request.headers.host || '').split(':')[0].toLowerCase();
+    if (requestHost === 'fthtools.netlify.app') {
+      response.writeHead(301, { Location: `https://tools.luminaspace.id${request.url || '/'}`, 'Cache-Control': 'no-store' });
+      return response.end();
+    }
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
     if (pathname === '/api/theme') return await updateTheme(request, response);

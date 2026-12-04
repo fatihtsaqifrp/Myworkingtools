@@ -159,9 +159,6 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 ```
 /Users/fatihtsaqif/Downloads/Merge/
 ├── index.html                           # Entry HTML dengan metadata PWA
-├── netlify.toml                         # Konfigurasi Netlify (COOP, COEP, CSP, Cache)
-├── netlify/functions/ocr.mjs            # Proxy serverless OCR.space dengan API key rahasia
-├── netlify/functions/split-bill-parse.mjs # Proxy serverless Gemini untuk analisis bon
 ├── server/gemini-receipt.mjs             # Analisis struk multimodal dengan hasil JSON terstruktur
 ├── package.json                         # Dependensi PDF, Office, media, OCR, dan WASM
 ├── tsconfig.json                        # Konfigurasi TypeScript ES2022
