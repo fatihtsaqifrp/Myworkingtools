@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, ImagePlus, Sparkles, Timer, Video, X, Users, Copy } from 'lucide-react';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
-import { APP_VERSION } from '../../app-version';
 
 type Layout = { id: string; name: string; count: number; columns: number; aspect: string; previewAspect?: string; note: string };
 type PhotoSlot = { x: number; y: number; width: number; height: number; aboveTemplate?: boolean };
@@ -17,6 +16,10 @@ const LAYOUTS: Layout[] = [
   { id: 'guest4', name: 'Ribbon party · 1 × 2', count: 2, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Two square photo windows' },
   { id: 'guest5', name: 'Birthday lace · 1 × 4', count: 4, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Four birthday photo windows' },
   { id: 'guest6', name: 'Winter village · 2 × 2', count: 4, columns: 2, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Four snowy square moments' },
+  { id: 'youth4', name: 'Youth Photo · 1 × 4', count: 4, columns: 1, aspect: '3 / 2', previewAspect: '9 / 16', note: 'Four happy day snapshots' },
+  { id: 'film6', name: 'Indie Archive · 3 × 2', count: 6, columns: 3, aspect: '16 / 9', previewAspect: '16 / 9', note: 'Six frames on a vintage contact sheet' },
+  { id: 'film35six', name: '35mm Archive · 3 × 2', count: 6, columns: 3, aspect: '10 / 7', previewAspect: '16 / 9', note: 'Six moments in a 35mm film grid' },
+  { id: 'meow4', name: 'Kawaii Meow · 1 × 4', count: 4, columns: 1, aspect: '3 / 2', previewAspect: '9 / 16', note: 'Four cute cat themed photos' },
   { id: 'newyear3', name: 'New Year · 1 × 3', count: 3, columns: 1, aspect: '10 / 7', previewAspect: '9 / 16', note: 'Three wide celebration windows' },
   { id: 'blank3', name: 'Pastel memories · 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Three square keepsake photos' },
   { id: 'happy4', name: 'Happy day · 1 × 4', count: 4, columns: 1, aspect: '5 / 4', previewAspect: '9 / 16', note: 'Four framed birthday moments' },
@@ -52,6 +55,10 @@ const FRAMES: FrameStyle[] = [
   { id: 'guest-template-4', name: 'Ribbon party · 2 portraits', paper: '#f5dce5', trim: '#cb86a8', mark: '💎', season: 'classic', template: '/templates/frames/guest-template-4.png', templateAspect: '9 / 16', layoutId: 'guest4', hint: '2 foto · bingkai pesta dan pita', slots: [{ x: 370 / 1080, y: 533 / 1920, width: 416 / 1080, height: 398 / 1920 }, { x: 371 / 1080, y: 1149 / 1920, width: 415 / 1080, height: 398 / 1920 }] },
   { id: 'guest-template-5', name: 'Birthday lace · four shots', paper: '#dfb29f', trim: '#d5ae77', mark: '🕯️', season: 'classic', template: '/templates/frames/guest-template-5.png', templateAspect: '9 / 16', layoutId: 'guest5', hint: '4 foto · renda dan lilin ulang tahun', slots: [{ x: 326 / 1080, y: 351 / 1920, width: 437 / 1080, height: 245 / 1920 }, { x: 269 / 1080, y: 597 / 1920, width: 547 / 1080, height: 370 / 1920 }, { x: 219 / 1080, y: 960 / 1920, width: 642 / 1080, height: 419 / 1920 }, { x: 116 / 1080, y: 1370 / 1920, width: 856 / 1080, height: 550 / 1920 }] },
   { id: 'guest-template-6', name: 'Winter village · 2 × 2', paper: '#15151c', trim: '#f4ead4', mark: '🎄', season: 'christmas', template: '/templates/frames/guest-template-6.png', templateAspect: '9 / 16', layoutId: 'guest6', hint: '4 foto · desa Natal bersalju', slots: [{ x: 86 / 1080, y: 412 / 1920, width: 424 / 1080, height: 405 / 1920 }, { x: 590 / 1080, y: 412 / 1920, width: 424 / 1080, height: 405 / 1920 }, { x: 86 / 1080, y: 987 / 1920, width: 424 / 1080, height: 406 / 1920 }, { x: 590 / 1080, y: 987 / 1920, width: 424 / 1080, height: 406 / 1920 }] },
+  { id: 'youth-photo-happy-day', name: 'Youth Photo · Happy Day', paper: '#e5e9f1', trim: '#d986bc', mark: '♡', season: 'classic', template: '/templates/frames/youth-photo-happy-day.webp', templateAspect: '509 / 1435', layoutId: 'youth4', hint: '4 foto · latar putih luar sudah dibuang', slots: [{ x: 84 / 509, y: 195 / 1435, width: 345 / 509, height: 240 / 1435 }, { x: 84 / 509, y: 476 / 1435, width: 345 / 509, height: 241 / 1435 }, { x: 84 / 509, y: 758 / 1435, width: 345 / 509, height: 240 / 1435 }, { x: 84 / 509, y: 1040 / 1435, width: 345 / 509, height: 240 / 1435 }] },
+  { id: 'indie-archive-6-grid', name: 'Indie Archive · Contact Sheet', paper: '#111214', trim: '#d6d3d1', mark: '35mm', season: 'classic', template: '/templates/frames/indie-archive-6-grid.webp', templateAspect: '16 / 9', layoutId: 'film6', hint: '6 foto landscape · grid film 3 × 2', slots: [{ x: 82 / 1376, y: 158 / 768, width: 369 / 1376, height: 204 / 768 }, { x: 493 / 1376, y: 158 / 768, width: 369 / 1376, height: 204 / 768 }, { x: 918 / 1376, y: 158 / 768, width: 369 / 1376, height: 204 / 768 }, { x: 82 / 1376, y: 463 / 768, width: 369 / 1376, height: 204 / 768 }, { x: 493 / 1376, y: 463 / 768, width: 369 / 1376, height: 204 / 768 }, { x: 918 / 1376, y: 463 / 768, width: 369 / 1376, height: 204 / 768 }] },
+  { id: 'indie-35mm-6-grid', name: 'Indie Archive · 35mm', paper: '#111214', trim: '#d6d3d1', mark: '35mm', season: 'classic', template: '/templates/frames/indie-35mm-6-grid.webp', templateAspect: '2752 / 1536', layoutId: 'film35six', hint: '6 foto landscape · negatif film 3 × 2', slots: [{ x: 250 / 2752, y: 212 / 1536, width: 690 / 2752, height: 476 / 1536 }, { x: 1025 / 2752, y: 212 / 1536, width: 688 / 2752, height: 476 / 1536 }, { x: 1822 / 2752, y: 212 / 1536, width: 690 / 2752, height: 476 / 1536 }, { x: 250 / 2752, y: 840 / 1536, width: 690 / 2752, height: 476 / 1536 }, { x: 1025 / 2752, y: 840 / 1536, width: 688 / 2752, height: 476 / 1536 }, { x: 1822 / 2752, y: 840 / 1536, width: 690 / 2752, height: 476 / 1536 }] },
+  { id: 'kawaii-meow-4-strip', name: 'Kawaii Meow · Cat Strip', paper: '#fff1dc', trim: '#d87496', mark: '🐱', season: 'classic', template: '/templates/frames/kawaii-meow-4-strip.webp', templateAspect: '1536 / 2752', layoutId: 'meow4', hint: '4 foto · strip kucing pastel', slots: [{ x: 456 / 1536, y: 362 / 2752, width: 623 / 1536, height: 418 / 2752 }, { x: 456 / 1536, y: 925 / 2752, width: 623 / 1536, height: 405 / 2752 }, { x: 456 / 1536, y: 1490 / 2752, width: 623 / 1536, height: 405 / 2752 }, { x: 456 / 1536, y: 2046 / 2752, width: 623 / 1536, height: 407 / 2752 }] },
   { id: 'dinosaur-adventure-strip', name: 'Dino adventure · four photos', paper: '#dce4d5', trim: '#22252b', mark: '🦕', season: 'classic', template: '/templates/frames/dinosaur-adventure-strip.webp', templateAspect: '1536 / 2752', layoutId: 'dinosaur4', hint: '4 foto landscape · bingkai dinosaurus', slots: [{ x: 413 / 1536, y: 338 / 2752, width: 710 / 1536, height: 491 / 2752 }, { x: 413 / 1536, y: 866 / 2752, width: 710 / 1536, height: 491 / 2752 }, { x: 413 / 1536, y: 1395 / 2752, width: 710 / 1536, height: 490 / 2752 }, { x: 413 / 1536, y: 1923 / 2752, width: 710 / 1536, height: 490 / 2752 }] },
   { id: 'retro-arcade-strip', name: 'Retro arcade · player one', paper: '#080d3b', trim: '#ec43b7', mark: '🕹️', season: 'classic', template: '/templates/frames/retro-arcade-strip.webp', templateAspect: '1536 / 2752', layoutId: 'retro3', hint: '3 foto landscape · bingkai arcade pixel', slots: [{ x: 347 / 1536, y: 422 / 2752, width: 842 / 1536, height: 531 / 2752 }, { x: 347 / 1536, y: 1114 / 2752, width: 842 / 1536, height: 532 / 2752 }, { x: 347 / 1536, y: 1813 / 2752, width: 842 / 1536, height: 534 / 2752 }] },
   { id: 'newyear-photostrip', name: 'Happy New Year · 3 photos', paper: '#fff4e8', trim: '#b76a9d', mark: '🎉', season: 'newyear', template: '/templates/frames/newyear-photostrip.webp', templateAspect: '1536 / 2752', layoutId: 'newyear3', hint: '3 foto landscape · perayaan Tahun Baru', slots: [{ x: 396 / 1536, y: 454 / 2752, width: 744 / 1536, height: 524 / 2752 }, { x: 396 / 1536, y: 1116 / 2752, width: 744 / 1536, height: 523 / 2752 }, { x: 396 / 1536, y: 1776 / 2752, width: 744 / 1536, height: 523 / 2752 }] },
@@ -124,6 +131,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const [cameraOn, setCameraOn] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
+  const [flashEffectEnabled, setFlashEffectEnabled] = useState(false);
   const [error, setError] = useState('');
   const [shared, setShared] = useState(false);
   const [roomCode, setRoomCode] = useState('');
@@ -145,6 +153,12 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const selectedFilter = FILTERS.find((item) => item.id === filter)!.css;
   const frame = FRAMES.find((item) => item.id === frameId)!;
   const visibleFrames = seasonalTheme === 'default' ? FRAMES : FRAMES.filter((item) => item.season === seasonalTheme || item.season === 'classic');
+  const frameGroups = [
+    { id: 'templates', title: 'Template bergambar', note: 'Susunan foto dan jumlah pose sudah ditentukan.', frames: visibleFrames.filter((item) => item.template || item.overlay) },
+    { id: 'christmas', title: 'Tema Natal', note: 'Warna hangat, salju, dan dekorasi Natal.', frames: visibleFrames.filter((item) => item.season === 'christmas' && !item.template && !item.overlay) },
+    { id: 'newyear', title: 'Tema Tahun Baru', note: 'Kilau malam dan aksen perayaan.', frames: visibleFrames.filter((item) => item.season === 'newyear' && !item.template && !item.overlay) },
+    { id: 'classic', title: 'Bingkai klasik', note: 'Warna sederhana yang bisa dipasangkan dengan grid pilihan.', frames: visibleFrames.filter((item) => item.season === 'classic' && !item.template && !item.overlay) },
+  ].filter((group) => group.frames.length > 0);
   const hasFixedLayout = Boolean(frame.layoutId);
   const workflowSteps = [
     { step: 0, label: 'Pilih tema' },
@@ -215,7 +229,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   useEffect(() => {
     const renderFrame = window.requestAnimationFrame(() => download(false));
     return () => window.cancelAnimationFrame(renderFrame);
-  }, [photos, layoutId, frameId, filter, sticker, seasonalTheme]);
+  }, [photos, layoutId, frameId, filter, sticker, seasonalTheme, flashEffectEnabled]);
 
   async function toggleCamera() {
     if (cameraOn) {
@@ -316,7 +330,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     const role = hostRef.current ? 'host' : 'guest';
     receiveSharedPhoto(shotId, role, photo);
     if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'shared-capture', shotId, role, photo }));
-    setFlash(true); window.setTimeout(() => setFlash(false), 220);
+    if (flashEffectEnabled) { setFlash(true); window.setTimeout(() => setFlash(false), 220); }
   }
   function receiveSharedPhoto(shotId: string, role: 'host' | 'guest', photo: string) {
     if (completedSharedShotsRef.current.has(shotId)) return;
@@ -358,8 +372,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           return next.slice(0, layout.count);
         });
         setRetakeIndex(null);
-        setFlash(true);
-        window.setTimeout(() => setFlash(false), 220);
+        if (flashEffectEnabled) { setFlash(true); window.setTimeout(() => setFlash(false), 220); }
       } else {
         setCountdown(remaining);
       }
@@ -450,6 +463,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         context.clip();
         context.filter = selectedFilter;
         context.drawImage(video, x + (w - drawWidth) / 2, y + (h - drawHeight) / 2, drawWidth, drawHeight);
+        if (flashEffectEnabled) { context.fillStyle = 'rgba(255,255,255,.14)'; context.fillRect(x, y, w, h); }
         context.restore();
       };
       let stopped = false;
@@ -657,7 +671,9 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         if (image) {
           ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip(); ctx.filter = selectedFilter;
           const scale = Math.max(width / image.width, height / image.height); const drawWidth = image.width * scale; const drawHeight = image.height * scale;
-          ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight); ctx.restore();
+          ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+          if (flashEffectEnabled) { ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x, y, width, height); }
+          ctx.restore();
         } else {
           ctx.fillStyle = '#e5f5fb'; ctx.fillRect(x, y, width, height); ctx.fillStyle = '#6f97a5'; ctx.font = 'bold 32px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`POSE ${index + 1}`, x + width / 2, y + height / 2);
         }
@@ -745,6 +761,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           ctx!.filter = selectedFilter;
           const scale = Math.max(cellW / img.width, cellH / img.height); const iw = img.width * scale; const ih = img.height * scale;
           ctx!.drawImage(img, x + (cellW - iw) / 2, y + (cellH - ih) / 2, iw, ih);
+          if (flashEffectEnabled) { ctx!.fillStyle = 'rgba(255,255,255,.14)'; ctx!.fillRect(x, y, cellW, cellH); }
         } else {
           ctx!.fillStyle = `${frame.trim}12`; ctx!.fillRect(x, y, cellW, cellH);
           if (!fullFrame) {
@@ -775,13 +792,12 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }
 
   function renderLivePhotoCell(index: number) {
-    const clipUrl = liveClipUrls[index];
     const photo = photos[index];
     return <div className="relative h-full w-full overflow-hidden">
       {photo
         ? <img src={photo} alt={`Foto pose ${index + 1}`} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter }} />
         : <div className="absolute inset-0 grid place-items-center text-xs text-[#8b7770]">{`Pose ${index + 1}`}</div>}
-      {clipUrl && <video src={clipUrl} poster={photo} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} onPlaying={(event) => { event.currentTarget.style.opacity = '1'; }} onError={(event) => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)', opacity: 0, transition: 'opacity 150ms ease' }} />}
+      {flashEffectEnabled && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[5] bg-white/[.14]" />}
       {frame.overlay && <img src={frame.overlay} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full object-fill" />}
       {sticker && photo && <span className="pointer-events-none absolute right-[8%] top-[8%] text-2xl drop-shadow">{sticker}</span>}
     </div>;
@@ -826,19 +842,27 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         </div>
         <span className="rounded-full border border-[#eaded1] bg-white/75 px-3 py-1.5 text-xs text-[#8b7770]">{visibleFrames.length} desain {seasonalTheme === 'default' ? 'tersedia' : seasonalTheme === 'christmas' ? 'Natal' : 'Tahun Baru'}</span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {visibleFrames.map((item) => {
-          const fixedLayout = LAYOUTS.find((candidate) => candidate.id === item.layoutId);
-          const artwork = item.template || item.overlay;
-          return <button key={item.id} type="button" aria-pressed={frameId === item.id} onClick={() => { setFrameId(item.id); if (item.layoutId) { setLayoutId(item.layoutId); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.layoutId })); } if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice rounded-2xl border p-3 text-left transition ${frameId === item.id ? 'ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/75 hover:border-[#d7aa9a]'}`}>
-            <div className={`photobox-frame-thumb relative mb-3 flex w-full items-center justify-center overflow-hidden rounded-xl border-2 ${artwork ? 'photobox-frame-thumb-artwork' : ''}`} style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper, backgroundImage: framePattern(item.id) }}>
-              {artwork ? <img src={artwork} alt={`${item.name} preview`} className="pointer-events-none absolute inset-0 h-full w-full object-contain" /> : <div className="photobox-frame-art-sample flex h-full w-full flex-col items-center justify-center gap-2"><span className="text-4xl">{item.mark}</span><span className="rounded-full border px-3 py-1 text-[9px] font-semibold tracking-[.16em]">GRID FLEKSIBEL</span></div>}
-            </div>
-            <span className="block text-sm font-semibold text-[#573b38]">{item.name}</span>
-            <span className="mt-1 block text-[11px] font-medium text-[#a05c54]">{fixedLayout ? `Layout bawaan · ${fixedLayout.count} foto` : 'Bebas pilih grid berikutnya'}</span>
-            {item.hint && <span className="mt-1 block text-[10px] leading-4 text-[#9a7e72]">{item.hint}</span>}
-          </button>;
-        })}
+      <div className="mx-auto max-w-[1600px] space-y-7">
+        {frameGroups.map((group) => <section key={group.id} aria-labelledby={`photobox-frame-group-${group.id}`} className="border-t border-[#eadbc9]/80 pt-4 first:border-0 first:pt-0">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div><h3 id={`photobox-frame-group-${group.id}`} className="font-serif text-lg font-semibold text-[#573b38]">{group.title}</h3><p className="mt-0.5 text-xs text-[#8b7770]">{group.note}</p></div>
+            <span className="shrink-0 rounded-full bg-[#f7efe7] px-2.5 py-1 text-[10px] font-medium text-[#8b7770]">{group.frames.length} desain</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 2xl:grid-cols-4">
+            {group.frames.map((item) => {
+              const fixedLayout = LAYOUTS.find((candidate) => candidate.id === item.layoutId);
+              const artwork = item.template || item.overlay;
+              return <button key={item.id} type="button" aria-pressed={frameId === item.id} onClick={() => { setFrameId(item.id); if (item.layoutId) { setLayoutId(item.layoutId); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.layoutId })); } if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice group rounded-xl border p-2.5 text-left transition ${frameId === item.id ? 'ring-2 ring-[#e7c9ba]/70' : 'border-[#eaded1] bg-white/75 hover:-translate-y-0.5 hover:border-[#d7aa9a]'}`}>
+                <div className={`photobox-frame-thumb relative mb-2.5 flex w-full items-center justify-center overflow-hidden rounded-lg border ${artwork ? 'photobox-frame-thumb-artwork' : ''}`} style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper, backgroundImage: framePattern(item.id) }}>
+                  {artwork ? <img src={artwork} alt={`${item.name} preview`} loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-contain" /> : <div className="photobox-frame-art-sample flex h-full w-full flex-col items-center justify-center gap-1.5"><span className="text-3xl">{item.mark}</span><span className="rounded-full border border-current/40 bg-white/50 px-2 py-0.5 text-[8px] font-semibold tracking-[.12em]">GRID FLEKSIBEL</span></div>}
+                  <span className="absolute right-2 top-2 rounded-full bg-white/85 px-2 py-0.5 text-[9px] font-semibold text-[#806a63] shadow-sm">{fixedLayout ? `${fixedLayout.count} foto` : 'Bebas'}</span>
+                </div>
+                <span className="block truncate text-[13px] font-semibold leading-5 text-[#573b38]">{item.name}</span>
+                <span className="mt-0.5 block truncate text-[10px] leading-4 text-[#9a7e72]">{item.hint || (fixedLayout ? `${fixedLayout.name} · layout bawaan` : 'Bisa dipasangkan dengan layout pilihan')}</span>
+              </button>;
+            })}
+          </div>
+        </section>)}
       </div>
       <div className="mt-6 mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Nuansa film</h2><Sparkles size={16} className="text-[#b87869]" /></div><div className="flex flex-wrap gap-2">{FILTERS.map((item) => <button key={item.id} onClick={() => setFilter(item.id)} className={`rounded-full border px-3 py-1.5 text-xs transition ${filter === item.id ? 'border-[#b97a6b] bg-[#b97a6b] text-white' : 'border-[#eaded1] bg-white/70 text-[#705b55]'}`}>{item.label}</button>)}</div>
       <div className="mt-5 flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-xs text-[#796661]"><Timer size={15} /> Hitung mundur <select value={delay} onChange={(e) => setDelay(Number(e.target.value))} className="rounded-lg border border-[#eaded1] bg-white px-2 py-1.5 text-[#573b38]">{[3,5,10].map((n) => <option key={n}>{n}</option>)}</select> detik</label><label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#eaded1] bg-white px-3 py-2 text-xs font-medium text-[#705b55] hover:border-[#bd8172]"><ImagePlus size={15} /> Unggah foto<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addUploads(e.target.files)} /></label></div>
@@ -858,6 +882,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
             <button onClick={toggleCamera} disabled={countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-3 py-2.5 text-sm font-medium text-[#654944] hover:bg-[#fffaf5] disabled:opacity-50">{cameraOn ? <X size={16} /> : <Video size={16} />}{cameraOn ? 'Matikan kamera' : 'Buka kamera'}</button>
             <button onClick={shared ? sharedCountdown : startSequence} disabled={countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#a95554] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#914949] disabled:opacity-50"><Camera size={16} />{countdown !== null ? `Merekam pose ${recordingSlot === null ? '' : recordingSlot + 1}` : retakeIndex !== null ? `Ambil ulang pose ${retakeIndex + 1}` : photos.length >= layout.count ? 'Ulangi sesi' : 'Ambil foto'}</button>
           </div>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#eaded1] bg-white/80 px-3 py-2 text-xs text-[#705b55]"><input type="checkbox" checked={flashEffectEnabled} onChange={(event) => setFlashEffectEnabled(event.target.checked)} className="accent-[#a95554]" /> Efek flash putih di foto dan video</label>
           {step === 2 && <p className="mt-2 text-center text-[11px] text-[#8b7770]">Klik foto pada grid untuk memilih pose yang ingin diulang.</p>}
         </div>
         <div><div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#796661]"><span className="inline-flex items-center gap-2"><Sparkles size={14} />{hasLivePhotos ? 'Preview Live Photo' : 'Preview grid photobox'}</span><span>{layout.name}</span></div>{photos.length ? renderLivePhotoPreview() : <div className="photobox-preview-stage relative flex w-full items-center justify-center overflow-hidden rounded-2xl border-[7px] shadow-md" style={{ aspectRatio: frame.templateAspect || layout.aspect, backgroundColor: frame.paper, borderColor: frame.trim, borderWidth: frame.id === 'plain' ? 0 : undefined, backgroundImage: frame.id === 'plain' ? 'none' : framePattern(frame.id) }}><span className="pointer-events-none absolute left-3 top-3 text-xl opacity-80">{frame.id !== 'plain' && (seasonalTheme === 'christmas' ? '🎄' : seasonalTheme === 'newyear' ? '🎆' : frame.mark)}</span><span className="pointer-events-none absolute right-3 top-3 text-xl opacity-80">{frame.id !== 'plain' && (seasonalTheme === 'christmas' ? '🎁' : seasonalTheme === 'newyear' ? '🥂' : frame.mark)}</span><span className="pointer-events-none absolute bottom-3 left-3 text-xl opacity-80">{frame.id !== 'plain' && (seasonalTheme === 'christmas' ? '🔔' : seasonalTheme === 'newyear' ? '✨' : frame.mark)}</span><span className="pointer-events-none absolute bottom-3 right-3 text-xl opacity-80">{frame.id !== 'plain' && (seasonalTheme === 'christmas' ? '❄️' : seasonalTheme === 'newyear' ? '🎊' : frame.mark)}</span>{renderedPreview && <img src={renderedPreview} alt="Preview hasil photobox sama persis dengan file unduhan" className="relative z-10 max-h-[96%] max-w-[94%] object-contain shadow-lg" />}</div>}<p className="mt-1.5 text-[10px] text-[#927b72]">{photos.length ? 'Klik salah satu foto untuk mengulang pose tersebut.' : 'Preview grid akan terisi setelah foto pertama diambil.'}</p></div>
@@ -878,6 +903,6 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       {error && <p role="alert" className="mt-3 text-center text-xs text-[#a23e3e]">{error}</p>}
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">Grid JPEG menyimpan foto dan efek untuk dicetak. Grid video menggabungkan gerakan semua pose dengan filter, stiker, dan bingkai yang dipilih.</p>
     </section>
-    <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span><span className="ml-2 rounded-full border border-[#eadbc9] bg-white/70 px-2 py-0.5 font-mono" title="Versi aplikasi">v{APP_VERSION}</span></footer>
+    <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span></footer>
   </div>;
 }

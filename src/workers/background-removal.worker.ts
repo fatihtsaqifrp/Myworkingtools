@@ -1,4 +1,4 @@
-import { env, pipeline, type RawImage } from '@huggingface/transformers';
+import { env, pipeline, RawImage } from '@huggingface/transformers';
 import wasmModuleUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import wasmBinaryUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 
@@ -171,16 +171,16 @@ async function createRefinedPng(result: RawImage, bitmap: ImageBitmap, edgeThres
 }
 
 async function createSegmenter(device: 'webgpu' | 'wasm') {
-  return pipeline('background-removal', 'Xenova/modnet', {
+  return pipeline('image-segmentation', 'onnx-community/BiRefNet_lite-ONNX', {
     device,
-    dtype: device === 'webgpu' ? 'fp16' : 'q8',
+    dtype: device === 'webgpu' ? 'fp16' : 'fp32',
     progress_callback: (progress) => {
       if (progress.status === 'progress_total') {
         self.postMessage({
           type: 'progress',
           current: Math.round(progress.progress),
           total: 100,
-          detail: `Mengunduh model AI (pertama kali): ${Math.round(progress.progress)}%`,
+          detail: `Mengunduh model BiRefNet Lite (pertama kali): ${Math.round(progress.progress)}%`,
         });
       } else if (progress.status === 'progress') {
         const resource = progress.file.includes('onnxruntime-web') ? 'runtime AI' : 'model AI';
@@ -224,7 +224,7 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
       type: 'progress',
       current: 0,
       total: 100,
-      detail: 'Menyiapkan model AI dan runtime lokal (unduhan pertama bisa mencapai sekitar 34 MB)...',
+      detail: 'Menyiapkan model BiRefNet Lite (sekitar 115 MB dengan GPU atau 224 MB pada mode kompatibel)...',
     });
     const gpu = Reflect.get(navigator, 'gpu') as
       | { requestAdapter: () => Promise<unknown> }
@@ -278,7 +278,15 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
           segmenter = await createSegmenter(activeDevice);
           result = await segmenter(file);
         }
-        const blob = await createRefinedPng(result, bitmap, edgeThreshold);
+        const mask = Array.isArray(result) ? result[0]?.mask : undefined;
+        if (!mask) throw new Error(`Model tidak menghasilkan mask untuk ${file.name}.`);
+        const imageCanvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const imageContext = imageCanvas.getContext('2d', { willReadFrequently: true });
+        if (!imageContext) throw new Error('Tidak dapat menyiapkan foto sumber.');
+        imageContext.drawImage(bitmap, 0, 0);
+        const foreground = RawImage.fromCanvas(imageCanvas);
+        foreground.putAlpha(mask);
+        const blob = await createRefinedPng(foreground, bitmap, edgeThreshold);
         const baseName = file.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 100) || 'image';
         outputs.push({
           name: `${String(index + 1).padStart(3, '0')}_${baseName}_no_bg.png`,

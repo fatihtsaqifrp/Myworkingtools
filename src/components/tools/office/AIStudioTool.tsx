@@ -190,7 +190,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
             <span className="block">Lepas foto di sini atau klik untuk memilih</span>
             <input type="file" accept="image/*" multiple onChange={(event) => selectImages(Array.from(event.target.files ?? []))} className="block w-full rounded-lg border border-gray-200 bg-white p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
             <span className="block text-xs font-normal text-gray-500">
-              {files.length ? `${files.length} gambar dipilih` : 'Paling cocok untuk foto orang dan potret.'}
+              {files.length ? `${files.length} gambar dipilih` : 'Cocok untuk orang dan beragam objek; hasil tetap bergantung pada foto.'}
             </span>
           </label>
           <fieldset className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
@@ -241,7 +241,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
                 <span className="block text-[11px] font-normal text-gray-500">Naikkan kalau halo latar masih menempel; turunkan kalau rambut atau tepi subjek ikut terhapus.</span>
               </label>
               <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">
-                <strong>Mode lokal:</strong> model dan runtime sekitar 34 MB diunduh saat pertama dipakai. Foto tetap di laptop; kecepatan dan hasil bergantung pada perangkat serta foto.
+                <strong>Mode lokal:</strong> model BiRefNet Lite diunduh saat pertama dipakai (sekitar 115 MB dengan GPU atau 224 MB pada mode kompatibel). Setelah terunduh, browser menyimpannya untuk pemakaian offline. Foto diproses di perangkat dan tidak diunggah; kecepatan serta hasil bergantung pada perangkat dan foto.
               </p>
             </>
           ) : (
