@@ -360,18 +360,6 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       }
     }, 1000);
   }
-  function downloadLiveClip(index: number) {
-    const clip = liveClips[index];
-    if (!clip) return;
-    const url = URL.createObjectURL(clip);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `photobox-pose-${index + 1}-${Date.now()}.${clip.type.includes('mp4') ? 'mp4' : 'webm'}`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
   function downloadRenderedPhoto() {
     if (!renderedPreview) { setError('Hasil foto sedang disiapkan. Coba lagi sebentar.'); return; }
     const encoded = renderedPreview.slice(renderedPreview.indexOf(',') + 1);
@@ -615,11 +603,10 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     const clipUrl = liveClipUrls[index];
     const photo = photos[index];
     return <div className="relative h-full w-full overflow-hidden">
-      {clipUrl
-        ? <video src={clipUrl} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} className="h-full w-full object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)' }} />
-        : photo
-          ? <img src={photo} alt={`Foto pose ${index + 1}`} className="h-full w-full object-cover" style={{ filter: selectedFilter }} />
-          : <div className="grid h-full w-full place-items-center text-xs text-[#8b7770]">{`Pose ${index + 1}`}</div>}
+      {photo
+        ? <img src={photo} alt={`Foto pose ${index + 1}`} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter }} />
+        : <div className="absolute inset-0 grid place-items-center text-xs text-[#8b7770]">{`Pose ${index + 1}`}</div>}
+      {clipUrl && <video src={clipUrl} poster={photo} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} onError={(event) => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)' }} />}
       {frame.overlay && <img src={frame.overlay} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full object-fill" />}
       {sticker && photo && <span className="pointer-events-none absolute right-[8%] top-[8%] text-2xl drop-shadow">{sticker}</span>}
     </div>;
@@ -701,11 +688,10 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       {hasLivePhotos ? renderLivePhotoPreview() : renderedPreview && <img src={renderedPreview} alt="Pratinjau hasil kustomisasi" className="mx-auto mt-4 max-h-[34rem] max-w-full rounded-xl object-contain shadow-md" />}
     </section>
     <section hidden={step !== 4} aria-label="Unduh hasil Photobox" className="mx-4 mb-5 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
-      <div className="text-center"><h2 className="font-serif text-2xl font-semibold">Hasilmu siap</h2><p className="mt-1 text-sm text-[#8b7770]">Kolase JPEG dan Live Photo per pose tersimpan secara lokal di perangkat ini.</p></div>
-      {renderedPreview && <img src={renderedPreview} alt="Hasil akhir Photobox" className="mx-auto mt-4 max-h-[38rem] max-w-full rounded-xl object-contain shadow-lg" />}
-      {hasLivePhotos && <div className="mx-auto mt-6 w-full max-w-3xl"><h3 className="mb-3 text-center font-serif text-lg font-semibold">Live Photo per pose</h3>{renderLivePhotoPreview()}<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{liveClipUrls.map((url, index) => url && <div key={index} className="overflow-hidden rounded-xl border border-[#eadbc9] bg-white p-2"><video src={url} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)' }} /><button type="button" onClick={() => downloadLiveClip(index)} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#e4d4c6] px-3 py-2 text-xs font-semibold text-[#654944]"><Download size={14} /> Unduh pose {index + 1}</button></div>)}</div></div>}
+      <div className="text-center"><h2 className="font-serif text-2xl font-semibold">Hasilmu siap</h2><p className="mt-1 text-sm text-[#8b7770]">Live Photo tampil langsung di dalam grid bingkai. Foto JPEG siap diunduh.</p></div>
+      {hasLivePhotos ? <div className="mx-auto mt-4 max-h-[70vh] overflow-auto">{renderLivePhotoPreview()}</div> : renderedPreview && <img src={renderedPreview} alt="Hasil akhir Photobox" className="mx-auto mt-4 max-h-[38rem] max-w-full rounded-xl object-contain shadow-lg" />}
       <div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" disabled={!renderedPreview} onClick={downloadRenderedPhoto} className="inline-flex items-center gap-2 rounded-xl bg-[#a95554] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><Download size={17} /> Unduh foto JPEG</button></div>
-      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">QR lintas perangkat tidak tersedia karena hasil tidak diunggah ke server. Unduh foto dan setiap klip pose langsung di perangkat ini; file JPEG siap dicetak.</p>
+      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">QR lintas perangkat tidak tersedia karena hasil tidak diunggah ke server. Live Photo tetap diputar di grid ini; JPEG disimpan lokal untuk dicetak.</p>
     </section>
     <footer className="flex items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span></footer>
   </div>;
