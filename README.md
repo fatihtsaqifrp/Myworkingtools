@@ -17,7 +17,7 @@ Format versi adalah `perubahan-besar.kategori.modul.update`:
 
 Setelah clone repo, aktifkan hook Git satu kali dengan `npm run setup:hooks`. Commit biasa otomatis menaikkan angka keempat dan menambahkan versi ke pesan commit, misalnya `[v1.0.0.1] Update photobox`. Untuk menaikkan tingkat perubahan tertentu, set `APP_VERSION_BUMP` saat commit, misalnya `APP_VERSION_BUMP=module git commit -m "Update photobox"`. Nilai yang didukung: `major`, `category`, `module`, dan `update`. Setiap kenaikan tingkat akan mengatur ulang angka di sebelah kanannya ke `0`. Hook dilewati jika commit dibuat dengan `--no-verify`.
 
-Versi juga tampil di footer Photobox dan dicetak ke console saat app dimuat. Worker JavaScript di-precache saat kunjungan online pertama, sehingga alat bisa mengambil worker dari cache saat dipakai. File WebAssembly/model yang ukurannya besar tetap dimuat saat fitur terkait pertama kali digunakan.
+Versi juga tampil di footer Photobox dan dicetak ke console saat app dimuat. Worker JavaScript tidak di-precache atau disimpan di cache runtime; browser mengunduhnya dari jaringan saat fiturnya dipakai. Fitur yang memakai worker memerlukan koneksi online. File WebAssembly/model besar juga dimuat saat fitur terkait pertama kali digunakan.
 
 ---
 
