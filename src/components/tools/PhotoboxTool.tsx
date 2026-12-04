@@ -20,7 +20,18 @@ const LAYOUTS: Layout[] = [
   { id: 'polaroid', name: 'Polaroid single', count: 1, columns: 1, aspect: '4 / 5', note: 'One frame to keep' },
   { id: 'double', name: 'Polaroid double', count: 2, columns: 2, aspect: '1 / 1', note: 'A pair of keepsakes' },
 ];
-const FILTERS = [{ id: 'none', label: 'Original', css: 'none' }, { id: 'vintage', label: '80s cozy', css: 'sepia(.22) saturate(.85) hue-rotate(-8deg)' }, { id: 'bw', label: 'B&W', css: 'grayscale(1)' }, { id: 'sepia', label: 'Sepia', css: 'sepia(.75)' }, { id: 'warm', label: 'Warm', css: 'sepia(.18) saturate(1.3)' }];
+const FILTERS = [
+  { id: 'none', label: 'Original', css: 'none' },
+  { id: 'vintage', label: '80s cozy', css: 'sepia(.22) saturate(.85) hue-rotate(-8deg)' },
+  { id: 'bw', label: 'B&W', css: 'grayscale(1)' },
+  { id: 'sepia', label: 'Sepia', css: 'sepia(.75)' },
+  { id: 'warm', label: 'Warm', css: 'sepia(.18) saturate(1.3)' },
+  { id: 'kodak', label: 'Kodak Gold', css: 'sepia(.14) saturate(1.35) contrast(1.08) brightness(1.02)' },
+  { id: 'portra', label: 'Portra soft', css: 'sepia(.12) saturate(.88) contrast(.9) brightness(1.07)' },
+  { id: 'faded', label: 'Faded film', css: 'saturate(.75) contrast(.8) brightness(1.09)' },
+  { id: 'cool', label: 'Cool chrome', css: 'saturate(.82) hue-rotate(15deg) contrast(1.1)' },
+  { id: 'dreamy', label: 'Dreamy', css: 'sepia(.08) saturate(1.15) brightness(1.08) contrast(.92)' },
+];
 const FRAMES: FrameStyle[] = [
   { id: 'plain', name: 'Plain white · no margin', paper: '#ffffff', trim: '#ffffff', mark: '', season: 'classic', hint: 'Putih polos, tanpa bingkai atau jarak antar foto' },
   { id: 'sylvanian-meadow', name: 'Sylvanian Meadow · 3 pose', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/sylvanian-meadow.png', layoutId: 'sylvanian3', hint: 'Otomatis memakai grid 1 × 3 persegi', slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
@@ -69,6 +80,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const activeShotRef = useRef<string | null>(null);
   const activeCountdownRef = useRef<string | null>(null);
   const roomConnectingRef = useRef(false);
+  const previewRenderVersionRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const hostRef = useRef(false);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -144,7 +156,10 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     }, 350);
     return () => window.clearInterval(timer);
   }, [shared, roomCode, cameraOn, rtcConnected]);
-  useEffect(() => { const renderFrame = window.requestAnimationFrame(() => download(false)); return () => window.cancelAnimationFrame(renderFrame); }, [photos, layoutId, frameId, filter, seasonalTheme]);
+  useEffect(() => {
+    const renderFrame = window.requestAnimationFrame(() => download(false));
+    return () => window.cancelAnimationFrame(renderFrame);
+  }, [photos, layoutId, frameId, filter, seasonalTheme]);
 
   async function toggleCamera() {
     if (cameraOn) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; setCameraOn(false); return; }
@@ -162,7 +177,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     const cropWidth = sourceAspect > targetAspect ? sourceHeight * targetAspect : sourceWidth;
     const cropHeight = sourceAspect > targetAspect ? sourceHeight : sourceWidth / targetAspect;
     const cropX = (sourceWidth - cropWidth) / 2; const cropY = (sourceHeight - cropHeight) / 2;
-    context.save(); context.filter = selectedFilter; context.translate(canvas.width, 0); context.scale(-1, 1);
+    context.save(); context.translate(canvas.width, 0); context.scale(-1, 1);
     context.drawImage(video, cropX, cropY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
     context.restore();
     return canvas.toDataURL('image/jpeg', .88);
@@ -274,7 +289,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     if (!files) return;
     Promise.all(Array.from(files).slice(0, layout.count - photos.length).map((file) => new Promise<string>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file); }))).then((images) => setPhotos((current) => [...current, ...images].slice(0, layout.count)));
   }
-  async function renderPhotoTemplate(triggerDownload: boolean, exportPhotos: string[]) {
+  async function renderPhotoTemplate(triggerDownload: boolean, exportPhotos: string[], renderVersion: number) {
     if (!frame.template || !frame.slots) return;
     try {
       const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => reject(new Error(`Tidak dapat memuat ${src}`)); image.src = src; });
@@ -297,14 +312,18 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       frame.slots.forEach((slot, index) => { if (!slot.aboveTemplate) renderSlot(slot, index); });
       ctx.drawImage(templateImage, 0, 0, canvas.width, canvas.height);
       frame.slots.forEach((slot, index) => { if (slot.aboveTemplate) renderSlot(slot, index); });
+      if (renderVersion !== previewRenderVersionRef.current) return;
       const imageData = canvas.toDataURL('image/jpeg', .94); setRenderedPreview(imageData);
       if (triggerDownload) { const link = document.createElement('a'); link.download = `${frame.id}-photobox-${Date.now()}.jpg`; link.href = imageData; link.click(); }
-    } catch { setError('Bingkai gagal dimuat. Muat ulang halaman lalu coba lagi.'); }
+    } catch {
+      if (renderVersion === previewRenderVersionRef.current) setError('Bingkai gagal dimuat. Muat ulang halaman lalu coba lagi.');
+    }
   }
   function download(triggerDownload = true) {
+    const renderVersion = ++previewRenderVersionRef.current;
     const exportPhotos = photos.slice(0, layout.count);
     if (!exportPhotos.length && triggerDownload) return;
-    if (frame.template) { void renderPhotoTemplate(triggerDownload, exportPhotos); return; }
+    if (frame.template) { void renderPhotoTemplate(triggerDownload, exportPhotos, renderVersion); return; }
     const plain = frame.id === 'plain';
     const fullFrame = frame.id === 'sylvanian';
     const minimalOutput = plain || fullFrame;
@@ -345,11 +364,12 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       ctx.fillStyle = accentBright; ctx.font = 'bold 26px Georgia'; ctx.fillText(isChristmas ? '✦  SEASON OF JOY  ✦' : isNewYear ? '✦  CHEERS TO NEW BEGINNINGS  ✦' : '✦  A LITTLE MOMENT TO KEEP  ✦', width / 2, canvas.height - 56);
     }
     let loaded = 0; let overlayReady = !frame.overlay;
-    const maybePaint = () => { if (loaded === exportPhotos.length && overlayReady) paint(); };
+    const maybePaint = () => { if (renderVersion === previewRenderVersionRef.current && loaded === exportPhotos.length && overlayReady) paint(); };
     const imgs = exportPhotos.map((src) => { const img = new Image(); img.onload = () => { loaded++; maybePaint(); }; img.onerror = () => { loaded++; maybePaint(); }; img.src = src; return img; });
     const overlayImage = frame.overlay ? new Image() : null;
     if (overlayImage && frame.overlay) { overlayImage.onload = () => { overlayReady = true; maybePaint(); }; overlayImage.onerror = () => { overlayReady = true; maybePaint(); }; overlayImage.src = frame.overlay; }
     function paint() {
+      if (renderVersion !== previewRenderVersionRef.current) return;
       Array.from({ length: layout.count }, (_, index) => {
         const img = imgs[index];
         const x = margin + (index % columns) * (cellW + gap); const y = topSpace + Math.floor(index / columns) * (cellH + gap);
