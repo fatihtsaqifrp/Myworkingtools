@@ -485,7 +485,6 @@ body {
 .photobox-workflow[data-step="3"] > section:first-child > div:nth-child(7),
 .photobox-workflow[data-step="4"] { display: none; }
 .photobox-workflow[data-step="2"] > section:nth-child(2) .photobox-studio-grid { grid-template-columns: minmax(0, 1fr) !important; }
-.photobox-workflow[data-step="2"] > section:nth-child(2) .photobox-studio-grid > div:nth-child(2),
 .photobox-workflow[data-step="2"] > section:nth-child(2) > div:nth-of-type(4) { display: none; }
 .photobox-workflow[data-step="2"] .photobox-camera-frame { max-width: 760px; }
 .photobox-frame-choice { min-height: 238px; }
