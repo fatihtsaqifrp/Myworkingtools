@@ -8,11 +8,19 @@ type FrameStyle = { id: string; name: string; paper: string; trim: string; mark:
 const LAYOUTS: Layout[] = [
   { id: 'sylvanian3', name: 'Sylvanian 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '1 / 3', note: 'Three square storybook moments' },
   { id: 'guest1', name: 'Sylvanian peach · 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '1 / 3', note: 'Three square storybook windows' },
-  { id: 'guest2', name: 'Sylvanian friends · 2 × 3', count: 6, columns: 2, aspect: '1 / 1', previewAspect: '3 / 4', note: 'Six character-framed moments' },
-  { id: 'guest3', name: 'Star party · 1 × 2', count: 2, columns: 1, aspect: '8 / 9', previewAspect: '3 / 4', note: 'Two square scrapbook windows' },
-  { id: 'guest4', name: 'Ribbon party · 1 × 2', count: 2, columns: 1, aspect: '4 / 5', previewAspect: '9 / 16', note: 'Two tall portrait windows' },
-  { id: 'guest5', name: 'Birthday lace · 1 × 4', count: 4, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Four wide birthday moments' },
+  { id: 'guest2', name: 'Sylvanian friends · 2 × 3', count: 6, columns: 2, aspect: '8 / 9', previewAspect: '3 / 4', note: 'Six character-framed moments' },
+  { id: 'guest3', name: 'Magic forest · 1 × 2', count: 2, columns: 1, aspect: '8 / 9', previewAspect: '3 / 4', note: 'Two enchanted forest moments' },
+  { id: 'dinosaur4', name: 'Dino adventure · 1 × 4', count: 4, columns: 1, aspect: '10 / 7', previewAspect: '9 / 16', note: 'Four dinosaur snapshots' },
+  { id: 'retro3', name: 'Retro arcade · 1 × 3', count: 3, columns: 1, aspect: '8 / 5', previewAspect: '9 / 16', note: 'Three pixel-art player frames' },
+  { id: 'guest4', name: 'Ribbon party · 1 × 2', count: 2, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Two square photo windows' },
+  { id: 'guest5', name: 'Birthday lace · 1 × 4', count: 4, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Four birthday photo windows' },
   { id: 'guest6', name: 'Winter village · 2 × 2', count: 4, columns: 2, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Four snowy square moments' },
+  { id: 'newyear3', name: 'New Year · 1 × 3', count: 3, columns: 1, aspect: '10 / 7', previewAspect: '9 / 16', note: 'Three wide celebration windows' },
+  { id: 'blank3', name: 'Pastel memories · 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Three square keepsake photos' },
+  { id: 'happy4', name: 'Happy day · 1 × 4', count: 4, columns: 1, aspect: '5 / 4', previewAspect: '9 / 16', note: 'Four framed birthday moments' },
+  { id: 'minimal3', name: 'Minimal memories · 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Three square minimalist windows' },
+  { id: 'xmasclassic4', name: 'Christmas classic · 1 × 4', count: 4, columns: 1, aspect: '1 / 1', previewAspect: '9 / 16', note: 'Four square holiday snapshots' },
+  { id: 'xmasfriends4', name: 'Christmas friends · 1 × 4', count: 4, columns: 1, aspect: '16 / 9', previewAspect: '9 / 16', note: 'Four wide holiday snapshots' },
   { id: 'strip3', name: 'Strip 1 × 3', count: 3, columns: 1, aspect: '2 / 3', note: 'Classic photo strip' },
   { id: 'strip4', name: 'Strip 1 × 4', count: 4, columns: 1, aspect: '2 / 3', note: 'Long memories' },
   { id: 'grid22', name: 'Classic 2 × 2', count: 4, columns: 2, aspect: '1 / 1', note: 'Four little moments' },
@@ -36,12 +44,20 @@ const FRAMES: FrameStyle[] = [
   { id: 'plain', name: 'Plain white · no margin', paper: '#ffffff', trim: '#ffffff', mark: '', season: 'classic', hint: 'Putih polos, tanpa bingkai atau jarak antar foto' },
   { id: 'sylvanian-meadow', name: 'Sylvanian Meadow · 3 pose', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/sylvanian-meadow.png', layoutId: 'sylvanian3', hint: 'Otomatis memakai grid 1 × 3 persegi', slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
   { id: 'sylvanian', name: 'Sylvanian friends · full frame', paper: '#fff7f8', trim: '#d98fae', mark: 'ᕱ⑅ᕱ', season: 'classic', overlay: '/templates/frames/sylvanian-friends.png', layoutId: 'polaroid', hint: 'Bingkai utuh untuk satu foto portrait' },
-  { id: 'guest-template-1', name: 'Sylvanian peach · storybook', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-1.png', templateAspect: '591 / 1772', layoutId: 'guest1', hint: '3 foto persegi · bingkai peach' , slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
-  { id: 'guest-template-2', name: 'Sylvanian friends · six poses', paper: '#b9c6de', trim: '#8394b4', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-2.png', templateAspect: '3 / 4', layoutId: 'guest2', hint: '6 foto · kolase 2 × 3', slots: [{ x: 147 / 1080, y: 129 / 1440, width: 272 / 1080, height: 301 / 1440 }, { x: 632 / 1080, y: 117 / 1440, width: 284 / 1080, height: 312 / 1440 }, { x: 157 / 1080, y: 592 / 1440, width: 283 / 1080, height: 300 / 1440 }, { x: 642 / 1080, y: 580 / 1440, width: 283 / 1080, height: 312 / 1440 }, { x: 157 / 1080, y: 1043 / 1440, width: 272 / 1080, height: 297 / 1440 }, { x: 642 / 1080, y: 1031 / 1440, width: 283 / 1080, height: 309 / 1440 }] },
-  { id: 'guest-template-3', name: 'Star party · scrapbook', paper: '#f2e99a', trim: '#df86a6', mark: '⭐', season: 'classic', template: '/templates/frames/guest-template-3.png', templateAspect: '3 / 4', layoutId: 'guest3', hint: '2 foto persegi · dekorasi bintang', slots: [{ x: 315 / 1080, y: 78 / 1440, width: 452 / 1080, height: 509 / 1440 }, { x: 315 / 1080, y: 747 / 1440, width: 452 / 1080, height: 510 / 1440 }] },
-  { id: 'guest-template-4', name: 'Ribbon party · 2 portraits', paper: '#f5dce5', trim: '#cb86a8', mark: '💎', season: 'classic', template: '/templates/frames/guest-template-4.png', templateAspect: '9 / 16', layoutId: 'guest4', hint: '2 foto portrait · pesta dan pita', slots: [{ x: 370 / 1080, y: 533 / 1920, width: 416 / 1080, height: 400 / 1920 }, { x: 370 / 1080, y: 1149 / 1920, width: 416 / 1080, height: 400 / 1920 }] },
-  { id: 'guest-template-5', name: 'Birthday lace · four shots', paper: '#dfb29f', trim: '#d5ae77', mark: '🕯️', season: 'christmas', template: '/templates/frames/guest-template-5.png', templateAspect: '9 / 16', layoutId: 'guest5', hint: '4 foto landscape · renda dan lilin', slots: [{ x: 326 / 1080, y: 436 / 1920, width: 437 / 1080, height: 160 / 1920 }, { x: 255 / 1080, y: 597 / 1920, width: 561 / 1080, height: 392 / 1920 }, { x: 219 / 1080, y: 960 / 1920, width: 642 / 1080, height: 410 / 1920 }, { x: 116 / 1080, y: 1450 / 1920, width: 856 / 1080, height: 430 / 1920, aboveTemplate: true }] },
-  { id: 'guest-template-6', name: 'Winter village · 2 × 2', paper: '#15151c', trim: '#f4ead4', mark: '🎄', season: 'christmas', template: '/templates/frames/guest-template-6.png', templateAspect: '9 / 16', layoutId: 'guest6', hint: '4 foto · desa Natal bersalju', slots: [{ x: 86 / 1080, y: 412 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 590 / 1080, y: 412 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 86 / 1080, y: 987 / 1920, width: 424 / 1080, height: 407 / 1920 }, { x: 590 / 1080, y: 987 / 1920, width: 424 / 1080, height: 407 / 1920 }] },
+  { id: 'guest-template-1', name: 'Sylvanian peach · storybook', paper: '#dca58f', trim: '#dca58f', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-1.png', templateAspect: '591 / 1772', layoutId: 'guest1', hint: '3 foto persegi · bingkai peach', slots: [{ x: 88 / 591, y: 99 / 1772, width: 415 / 591, height: 415 / 1772 }, { x: 88 / 591, y: 611 / 1772, width: 415 / 591, height: 414 / 1772 }, { x: 88 / 591, y: 1122 / 1772, width: 415 / 591, height: 415 / 1772 }] },
+  { id: 'guest-template-2', name: 'Sylvanian friends · six poses', paper: '#b9c6de', trim: '#8394b4', mark: '🐰', season: 'classic', template: '/templates/frames/guest-template-2.png', templateAspect: '3 / 4', layoutId: 'guest2', hint: '6 foto · kolase 2 × 3', slots: [{ x: 150 / 1080, y: 132 / 1440, width: 266 / 1080, height: 297 / 1440 }, { x: 635 / 1080, y: 119 / 1440, width: 266 / 1080, height: 310 / 1440 }, { x: 160 / 1080, y: 594 / 1440, width: 265 / 1080, height: 298 / 1440 }, { x: 645 / 1080, y: 582 / 1440, width: 265 / 1080, height: 310 / 1440 }, { x: 151 / 1080, y: 1052 / 1440, width: 265 / 1080, height: 291 / 1440 }, { x: 645 / 1080, y: 1033 / 1440, width: 265 / 1080, height: 310 / 1440 }] },
+  { id: 'guest-template-3', name: 'Magic forest · storybook', paper: '#f2e99a', trim: '#df86a6', mark: '⭐', season: 'classic', template: '/templates/frames/guest-template-3.png', templateAspect: '3 / 4', layoutId: 'guest3', hint: '2 foto portrait · buku sihir dan teman Sylvanian', slots: [{ x: 314 / 1080, y: 78 / 1440, width: 454 / 1080, height: 512 / 1440 }, { x: 315 / 1080, y: 747 / 1440, width: 452 / 1080, height: 512 / 1440 }] },
+  { id: 'guest-template-4', name: 'Ribbon party · 2 portraits', paper: '#f5dce5', trim: '#cb86a8', mark: '💎', season: 'classic', template: '/templates/frames/guest-template-4.png', templateAspect: '9 / 16', layoutId: 'guest4', hint: '2 foto · bingkai pesta dan pita', slots: [{ x: 370 / 1080, y: 533 / 1920, width: 416 / 1080, height: 398 / 1920 }, { x: 371 / 1080, y: 1149 / 1920, width: 415 / 1080, height: 398 / 1920 }] },
+  { id: 'guest-template-5', name: 'Birthday lace · four shots', paper: '#dfb29f', trim: '#d5ae77', mark: '🕯️', season: 'classic', template: '/templates/frames/guest-template-5.png', templateAspect: '9 / 16', layoutId: 'guest5', hint: '4 foto · renda dan lilin ulang tahun', slots: [{ x: 326 / 1080, y: 351 / 1920, width: 437 / 1080, height: 245 / 1920 }, { x: 269 / 1080, y: 597 / 1920, width: 547 / 1080, height: 370 / 1920 }, { x: 219 / 1080, y: 960 / 1920, width: 642 / 1080, height: 419 / 1920 }, { x: 116 / 1080, y: 1370 / 1920, width: 856 / 1080, height: 550 / 1920 }] },
+  { id: 'guest-template-6', name: 'Winter village · 2 × 2', paper: '#15151c', trim: '#f4ead4', mark: '🎄', season: 'christmas', template: '/templates/frames/guest-template-6.png', templateAspect: '9 / 16', layoutId: 'guest6', hint: '4 foto · desa Natal bersalju', slots: [{ x: 86 / 1080, y: 412 / 1920, width: 424 / 1080, height: 405 / 1920 }, { x: 590 / 1080, y: 412 / 1920, width: 424 / 1080, height: 405 / 1920 }, { x: 86 / 1080, y: 987 / 1920, width: 424 / 1080, height: 406 / 1920 }, { x: 590 / 1080, y: 987 / 1920, width: 424 / 1080, height: 406 / 1920 }] },
+  { id: 'dinosaur-adventure-strip', name: 'Dino adventure · four photos', paper: '#dce4d5', trim: '#22252b', mark: '🦕', season: 'classic', template: '/templates/frames/dinosaur-adventure-strip.webp', templateAspect: '1536 / 2752', layoutId: 'dinosaur4', hint: '4 foto landscape · bingkai dinosaurus', slots: [{ x: 413 / 1536, y: 338 / 2752, width: 710 / 1536, height: 491 / 2752 }, { x: 413 / 1536, y: 866 / 2752, width: 710 / 1536, height: 491 / 2752 }, { x: 413 / 1536, y: 1395 / 2752, width: 710 / 1536, height: 490 / 2752 }, { x: 413 / 1536, y: 1923 / 2752, width: 710 / 1536, height: 490 / 2752 }] },
+  { id: 'retro-arcade-strip', name: 'Retro arcade · player one', paper: '#080d3b', trim: '#ec43b7', mark: '🕹️', season: 'classic', template: '/templates/frames/retro-arcade-strip.webp', templateAspect: '1536 / 2752', layoutId: 'retro3', hint: '3 foto landscape · bingkai arcade pixel', slots: [{ x: 347 / 1536, y: 422 / 2752, width: 842 / 1536, height: 531 / 2752 }, { x: 347 / 1536, y: 1114 / 2752, width: 842 / 1536, height: 532 / 2752 }, { x: 347 / 1536, y: 1813 / 2752, width: 842 / 1536, height: 534 / 2752 }] },
+  { id: 'newyear-photostrip', name: 'Happy New Year · 3 photos', paper: '#fff4e8', trim: '#b76a9d', mark: '🎉', season: 'newyear', template: '/templates/frames/newyear-photostrip.webp', templateAspect: '1536 / 2752', layoutId: 'newyear3', hint: '3 foto landscape · perayaan Tahun Baru', slots: [{ x: 396 / 1536, y: 454 / 2752, width: 744 / 1536, height: 524 / 2752 }, { x: 396 / 1536, y: 1116 / 2752, width: 744 / 1536, height: 523 / 2752 }, { x: 396 / 1536, y: 1776 / 2752, width: 744 / 1536, height: 523 / 2752 }] },
+  { id: 'pastel-memories-strip', name: 'Pastel memories · smile', paper: '#d5e8ff', trim: '#9b78ba', mark: '♡', season: 'classic', template: '/templates/frames/pastel-memories-strip.webp', templateAspect: '1536 / 2752', layoutId: 'blank3', hint: '3 foto persegi · bingkai pastel', slots: [{ x: 451 / 1536, y: 373 / 2752, width: 634 / 1536, height: 633 / 2752 }, { x: 451 / 1536, y: 1060 / 2752, width: 634 / 1536, height: 632 / 2752 }, { x: 451 / 1536, y: 1747 / 2752, width: 634 / 1536, height: 632 / 2752 }] },
+  { id: 'happy-day-strip', name: 'Happy day · four moments', paper: '#fff1e9', trim: '#d887a5', mark: '🐻', season: 'classic', template: '/templates/frames/happy-day-strip.webp', templateAspect: '1536 / 2752', layoutId: 'happy4', hint: '4 foto · bingkai Happy Day', slots: [{ x: 503 / 1536, y: 308 / 2752, width: 536 / 1536, height: 429 / 2752 }, { x: 502 / 1536, y: 873 / 2752, width: 536 / 1536, height: 425 / 2752 }, { x: 502 / 1536, y: 1433 / 2752, width: 538 / 1536, height: 423 / 2752 }, { x: 502 / 1536, y: 1992 / 2752, width: 537 / 1536, height: 420 / 2752 }] },
+  { id: 'minimal-memories-strip', name: 'Minimal memories · 3 photos', paper: '#f8f2fb', trim: '#a88ba9', mark: '✦', season: 'classic', template: '/templates/frames/minimal-memories-strip.webp', templateAspect: '1536 / 2752', layoutId: 'minimal3', hint: '3 foto persegi · gaya minimalis', slots: [{ x: 452 / 1536, y: 340 / 2752, width: 632 / 1536, height: 647 / 2752 }, { x: 452 / 1536, y: 1052 / 2752, width: 632 / 1536, height: 643 / 2752 }, { x: 452 / 1536, y: 1759 / 2752, width: 632 / 1536, height: 647 / 2752 }] },
+  { id: 'christmas-classic-strip', name: 'Merry Christmas · evergreen', paper: '#18543b', trim: '#e9c98e', mark: '🎄', season: 'christmas', template: '/templates/frames/christmas-classic-strip.webp', templateAspect: '1536 / 2752', layoutId: 'xmasclassic4', hint: '4 foto persegi · bingkai Natal klasik', slots: [{ x: 541 / 1536, y: 438 / 2752, width: 453 / 1536, height: 422 / 2752 }, { x: 541 / 1536, y: 959 / 2752, width: 453 / 1536, height: 424 / 2752 }, { x: 541 / 1536, y: 1481 / 2752, width: 453 / 1536, height: 424 / 2752 }, { x: 542 / 1536, y: 2004 / 2752, width: 452 / 1536, height: 423 / 2752 }] },
+  { id: 'christmas-friends-strip', name: 'Christmas friends · four photos', paper: '#f8e9f0', trim: '#b96f7c', mark: '🎄', season: 'christmas', template: '/templates/frames/christmas-friends-strip.webp', templateAspect: '1536 / 2752', layoutId: 'xmasfriends4', hint: '4 foto landscape · teman-teman Natal', slots: [{ x: 342 / 1536, y: 388 / 2752, width: 855 / 1536, height: 457 / 2752 }, { x: 334 / 1536, y: 905 / 2752, width: 866 / 1536, height: 457 / 2752 }, { x: 336 / 1536, y: 1424 / 2752, width: 874 / 1536, height: 457 / 2752 }, { x: 335 / 1536, y: 1942 / 2752, width: 875 / 1536, height: 411 / 2752 }] },
   { id: 'winter', name: 'Winter rose', paper: '#f8f1e5', trim: '#a95554', mark: '✦', season: 'christmas' },
   { id: 'cherry', name: 'Cherry soda', paper: '#fff0ed', trim: '#d83b58', mark: '♥', season: 'christmas' },
   { id: 'rose', name: 'Rose garden', paper: '#f8e7e9', trim: '#ad647b', mark: '❀', season: 'christmas' },
@@ -82,14 +98,21 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const roomConnectingRef = useRef(false);
   const previewRenderVersionRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
+  const recordingTimerRef = useRef<number | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const hostRef = useRef(false);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const conferenceVideoRef = useRef<HTMLVideoElement>(null);
   const [layoutId, setLayoutId] = useState('strip4');
   const [frameId, setFrameId] = useState('winter');
   const [filter, setFilter] = useState('vintage');
+  const [sticker, setSticker] = useState('');
   const [delay, setDelay] = useState(3);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
+  const [step, setStep] = useState(0);
+  const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
   const [renderedPreview, setRenderedPreview] = useState('');
   const [cameraOn, setCameraOn] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -114,7 +137,16 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const selectedFilter = FILTERS.find((item) => item.id === filter)!.css;
   const frame = FRAMES.find((item) => item.id === frameId)!;
   const visibleFrames = seasonalTheme === 'default' ? FRAMES : FRAMES.filter((item) => item.season === seasonalTheme || item.season === 'classic');
+  const hasFixedLayout = Boolean(frame.layoutId);
+  const workflowSteps = [
+    { step: 0, label: 'Pilih tema' },
+    ...(!hasFixedLayout ? [{ step: 1, label: 'Pilih grid' }] : []),
+    { step: 2, label: 'Ambil foto' },
+    { step: 3, label: 'Kustomisasi' },
+    { step: 4, label: 'Unduh hasil' },
+  ];
   const slotEmojis = seasonalTheme === 'christmas' ? ['❄️', '🎄', '🎁', '🔔', '🍬', '⭐'] : seasonalTheme === 'newyear' ? ['🎆', '🥂', '✨', '🎊', '⭐', '🕛'] : ['♡', '✦', '✿', '☁', '☆', '❀'];
+  const canContinue = (step !== 2 || photos.length >= layout.count) && !isRecording;
   const framePattern = (id: string) => ({
     sylvanian: 'radial-gradient(circle at 18% 22%,#f3b7ce88 0 3px,transparent 4px),radial-gradient(circle at 78% 72%,#f3b7ce88 0 3px,transparent 4px),linear-gradient(145deg,#fff9fb,#fcecf3)',
     winter: 'radial-gradient(circle at 18% 22%,#fff 0 2px,transparent 3px),radial-gradient(circle at 78% 72%,#fff9 0 2px,transparent 3px),repeating-linear-gradient(135deg,transparent 0 12px,#a9555412 12px 14px)',
@@ -141,7 +173,14 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     if (seasonalTheme === 'newyear') setFrameId('champagne');
   }, [seasonalTheme]);
 
-  useEffect(() => () => { if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current); socketRef.current?.close(); rtcRef.current?.close(); streamRef.current?.getTracks().forEach((track) => track.stop()); }, []);
+  useEffect(() => () => {
+    if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
+    if (recordingTimerRef.current) window.clearTimeout(recordingTimerRef.current);
+    if (mediaRecorderRef.current?.state !== 'inactive') mediaRecorderRef.current?.stop();
+    socketRef.current?.close();
+    rtcRef.current?.close();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
   useEffect(() => { if (videoRef.current && streamRef.current) { videoRef.current.srcObject = streamRef.current; void videoRef.current.play().catch(() => undefined); } if (conferenceVideoRef.current && streamRef.current) { conferenceVideoRef.current.srcObject = streamRef.current; void conferenceVideoRef.current.play().catch(() => undefined); } }, [cameraOn, roomCode]);
   useEffect(() => { if (remoteVideoRef.current && remoteStreamRef.current) { remoteVideoRef.current.srcObject = remoteStreamRef.current; void remoteVideoRef.current.play().catch(() => undefined); } }, [roomCode, remoteReady]);
   useEffect(() => {
@@ -159,10 +198,17 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   useEffect(() => {
     const renderFrame = window.requestAnimationFrame(() => download(false));
     return () => window.cancelAnimationFrame(renderFrame);
-  }, [photos, layoutId, frameId, filter, seasonalTheme]);
+  }, [photos, layoutId, frameId, filter, sticker, seasonalTheme]);
 
   async function toggleCamera() {
-    if (cameraOn) { streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; setCameraOn(false); return; }
+    if (cameraOn) {
+      if (recordingTimerRef.current) window.clearTimeout(recordingTimerRef.current);
+      if (mediaRecorderRef.current?.state !== 'inactive') mediaRecorderRef.current?.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setCameraOn(false);
+      return;
+    }
     try { setError(''); streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } }, audio: false }); setCameraOn(true); }
     catch { setError('Kamera tidak dapat dibuka. Izinkan akses kamera atau unggah foto dari perangkat.'); }
   }
@@ -184,7 +230,11 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }
   function takePhoto() {
     const photo = captureLocalPhoto(); if (!photo) { setError('Kamera belum siap. Tunggu sebentar lalu coba lagi.'); return; }
-    setPhotos((current) => [...current, photo].slice(-layout.count));
+    setPhotos((current) => retakeIndex === null
+      ? [...current, photo].slice(-layout.count)
+      : current.map((item, index) => index === retakeIndex ? photo : item));
+    setRetakeIndex(null);
+    setVideoBlob(null);
     setFlash(true); window.setTimeout(() => setFlash(false), 220);
   }
   function captureSharedPhoto(shotId: string) {
@@ -208,9 +258,65 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }
   function startSequence() {
     if (!cameraOn) { void toggleCamera(); return; }
-    if (photos.length >= layout.count) setPhotos([]);
+    if (photos.length >= layout.count && retakeIndex === null) { setPhotos([]); setVideoBlob(null); }
     let remaining = delay; setCountdown(remaining);
     const timer = window.setInterval(() => { remaining -= 1; if (remaining <= 0) { window.clearInterval(timer); setCountdown(null); takePhoto(); } else setCountdown(remaining); }, 1000);
+  }
+  function recordClip() {
+    if (!streamRef.current || !cameraOn) { setError('Nyalakan kamera terlebih dahulu untuk merekam video.'); return; }
+    if (typeof MediaRecorder === 'undefined') { setError('Browser ini belum mendukung perekaman video.'); return; }
+    const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+      .find((type) => MediaRecorder.isTypeSupported(type));
+    try {
+      const recorder = new MediaRecorder(streamRef.current, mimeType ? { mimeType } : undefined);
+      const chunks: Blob[] = [];
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      recorder.onerror = () => { setError('Video gagal direkam. Coba lagi atau gunakan browser lain.'); setIsRecording(false); };
+      recorder.onstop = () => {
+        if (recordingTimerRef.current) window.clearTimeout(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+        if (chunks.length) {
+          setVideoBlob(new Blob(chunks, { type: recorder.mimeType || 'video/webm' }));
+          setError('');
+        } else {
+          setError('Video kosong. Pastikan kamera aktif lalu coba lagi.');
+        }
+        setIsRecording(false);
+      };
+      setError('');
+      recorder.start();
+      setIsRecording(true);
+      recordingTimerRef.current = window.setTimeout(() => {
+        if (recorder.state !== 'inactive') recorder.stop();
+      }, 5000);
+    } catch {
+      setError('Video gagal dimulai. Coba lagi atau gunakan browser lain.');
+      setIsRecording(false);
+    }
+  }
+  function downloadClip() {
+    if (!videoBlob) return;
+    const url = URL.createObjectURL(videoBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `photobox-clip-${Date.now()}.${videoBlob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function downloadRenderedPhoto() {
+    if (!renderedPreview) { setError('Hasil foto sedang disiapkan. Coba lagi sebentar.'); return; }
+    const encoded = renderedPreview.slice(renderedPreview.indexOf(',') + 1);
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `photobox-${frame.id}-${Date.now()}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function connectRoom(action: 'create' | 'join') {
     if (roomConnectingRef.current || roomCode) return;
@@ -312,6 +418,15 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       frame.slots.forEach((slot, index) => { if (!slot.aboveTemplate) renderSlot(slot, index); });
       ctx.drawImage(templateImage, 0, 0, canvas.width, canvas.height);
       frame.slots.forEach((slot, index) => { if (slot.aboveTemplate) renderSlot(slot, index); });
+      if (sticker) frame.slots.forEach((slot, index) => {
+        if (!exportPhotos[index]) return;
+        const x = (slot.x + slot.width * .82) * canvas.width;
+        const y = (slot.y + slot.height * .18) * canvas.height;
+        ctx.font = `${Math.max(28, Math.min(slot.width * canvas.width, slot.height * canvas.height) * .18)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sticker, x, y);
+      });
       if (renderVersion !== previewRenderVersionRef.current) return;
       const imageData = canvas.toDataURL('image/jpeg', .94); setRenderedPreview(imageData);
       if (triggerDownload) { const link = document.createElement('a'); link.download = `${frame.id}-photobox-${Date.now()}.jpg`; link.href = imageData; link.click(); }
@@ -397,6 +512,14 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         if (isNewYear) { drawSpark(x + 20, y + 22, 11, '#d0a52b'); drawSpark(x + cellW - 20, y + 22, 11, '#d0a52b'); }
         if (!minimalOutput) { ctx!.fillStyle = accent; ctx!.font = 'bold 17px Georgia'; ctx!.textAlign = 'center'; ctx!.textBaseline = 'middle'; ctx!.fillText(`${frame.mark}  POSE ${index + 1}  ${frame.mark}`, x + cellW / 2, y + cellH + 9); }
       });
+      if (sticker) exportPhotos.forEach((_, index) => {
+        const x = margin + (index % columns) * (cellW + gap) + cellW * .82;
+        const y = topSpace + Math.floor(index / columns) * (cellH + gap) + cellH * .18;
+        ctx!.font = `${Math.max(28, Math.min(cellW, cellH) * .18)}px sans-serif`;
+        ctx!.textAlign = 'center';
+        ctx!.textBaseline = 'middle';
+        ctx!.fillText(sticker, x, y);
+      });
       const edition = isChristmas ? 'christmas' : isNewYear ? 'new-year-2027' : 'classic';
       const imageData = canvas!.toDataURL('image/jpeg', .94); setRenderedPreview(imageData);
       if (triggerDownload) { const a = document.createElement('a'); a.download = `${edition}-photobox-${Date.now()}.jpg`; a.href = imageData; a.click(); }
@@ -404,7 +527,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     maybePaint();
   }
 
-  return <div className={`photobox-tool photobox-theme-${seasonalTheme} overflow-hidden rounded-[28px] border border-[#e9d9c7] bg-[#fbf7ef] text-[#433733] shadow-xl shadow-[#68433b]/10`}>
+  return <div data-step={step} className={`photobox-tool photobox-theme-${seasonalTheme} overflow-hidden rounded-[28px] border border-[#e9d9c7] bg-[#fbf7ef] text-[#433733] shadow-xl shadow-[#68433b]/10`}>
     <style>{`.pb-grain:after{content:"";pointer-events:none;position:absolute;inset:0;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E")}`}</style>
     <header className="relative overflow-hidden border-b border-[#eadbc9] bg-gradient-to-br from-[#fff9ef] via-[#f8eee1] to-[#f4e5df] px-6 py-7 sm:px-9">
       <div className="absolute -right-8 -top-12 h-48 w-48 rounded-full bg-[#d89a83]/15 blur-2xl" />
@@ -412,9 +535,38 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     </header>
       <div className="flex gap-2 px-4 pt-4 sm:px-7"><button onClick={() => setShared(false)} className={`rounded-full px-4 py-2 text-xs font-semibold ${!shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}>Solo</button><button onClick={() => setShared(true)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${shared ? 'bg-[#a95554] text-white' : 'border border-[#eaded1] bg-white text-[#705b55]'}`}><Users size={14}/> Sesi bersama</button></div>
       {shared && <section className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif font-semibold">Sesi bersama</h2><p className="mt-1 text-xs text-[#8b7770]">{roomStatus}{roomCode ? ` · ${roomCode}` : ''}</p></div>{roomCode && <button onClick={() => void navigator.clipboard?.writeText(roomCode)} className="inline-flex items-center gap-1 rounded-lg bg-[#f7e9df] px-3 py-2 text-xs font-semibold text-[#89554d]"><Copy size={13}/> Salin kode</button>}</div><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => connectRoom('create')} disabled={!!roomCode} className="rounded-lg bg-[#a95554] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Buat room</button><input value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="XMAS-123456" className="w-32 rounded-lg border border-[#eaded1] bg-white px-3 py-2 text-xs uppercase"/><button onClick={() => connectRoom('join')} disabled={!!roomCode || !joinCode} className="rounded-lg border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] disabled:opacity-50">Gabung</button></div>{roomCode && <div className="mt-3"><div className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-[#806a63]"><Video size={13}/>{remoteReady ? 'Video conference · foto masuk ke grid bersama' : 'Menunggu kamera teman tersambung…'}</div><div className="grid max-w-md grid-cols-2 gap-2"><div className="relative aspect-video overflow-hidden rounded-xl border-2 border-white bg-[#e8dcd0] shadow-sm"><video ref={conferenceVideoRef} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" style={{ filter: selectedFilter }}/><span className="absolute bottom-1 left-1 rounded-full bg-black/50 px-2 py-0.5 text-[9px] text-white">Kamu</span></div><div className="relative aspect-video overflow-hidden rounded-xl border-2 border-white bg-[#e8dcd0] shadow-sm"><video ref={remoteVideoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ filter: selectedFilter, display: rtcConnected ? 'block' : 'none' }}/>{!rtcConnected && remoteSnapshot && <img src={remoteSnapshot} alt="Preview kamera teman" className="h-full w-full object-cover"/>}{!rtcConnected && !remoteSnapshot && <div className="absolute inset-0 grid place-items-center text-xs text-[#806a63]">Menyambungkan video…</div>}<span className="absolute bottom-1 left-1 rounded-full bg-black/50 px-2 py-0.5 text-[9px] text-white">Teman</span></div></div><p className="mt-2 text-[10px] text-[#8b7770]">{isHost ? 'Kamu mengatur shutter. Setiap shutter menggabungkan kamera kalian menjadi satu foto di grid yang sama.' : 'Satu shutter mengambil foto dari kedua kamera; keduanya masuk ke grid yang sama.'}</p></div>}</section>}
-      <div className="grid gap-6 p-4 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
+      <nav aria-label="Tahapan Photobox" className="mx-4 mt-4 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
+        <ol className={`grid grid-cols-2 gap-2 ${workflowSteps.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'}`}>
+          {workflowSteps.map((item, index) => <li key={item.label} aria-current={step === item.step ? 'step' : undefined} className={`rounded-xl px-3 py-2 text-center text-xs font-semibold ${step === item.step ? 'bg-[#a95554] text-white' : 'bg-[#f7efe7] text-[#806a63]'}`}><span className="mr-1.5">{index + 1}.</span>{item.label}</li>)}
+        </ol>
+        <div className="mt-3 flex justify-between gap-2">
+          <button type="button" onClick={() => setStep(step === 2 && hasFixedLayout ? 0 : Math.max(0, step - 1))} disabled={step === 0 || isRecording} className="rounded-xl border border-[#e4d4c6] bg-white px-4 py-2 text-sm font-medium text-[#654944] disabled:opacity-40">Kembali</button>
+          {step < 4 ? <button type="button" onClick={() => setStep(step === 0 ? (hasFixedLayout ? 2 : 1) : Math.min(4, step + 1))} disabled={!canContinue} className="rounded-xl bg-[#a95554] px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{step === 2 && photos.length < layout.count ? `Lengkapi foto (${photos.length}/${layout.count})` : 'Lanjut'}</button> : <button type="button" onClick={() => { setStep(0); setPhotos([]); setRetakeIndex(null); setVideoBlob(null); setSticker(''); }} className="rounded-xl bg-[#a95554] px-5 py-2 text-sm font-semibold text-white">Sesi baru</button>}
+        </div>
+      </nav>
+      <div data-step={step} className="photobox-workflow grid gap-6 p-4 sm:p-7 lg:grid-cols-[1.1fr_.9fr]">
       <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-serif text-lg font-semibold">Pilih layout</h2><p className="mt-0.5 text-[11px] text-[#8b7770]">Foto tetap tersimpan saat ganti grid atau bingkai ♡</p></div><span className="text-xs text-[#8b7770]">{LAYOUTS.length} grid</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{LAYOUTS.map((item) => <button key={item.id} onClick={() => { setLayoutId(item.id); if (frame.layoutId && frame.layoutId !== item.id) { const fallbackFrame = seasonalTheme === 'newyear' ? 'champagne' : 'winter'; setFrameId(fallbackFrame); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: fallbackFrame })); } if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.id })); }} className={`photobox-layout-card rounded-2xl border p-3 text-left transition ${layoutId === item.id ? 'photobox-layout-card-selected border-[#bd8172] bg-[#f7e9df] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/70 hover:border-[#d7aa9a]'}`}><div className="mx-auto mb-3 flex w-[72px] items-center justify-center rounded-md border-2 p-1.5 shadow-sm" style={{ aspectRatio: item.previewAspect || item.aspect, backgroundColor: frame.paper, borderColor: frame.trim }}><div className="grid h-full w-full gap-1" style={{ gridTemplateColumns: `repeat(${item.columns}, 1fr)`, gridTemplateRows: `repeat(${Math.ceil(item.count / item.columns)}, 1fr)` }}>{Array.from({ length: item.count }, (_, i) => photos[i] ? <img key={i} src={photos[i]} alt={`Pratinjau foto ${i + 1}`} className="h-full w-full rounded-[3px] object-cover" style={{ filter: selectedFilter }} /> : <span key={i} className="photobox-layout-placeholder grid place-items-center rounded-[3px] text-[9px]" style={{ background: `linear-gradient(145deg, ${frame.paper}, ${frame.trim}55)`, color: frame.trim }}><span>{slotEmojis[i % slotEmojis.length]}</span><small>{frame.mark}</small></span>)}</div></div><span className="block text-xs font-semibold">{item.name}</span><span className="mt-1 block text-[10px] text-[#8b7770]">{item.note}</span></button>)}</div>
-      <div className="mt-6 mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Pilih tema bingkai</h2><span className="text-xs text-[#8b7770]">{visibleFrames.length} desain {seasonalTheme === 'default' ? 'tersedia' : seasonalTheme === 'christmas' ? 'Natal' : 'Tahun Baru'}</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{visibleFrames.map((item) => <button key={item.id} type="button" onClick={() => { setFrameId(item.id); if (item.layoutId) { setLayoutId(item.layoutId); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.layoutId })); } if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice rounded-xl border p-2 text-left text-[11px] font-medium transition ${frameId === item.id ? 'border-[#bd8172] bg-[#fff8f0] ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/75 hover:border-[#d7aa9a]'}`}><span className="photobox-frame-thumb relative mb-2 flex h-16 w-full items-center justify-center overflow-hidden rounded-lg border-2" style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper, backgroundImage: framePattern(item.id) }}><span className="flex h-12 w-[68%] items-center justify-center gap-1 rounded-sm border-2 bg-white/75 p-1" style={{ borderColor: item.trim }}><i className="h-full flex-1 rounded-[2px] border" style={{ borderColor: `${item.trim}88`, background: `${item.trim}18` }}/><i className="h-full flex-1 rounded-[2px] border" style={{ borderColor: `${item.trim}88`, background: `${item.trim}28` }}/><i className="h-full flex-1 rounded-[2px] border" style={{ borderColor: `${item.trim}88`, background: `${item.trim}18` }}/></span><b className="absolute left-1.5 top-1 text-sm drop-shadow-sm">{item.mark}</b><b className="absolute bottom-0.5 right-1.5 text-xs">{item.mark}</b>{(item.overlay || item.template) && <img src={item.template || item.overlay} alt="" className={`pointer-events-none absolute inset-0 h-full w-full ${item.template ? 'object-contain' : 'object-fill'}`}/>}</span><span>{item.name}</span>{item.hint && <span className="mt-1 block text-[9px] text-[#9a7e72]">{item.hint}</span>}</button>)}</div>
+      <div className="mt-6 mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-serif text-xl font-semibold">Pilih tema bingkai</h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#8b7770]">Pilih desain dahulu. Template bergambar sudah memiliki jendela dan susunan foto tetap; bingkai polos bisa dipasangkan dengan grid pilihanmu.</p>
+        </div>
+        <span className="rounded-full border border-[#eaded1] bg-white/75 px-3 py-1.5 text-xs text-[#8b7770]">{visibleFrames.length} desain {seasonalTheme === 'default' ? 'tersedia' : seasonalTheme === 'christmas' ? 'Natal' : 'Tahun Baru'}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {visibleFrames.map((item) => {
+          const fixedLayout = LAYOUTS.find((candidate) => candidate.id === item.layoutId);
+          const artwork = item.template || item.overlay;
+          return <button key={item.id} type="button" aria-pressed={frameId === item.id} onClick={() => { setFrameId(item.id); if (item.layoutId) { setLayoutId(item.layoutId); if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'layout', layoutId: item.layoutId })); } if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'frame', frameId: item.id })); }} className={`photobox-frame-choice rounded-2xl border p-3 text-left transition ${frameId === item.id ? 'ring-2 ring-[#e7c9ba]/60' : 'border-[#eaded1] bg-white/75 hover:border-[#d7aa9a]'}`}>
+            <div className={`photobox-frame-thumb relative mb-3 flex w-full items-center justify-center overflow-hidden rounded-xl border-2 ${artwork ? 'photobox-frame-thumb-artwork' : ''}`} style={{ borderColor: item.trim, color: item.trim, backgroundColor: item.paper, backgroundImage: framePattern(item.id) }}>
+              {artwork ? <img src={artwork} alt={`${item.name} preview`} className="pointer-events-none absolute inset-0 h-full w-full object-contain" /> : <div className="photobox-frame-art-sample flex h-full w-full flex-col items-center justify-center gap-2"><span className="text-4xl">{item.mark}</span><span className="rounded-full border px-3 py-1 text-[9px] font-semibold tracking-[.16em]">GRID FLEKSIBEL</span></div>}
+            </div>
+            <span className="block text-sm font-semibold text-[#573b38]">{item.name}</span>
+            <span className="mt-1 block text-[11px] font-medium text-[#a05c54]">{fixedLayout ? `Layout bawaan · ${fixedLayout.count} foto` : 'Bebas pilih grid berikutnya'}</span>
+            {item.hint && <span className="mt-1 block text-[10px] leading-4 text-[#9a7e72]">{item.hint}</span>}
+          </button>;
+        })}
+      </div>
       <div className="mt-6 mb-2 flex items-center justify-between"><h2 className="font-serif text-lg font-semibold">Nuansa film</h2><Sparkles size={16} className="text-[#b87869]" /></div><div className="flex flex-wrap gap-2">{FILTERS.map((item) => <button key={item.id} onClick={() => setFilter(item.id)} className={`rounded-full border px-3 py-1.5 text-xs transition ${filter === item.id ? 'border-[#b97a6b] bg-[#b97a6b] text-white' : 'border-[#eaded1] bg-white/70 text-[#705b55]'}`}>{item.label}</button>)}</div>
       <div className="mt-5 flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-xs text-[#796661]"><Timer size={15} /> Hitung mundur <select value={delay} onChange={(e) => setDelay(Number(e.target.value))} className="rounded-lg border border-[#eaded1] bg-white px-2 py-1.5 text-[#573b38]">{[3,5,10].map((n) => <option key={n}>{n}</option>)}</select> detik</label><label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#eaded1] bg-white px-3 py-2 text-xs font-medium text-[#705b55] hover:border-[#bd8172]"><ImagePlus size={15} /> Unggah foto<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addUploads(e.target.files)} /></label></div>
       </section>
@@ -424,6 +576,26 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-[#a23e3e]">{error}</p>}<div className="mt-3 flex gap-2"><button onClick={toggleCamera} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-3 py-2.5 text-sm font-medium text-[#654944] hover:bg-[#fffaf5]">{cameraOn ? <X size={16} /> : <Video size={16} />}{cameraOn ? 'Matikan kamera' : 'Buka kamera'}</button><button onClick={shared ? sharedCountdown : startSequence} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#a95554] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#914949]"><Camera size={16} />{photos.length >= layout.count ? 'Ulangi sesi' : 'Ambil foto'}</button></div><div className="mt-2 flex gap-2"><button disabled={!photos.length} onClick={() => download()} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#ead5be] px-3 py-2.5 text-sm font-semibold text-[#654944] transition hover:bg-[#e2c7aa] disabled:cursor-not-allowed disabled:opacity-50"><Download size={16} /> Unduh kolase</button><button onClick={() => setPhotos([])} disabled={!photos.length} aria-label="Hapus semua foto" className="rounded-xl border border-[#e4d4c6] bg-white px-3 text-[#806a63] hover:bg-[#fffaf5] disabled:opacity-40"><RotateCcw size={16} /></button></div><p className="mt-2 text-[11px] leading-5 text-[#8b7770]">Foto diproses di perangkat ini. Unduhan kolase disimpan sebagai JPEG.</p></section>
     </div>
+    <section hidden={step !== 2} aria-label="Pilih foto untuk diulang" className="mx-4 mb-5 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-serif font-semibold">Foto {Math.min(photos.length, layout.count)} dari {layout.count}</h2><p className="text-xs text-[#8b7770]">{retakeIndex === null ? 'Pilih foto untuk mengulang jepretan itu saja.' : `Jepretan berikutnya mengganti foto ${retakeIndex + 1}.`}</p></div>
+      <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-4 py-2.5 text-sm font-medium text-[#654944] hover:border-[#bd8172]"><ImagePlus size={16} /> Unggah foto<input type="file" accept="image/*" multiple className="sr-only" onChange={(event) => addUploads(event.target.files)} /></label>
+      {photos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">{photos.map((photo, index) => <button key={`${index}-${photo.slice(-12)}`} type="button" onClick={() => setRetakeIndex(index)} aria-pressed={retakeIndex === index} className={`overflow-hidden rounded-xl border-2 text-left ${retakeIndex === index ? 'border-[#a95554] ring-2 ring-[#e7c9ba]' : 'border-transparent'}`}><img src={photo} alt={`Foto ${index + 1}`} className="aspect-square w-full object-cover" style={{ filter: selectedFilter }} /><span className="block bg-white px-2 py-1 text-[10px] font-medium text-[#705b55]">Ulangi foto {index + 1}</span></button>)}</div>}
+      {retakeIndex !== null && <button type="button" onClick={startSequence} disabled={!cameraOn || countdown !== null} className="mt-3 rounded-xl bg-[#a95554] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Ambil ulang foto {retakeIndex + 1}</button>}
+      {photos.length >= layout.count && <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" onClick={recordClip} disabled={!cameraOn || isRecording} className="inline-flex items-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-4 py-2.5 text-sm font-semibold text-[#654944] disabled:opacity-50"><Video size={16} />{isRecording ? 'Merekam klip 5 detik…' : videoBlob ? 'Rekam ulang klip 5 detik' : 'Rekam klip 5 detik'}</button>{videoBlob && <span className="text-xs text-[#58755d]">Klip siap disimpan bersama hasil foto.</span>}</div>}
+      {shared && <p className="mt-3 text-xs text-[#8b7770]">Pengulangan foto per jepretan tersedia untuk sesi Solo; sesi bersama tetap mengambil foto secara sinkron.</p>}
+    </section>
+    <section hidden={step !== 3} aria-label="Kustomisasi hasil" className="mx-4 mb-5 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-serif text-lg font-semibold">Sentuhan akhir</h2><p className="mt-1 text-xs text-[#8b7770]">Pilih nuansa film dan stiker; lanjut secara manual kapan saja.</p></div><Sparkles size={18} className="text-[#b87869]" /></div>
+      <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => setSticker('')} aria-pressed={!sticker} className={`rounded-full border px-3 py-2 text-xs ${!sticker ? 'border-[#b97a6b] bg-[#b97a6b] text-white' : 'border-[#eaded1] bg-white text-[#705b55]'}`}>Tanpa stiker</button>{slotEmojis.map((item) => <button key={item} type="button" onClick={() => setSticker(item)} aria-pressed={sticker === item} className={`rounded-full border px-3 py-2 text-lg ${sticker === item ? 'border-[#b97a6b] bg-[#f7e9df]' : 'border-[#eaded1] bg-white'}`}>{item}</button>)}</div>
+      <p className="mt-3 text-[11px] leading-5 text-[#8b7770]">Kustomisasi tidak memakai timer; tekan Lanjut saat sudah siap. Filter dan stiker ikut dirender ke JPEG.</p>
+      {renderedPreview && <img src={renderedPreview} alt="Pratinjau hasil kustomisasi" className="mx-auto mt-4 max-h-[34rem] max-w-full rounded-xl object-contain shadow-md" />}
+    </section>
+    <section hidden={step !== 4} aria-label="Unduh hasil Photobox" className="mx-4 mb-5 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
+      <div className="text-center"><h2 className="font-serif text-2xl font-semibold">Hasilmu siap</h2><p className="mt-1 text-sm text-[#8b7770]">Foto tetap diproses dan disimpan secara lokal di perangkat ini.</p></div>
+      {renderedPreview && <img src={renderedPreview} alt="Hasil akhir Photobox" className="mx-auto mt-4 max-h-[38rem] max-w-full rounded-xl object-contain shadow-lg" />}
+      <div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" disabled={!renderedPreview} onClick={downloadRenderedPhoto} className="inline-flex items-center gap-2 rounded-xl bg-[#a95554] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><Download size={17} /> Unduh foto JPEG</button><button type="button" disabled={!videoBlob} onClick={downloadClip} className="inline-flex items-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-5 py-3 text-sm font-semibold text-[#654944] disabled:opacity-50"><Download size={17} /> Unduh video 5 detik</button></div>
+      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">QR lintas perangkat tidak tersedia karena hasil tidak diunggah ke server. Unduh foto dan video langsung di perangkat ini; file JPEG siap dicetak.</p>
+    </section>
     <footer className="flex items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span></footer>
   </div>;
 }
