@@ -83,6 +83,15 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
 
         {/* Right Navigation */}
         <div className="flex items-center gap-3">
+          <a
+            href="https://fatih.luminaspace.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-mono font-semibold text-blue-600 hover:underline"
+            style={{ fontFamily: "'Courier New', Courier, monospace" }}
+          >
+            About Me
+          </a>
           {activeTool ? (
             <button
               onClick={() => onSelectTool(null)}
