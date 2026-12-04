@@ -2,10 +2,22 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { APP_VERSION } from './app-version';
+
+console.info(`[fatihworkingtools] version ${APP_VERSION}`);
 
 if (import.meta.env.PROD) {
   const { registerSW } = await import('virtual:pwa-register');
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onRegisteredSW: (_url, registration) => {
+      if (!registration) return;
+      const checkForUpdate = () => { void registration.update().catch(() => undefined); };
+      checkForUpdate();
+      window.addEventListener('online', checkForUpdate);
+      window.setInterval(checkForUpdate, 60 * 60 * 1000);
+    },
+  });
 }
 
 createRoot(document.getElementById('root')!).render(

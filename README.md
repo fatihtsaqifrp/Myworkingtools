@@ -4,6 +4,21 @@ Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gam
 
 Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat dijamin di bawah satu menit untuk semua file. Ukuran/jumlah file, WASM yang perlu dimuat pertama kali, memori, dan kecepatan perangkat memengaruhi hasil.
 
+## Versi aplikasi
+
+Setiap kali aplikasi dibuka, versi empat angka dicetak di browser console, misalnya `1.0.0.0`.
+
+Format versi adalah `perubahan-besar.kategori.modul.update`:
+
+1. **Angka pertama** naik untuk perubahan besar aplikasi.
+2. **Angka kedua** naik untuk perubahan besar pada kategori/modul utama.
+3. **Angka ketiga** naik untuk perubahan kecil pada modul.
+4. **Angka keempat** naik otomatis pada setiap commit.
+
+Setelah clone repo, aktifkan hook Git satu kali dengan `npm run setup:hooks`. Commit biasa otomatis menaikkan angka keempat dan menambahkan versi ke pesan commit, misalnya `[v1.0.0.1] Update photobox`. Untuk menaikkan tingkat perubahan tertentu, set `APP_VERSION_BUMP` saat commit, misalnya `APP_VERSION_BUMP=module git commit -m "Update photobox"`. Nilai yang didukung: `major`, `category`, `module`, dan `update`. Setiap kenaikan tingkat akan mengatur ulang angka di sebelah kanannya ke `0`. Hook dilewati jika commit dibuat dengan `--no-verify`.
+
+Versi juga tampil di footer Photobox dan dicetak ke console saat app dimuat. Worker JavaScript di-precache saat kunjungan online pertama, sehingga alat bisa mengambil worker dari cache saat dipakai. File WebAssembly/model yang ukurannya besar tetap dimuat saat fitur terkait pertama kali digunakan.
+
 ---
 
 ## ⚡ Arsitektur & Rekayasa Performa Tinggi

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, ImagePlus, Sparkles, Timer, Video, X, Users, Copy } from 'lucide-react';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import { APP_VERSION } from '../../app-version';
 
 type Layout = { id: string; name: string; count: number; columns: number; aspect: string; previewAspect?: string; note: string };
 type PhotoSlot = { x: number; y: number; width: number; height: number; aboveTemplate?: boolean };
@@ -877,6 +878,6 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       {error && <p role="alert" className="mt-3 text-center text-xs text-[#a23e3e]">{error}</p>}
       <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">Grid JPEG menyimpan foto dan efek untuk dicetak. Grid video menggabungkan gerakan semua pose dengan filter, stiker, dan bingkai yang dipilih.</p>
     </section>
-    <footer className="flex items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span></footer>
+    <footer className="flex flex-wrap items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span><span className="ml-2 rounded-full border border-[#eadbc9] bg-white/70 px-2 py-0.5 font-mono" title="Versi aplikasi">v{APP_VERSION}</span></footer>
   </div>;
 }

@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+node scripts/bump-app-version.mjs
+git add src/app-version.ts
