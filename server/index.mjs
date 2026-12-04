@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import CloudConvert from 'cloudconvert';
 import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-receipt.mjs';
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
-import { getScheduledSeasonalTheme } from '../src/utils/seasonal-schedule.mjs';
+import { getScheduledSeasonalTheme, seasonalThemeIds } from '../src/utils/seasonal-schedule.mjs';
 import { generateShortSlug, normalizeDestination, normalizeShortSlug } from './short-links.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
@@ -30,7 +30,7 @@ const recentRequests = new Map();
 const aiJobs = new Map();
 const shortLinks = new Map();
 const MAX_SHORT_LINKS = 10000;
-const THEME_VALUES = new Set(['default', 'christmas', 'newyear']);
+const THEME_VALUES = new Set(seasonalThemeIds);
 let lastScheduledTheme = getScheduledSeasonalTheme();
 let activeTheme = lastScheduledTheme;
 const photoboxRooms = new Map();

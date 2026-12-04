@@ -85,6 +85,20 @@ const GROUPS = [
   { name: 'Keuangan', description: 'Pilih buku pribadi atau perusahaan dengan halaman pencatatan terpisah.', icon: Wallet },
 ];
 
+const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; eyebrow: string; title: string; accent: string; message: string; stickers: string[] }> = {
+  christmas: { name: 'Natal', eyebrow: '✦ SEASON OF GIVING · WINTER MAGIC ✦', title: 'Selamat Natal,', accent: 'beresin file dengan hangat.', message: 'Semoga setiap dokumen rapi dan setiap momen terasa lebih istimewa.', stickers: ['🎄', '🎁', '❄️', '🔔', '🍪', '⭐'] },
+  newyear: { name: 'Tahun Baru 2027', eyebrow: '✦ A FRESH START · A BRIGHTER YEAR ✦', title: 'Hello,', accent: '2027!', message: 'Awali tahun baru dengan ide segar dan semua pekerjaan yang lebih tertata.', stickers: ['🎆', '🥂', '✨', '🎊', '⭐', '🕛'] },
+  islamic: { name: 'Isra Mikraj', eyebrow: '☾ MALAM PENUH CAHAYA · ISRA MIKRAJ ☾', title: 'Selamat memperingati', accent: 'Isra Mikraj.', message: 'Semoga hari ini membawa ketenangan, inspirasi, dan kebaikan.', stickers: ['☾', '🕌', '✨', '⭐', '☪', '🌙'] },
+  imlek: { name: 'Imlek 2578', eyebrow: '福 · TAHUN BARU IMLEK · 福', title: 'Gong Xi Fa Cai,', accent: 'semoga penuh berkah.', message: 'Sambut tahun baru dengan keberuntungan, kebersamaan, dan semangat baru.', stickers: ['🏮', '🧧', '🐉', '✨', '🍊', '福'] },
+  nyepi: { name: 'Nyepi 1949 Saka', eyebrow: 'HARI SUCI NYEPI · TAHUN BARU SAKA', title: 'Hening sejenak,', accent: 'menyambut terang.', message: 'Semoga keheningan membawa kedamaian dan awal yang lebih jernih.', stickers: ['☁️', '🌙', '🕊️', '🌿', '✨', '🪷'] },
+  eid: { name: 'Hari Raya', eyebrow: 'TAKABALALLAHU MINNA WA MINKUM', title: 'Selamat Hari Raya,', accent: 'mohon maaf lahir batin.', message: 'Rayakan kebersamaan dan simpan momen baik bersama orang tersayang.', stickers: ['🌙', '🕌', '✨', '🌿', '⭐', '🤍'] },
+  christian: { name: 'Paskah', eyebrow: 'HOPE · RENEWAL · EASTER SEASON', title: 'Hari penuh harapan,', accent: 'sambut awal yang baru.', message: 'Semoga damai, kasih, dan harapan menyertai setiap langkah.', stickers: ['✝️', '🕊️', '🌷', '✨', '🤍', '🌿'] },
+  labour: { name: 'Hari Buruh', eyebrow: '1 MEI · HARI BURUH INTERNASIONAL', title: 'Rayakan karya,', accent: 'hargai setiap upaya.', message: 'Untuk semua tangan yang bekerja dan ide yang membuat perubahan.', stickers: ['✊', '⚙️', '🛠️', '✦', '📣', '⭐'] },
+  buddhist: { name: 'Waisak 2571 BE', eyebrow: 'DAMAI · WELAS ASIH · KEBIJAKSANAAN', title: 'Selamat Hari Waisak,', accent: 'semoga damai menyertai.', message: 'Semoga cinta kasih dan kebijaksanaan tumbuh dalam keseharian.', stickers: ['🪷', '☸️', '🕯️', '✨', '🌼', '☀️'] },
+  national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
+};
+
+
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'background-remover': Eraser, 'bulk-ocr': ScanText, merge: Combine, split: Scissors,
   organize: PanelsTopLeft, crop: Crop, compress: Minimize2, sign: FileSignature,
@@ -124,13 +138,14 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme}` : ''}`}>
         {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true"><div className="seasonal-garland"><span>🔴</span><span>🟡</span><span>🟢</span><span>🔴</span><span>🟡</span><span>🟢</span><span>🔴</span><span>🟡</span><span>🟢</span></div><span className="seasonal-hero-sticker seasonal-sticker-tree">🎄</span><span className="seasonal-hero-sticker seasonal-sticker-gift">🎁</span><span className="seasonal-hero-sticker seasonal-sticker-snow">❄️</span><span className="seasonal-hero-sticker seasonal-sticker-bell">🔔</span><div className="seasonal-holly seasonal-holly-left">❧</div><div className="seasonal-holly seasonal-holly-right">❧</div></div>}
         {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
+        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true"><span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span><span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span><span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span><span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span><span className="seasonal-hero-ribbon">{seasonalCopy[seasonalTheme].name}</span></div>}
         <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
         <div className="relative z-10 mx-auto max-w-3xl">
-          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">Alat untuk file</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalTheme === 'christmas' ? '✦ SEASON OF GIVING · WINTER MAGIC ✦' : '✦ A FRESH START · A BRIGHTER YEAR ✦'}</p>}
-          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'christmas' ? <>Selamat Natal, <span>beresin file dengan hangat.</span></> : seasonalTheme === 'newyear' ? <>Hello, <span>2027!</span></> : <>Beresin file, <span className="text-blue-600">tanpa ribet.</span></>}</h1>
-          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'christmas' ? 'Semoga setiap dokumen rapi dan setiap momen terasa lebih istimewa.' : seasonalTheme === 'newyear' ? 'Awali tahun baru dengan ide segar dan semua pekerjaan yang lebih tertata.' : 'Pilih alat, masukkan file, lalu beres. Semua bisa dilakukan langsung di sini.'}</p>
+          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">Alat untuk file</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalCopy[seasonalTheme].eyebrow}</p>}
+          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>Beresin file, <span className="text-blue-600">tanpa ribet.</span></> : <>{seasonalCopy[seasonalTheme].title} <span>{seasonalCopy[seasonalTheme].accent}</span></>}</h1>
+          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? 'Pilih alat, masukkan file, lalu beres. Semua bisa dilakukan langsung di sini.' : seasonalCopy[seasonalTheme].message}</p>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">Cari alat</span>
             <input
@@ -177,7 +192,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 onClick={() => onActiveGroupChange(group.name)}
                 className={`tool-card group relative isolate flex min-h-36 flex-col items-start overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
               >
-                {seasonalTheme !== 'default' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalTheme === 'christmas' ? ['🎄', '🎁', '❄️', '🔔', '🍪', '⭐'][index % 6] : ['🎆', '🥂', '✨', '🎊', '⭐', '🕛'][index % 6]}</span>}
+                {seasonalTheme !== 'default' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>}
                 <GroupIcon className="tool-card-icon" size={76} strokeWidth={1.2} aria-hidden="true" />
                 <span className="relative z-10 text-lg font-semibold text-slate-900 transition-colors group-hover:text-blue-700">{group.name}</span>
                 <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{group.description}</span>
@@ -204,13 +219,14 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           )}
           {visibleTools.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleTools.map((tool) => (
+              {visibleTools.map((tool, index) => (
                 <button
                   key={tool.id}
                   type="button"
                   onClick={() => onSelectTool(tool.id)}
-                  className="tool-card group relative isolate min-h-32 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                  className={`tool-card group relative isolate min-h-32 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
+                  {seasonalTheme !== 'default' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
                   {(() => {
                     const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
                     return <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />;

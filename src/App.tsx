@@ -58,6 +58,21 @@ const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-concrete': 12,
 };
 
+const THEME_OPTIONS: { id: SeasonalTheme; label: string; note: string }[] = [
+  { id: 'default', label: 'Default', note: 'Tema standar' },
+  { id: 'christmas', label: 'Natal', note: 'Salju, pinus, dan cahaya hangat' },
+  { id: 'newyear', label: 'Tahun Baru', note: 'Midnight blue dan kilau emas' },
+  { id: 'islamic', label: 'Hari besar Islam', note: 'Hijau zamrud dan bulan sabit' },
+  { id: 'imlek', label: 'Imlek', note: 'Merah keberuntungan dan emas' },
+  { id: 'nyepi', label: 'Nyepi', note: 'Biru senja dan suasana hening' },
+  { id: 'eid', label: 'Idulfitri & Iduladha', note: 'Hijau mint dan aksen emas' },
+  { id: 'christian', label: 'Paskah & hari raya Kristiani', note: 'Biru langit dan ivory' },
+  { id: 'labour', label: 'Hari Buruh', note: 'Merah bata dan charcoal' },
+  { id: 'buddhist', label: 'Waisak', note: 'Saffron, ivory, dan cahaya lembut' },
+  { id: 'national', label: 'Hari nasional Indonesia', note: 'Merah putih yang bersih' },
+];
+const THEME_IDS = THEME_OPTIONS.map(({ id }) => id);
+
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
@@ -71,7 +86,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = seasonalTheme;
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (themeColor) themeColor.content = seasonalTheme === 'christmas' ? '#991b1b' : seasonalTheme === 'newyear' ? '#0f172a' : '#2563eb';
+    const colors: Record<SeasonalTheme, string> = { default: '#2563eb', christmas: '#991b1b', newyear: '#0f172a', islamic: '#075e54', imlek: '#b91c1c', nyepi: '#475569', eid: '#047857', christian: '#2563eb', labour: '#b93832', buddhist: '#b7791f', national: '#b91c1c' };
+    if (themeColor) themeColor.content = colors[seasonalTheme];
   }, [seasonalTheme]);
 
   useEffect(() => {
@@ -84,13 +100,13 @@ export default function App() {
         const response = await fetch('/api/theme', { cache: 'no-store' });
         if (!response.ok) throw new Error('Theme unavailable');
         const data = await response.json();
-        if (active && ['default', 'christmas', 'newyear'].includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); }
+        if (active && THEME_IDS.includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); }
       } catch { if (active && !hasSyncedTheme) setSeasonalTheme(getScheduledSeasonalTheme()); }
     };
     const connectThemeSocket = () => {
       if (!active) return;
       themeSocket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/theme`);
-      themeSocket.onmessage = (event) => { try { const data = JSON.parse(event.data); if (['default', 'christmas', 'newyear'].includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); } } catch { /* Ignore malformed event and continue polling. */ } };
+      themeSocket.onmessage = (event) => { try { const data = JSON.parse(event.data); if (THEME_IDS.includes(data.theme)) { hasSyncedTheme = true; setSeasonalTheme(data.theme); } } catch { /* Ignore malformed event and continue polling. */ } };
       themeSocket.onclose = () => { if (active) reconnectTimer = window.setTimeout(connectThemeSocket, 5000); };
     };
     void refresh();
@@ -199,7 +215,7 @@ export default function App() {
 
       {/* Footer */}
       <Footer onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
-      {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">Pengaturan Global</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">Tema spesial</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">×</button></div><div className="mt-5 grid gap-2">{([{ id: 'default', label: 'Default', note: 'Standar dan profesional' }, { id: 'christmas', label: 'Spesial Natal', note: 'Salju, merah marun, dan hijau pinus' }, { id: 'newyear', label: 'Spesial Tahun Baru', note: 'Midnight navy dan kilau emas' }] as const).map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">Password admin<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? 'Menerapkan…' : 'Terapkan Global'}</button></div></form></div>}
+      {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">Pengaturan Global</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">Tema spesial</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">×</button></div><div className="mt-5 grid max-h-[45vh] gap-2 overflow-y-auto pr-1">{THEME_OPTIONS.map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">Password admin<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? 'Menerapkan…' : 'Terapkan Global'}</button></div></form></div>}
     </div>
   );
 }

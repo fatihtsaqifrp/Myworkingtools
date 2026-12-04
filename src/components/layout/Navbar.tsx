@@ -4,6 +4,17 @@ import type { ToolId } from '../../types';
 import { getToolFileFormat } from '../../utils/file-format';
 import type { SeasonalTheme } from './SeasonalEffects';
 
+const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string }>> = {
+  islamic: { mark: '☾', label: 'Islamic edition' },
+  imlek: { mark: '福', label: 'Lunar new year' },
+  nyepi: { mark: 'ॐ', label: 'Nyepi edition' },
+  eid: { mark: '✦', label: 'Eid edition' },
+  christian: { mark: '✝', label: 'Easter season' },
+  labour: { mark: '✊', label: 'Labour day' },
+  buddhist: { mark: '☸', label: 'Vesak edition' },
+  national: { mark: '🇮🇩', label: 'Indonesia edition' },
+};
+
 interface NavbarProps {
   activeTool: ToolId | null;
   onSelectTool: (id: ToolId | null) => void;
@@ -23,7 +34,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
     clickReset.current = window.setTimeout(() => { konversiClicks.current = 0; }, 2000);
   }
   return (
-    <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme}`}>
+    <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme} ${seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' ? 'seasonal-navbar-special' : ''}`}>
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
         {/* Brand with Courier Monospace Typography */}
         <button
@@ -45,7 +56,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-          </div> : seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo-transparent-v3.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo seasonal-special-logo-christmas" /> : <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo seasonal-special-logo-newyear" />}
+          </div> : seasonalTheme === 'christmas' ? <img src="/seasonal/christmas-logo-transparent-v3.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo seasonal-special-logo-christmas" /> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo seasonal-special-logo-newyear" /> : <span className="seasonal-event-brand"><span className={`seasonal-event-brand-mark seasonal-event-brand-mark-${seasonalTheme}`} aria-hidden="true">{specialBrand[seasonalTheme]?.mark ?? '✦'}</span><span className="seasonal-event-brand-copy"><strong>fatihworkingtools</strong><small>{specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span></span>}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>
