@@ -116,8 +116,10 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [recordingSlot, setRecordingSlot] = useState<number | null>(null);
   const [renderedPreview, setRenderedPreview] = useState('');
+  const [renderedVideoPreviewUrl, setRenderedVideoPreviewUrl] = useState('');
   const [cameraOn, setCameraOn] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
@@ -184,6 +186,8 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     return () => urls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
   }, [liveClips]);
   useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => { if (renderedVideoPreviewUrl) URL.revokeObjectURL(renderedVideoPreviewUrl); }, [renderedVideoPreviewUrl]);
+  useEffect(() => { setRenderedVideoPreviewUrl(''); }, [photos, liveClips]);
 
   useEffect(() => () => {
     if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
@@ -373,6 +377,164 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function downloadRenderedVideo() {
+    const clips = liveClips.slice(0, layout.count);
+    if (clips.length < layout.count || clips.some((clip) => !clip)) {
+      setError('Lengkapi semua Live Photo sebelum mengunduh grid video.');
+      return;
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      setError('Browser ini belum mendukung perekaman grid video.');
+      return;
+    }
+    setIsExportingVideo(true);
+    const urls = clips.map((clip) => URL.createObjectURL(clip!));
+    const videos = urls.map((url) => {
+      const video = document.createElement('video');
+      video.src = url;
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      return video;
+    });
+    try {
+      await Promise.all(videos.map((video) => new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error('Video pose gagal dibaca.'));
+        video.load();
+      })));
+      await Promise.all(videos.map((video) => video.play()));
+
+      const canvas = document.createElement('canvas');
+      const width = 1200;
+      const rows = Math.ceil(layout.count / layout.columns);
+      const gap = frame.template ? 0 : frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 24;
+      const margin = frame.template ? 0 : frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 68;
+      const cellWidth = (width - margin * 2 - gap * (layout.columns - 1)) / layout.columns;
+      const cellHeight = cellWidth / photoAspect;
+      const topSpace = frame.template || frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 136;
+      const bottomSpace = frame.template || frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 120;
+      canvas.width = width;
+      canvas.height = frame.template && frame.templateAspect
+        ? Math.round(width * Number(frame.templateAspect.split('/')[1].trim()) / Number(frame.templateAspect.split('/')[0].trim()))
+        : Math.round(topSpace + rows * cellHeight + (rows - 1) * gap + bottomSpace);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Tidak dapat menyiapkan kanvas video.');
+      let templateImage: HTMLImageElement | null = null;
+      if (frame.template) {
+        templateImage = new Image();
+        templateImage.src = frame.template;
+        await new Promise<void>((resolve, reject) => {
+          templateImage!.onload = () => resolve();
+          templateImage!.onerror = () => reject(new Error('Bingkai gagal dimuat.'));
+        });
+      }
+      let overlayImage: HTMLImageElement | null = null;
+      if (frame.overlay) {
+        overlayImage = new Image();
+        overlayImage.src = frame.overlay;
+        await new Promise<void>((resolve, reject) => {
+          overlayImage!.onload = () => resolve();
+          overlayImage!.onerror = () => reject(new Error('Lapisan bingkai gagal dimuat.'));
+        });
+      }
+      const drawCover = (video: HTMLVideoElement, x: number, y: number, w: number, h: number) => {
+        const scale = Math.max(w / video.videoWidth, h / video.videoHeight);
+        const drawWidth = video.videoWidth * scale;
+        const drawHeight = video.videoHeight * scale;
+        context.save();
+        context.beginPath();
+        context.rect(x, y, w, h);
+        context.clip();
+        context.filter = selectedFilter;
+        context.drawImage(video, x + (w - drawWidth) / 2, y + (h - drawHeight) / 2, drawWidth, drawHeight);
+        context.restore();
+      };
+      let stopped = false;
+      const paint = () => {
+        if (stopped) return;
+        context.fillStyle = frame.paper;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        if (frame.template && frame.slots) {
+          frame.slots.forEach((slot, index) => {
+            if (!slot.aboveTemplate) drawCover(videos[index], slot.x * canvas.width, slot.y * canvas.height, slot.width * canvas.width, slot.height * canvas.height);
+          });
+          if (templateImage) context.drawImage(templateImage, 0, 0, canvas.width, canvas.height);
+          frame.slots.forEach((slot, index) => {
+            if (slot.aboveTemplate) drawCover(videos[index], slot.x * canvas.width, slot.y * canvas.height, slot.width * canvas.width, slot.height * canvas.height);
+            if (sticker) {
+              context.font = `${Math.max(28, Math.min(slot.width * canvas.width, slot.height * canvas.height) * .18)}px sans-serif`;
+              context.textAlign = 'center';
+              context.textBaseline = 'middle';
+              context.fillText(sticker, (slot.x + slot.width * .82) * canvas.width, (slot.y + slot.height * .18) * canvas.height);
+            }
+          });
+        } else {
+          Array.from({ length: layout.count }, (_, index) => {
+            const x = margin + (index % layout.columns) * (cellWidth + gap);
+            const y = topSpace + Math.floor(index / layout.columns) * (cellHeight + gap);
+            drawCover(videos[index], x, y, cellWidth, cellHeight);
+            if (overlayImage) context.drawImage(overlayImage, x, y, cellWidth, cellHeight);
+            if (sticker) {
+              context.font = `${Math.max(28, Math.min(cellWidth, cellHeight) * .18)}px sans-serif`;
+              context.textAlign = 'center';
+              context.textBaseline = 'middle';
+              context.fillText(sticker, x + cellWidth * .82, y + cellHeight * .18);
+            }
+          });
+          if (frame.id !== 'plain' && frame.id !== 'sylvanian') {
+            context.strokeStyle = frame.trim;
+            context.lineWidth = 12;
+            context.strokeRect(14, 14, width - 28, canvas.height - 28);
+          }
+        }
+        if (!stopped) window.requestAnimationFrame(paint);
+      };
+      paint();
+      const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(canvas.captureStream(30), mimeType ? { mimeType } : undefined);
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      recorder.start();
+      const duration = Math.max(...videos.map((video) => Number.isFinite(video.duration) ? video.duration : 0), 3);
+      await new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(1500, Math.min(duration, 15) * 1000)));
+      stopped = true;
+      recorder.stop();
+      await new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+      const recordedBlob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      setRenderedVideoPreviewUrl(URL.createObjectURL(recordedBlob));
+      const converter = new Worker(new URL('../../workers/photobox-video.worker.ts', import.meta.url), { type: 'module' });
+      let mp4Buffer: ArrayBuffer;
+      try {
+        mp4Buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+          converter.onmessage = (event: MessageEvent<{ type: 'done' | 'error'; buffer?: ArrayBuffer; error?: string }>) => {
+            if (event.data.type === 'done' && event.data.buffer) resolve(event.data.buffer);
+            else if (event.data.type === 'error') reject(new Error(event.data.error || 'Grid video gagal dikonversi ke MP4.'));
+          };
+          converter.onerror = () => reject(new Error('Konversi MP4 gagal dijalankan.'));
+          converter.postMessage({ video: recordedBlob });
+        });
+      } finally {
+        converter.terminate();
+      }
+      const blob = new Blob([mp4Buffer], { type: 'video/mp4' });
+      const videoUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = videoUrl;
+      link.download = `photobox-grid-${Date.now()}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(videoUrl), 1000);
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Grid video gagal dibuat. Coba browser lain.');
+    } finally {
+      setIsExportingVideo(false);
+      videos.forEach((video) => { video.pause(); video.src = ''; });
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }
   }
   async function connectRoom(action: 'create' | 'join') {
     if (roomConnectingRef.current || roomCode) return;
@@ -606,7 +768,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       {photo
         ? <img src={photo} alt={`Foto pose ${index + 1}`} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter }} />
         : <div className="absolute inset-0 grid place-items-center text-xs text-[#8b7770]">{`Pose ${index + 1}`}</div>}
-      {clipUrl && <video src={clipUrl} poster={photo} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} onError={(event) => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)' }} />}
+      {clipUrl && <video src={clipUrl} poster={photo} autoPlay loop muted playsInline aria-label={`Live Photo pose ${index + 1}`} onPlaying={(event) => { event.currentTarget.style.opacity = '1'; }} onError={(event) => { event.currentTarget.style.display = 'none'; }} className="absolute inset-0 h-full w-full object-cover" style={{ filter: selectedFilter, transform: 'scaleX(-1)', opacity: 0, transition: 'opacity 150ms ease' }} />}
       {frame.overlay && <img src={frame.overlay} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full object-fill" />}
       {sticker && photo && <span className="pointer-events-none absolute right-[8%] top-[8%] text-2xl drop-shadow">{sticker}</span>}
     </div>;
@@ -688,10 +850,11 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       {hasLivePhotos ? renderLivePhotoPreview() : renderedPreview && <img src={renderedPreview} alt="Pratinjau hasil kustomisasi" className="mx-auto mt-4 max-h-[34rem] max-w-full rounded-xl object-contain shadow-md" />}
     </section>
     <section hidden={step !== 4} aria-label="Unduh hasil Photobox" className="mx-4 mb-5 rounded-2xl border border-[#eadbc9] bg-white/70 p-4 sm:mx-7">
-      <div className="text-center"><h2 className="font-serif text-2xl font-semibold">Hasilmu siap</h2><p className="mt-1 text-sm text-[#8b7770]">Live Photo tampil langsung di dalam grid bingkai. Foto JPEG siap diunduh.</p></div>
-      {hasLivePhotos ? <div className="mx-auto mt-4 max-h-[70vh] overflow-auto">{renderLivePhotoPreview()}</div> : renderedPreview && <img src={renderedPreview} alt="Hasil akhir Photobox" className="mx-auto mt-4 max-h-[38rem] max-w-full rounded-xl object-contain shadow-lg" />}
-      <div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" disabled={!renderedPreview} onClick={downloadRenderedPhoto} className="inline-flex items-center gap-2 rounded-xl bg-[#a95554] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><Download size={17} /> Unduh foto JPEG</button></div>
-      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">QR lintas perangkat tidak tersedia karena hasil tidak diunggah ke server. Live Photo tetap diputar di grid ini; JPEG disimpan lokal untuk dicetak.</p>
+      <div className="text-center"><h2 className="font-serif text-2xl font-semibold">Hasilmu siap</h2><p className="mt-1 text-sm text-[#8b7770]">{renderedVideoPreviewUrl ? 'Preview video grid dengan efek dan bingkai sudah siap.' : 'Live Photo tampil langsung di dalam grid bingkai. Grid JPEG siap diunduh.'}</p></div>
+      {renderedVideoPreviewUrl ? <video key={renderedVideoPreviewUrl} src={renderedVideoPreviewUrl} autoPlay loop muted playsInline controls aria-label="Pratinjau video grid photobox" className="mx-auto mt-4 max-h-[70vh] max-w-full rounded-xl object-contain shadow-lg" /> : hasLivePhotos ? <div className="mx-auto mt-4 max-h-[70vh] overflow-auto">{renderLivePhotoPreview()}</div> : renderedPreview && <img src={renderedPreview} alt="Hasil akhir Photobox" className="mx-auto mt-4 max-h-[38rem] max-w-full rounded-xl object-contain shadow-lg" />}
+      <div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" disabled={!renderedPreview} onClick={downloadRenderedPhoto} className="inline-flex items-center gap-2 rounded-xl bg-[#a95554] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><Download size={17} /> Unduh grid JPEG</button><button type="button" disabled={isExportingVideo || liveClips.slice(0, layout.count).length < layout.count || liveClips.slice(0, layout.count).some((clip) => !clip)} onClick={() => void downloadRenderedVideo()} className="inline-flex items-center gap-2 rounded-xl border border-[#a95554] bg-white px-5 py-3 text-sm font-semibold text-[#914949] disabled:cursor-not-allowed disabled:opacity-50"><Download size={17} /> {isExportingVideo ? 'Membuat MP4…' : 'Unduh grid MP4'}</button></div>
+      {error && <p role="alert" className="mt-3 text-center text-xs text-[#a23e3e]">{error}</p>}
+      <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-5 text-[#8b7770]">Grid JPEG menyimpan foto dan efek untuk dicetak. Grid video menggabungkan gerakan semua pose dengan filter, stiker, dan bingkai yang dipilih.</p>
     </section>
     <footer className="flex items-center justify-center gap-2 border-t border-[#eadbc9] bg-[#f8f0e6] px-4 py-3 text-xs text-[#947b70]"><Sparkles size={13} /> made for the moments you want to keep <span>♡</span></footer>
   </div>;
