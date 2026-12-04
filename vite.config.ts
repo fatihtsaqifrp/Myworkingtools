@@ -16,7 +16,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      filename: 'sw-v3.js',
+      filename: 'sw-v4.js',
       includeAssets: ['favicon.svg', 'seasonal/*'],
       manifest: {
         name: 'fatihworkingtools — PDF, Office & Productivity Tools',
@@ -36,7 +36,7 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 70 * 1024 * 1024,
-        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'assets/index-*.js'],
+        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'assets/index-*.js', 'assets/PhotoboxTool-*.js'],
         navigateFallbackDenylist: [/^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
         runtimeCaching: [
           {
