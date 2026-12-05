@@ -468,9 +468,14 @@ body {
 
 [data-theme="christmas"] .dashboard-hero { border-radius: 28px; background: linear-gradient(135deg, rgb(255 255 255 / 82%), rgb(240 249 255 / 86%), rgb(254 242 242 / 75%)); box-shadow: 0 14px 44px rgb(20 83 45 / 8%); }
 [data-theme="christmas"] .tool-card { background-color: rgb(255 255 255 / 88%); backdrop-filter: blur(8px); }
-[data-theme="christmas"] .tool-card:hover { border-color: #b91c1c; box-shadow: 0 10px 24px rgb(20 83 45 / 12%); }
+[data-theme="christmas"] .tool-card { box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 8px 22px rgb(148 163 184 / 13%), 0 2px 5px rgb(71 85 105 / 5%); }
+[data-theme="christmas"] .tool-card:hover { border-color: #b91c1c; box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 12px 28px rgb(148 163 184 / 19%), 0 3px 8px rgb(71 85 105 / 7%); }
 [data-theme="christmas"] main .rounded-xl.border,
 [data-theme="christmas"] main .rounded-2xl.border { border-color: #e5daca; }
+[data-theme="christmas"] main :is(div, section, article).rounded-xl.border,
+[data-theme="christmas"] main :is(div, section, article).rounded-2xl.border {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 92%), 0 7px 20px rgb(148 163 184 / 11%), 0 2px 5px rgb(71 85 105 / 4%);
+}
 [data-theme="christmas"] main button[class*="bg-blue-600"],
 [data-theme="christmas"] main button[class*="bg-blue-700"] { background-color: #991b1b; }
 [data-theme="christmas"] main button[class*="text-blue-600"],
