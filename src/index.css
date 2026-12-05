@@ -555,6 +555,8 @@ body {
 .seasonal-category-card { box-shadow: 0 12px 28px rgb(43 35 31 / 8%); }
 .christmas-frost-card { border-color: #E8DEC8 !important; background: linear-gradient(to bottom, #fff, #FDFBF7) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 8px 22px rgb(148 163 184 / 13%), 0 2px 5px rgb(71 85 105 / 5%); }
 .app-shell[data-theme="christmas"] .tool-card.christmas-frost-card:hover { transform: translateY(-0.25rem); border-color: rgb(139 30 36 / 40%) !important; box-shadow: 0 12px 28px -8px rgb(139 30 36 / 12%) !important; }
+.christmas-card-watermark { opacity: .72; transform: translate(8px, 8px) rotate(-10deg) scale(.9); transform-origin: bottom right; transition: opacity 300ms ease, transform 600ms cubic-bezier(.2, .75, .25, 1), filter 300ms ease; }
+.tool-card:hover .christmas-card-watermark, .tool-card:focus-visible .christmas-card-watermark { opacity: 1; transform: translate(-3px, -5px) rotate(7deg) scale(1.12); filter: drop-shadow(0 4px 5px rgb(139 30 36 / 12%)); }
 .seasonal-category-card-newyear { border-color: #d7bb64 !important; background: linear-gradient(145deg, #fffdf5, #f6f7fb 56%, #fff9e7) !important; }
 .seasonal-category-card-newyear::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: linear-gradient(90deg, #172554, #eab308, #94a3b8); content: ""; }
 .seasonal-category-sticker { position: absolute; z-index: 2; top: 12px; right: 16px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 14px; background: rgb(255 255 255 / 78%); box-shadow: 0 4px 12px rgb(48 37 31 / 10%); font-size: 23px; transform: rotate(7deg); transition: transform .25s ease; }

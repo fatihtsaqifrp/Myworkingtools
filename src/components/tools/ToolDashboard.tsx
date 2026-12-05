@@ -120,7 +120,7 @@ function ChristmasCardDecor({ category, index }: { category: string; index: numb
       <span className="pointer-events-none absolute -top-2.5 inset-x-0 z-10">
         <SoftFrostSnowCapSVG flip={index % 2 === 1} />
       </span>
-      <span className="pointer-events-none absolute bottom-1 right-1 z-0">
+      <span className="christmas-card-watermark pointer-events-none absolute bottom-1 right-1 z-0">
         <Watermark />
       </span>
       <span className="pointer-events-none absolute right-2 top-1 z-20">
