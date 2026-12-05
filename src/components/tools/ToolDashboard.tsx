@@ -168,7 +168,25 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme}` : ''}`}>
-        {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true"><div className="seasonal-garland">{Array.from({ length: 11 }, (_, index) => <span key={index} />)}</div><span className="christmas-hero-ornament christmas-hero-ornament-left" /><span className="christmas-hero-ornament christmas-hero-ornament-right" /><span className="christmas-hero-star christmas-hero-star-left" /><span className="christmas-hero-star christmas-hero-star-right" /></div>}
+        {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true">
+          <div className="seasonal-garland">{Array.from({ length: 11 }, (_, index) => <span key={index} />)}</div>
+          <svg className="christmas-hero-tree" viewBox="0 0 240 380" fill="none" preserveAspectRatio="xMidYMax meet">
+            <path d="M120 10 98 58h14L76 109h20L54 159h24L34 215h57l-16 42h34l-13 37h48l-13-37h34l-16-42h57l-44-56h24l-42-50h20l-36-51h14L120 10Z" fill="#17633C" />
+            <path d="M108 294h24v53h-24z" fill="#8B5A35" />
+            <path d="M79 111c22 19 59 22 84 3M59 161c30 25 91 29 122 4M40 216c38 28 121 33 160 2" stroke="#D5B65D" strokeOpacity=".76" strokeWidth="4" strokeLinecap="round" />
+            <path d="m120 0 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1 5-12Z" fill="#C59B27" />
+            <circle cx="102" cy="91" r="7" fill="#9B262D" />
+            <circle cx="143" cy="137" r="7" fill="#C59B27" />
+            <circle cx="89" cy="184" r="8" fill="#C59B27" />
+            <circle cx="154" cy="207" r="8" fill="#9B262D" />
+            <circle cx="111" cy="246" r="7" fill="#9B262D" />
+            <circle cx="146" cy="267" r="7" fill="#C59B27" />
+          </svg>
+          <span className="christmas-hero-ornament christmas-hero-ornament-left" />
+          <span className="christmas-hero-ornament christmas-hero-ornament-right" />
+          <span className="christmas-hero-star christmas-hero-star-left" />
+          <span className="christmas-hero-star christmas-hero-star-right" />
+        </div>}
         {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
         {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true"><span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span><span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span><span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span><span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span><span className="seasonal-hero-ribbon">{seasonalCopy[seasonalTheme].name}</span></div>}
         <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
