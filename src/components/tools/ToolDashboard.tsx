@@ -9,10 +9,16 @@ import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 import {
   BaubleWatermarkSVG,
+  ChristmasCardAccentSVG,
   ChristmasFrameWatermarkSVG,
+  CoinsWatermarkSVG,
+  FilmWatermarkSVG,
+  GearWatermarkSVG,
   GiftBoxWatermarkSVG,
-  MiniHollyAccentSVG,
+  HealthWatermarkSVG,
+  OfficeBookWatermarkSVG,
   SoftFrostSnowCapSVG,
+  SnowflakeWatermarkSVG,
   WaxSealDocWatermarkSVG,
 } from '../common/ChristmasCardOrnaments';
 
@@ -113,7 +119,19 @@ function ChristmasCardDecor({ category, index }: { category: string; index: numb
       ? WaxSealDocWatermarkSVG
       : category === 'Dokumen'
         ? GiftBoxWatermarkSVG
-        : BaubleWatermarkSVG;
+        : category === 'Office Suite'
+          ? OfficeBookWatermarkSVG
+          : category === 'Media'
+            ? FilmWatermarkSVG
+            : category === 'Lainnya'
+              ? SnowflakeWatermarkSVG
+              : category === 'Engineering'
+                ? GearWatermarkSVG
+                : category === 'Kesehatan'
+                  ? HealthWatermarkSVG
+                  : category === 'Keuangan'
+                    ? CoinsWatermarkSVG
+                    : BaubleWatermarkSVG;
 
   return (
     <>
@@ -124,7 +142,7 @@ function ChristmasCardDecor({ category, index }: { category: string; index: numb
         <Watermark />
       </span>
       <span className="pointer-events-none absolute right-2 top-1 z-20">
-        <MiniHollyAccentSVG />
+        <ChristmasCardAccentSVG category={category} />
       </span>
     </>
   );
