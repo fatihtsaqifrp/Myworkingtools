@@ -4,10 +4,10 @@ export type SeasonalTheme = 'default' | 'christmas' | 'newyear' | 'islamic' | 'i
 
 export function SeasonalEffects({ theme }: { theme: SeasonalTheme }) {
   if (theme === 'default') return null;
-  const particles = Array.from({ length: theme === 'christmas' ? 28 : 22 }, (_, index) => ({
+  const particles = Array.from({ length: theme === 'christmas' ? 48 : 22 }, (_, index) => ({
     left: `${(index * 37 + 11) % 100}%`,
     delay: `${-((index * 13) % 19)}s`,
-    duration: `${12 + ((index * 7) % 15)}s`,
+    duration: `${theme === 'christmas' ? 10 + ((index * 7) % 15) : 12 + ((index * 7) % 15)}s`,
     size: `${theme === 'christmas' ? 3 + (index % 5) : 3 + (index % 4)}px`,
     drift: `${((index * 19) % 100) - 50}px`,
   }));

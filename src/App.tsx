@@ -140,11 +140,6 @@ export default function App() {
         <FileImage className="background-tool-icon background-icon-five absolute bottom-[13%] right-[31%] h-6 w-6 text-orange-500" />
         <Files className="background-tool-icon background-icon-six absolute right-[16%] top-[72%] h-7 w-7 text-blue-500" />
       </div>
-      {seasonalTheme === 'christmas' && <div aria-hidden="true" className="christmas-scene">
-        <span className="christmas-scene-sleigh">🛷🎅🏻</span>
-        <span className="christmas-scene-tree christmas-scene-tree-left">🎄</span>
-        <span className="christmas-scene-tree christmas-scene-tree-right">🎄</span>
-      </div>}
       {/* Top Navigation */}
       <Navbar
         activeTool={activeTool}
@@ -219,7 +214,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <Footer onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
+      <Footer seasonalTheme={seasonalTheme} onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
       {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">Pengaturan Global</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">Tema spesial</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">×</button></div><div className="mt-5 grid max-h-[45vh] gap-2 overflow-y-auto pr-1">{THEME_OPTIONS.map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">Password admin<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? 'Menerapkan…' : 'Terapkan Global'}</button></div></form></div>}
     </div>
   );
