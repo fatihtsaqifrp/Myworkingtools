@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -72,6 +72,12 @@ const THEME_OPTIONS: { id: SeasonalTheme; label: string; note: string }[] = [
   { id: 'national', label: 'Hari nasional Indonesia', note: 'Merah putih yang bersih' },
 ];
 const THEME_IDS = THEME_OPTIONS.map(({ id }) => id);
+const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
+  left: `${(index * 47 + 7) % 100}%`,
+  top: `${(index * 67 + 13) % 100}%`,
+  delay: `${-((index * 17) % 48) / 10}s`,
+  size: `${4 + (index % 3) * 2}px`,
+}));
 
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
@@ -140,6 +146,13 @@ export default function App() {
         <FileImage className="background-tool-icon background-icon-five absolute bottom-[13%] right-[31%] h-6 w-6 text-orange-500" />
         <Files className="background-tool-icon background-icon-six absolute right-[16%] top-[72%] h-7 w-7 text-blue-500" />
       </div>
+      {seasonalTheme === 'christmas' && <div aria-hidden="true" className="christmas-background-sparkles">
+        {christmasGlints.map((glint, index) => <span
+          key={index}
+          className={`christmas-background-glint christmas-background-glint-${index % 3}`}
+          style={{ '--glint-left': glint.left, '--glint-top': glint.top, '--glint-delay': glint.delay, '--glint-size': glint.size } as CSSProperties}
+        />)}
+      </div>}
       {/* Top Navigation */}
       <Navbar
         activeTool={activeTool}

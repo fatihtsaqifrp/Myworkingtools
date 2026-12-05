@@ -467,13 +467,17 @@ body {
 
 .app-shell[data-theme="christmas"] {
   background-color: #f7fafc;
-  background-image:
-    radial-gradient(ellipse at 78% 5%, rgb(186 230 253 / 30%), transparent 48%),
-    radial-gradient(ellipse at 8% 52%, rgb(220 252 231 / 20%), transparent 44%),
-    radial-gradient(circle at 14% 15%, rgb(255 255 255 / 90%) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 77% 28%, rgb(255 255 255 / 72%) 0 1px, transparent 1.8px),
-    linear-gradient(135deg, #fbfdff, #f4f8fa);
+  background-image: url('/seasonal/christmas-background.jpg');
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
 }
+.christmas-background-sparkles { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.christmas-background-glint { position: absolute; top: var(--glint-top); left: var(--glint-left); width: var(--glint-size); aspect-ratio: 1; background: #c59b27; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: christmas-background-twinkle 4.8s ease-in-out var(--glint-delay) infinite; }
+.christmas-background-glint-1 { background: #8b1e24; }
+.christmas-background-glint-2 { background: #fff; }
+@keyframes christmas-background-twinkle { 0%, 100% { opacity: .12; transform: scale(.65) rotate(0); } 50% { opacity: .78; transform: scale(1.25) rotate(18deg); } }
 
 [data-theme="christmas"] .dashboard-hero {
   border-radius: 28px;
