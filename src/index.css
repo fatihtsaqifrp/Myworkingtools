@@ -330,7 +330,7 @@ body {
 .seasonal-module-sticker { position: absolute; z-index: 2; top: 13px; right: 15px; display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid color-mix(in srgb, var(--seasonal-glow) 42%, white); border-radius: 12px; background: color-mix(in srgb, white 82%, var(--seasonal-wash)); font-size: 19px; box-shadow: 0 4px 12px color-mix(in srgb, var(--seasonal-deep) 10%, transparent); animation: seasonal-emblem-float 5.5s ease-in-out infinite; }
 .seasonal-category-card:hover, .seasonal-module-card:hover { transform: translateY(-3px); border-color: var(--seasonal-accent) !important; box-shadow: 0 16px 34px color-mix(in srgb, var(--seasonal-deep) 15%, transparent); }
 @media (max-width: 639px) { .seasonal-hero-emblem { top: 8%; left: 4%; width: 46px; font-size: 26px; } .seasonal-hero-motif-one { top: 10%; right: 7%; font-size: 24px; } .seasonal-hero-motif-two { right: 6%; bottom: 8%; font-size: 23px; } .seasonal-hero-motif-three { bottom: 9%; left: 9%; font-size: 22px; } .seasonal-hero-ribbon { right: 7%; bottom: 4%; font-size: 8px; } }
-@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker, .seasonal-garland span, .christmas-hero-ornament, .christmas-hero-star { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker, .seasonal-garland span, .christmas-hero-ornament, .christmas-hero-star, .christmas-santa-header-art { animation: none; } }
 
 .seasonal-navbar-christmas > div > button > div { border-color: #d8c58c; }
 .seasonal-navbar-newyear > div > button > div { border-color: #d6b54b; }
@@ -355,12 +355,13 @@ body {
   object-fit: contain;
   mix-blend-mode: normal;
 }
-.christmas-brand-lockup { display: inline-flex; flex: 0 1 auto; align-items: center; gap: clamp(4px, .7vw, 10px); }
-.christmas-santa-header-video { display: block; width: clamp(48px, 5vw, 70px); height: clamp(48px, 5vw, 70px); flex: 0 0 auto; aspect-ratio: 1; border: 2px solid #d8c58c; border-radius: 50%; background: #193c32; box-shadow: 0 3px 12px rgb(20 83 45 / 16%), inset 0 0 0 3px rgb(255 255 255 / 70%); object-fit: cover; object-position: 50% 18%; }
+.christmas-brand-lockup { display: inline-flex; flex: 0 1 auto; align-items: center; gap: clamp(2px, .35vw, 6px); }
+.christmas-santa-header-art { display: block; width: clamp(72px, 8vw, 104px); height: clamp(54px, 6.2vw, 78px); flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 3px 4px rgb(68 36 27 / 13%)); animation: christmas-santa-bob 4s ease-in-out infinite; }
 @media (max-width: 639px) {
   .seasonal-navbar-christmas .seasonal-special-logo-christmas { width: min(142px, 39vw); max-height: 60px; }
-  .christmas-santa-header-video { width: 44px; height: 44px; }
+  .christmas-santa-header-art { width: 80px; height: 58px; }
 }
+@media (max-width: 399px) { .seasonal-navbar-christmas .seasonal-special-logo-christmas { width: min(126px, 36vw); } .christmas-santa-header-art { width: 66px; height: 50px; } }
 
 .app-shell[data-theme="christmas"] .app-background-icons,
 .app-shell[data-theme="christmas"] .dashboard-hero-orbit,
@@ -422,6 +423,7 @@ body {
 .christmas-hero-star-left { left: 25%; }
 .christmas-hero-star-right { right: 26%; animation-delay: -1.2s; }
 
+@keyframes christmas-santa-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
 @keyframes holiday-float {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -9px; }
