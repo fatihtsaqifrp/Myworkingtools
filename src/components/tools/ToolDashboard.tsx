@@ -188,6 +188,17 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme}` : ''}`}>
         {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true">
           <div className="seasonal-garland">{Array.from({ length: 11 }, (_, index) => <span key={index} />)}</div>
+          <svg className="christmas-hero-forest" viewBox="0 0 520 300" fill="none" preserveAspectRatio="xMidYMax meet">
+            <g fill="#17633C">
+              <path d="m57 285 37-62H75l31-49H89l35-53 35 53h-17l31 49h-19l37 62H57Z" />
+              <path d="m171 288 47-80h-24l39-62h-20l43-65 43 65h-20l39 62h-24l47 80H171Z" />
+              <path d="m330 291 36-60h-18l30-48h-15l34-52 34 52h-15l30 48h-18l36 60H330Z" />
+              <path d="m0 293 27-45H14l23-38H25l27-42 27 42H67l23 38H77l27 45H0Z" />
+              <path d="m420 294 31-52h-15l25-40h-13l29-45 29 45h-13l25 40h-15l31 52h-114Z" />
+            </g>
+            <g fill="#8B5A35"><path d="M111 285h11v15h-11zM252 285h13v15h-13zM384 287h10v13h-10zM45 290h8v10h-8zM478 290h9v10h-9z" /></g>
+            <g fill="#D5B65D" opacity=".8"><circle cx="105" cy="194" r="3"/><circle cx="239" cy="166" r="3"/><circle cx="390" cy="203" r="3"/><circle cx="52" cy="245" r="2.5"/><circle cx="476" cy="246" r="2.5"/></g>
+          </svg>
           <svg className="christmas-hero-tree" viewBox="0 0 240 380" fill="none" preserveAspectRatio="xMidYMax meet">
             <path d="M120 10 98 58h14L76 109h20L54 159h24L34 215h57l-16 42h34l-13 37h48l-13-37h34l-16-42h57l-44-56h24l-42-50h20l-36-51h14L120 10Z" fill="#17633C" />
             <path d="M108 294h24v53h-24z" fill="#8B5A35" />
