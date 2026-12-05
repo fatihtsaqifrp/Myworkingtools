@@ -7,6 +7,14 @@ import {
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import {
+  BaubleWatermarkSVG,
+  ChristmasFrameWatermarkSVG,
+  GiftBoxWatermarkSVG,
+  MiniHollyAccentSVG,
+  SoftFrostSnowCapSVG,
+  WaxSealDocWatermarkSVG,
+} from '../common/ChristmasCardOrnaments';
 
 interface ToolItem {
   id: ToolId;
@@ -98,6 +106,30 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
 };
 
+function ChristmasCardDecor({ category, index }: { category: string; index: number }) {
+  const Watermark = category === 'Gambar'
+    ? ChristmasFrameWatermarkSVG
+    : category === 'PDF'
+      ? WaxSealDocWatermarkSVG
+      : category === 'Dokumen'
+        ? GiftBoxWatermarkSVG
+        : BaubleWatermarkSVG;
+
+  return (
+    <>
+      <span className="pointer-events-none absolute -top-2.5 inset-x-0 z-10">
+        <SoftFrostSnowCapSVG flip={index % 2 === 1} />
+      </span>
+      <span className="pointer-events-none absolute bottom-1 right-1 z-0">
+        <Watermark />
+      </span>
+      <span className="pointer-events-none absolute right-2 top-1 z-20">
+        <MiniHollyAccentSVG />
+      </span>
+    </>
+  );
+}
+
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'background-remover': Eraser, 'bulk-ocr': ScanText, merge: Combine, split: Scissors,
@@ -185,20 +217,24 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           {GROUPS.map((group, index) => {
             const count = TOOLS.filter((tool) => tool.group === group.name).length;
             const GroupIcon = group.icon;
+            const isChristmas = seasonalTheme === 'christmas';
             return (
               <button
                 key={group.name}
                 type="button"
                 onClick={() => onActiveGroupChange(group.name)}
-                className={`tool-card group relative isolate flex min-h-36 flex-col items-start overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
+                className={`tool-card group relative isolate flex min-h-36 flex-col items-start rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
               >
-                {seasonalTheme === 'christmas' && <span className="seasonal-card-snowfall" aria-hidden="true"><i /><i /><i /></span>}
+                {isChristmas && <ChristmasCardDecor category={group.name} index={index} />}
                 {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>}
-                <GroupIcon className="tool-card-icon" size={76} strokeWidth={1.2} aria-hidden="true" />
-                <span className="relative z-10 text-lg font-semibold text-slate-900 transition-colors group-hover:text-blue-700">{group.name}</span>
+                <GroupIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={76} strokeWidth={1.2} aria-hidden="true" />
+                <span className={`relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{group.name}</span>
                 <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{group.description}</span>
-                <span className="relative z-10 mt-auto flex w-full items-center justify-between pt-4 text-xs font-medium text-slate-500">
-                  <span>{count} alat</span><ArrowRight size={15} className="text-blue-600 transition-transform group-hover:translate-x-1" />
+                <span className={`relative z-10 mt-auto flex w-full items-center justify-between pt-4 text-xs font-medium ${isChristmas ? 'text-[#8B1E24]/80' : 'text-slate-500'}`}>
+                  <span>{count} alat</span>
+                  <span className={isChristmas ? 'grid h-8 w-8 place-items-center rounded-full border border-[#F5D0D0] bg-[#FDF2F2] transition-colors group-hover:border-[#8B1E24] group-hover:bg-[#8B1E24]' : ''}>
+                    <ArrowRight size={15} className={`${isChristmas ? 'text-[#8B1E24] group-hover:text-white' : 'text-blue-600'} transition-transform group-hover:translate-x-1`} />
+                  </span>
                 </span>
               </button>
             );
@@ -220,24 +256,25 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           )}
           {visibleTools.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleTools.map((tool, index) => (
+              {visibleTools.map((tool, index) => {
+                const isChristmas = seasonalTheme === 'christmas';
+                const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
+                return (
                 <button
                   key={tool.id}
                   type="button"
                   onClick={() => onSelectTool(tool.id)}
-                  className={`tool-card group relative isolate min-h-32 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
+                  className={`tool-card group relative isolate min-h-32 rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
-                  {seasonalTheme === 'christmas' && <span className="seasonal-card-snowfall" aria-hidden="true"><i /><i /><i /></span>}
+                  {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
                   {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
-                  {(() => {
-                    const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
-                    return <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />;
-                  })()}
+                  <ToolIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={70} strokeWidth={1.2} aria-hidden="true" />
                   <span className="relative z-10 text-xs font-medium text-slate-500">{tool.group}</span>
-                  <span className="relative z-10 mt-2 block text-base font-semibold text-slate-900 transition-colors group-hover:text-blue-700">{tool.title}</span>
+                  <span className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{tool.title}</span>
                   <span className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{tool.description}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Alat tidak ditemukan. Coba kata kunci lain.</p>

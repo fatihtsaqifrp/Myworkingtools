@@ -330,7 +330,7 @@ body {
 .seasonal-module-sticker { position: absolute; z-index: 2; top: 13px; right: 15px; display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid color-mix(in srgb, var(--seasonal-glow) 42%, white); border-radius: 12px; background: color-mix(in srgb, white 82%, var(--seasonal-wash)); font-size: 19px; box-shadow: 0 4px 12px color-mix(in srgb, var(--seasonal-deep) 10%, transparent); animation: seasonal-emblem-float 5.5s ease-in-out infinite; }
 .seasonal-category-card:hover, .seasonal-module-card:hover { transform: translateY(-3px); border-color: var(--seasonal-accent) !important; box-shadow: 0 16px 34px color-mix(in srgb, var(--seasonal-deep) 15%, transparent); }
 @media (max-width: 639px) { .seasonal-hero-emblem { top: 8%; left: 4%; width: 46px; font-size: 26px; } .seasonal-hero-motif-one { top: 10%; right: 7%; font-size: 24px; } .seasonal-hero-motif-two { right: 6%; bottom: 8%; font-size: 23px; } .seasonal-hero-motif-three { bottom: 9%; left: 9%; font-size: 22px; } .seasonal-hero-ribbon { right: 7%; bottom: 4%; font-size: 8px; } }
-@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker, .seasonal-category-card-christmas::after, .seasonal-module-card-christmas::after, .seasonal-card-snowfall i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker, .seasonal-garland span, .christmas-hero-ornament, .christmas-hero-star { animation: none; } }
 
 .seasonal-navbar-christmas > div > button > div { border-color: #d8c58c; }
 .seasonal-navbar-newyear > div > button > div { border-color: #d6b54b; }
@@ -553,36 +553,12 @@ body {
 .photobox-theme-newyear .photobox-grid-slot-empty::after { position: absolute; right: 7px; bottom: 3px; color: #64748b; content: "✦"; font-size: 12px; }
 
 .seasonal-category-card { box-shadow: 0 12px 28px rgb(43 35 31 / 8%); }
-.seasonal-category-card-christmas { border-color: #dbc997 !important; background: linear-gradient(145deg, #fffdf7 0%, #f3faf4 56%, #fff2f0 100%) !important; }
-.seasonal-category-card-christmas::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: repeating-linear-gradient(90deg, #17633c 0 12px, #b91c1c 12px 24px, #eabf55 24px 32px); content: ""; opacity: .9; }
-.seasonal-module-card-christmas::before { height: 5px; background: repeating-linear-gradient(90deg, #17633c 0 12px, #b91c1c 12px 24px, #eabf55 24px 32px); opacity: .9; }
-.seasonal-category-card-christmas::after, .seasonal-module-card-christmas::after {
-  position: absolute;
-  z-index: 3;
-  top: -1px;
-  right: 3%;
-  left: 3%;
-  height: 16px;
-  border-radius: 0 0 45% 38%;
-  background: linear-gradient(180deg, #fff 0%, #f5fbff 72%, #d8e8f1 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 45%, 97% 52%, 95% 42%, 92% 66%, 89% 57%, 86% 79%, 82% 52%, 78% 67%, 75% 48%, 71% 73%, 68% 57%, 64% 88%, 60% 53%, 56% 69%, 52% 48%, 48% 73%, 44% 55%, 40% 81%, 36% 50%, 32% 68%, 28% 47%, 24% 72%, 20% 53%, 16% 80%, 12% 49%, 9% 66%, 6% 46%, 3% 62%, 0 50%);
-  content: "";
-  filter: drop-shadow(0 3px 3px rgb(72 102 119 / 25%));
-  animation: christmas-snow-cap 5s ease-in-out infinite;
-  pointer-events: none;
-}
-.seasonal-module-card-christmas::after { right: 10%; left: 10%; }
-@keyframes christmas-snow-cap { 0%, 100% { transform: translateY(0); opacity: .96; } 50% { transform: translateY(1px); opacity: 1; } }
-.seasonal-card-snowfall { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
-.seasonal-card-snowfall i { position: absolute; top: -5px; left: 22%; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 5px rgb(255 255 255 / 95%), 0 1px 2px rgb(118 155 175 / 30%); animation: christmas-card-flurry 4.5s linear infinite; }
-.seasonal-card-snowfall i:nth-child(2) { left: 56%; width: 3px; height: 3px; animation-delay: -2.1s; animation-duration: 5.4s; }
-.seasonal-card-snowfall i:nth-child(3) { left: 82%; width: 5px; height: 5px; animation-delay: -3.4s; animation-duration: 6.1s; }
-@keyframes christmas-card-flurry { 0% { transform: translate3d(0, -8px, 0); opacity: 0; } 12% { opacity: .8; } 88% { opacity: .65; } 100% { transform: translate3d(12px, 130px, 0); opacity: 0; } }
+.christmas-frost-card { border-color: #E8DEC8 !important; background: linear-gradient(to bottom, #fff, #FDFBF7) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / 96%), 0 8px 22px rgb(148 163 184 / 13%), 0 2px 5px rgb(71 85 105 / 5%); }
+.app-shell[data-theme="christmas"] .tool-card.christmas-frost-card:hover { transform: translateY(-0.25rem); border-color: rgb(139 30 36 / 40%) !important; box-shadow: 0 12px 28px -8px rgb(139 30 36 / 12%) !important; }
 .seasonal-category-card-newyear { border-color: #d7bb64 !important; background: linear-gradient(145deg, #fffdf5, #f6f7fb 56%, #fff9e7) !important; }
 .seasonal-category-card-newyear::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: linear-gradient(90deg, #172554, #eab308, #94a3b8); content: ""; }
 .seasonal-category-sticker { position: absolute; z-index: 2; top: 12px; right: 16px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 14px; background: rgb(255 255 255 / 78%); box-shadow: 0 4px 12px rgb(48 37 31 / 10%); font-size: 23px; transform: rotate(7deg); transition: transform .25s ease; }
 .seasonal-category-card:hover .seasonal-category-sticker { transform: rotate(-8deg) scale(1.12); }
-.seasonal-category-card-christmas .tool-card-icon { color: #17633c; opacity: .09; }
 .seasonal-category-card-newyear .tool-card-icon { color: #b8870b; opacity: .11; }
 
 .photobox-theme-christmas { border: 2px solid #c99c48 !important; background: linear-gradient(145deg, #fffdf8, #eff7f0 52%, #fff2f0) !important; box-shadow: 0 22px 55px rgb(90 35 32 / 15%), inset 0 0 0 5px rgb(23 99 60 / 5%) !important; }
