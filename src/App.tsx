@@ -140,6 +140,11 @@ export default function App() {
         <FileImage className="background-tool-icon background-icon-five absolute bottom-[13%] right-[31%] h-6 w-6 text-orange-500" />
         <Files className="background-tool-icon background-icon-six absolute right-[16%] top-[72%] h-7 w-7 text-blue-500" />
       </div>
+      {seasonalTheme === 'christmas' && <div aria-hidden="true" className="christmas-scene">
+        <span className="christmas-scene-sleigh">🛷🎅🏻</span>
+        <span className="christmas-scene-tree christmas-scene-tree-left">🎄</span>
+        <span className="christmas-scene-tree christmas-scene-tree-right">🎄</span>
+      </div>}
       {/* Top Navigation */}
       <Navbar
         activeTool={activeTool}

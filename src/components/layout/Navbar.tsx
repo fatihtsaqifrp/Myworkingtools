@@ -83,26 +83,22 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
 
         {/* Right Navigation */}
         <div className="flex items-center gap-3">
-          <a
-            href="https://fatih.luminaspace.id"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[10px] font-mono text-gray-400 transition-colors hover:text-gray-600 sm:text-xs"
-            style={{ fontFamily: "'Courier New', Courier, monospace" }}
-          >
-            About Me
-          </a>
           {activeTool ? (
-            <button
-              onClick={() => onSelectTool(null)}
-              className="text-xs font-mono font-semibold text-blue-600 hover:underline"
-              style={{ fontFamily: "'Courier New', Courier, monospace" }}
-            >
-              ← [menu]
-            </button>
+            <>
+              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="text-xs font-mono font-semibold text-blue-600 hover:underline" style={{ fontFamily: "'Courier New', Courier, monospace" }}>About Me</a>
+              <button
+                onClick={() => onSelectTool(null)}
+                className="text-xs font-mono font-semibold text-blue-600 hover:underline"
+                style={{ fontFamily: "'Courier New', Courier, monospace" }}
+              >
+                ← [menu]
+              </button>
+            </>
           ) : (
             <span className="inline text-[10px] font-mono text-gray-400 sm:text-xs">
               <span className="hidden sm:inline">Gabung · Pisah · Kompres · </span><button type="button" onClick={handleKonversiClick} className="cursor-text hover:text-gray-600" title="Konversi tema admin">Konversi</button>
+              <span aria-hidden="true"> · </span>
+              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gray-600">About Me</a>
             </span>
           )}
           <button

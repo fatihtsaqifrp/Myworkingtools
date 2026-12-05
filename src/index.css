@@ -326,7 +326,7 @@ body {
 .seasonal-module-sticker { position: absolute; z-index: 2; top: 13px; right: 15px; display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid color-mix(in srgb, var(--seasonal-glow) 42%, white); border-radius: 12px; background: color-mix(in srgb, white 82%, var(--seasonal-wash)); font-size: 19px; box-shadow: 0 4px 12px color-mix(in srgb, var(--seasonal-deep) 10%, transparent); animation: seasonal-emblem-float 5.5s ease-in-out infinite; }
 .seasonal-category-card:hover, .seasonal-module-card:hover { transform: translateY(-3px); border-color: var(--seasonal-accent) !important; box-shadow: 0 16px 34px color-mix(in srgb, var(--seasonal-deep) 15%, transparent); }
 @media (max-width: 639px) { .seasonal-hero-emblem { top: 8%; left: 4%; width: 46px; font-size: 26px; } .seasonal-hero-motif-one { top: 10%; right: 7%; font-size: 24px; } .seasonal-hero-motif-two { right: 6%; bottom: 8%; font-size: 23px; } .seasonal-hero-motif-three { bottom: 9%; left: 9%; font-size: 22px; } .seasonal-hero-ribbon { right: 7%; bottom: 4%; font-size: 8px; } }
-@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .seasonal-hero-emblem, .seasonal-hero-motif, .seasonal-navbar-special .seasonal-event-brand-mark, .seasonal-module-sticker, .christmas-scene-sleigh, .christmas-scene-tree, .seasonal-category-card-christmas::after, .seasonal-module-card-christmas::after { animation: none; } }
 
 .seasonal-navbar-christmas > div > button > div { border-color: #d8c58c; }
 .seasonal-navbar-newyear > div > button > div { border-color: #d6b54b; }
@@ -476,6 +476,13 @@ body {
 [data-theme="christmas"] main :is(div, section, article).rounded-2xl.border {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 92%), 0 7px 20px rgb(148 163 184 / 11%), 0 2px 5px rgb(71 85 105 / 4%);
 }
+.christmas-scene { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.christmas-scene-sleigh { position: absolute; top: 18vh; left: -5rem; font-size: clamp(28px, 4vw, 42px); filter: drop-shadow(0 3px 5px rgb(71 85 105 / 18%)); animation: christmas-sleigh-flight 34s linear infinite; }
+.christmas-scene-tree { position: absolute; font-size: clamp(26px, 3vw, 38px); opacity: .5; filter: drop-shadow(0 4px 8px rgb(20 83 45 / 18%)); animation: christmas-tree-sway 5s ease-in-out infinite; }
+.christmas-scene-tree-left { bottom: 12vh; left: 1.5vw; }
+.christmas-scene-tree-right { top: 38vh; right: 1.5vw; font-size: clamp(20px, 2.5vw, 30px); animation-delay: -2.5s; }
+@keyframes christmas-sleigh-flight { 0% { transform: translate3d(0, 0, 0) rotate(-3deg); } 45% { transform: translate3d(55vw, -2vh, 0) rotate(2deg); } 100% { transform: translate3d(115vw, 1vh, 0) rotate(-2deg); } }
+@keyframes christmas-tree-sway { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
 [data-theme="christmas"] main button[class*="bg-blue-600"],
 [data-theme="christmas"] main button[class*="bg-blue-700"] { background-color: #991b1b; }
 [data-theme="christmas"] main button[class*="text-blue-600"],
@@ -528,6 +535,21 @@ body {
 .seasonal-category-card { box-shadow: 0 12px 28px rgb(43 35 31 / 8%); }
 .seasonal-category-card-christmas { border-color: #dbc997 !important; background: linear-gradient(145deg, #fffdf7 0%, #f3faf4 56%, #fff2f0 100%) !important; }
 .seasonal-category-card-christmas::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: repeating-linear-gradient(90deg, #17633c 0 12px, #b91c1c 12px 24px, #eabf55 24px 32px); content: ""; opacity: .9; }
+.seasonal-category-card-christmas::after, .seasonal-module-card-christmas::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 10px;
+  background: linear-gradient(#fff 0 3px, transparent 3px), radial-gradient(10px 6px at 10px 0, #fff 96%, transparent 100%) 0 2px / 20px 8px repeat-x;
+  content: "";
+  filter: drop-shadow(0 2px 2px rgb(148 163 184 / 24%));
+  animation: christmas-snow-cap 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.seasonal-module-card-christmas::after { right: 10%; left: 10%; }
+@keyframes christmas-snow-cap { 0%, 100% { opacity: .88; } 50% { opacity: 1; } }
 .seasonal-category-card-newyear { border-color: #d7bb64 !important; background: linear-gradient(145deg, #fffdf5, #f6f7fb 56%, #fff9e7) !important; }
 .seasonal-category-card-newyear::before { position: absolute; top: 0; right: 12%; left: 12%; height: 5px; border-radius: 0 0 999px 999px; background: linear-gradient(90deg, #172554, #eab308, #94a3b8); content: ""; }
 .seasonal-category-sticker { position: absolute; z-index: 2; top: 12px; right: 16px; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 14px; background: rgb(255 255 255 / 78%); box-shadow: 0 4px 12px rgb(48 37 31 / 10%); font-size: 23px; transform: rotate(7deg); transition: transform .25s ease; }
