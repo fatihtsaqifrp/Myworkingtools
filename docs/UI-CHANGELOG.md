@@ -72,3 +72,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan petunjuk ID/EN dan dua CSV lokal sintetis dengan satu nama duplikat. Pengguna dapat mencoba baca kolom, deduplikasi, kapitalisasi, lalu menghasilkan XLSX.
 - Production smoke membuka ulang XLSX contoh dan memastikan tiga nama unik benar; fixture normal diuji dua kali. Screenshot pascaperubahan belum dibandingkan; tidak ada perubahan gaya.
+
+## 2026-12-06 — Panduan dan contoh QR & Barcode Generator
+
+- Menjelaskan kegunaan QR untuk tautan/teks dan Code 128 untuk nomor barang; menambahkan contoh nilai sintetis dan langkah ID/EN.
+- Production smoke membuat PDF contoh dan fixture QR/barcode yang dibuka ulang. Pemindaian oleh perangkat fisik belum diuji; screenshot pascaperubahan belum dibandingkan.

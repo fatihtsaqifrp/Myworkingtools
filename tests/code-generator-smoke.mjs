@@ -17,6 +17,14 @@ try {
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Buat QR atau barcode');
   await page.getByRole('button').filter({ hasText: 'Buat QR atau barcode' }).first().click();
 
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  assert.equal(await page.getByLabel('Satu nilai per baris').inputValue(), 'https://example.com/invoice/INV-001\nINV-002');
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Buat 2 kode dan unduh PDF' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  const exampleOutput = await PDFDocument.load(await readFile(await exampleDownload.path()));
+  assert.equal(exampleOutput.getPageCount(), 1);
+
   for (let run = 0; run < 2; run += 1) {
     await page.getByLabel('Satu nilai per baris').fill('SAMPLE-001\nSAMPLE-002');
     if (run === 1) {

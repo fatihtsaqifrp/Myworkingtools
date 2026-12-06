@@ -3,6 +3,7 @@ import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 type CodeKind = 'qr' | 'barcode';
 
@@ -37,6 +38,7 @@ async function svgToPng(svg: string): Promise<Blob> {
 }
 
 export function CodeGeneratorTool() {
+  const { language } = useLanguage();
   const [values, setValues] = useState('');
   const [kind, setKind] = useState<CodeKind>('qr');
   const [preparing, setPreparing] = useState(false);
@@ -88,6 +90,12 @@ export function CodeGeneratorTool() {
     }
   };
 
+  const loadExample = () => {
+    setValues('https://example.com/invoice/INV-001\nINV-002');
+    setKind('qr');
+    setPrepareError(null);
+  };
+
   const generate = async () => {
     if (!entries.length) return;
     if (entries.length > 500) {
@@ -137,6 +145,11 @@ export function CodeGeneratorTool() {
         stop();
       }}
     >
+      <div className="space-y-1 text-xs text-gray-600">
+        <p>{language === 'id' ? 'Cara pakai: 1. Ketik satu nilai per baris atau impor CSV/Excel. 2. Pilih QR untuk tautan/teks atau Code 128 untuk kode barang. 3. Buat PDF dan unduh.' : 'How to use: 1. Type one value per line or import CSV/Excel. 2. Choose QR for links/text or Code 128 for product codes. 3. Create and download the PDF.'}</p>
+        <p>{language === 'id' ? 'QR cocok untuk tautan atau teks; Code 128 biasanya untuk nomor produk. Coba pindai hasilnya dengan ponsel sebelum dicetak.' : 'QR works well for links or text; Code 128 is commonly used for product numbers. Scan the result with a phone before printing.'}</p>
+        <button type="button" onClick={loadExample} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1.5 text-xs font-semibold text-gray-600">
           Jenis kode

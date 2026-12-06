@@ -53,6 +53,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Bulk Image Optimizer kini memiliki instruksi ID/EN dan contoh PNG yang dibuat di browser. Smoke produksi lulus untuk contoh dan fixture PNG/JPG/WebP. Diperbaiki bug validasi form yang sebelumnya tetap meminta file meski contoh sudah dipilih.
 - Kalkulator Ilmiah kini punya langkah ID/EN dan tombol contoh. Production smoke membuktikan contoh `sin(30) + 2^3` menghasilkan 8.5 serta tes invalid/reset lulus dua kali pada desktop/mobile. Screenshot pascaperubahan belum dibandingkan.
 - Excel & CSV Merger kini memiliki panduan dan dua CSV contoh dengan satu baris duplikat. Production smoke membaca ulang XLSX dan memverifikasi deduplikasi menjadi tiga nama yang tepat; fixture normal juga lulus dua kali.
+- QR & Barcode Generator kini menjelaskan perbedaan QR dan Code 128 serta memiliki contoh tautan dan nomor produk. Production smoke menghasilkan contoh QR dan fixture QR/barcode sebagai PDF valid. Pemindaian fisik, impor daftar, serta batas/error masih terbuka.
 
 ## Sedang dikerjakan
 
