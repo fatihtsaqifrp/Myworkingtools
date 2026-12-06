@@ -1760,8 +1760,9 @@ body {
 .theme-dark.app-shell[data-theme] :is(.seasonal-category-card, .seasonal-module-card, .christmas-frost-card) :is(h2, h3, p, span, small, strong, label) { color: inherit !important; }
 .theme-dark.app-shell[data-theme] :is(.seasonal-category-sticker, .seasonal-module-sticker, .photobox-edition-badge) { border-color: #3f3f46 !important; background: #18181b !important; color: #f4f4f5 !important; }
 .theme-dark.app-shell[data-theme] .theme-quote { border: 0 !important; background: transparent !important; color: #f4f4f5 !important; box-shadow: none !important; }
+.theme-dark.app-shell[data-theme] .theme-quote blockquote { color: #f4f4f5 !important; text-shadow: none !important; }
 .theme-dark.app-shell[data-theme] .theme-quote-mark { color: var(--seasonal-glow, #93c5fd) !important; }
-.theme-dark.app-shell[data-theme] .theme-quote figcaption { color: #a1a1aa !important; }
+.theme-dark.app-shell[data-theme] .theme-quote figcaption { color: #c4c4c8 !important; }
 .theme-dark.app-shell[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]) {
   border-color: #3f3f46 !important;
   background-color: #121214 !important;
@@ -1798,3 +1799,5 @@ html[data-color-mode="dark"] { color-scheme: dark; background: #000 !important; 
 html[data-color-mode="dark"] body { background: #000 !important; color: #e4e4e7; }
 html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="listbox"]) { border-color: #27272a !important; background-color: #121214 !important; color: #e4e4e7 !important; }
 html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="listbox"]) :is(input, select, textarea) { border-color: #3f3f46 !important; background: #09090b !important; color: #f4f4f5 !important; }
+.app-shell[data-theme="newyear"] .theme-quote blockquote { color: #f8fafc !important; text-shadow: 0 1px 12px rgb(15 23 42 / 55%) !important; }
+.app-shell[data-theme="newyear"] .theme-quote figcaption { color: #cbd5e1 !important; }
