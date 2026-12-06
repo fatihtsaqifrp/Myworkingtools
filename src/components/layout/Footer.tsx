@@ -5,7 +5,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 export function Footer({ onOpenEasterEgg, seasonalTheme = 'default' }: { onOpenEasterEgg?: () => void; seasonalTheme?: SeasonalTheme }) {
   const { language } = useLanguage();
   return (
-    <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} bg-transparent py-6 text-center text-xs text-gray-500`}>
+    <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} ${seasonalTheme !== 'default' ? 'seasonal-footer-special' : ''} bg-transparent py-6 text-center text-xs text-gray-500`}>
       <div className="mx-auto max-w-5xl px-4 space-y-1">
         {seasonalTheme === 'christmas' && <p className="christmas-footer-edition">{language === 'id' ? 'Edisi Natal' : 'Christmas edition'}</p>}
         <p

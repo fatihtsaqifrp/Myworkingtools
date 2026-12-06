@@ -6,6 +6,7 @@ import type { SeasonalTheme } from './SeasonalEffects';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string }>> = {
+  newyear: { mark: '✦', label: 'New Year edition' },
   islamic: { mark: '☾', label: 'Islamic edition' },
   ramadan: { mark: '☾', label: 'Ramadan edition' },
   imlek: { mark: '福', label: 'Lunar new year' },
@@ -17,6 +18,7 @@ const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string 
   national: { mark: '🇮🇩', label: 'Indonesia edition' },
 };
 const specialBrandID: Partial<Record<SeasonalTheme, string>> = {
+  newyear: 'Edisi Tahun Baru 2027',
   islamic: 'Edisi Islam', imlek: 'Tahun Baru Imlek', nyepi: 'Edisi Nyepi', eid: 'Edisi Idulfitri',
   christian: 'Masa Paskah', labour: 'Hari Buruh', buddhist: 'Edisi Waisak', national: 'Edisi Indonesia', ramadan: 'Edisi Ramadan',
 };
@@ -63,7 +65,10 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-          </div> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label={language === 'id' ? 'fatihworkingtools edisi Tahun Baru 2027' : 'fatihworkingtools New Year 2027 edition'} className="seasonal-special-logo seasonal-special-logo-newyear" /> : <span className="seasonal-event-brand"><span className={`seasonal-event-brand-mark seasonal-event-brand-mark-${seasonalTheme}`} aria-hidden="true">{specialBrand[seasonalTheme]?.mark ?? '✦'}</span><span className="seasonal-event-brand-copy"><strong>fatihworkingtools</strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span></span>}
+          </div> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
+            <span className="seasonal-event-brand-mark seasonal-event-brand-mark-document" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m8 18 2 2 5-5" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+            <span className="seasonal-event-brand-copy"><strong className="seasonal-event-wordmark"><span>fatih</span>working<span>tools</span><i>_</i></strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span>
+          </span>}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>

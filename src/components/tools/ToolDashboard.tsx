@@ -116,6 +116,11 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
 };
 
+const seasonalHeroScenes: Partial<Record<SeasonalTheme, [string, string]>> = {
+  islamic: ['☾', '🕌'], ramadan: ['🏮', '☾'], imlek: ['🐉', '🏮'], nyepi: ['🛕', '🪷'],
+  eid: ['🏮', '🕌'], christian: ['✝', '🌷'], labour: ['⚙', '✊'], buddhist: ['☸', '🪷'], national: ['🇮🇩', '⭐'],
+};
+
 const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: string; title: string; accent: string; message: string }>> = {
   christmas: { name: 'Christmas', eyebrow: 'SEASON OF GIVING · WINTER MAGIC', title: 'Merry Christmas,', accent: 'make file work feel warm.', message: 'May every document be tidy and every moment feel a little more special.' },
   newyear: { name: 'New Year 2027', eyebrow: '✦ A FRESH START · A BRIGHTER YEAR ✦', title: 'Hello,', accent: '2027!', message: 'Start the new year with fresh ideas and more organized work.' },
@@ -245,7 +250,16 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <span className="christmas-hero-star christmas-hero-star-right" />
         </div>}
         {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
-        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true"><span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span><span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span><span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span><span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span><span className="seasonal-hero-ribbon">{copyFor(seasonalTheme).name}</span></div>}
+        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true">
+          <div className={`seasonal-hero-lights seasonal-hero-lights-${seasonalTheme}`}>{Array.from({ length: 13 }, (_, index) => <span key={index} />)}</div>
+          <span className="seasonal-hero-landscape seasonal-hero-landscape-left">{seasonalHeroScenes[seasonalTheme]?.[0]}</span>
+          <span className="seasonal-hero-landscape seasonal-hero-landscape-right">{seasonalHeroScenes[seasonalTheme]?.[1]}</span>
+          <span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span>
+          <span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span>
+          <span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span>
+          <span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span>
+          <span className="seasonal-hero-ribbon">{copyFor(seasonalTheme).name}</span>
+        </div>}
         <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
