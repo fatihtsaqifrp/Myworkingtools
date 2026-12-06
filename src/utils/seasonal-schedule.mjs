@@ -1,10 +1,11 @@
 export const seasonalThemeIds = [
-  'default', 'christmas', 'newyear', 'islamic', 'imlek', 'nyepi', 'eid',
+  'default', 'christmas', 'newyear', 'islamic', 'ramadan', 'imlek', 'nyepi', 'eid',
   'christian', 'labour', 'buddhist', 'national',
 ];
 
 export const seasonalEvents = [
   { date: '2027-01-01', theme: 'newyear', label: 'Tahun Baru 2027' },
+  { date: '2027-02-08', theme: 'ramadan', label: 'Awal Puasa Ramadan 1448 H' },
   { date: '2027-01-05', theme: 'islamic', label: 'Isra Mikraj 1448 H' },
   { date: '2027-02-06', theme: 'imlek', label: 'Tahun Baru Imlek 2578' },
   { date: '2027-03-08', theme: 'nyepi', label: 'Hari Suci Nyepi 1949 Saka' },
@@ -24,9 +25,15 @@ export const seasonalEvents = [
   { date: '2027-12-26', theme: 'islamic', label: 'Isra Mikraj 1449 H' },
 ];
 
+// Ramadan moves about 10–11 days earlier each Gregorian year. Keep future schedules
+// available without relying on a server timezone; these dates follow Umm al-Qura estimates.
+for (const [year, date] of [[2028,'2028-01-28'],[2029,'2029-01-16'],[2030,'2030-01-06'],[2031,'2030-12-26'],[2032,'2031-12-15'],[2033,'2033-12-04'],[2034,'2034-11-24'],[2035,'2035-11-13']]) {
+  seasonalEvents.push({ date, theme: 'ramadan', label: `Awal Puasa Ramadan ${year - 579} H` });
+}
+
 const specialWindows = seasonalEvents.map((event) => {
   const eventDay = Date.parse(`${event.date}T00:00:00Z`);
-  return { ...event, eventDay, start: eventDay - 2 * 86400000, end: eventDay + 86400000 };
+  return { ...event, eventDay, start: eventDay - 2 * 86400000, end: eventDay + (event.theme === 'ramadan' ? 2 : 1) * 86400000 };
 });
 
 export function getJakartaDate(date = new Date()) {

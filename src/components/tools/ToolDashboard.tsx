@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, Minimize2, ScanLine,
@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import { themeQuotes } from '../../data/theme-quotes';
+import { useLanguage } from '../../i18n/LanguageContext';
 import {
   BaubleWatermarkSVG,
   ChristmasCardAccentSVG,
@@ -103,6 +105,7 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   christmas: { name: 'Natal', eyebrow: 'SEASON OF GIVING · WINTER MAGIC', title: 'Selamat Natal,', accent: 'beresin file dengan hangat.', message: 'Semoga setiap dokumen rapi dan setiap momen terasa lebih istimewa.', stickers: [] },
   newyear: { name: 'Tahun Baru 2027', eyebrow: '✦ A FRESH START · A BRIGHTER YEAR ✦', title: 'Hello,', accent: '2027!', message: 'Awali tahun baru dengan ide segar dan semua pekerjaan yang lebih tertata.', stickers: ['🎆', '🥂', '✨', '🎊', '⭐', '🕛'] },
   islamic: { name: 'Isra Mikraj', eyebrow: '☾ MALAM PENUH CAHAYA · ISRA MIKRAJ ☾', title: 'Selamat memperingati', accent: 'Isra Mikraj.', message: 'Semoga hari ini membawa ketenangan, inspirasi, dan kebaikan.', stickers: ['☾', '🕌', '✨', '⭐', '☪', '🌙'] },
+  ramadan: { name: 'Awal Puasa Ramadan', eyebrow: '☾ RAMADAN · BULAN PENUH BERKAH ☾', title: 'Marhaban ya Ramadan,', accent: 'sambut dengan hati lapang.', message: 'Semoga ibadah, kesabaran, dan kebaikan bertumbuh sepanjang bulan suci.', stickers: ['☾', '🏮', '✨', '🕌', '🌙', '⭐'] },
   imlek: { name: 'Imlek 2578', eyebrow: '福 · TAHUN BARU IMLEK · 福', title: 'Gong Xi Fa Cai,', accent: 'semoga penuh berkah.', message: 'Sambut tahun baru dengan keberuntungan, kebersamaan, dan semangat baru.', stickers: ['🏮', '🧧', '🐉', '✨', '🍊', '福'] },
   nyepi: { name: 'Nyepi 1949 Saka', eyebrow: 'HARI SUCI NYEPI · TAHUN BARU SAKA', title: 'Hening sejenak,', accent: 'menyambut terang.', message: 'Semoga keheningan membawa kedamaian dan awal yang lebih jernih.', stickers: ['☁️', '🌙', '🕊️', '🌿', '✨', '🪷'] },
   eid: { name: 'Hari Raya', eyebrow: 'TAKABALALLAHU MINNA WA MINKUM', title: 'Selamat Hari Raya,', accent: 'mohon maaf lahir batin.', message: 'Rayakan kebersamaan dan simpan momen baik bersama orang tersayang.', stickers: ['🌙', '🕌', '✨', '🌿', '⭐', '🤍'] },
@@ -174,6 +177,11 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
+  const { language, t } = useLanguage();
+  const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
+  const quotes = themeQuotes[seasonalTheme];
+  useEffect(() => { setQuoteIndex(Math.floor(Math.random() * quotes.length)); }, [seasonalTheme, language, quotes.length]);
+  const quote = quotes[quoteIndex % quotes.length];
   const [search, setSearch] = useState('');
   const groupsRef = useRef<HTMLElement>(null);
   const query = search.trim().toLocaleLowerCase('id');
@@ -222,15 +230,19 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
         <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
         <div className="relative z-10 mx-auto max-w-3xl">
-          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">Alat untuk file</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalCopy[seasonalTheme].eyebrow}</p>}
-          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>Beresin file, <span className="text-blue-600">tanpa ribet.</span></> : <>{seasonalCopy[seasonalTheme].title} <span>{seasonalCopy[seasonalTheme].accent}</span></>}</h1>
-          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? 'Pilih alat, masukkan file, lalu beres. Semua bisa dilakukan langsung di sini.' : seasonalCopy[seasonalTheme].message}</p>
+          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalCopy[seasonalTheme].eyebrow}</p>}
+          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{seasonalCopy[seasonalTheme].title} <span>{seasonalCopy[seasonalTheme].accent}</span></>}</h1>
+          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? t.heroBody : seasonalCopy[seasonalTheme].message}</p>
+          <figure className="theme-quote mx-auto mt-5 max-w-2xl rounded-2xl border px-5 py-4 text-left shadow-sm">
+            <blockquote className="text-sm font-medium leading-6 sm:text-base">“{language === 'id' ? quote.idText : quote.en}”</blockquote>
+            <figcaption className="mt-2 flex items-center justify-between gap-3 text-xs"><span>{quote.source}</span><button type="button" onClick={() => setQuoteIndex((index) => (index + 1 + Math.floor(Math.random() * (quotes.length - 1))) % quotes.length)} className="shrink-0 rounded-full border px-3 py-1.5 font-semibold">↻ {t.randomQuote}</button></figcaption>
+          </figure>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">Cari alat</span>
             <input
               type="search"
               value={search}
-              placeholder="Mau ngapain? Cari alat di sini..."
+              placeholder={t.search}
               onChange={(event) => setSearch(event.target.value)}
               className="w-full rounded-2xl border border-slate-200 bg-white/95 px-5 py-4 text-base text-slate-900 shadow-lg shadow-blue-900/5 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
             />

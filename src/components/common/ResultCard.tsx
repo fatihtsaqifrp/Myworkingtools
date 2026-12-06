@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ProcessResult } from '../../types';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface ResultCardProps {
   result: ProcessResult;
@@ -14,9 +15,10 @@ export function ResultCard({
   result,
   onDownload,
   onReset,
-  title = 'Selesai!',
+  title,
   isZip = false,
 }: ResultCardProps) {
+  const { language, t } = useLanguage();
   const [fileName, setFileName] = useState(result.fileName);
 
   const sizeSavings =
@@ -31,18 +33,18 @@ export function ResultCard({
         <div>
           <h3 className="text-base font-bold text-gray-900">{title}</h3>
           <p className="text-xs text-gray-500">
-            {result.totalPages ? `${result.totalPages.toLocaleString('id-ID')} halaman • ` : ''}
-            Ukuran: {formatBytes(result.resultSize || result.blob.size)}
+            {result.totalPages ? `${result.totalPages.toLocaleString(language === 'id' ? 'id-ID' : 'en-US')} ${language === 'id' ? 'halaman' : 'pages'} • ` : ''}
+            {t.fileSize}: {formatBytes(result.resultSize || result.blob.size)}
             {sizeSavings !== null && (
               <span className="ml-1 text-emerald-600 font-semibold">
-                (Hemat {sizeSavings}%)
+                ({t.savings} {sizeSavings}%)
               </span>
             )}
           </p>
         </div>
 
         <span className="text-xs text-gray-400">
-          Waktu: {formatDuration(result.elapsedSeconds)}
+          {language === 'id' ? 'Waktu' : 'Time'}: {formatDuration(result.elapsedSeconds)}
         </span>
       </div>
 
@@ -50,7 +52,7 @@ export function ResultCard({
       {result.skippedFiles && result.skippedFiles.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           <p className="font-semibold">
-            {result.skippedFiles.length} file dilewati (rusak / ber-password):
+            {result.skippedFiles.length} {language === 'id' ? 'file dilewati (rusak / ber-password):' : 'files skipped (corrupt / password-protected):'}
           </p>
           <ul className="mt-1 max-h-24 space-y-0.5 overflow-y-auto pl-4 list-disc">
             {result.skippedFiles.map((f, i) => (
@@ -64,7 +66,7 @@ export function ResultCard({
 
       {/* Output Filename */}
       <div>
-        <label className="text-xs font-medium text-gray-700">Nama file hasil:</label>
+        <label className="text-xs font-medium text-gray-700">{t.filename}</label>
         <div className="mt-1 flex rounded-lg border border-gray-300 bg-white">
           <input
             type="text"
@@ -86,7 +88,7 @@ export function ResultCard({
           onClick={() => onDownload(fileName)}
           className="flex-1 rounded-lg bg-blue-600 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800"
         >
-          Unduh {isZip ? 'File ZIP' : 'Dokumen PDF'}
+          {t.download} {isZip ? 'File ZIP' : language === 'id' ? 'Dokumen PDF' : 'PDF document'}
         </button>
 
         <button

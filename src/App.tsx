@@ -7,6 +7,7 @@ import { SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
+import { LanguageProvider } from './i18n/LanguageContext';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((module) => ({ default: module.MergeTool })));
 const SplitTool = lazy(() => import('./components/tools/SplitTool').then((module) => ({ default: module.SplitTool })));
@@ -63,6 +64,7 @@ const THEME_OPTIONS: { id: SeasonalTheme; label: string; note: string }[] = [
   { id: 'christmas', label: 'Natal', note: 'Salju, pinus, dan cahaya hangat' },
   { id: 'newyear', label: 'Tahun Baru', note: 'Midnight blue dan kilau emas' },
   { id: 'islamic', label: 'Hari besar Islam', note: 'Hijau zamrud dan bulan sabit' },
+  { id: 'ramadan', label: 'Awal Puasa Ramadan', note: 'Zamrud, emas, lentera, dan bulan sabit' },
   { id: 'imlek', label: 'Imlek', note: 'Merah keberuntungan dan emas' },
   { id: 'nyepi', label: 'Nyepi', note: 'Biru senja dan suasana hening' },
   { id: 'eid', label: 'Idulfitri & Iduladha', note: 'Hijau mint dan aksen emas' },
@@ -79,7 +81,7 @@ const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
   size: `${4 + (index % 3) * 2}px`,
 }));
 
-export default function App() {
+function AppContent() {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -92,7 +94,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = seasonalTheme;
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const colors: Record<SeasonalTheme, string> = { default: '#2563eb', christmas: '#991b1b', newyear: '#0f172a', islamic: '#075e54', imlek: '#b91c1c', nyepi: '#475569', eid: '#047857', christian: '#2563eb', labour: '#b93832', buddhist: '#b7791f', national: '#b91c1c' };
+    const colors: Record<SeasonalTheme, string> = { default: '#2563eb', christmas: '#991b1b', newyear: '#0f172a', islamic: '#075e54', ramadan: '#047857', imlek: '#b91c1c', nyepi: '#475569', eid: '#047857', christian: '#2563eb', labour: '#b93832', buddhist: '#b7791f', national: '#b91c1c' };
     if (themeColor) themeColor.content = colors[seasonalTheme];
   }, [seasonalTheme]);
 
@@ -232,3 +234,5 @@ export default function App() {
     </div>
   );
 }
+
+export default function App() { return <LanguageProvider><AppContent /></LanguageProvider>; }

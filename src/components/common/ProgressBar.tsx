@@ -1,5 +1,6 @@
 import type { ProcessTelemetry } from '../../types';
 import { LoaderCircle } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface ProgressBarProps {
   telemetry: ProcessTelemetry;
@@ -7,7 +8,8 @@ interface ProgressBarProps {
   title?: string;
 }
 
-export function ProgressBar({ telemetry, onCancel, title = 'Sedang Memproses...' }: ProgressBarProps) {
+export function ProgressBar({ telemetry, onCancel, title }: ProgressBarProps) {
+  const { language, t } = useLanguage();
   const { current, total, pagesProcessed, currentFileName, speedPagesPerSec, elapsedSeconds, etaSeconds } =
     telemetry;
 
@@ -25,7 +27,7 @@ export function ProgressBar({ telemetry, onCancel, title = 'Sedang Memproses...'
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <LoaderCircle size={15} aria-hidden="true" className="animate-spin text-blue-700" />
-          <h4 className="text-xs font-bold text-blue-900">{title}</h4>
+          <h4 className="text-xs font-bold text-blue-900">{title ?? t.processing}</h4>
         </div>
 
         <button
@@ -33,7 +35,7 @@ export function ProgressBar({ telemetry, onCancel, title = 'Sedang Memproses...'
           onClick={onCancel}
           className="rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
         >
-          Batalkan
+          {t.cancel}
         </button>
       </div>
 
@@ -48,14 +50,14 @@ export function ProgressBar({ telemetry, onCancel, title = 'Sedang Memproses...'
       {/* Telemetry Stats */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
         <span>
-          Memproses <strong>{current.toLocaleString('id-ID')}</strong> dari{' '}
-          <strong>{total.toLocaleString('id-ID')}</strong> ({percent}%)
+          {language === 'id' ? 'Memproses' : 'Processing'} <strong>{current.toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</strong> {language === 'id' ? 'dari' : 'of'}{' '}
+          <strong>{total.toLocaleString(language === 'id' ? 'id-ID' : 'en-US')}</strong> ({percent}%)
         </span>
 
         <div className="flex items-center gap-3 text-[11px] text-blue-700">
-          <span>Durasi: {formatTime(elapsedSeconds)}</span>
-          {speedPagesPerSec > 0 && <span>Kecepatan: {speedPagesPerSec.toFixed(0)} hal/dtk</span>}
-          {etaSeconds && etaSeconds > 0 && <span>Sisa: ~{formatTime(etaSeconds)}</span>}
+          <span>{t.duration}: {formatTime(elapsedSeconds)}</span>
+          {speedPagesPerSec > 0 && <span>{t.speed}: {speedPagesPerSec.toFixed(0)} {language === 'id' ? 'hal/dtk' : 'pg/s'}</span>}
+          {etaSeconds && etaSeconds > 0 && <span>{t.remaining}: ~{formatTime(etaSeconds)}</span>}
         </div>
       </div>
 

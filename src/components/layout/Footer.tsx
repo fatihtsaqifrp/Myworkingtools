@@ -1,11 +1,13 @@
 import { APP_VERSION } from '../../app-version';
 import type { SeasonalTheme } from './SeasonalEffects';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export function Footer({ onOpenEasterEgg, seasonalTheme = 'default' }: { onOpenEasterEgg?: () => void; seasonalTheme?: SeasonalTheme }) {
+  const { language } = useLanguage();
   return (
     <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} bg-transparent py-6 text-center text-xs text-gray-500`}>
       <div className="mx-auto max-w-5xl px-4 space-y-1">
-        {seasonalTheme === 'christmas' && <p className="christmas-footer-edition">Edisi Natal</p>}
+        {seasonalTheme === 'christmas' && <p className="christmas-footer-edition">{language === 'id' ? 'Edisi Natal' : 'Christmas edition'}</p>}
         <p
           className="font-mono font-bold text-gray-800"
           style={{ fontFamily: "'Courier New', Courier, monospace" }}

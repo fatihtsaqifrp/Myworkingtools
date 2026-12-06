@@ -1517,3 +1517,26 @@ body {
     }
   }
 }
+
+/* Shared quote panel and complete Black palette overrides. */
+.theme-quote { background: #fff; border-color: #dbe3ef; color: #334155; }
+.theme-quote figcaption { color: #64748b; }
+.theme-quote button { border-color: #cbd5e1; color: #1d4ed8; background: #fff; }
+.theme-ramadan .theme-quote { border-color: #d6b75d; background: linear-gradient(135deg, #f0fdf4, #fffbeb); }
+.theme-ramadan .seasonal-navbar { border-color: #d6b75d; }
+.theme-ramadan .seasonal-effects .seasonal-particle { background: #f7d774; box-shadow: 0 0 12px #fbbf24; }
+.theme-dark.app-shell { color: #f4f4f5; background-color: #000; background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 55%), transparent 48%), linear-gradient(135deg, #000 0%, #09090b 100%); }
+.theme-dark .theme-quote { background: #121214; border-color: #27272a; color: #f4f4f5; }
+.theme-dark .theme-quote figcaption { color: #a1a1aa; }
+.theme-dark .theme-quote button, .theme-dark .seasonal-navbar button { background-color: #18181b; border-color: #3f3f46; color: #e4e4e7; }
+.theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { color-scheme: dark; background-color: #121214; color: #f4f4f5; border-color: #3f3f46; }
+.theme-dark :is(input, textarea)::placeholder { color: #a1a1aa; }
+.theme-dark .dashboard-hero h1 { color: #f4f4f5; }
+.theme-dark .dashboard-hero p { color: #d4d4d8; }
+.theme-dark .tool-card { background-color: #121214; border-color: #27272a; color: #f4f4f5; }
+.theme-dark .tool-card :is(h2, h3, span, p) { color: inherit; }
+.theme-dark .tool-card .text-slate-500, .theme-dark .tool-card .text-gray-500 { color: #a1a1aa; }
+.theme-dark .app-shell :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) { background-color: #121214; }
+.theme-dark .app-shell :is(.text-slate-900, .text-slate-950, .text-gray-900, .text-black) { color: #f4f4f5; }
+.theme-dark .app-shell :is(.border-slate-200, .border-gray-200, .border-gray-300) { border-color: #27272a; }
+.theme-dark .seasonal-particle { opacity: .45; }

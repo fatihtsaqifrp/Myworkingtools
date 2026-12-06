@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import type { ToolId } from '../../types';
 import { getToolFileFormat } from '../../utils/file-format';
 import type { SeasonalTheme } from './SeasonalEffects';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string }>> = {
   islamic: { mark: '☾', label: 'Islamic edition' },
@@ -25,6 +26,7 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
+  const { language, setLanguage } = useLanguage();
   const konversiClicks = useRef(0);
   const clickReset = useRef<number | undefined>(undefined);
   function handleKonversiClick() {
@@ -83,6 +85,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
 
         {/* Right Navigation */}
         <div className="flex items-center gap-3">
+          <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100">{language === 'id' ? 'ID' : 'EN'}</button>
           {activeTool ? (
             <>
               <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="text-xs font-mono font-semibold text-blue-600 hover:underline" style={{ fontFamily: "'Courier New', Courier, monospace" }}>About Me</a>

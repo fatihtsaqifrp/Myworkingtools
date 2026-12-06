@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface DropZoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -30,6 +31,7 @@ export function DropZone({
   subtitle = 'atau pilih langsung dari perangkat Anda',
   fileSizeLabel = '100MB',
 }: DropZoneProps) {
+  const { language, t } = useLanguage();
   const [isDragging, setIsDragging] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -199,7 +201,7 @@ export function DropZone({
 
       <div>
         <p className="text-sm font-semibold text-gray-800">
-          {isScanning ? 'Memindai folder...' : isDragging ? 'Lepaskan file di sini' : title}
+          {isScanning ? t.scanning : isDragging ? (language === 'id' ? 'Lepaskan file di sini' : 'Drop files here') : title === 'Seret & lepas file PDF di sini' && language === 'en' ? 'Drag and drop PDF files here' : title}
         </p>
         <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
       </div>
@@ -222,7 +224,7 @@ export function DropZone({
             onClick={() => folderInputRef.current?.click()}
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50"
           >
-            Pilih Folder
+            {t.chooseFolder}
           </button>
         )}
       </div>
