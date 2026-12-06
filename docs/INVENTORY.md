@@ -37,7 +37,7 @@ Inventaris ini diambil dari README, `src/types/index.ts`, `src/components/tools/
 | Draft Logbook iLogbook | `IlogbookHealthTool.tsx`, `src/workers/ilogbook.worker.ts`, `/api/ilogbook/*` | Draft AI dan otomasi opsional |
 | Document Scanner | `DocumentScannerTool.tsx`, `src/workers/document-scanner.worker.ts` | Kamera/foto, koreksi perspektif, PDF/ZIP |
 | Pelacak Siklus | `MenstrualTrackerTool.tsx` | Kalender lokal dan ekspor ICS |
-| Keuangan Pribadi & Perusahaan | `FinanceTool.tsx`, `src/workers/finance-report.worker.ts` | Buku lokal, transaksi, aset, laporan |
+| Keuangan Pribadi & Perusahaan | `FinanceTool.tsx`, `src/utils/finance-csv.mjs`, `src/workers/finance-report.worker.ts` | Buku lokal, impor CSV dengan pratinjau, transaksi, aset, laporan |
 | Bagi Tagihan | `SplitBillTool.tsx`, `server/gemini-receipt.mjs`, `/api/split-bill/parse` | OCR dan parsing AI opsional |
 | AI Keuangan | `FinancialAssistant.tsx`, `/api/ai/finance`, `/api/ai/jobs/:id` | Analisis agregat dengan persetujuan |
 | Friendship Tracker | `FriendshipTrackerTool.tsx`, `/api/ai/relationship` | Catatan lokal dan AI opsional |

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FileImage, Plus, RefreshCw, Trash2, LoaderCircle } from 'lucide-react';
+import { Download, FileImage, FileUp, Plus, RefreshCw, Trash2, LoaderCircle } from 'lucide-react';
 import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
 import { FinancialAssistant } from './FinancialAssistant';
 import { FinanceForecast } from './FinanceForecast';
+import { FINANCE_CSV_TEMPLATE, financeCsvEntryKey, parseFinanceCsv, type FinanceCsvParseResult } from '../../utils/finance-csv.mjs';
 
 type Book = 'personal' | 'business';
 type FinanceSection = 'overview' | 'transactions' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
@@ -154,6 +155,9 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [busyAction, setBusyAction] = useState('');
   const [saving, setSaving] = useState(false);
   const [includeReceipts, setIncludeReceipts] = useState(false);
+  const [csvPreview, setCsvPreview] = useState<(FinanceCsvParseResult & { fileName: string }) | null>(null);
+  const [csvBusy, setCsvBusy] = useState(false);
+  const csvInputRef = useRef<HTMLInputElement>(null);
   const initialEmptyStore = useRef<FinanceStore | null>(null);
 
   useEffect(() => {
@@ -343,6 +347,56 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   };
 
   const removeEntry = (id: string) => { if (!store || !window.confirm('Hapus catatan ini?')) return; setStore({ ...store, entries: store.entries.filter((item) => item.id !== id) }); };
+
+  const previewCsvImport = async (file?: File) => {
+    if (!file || !store || !profile) return;
+    setCsvPreview(null);
+    if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') { setNotice('Pilih file CSV.'); return; }
+    if (file.size > 5 * 1024 * 1024) { setNotice('Ukuran file CSV maksimal 5 MB.'); return; }
+    setCsvBusy(true);
+    try {
+      const previewStore = ensureLedgerAccounts(store);
+      const previewAccounts = (previewStore.accounts ?? []).filter((item) => item.profileId === profile.id && item.book === book);
+      const result = parseFinanceCsv(file.size ? await file.text() : '', previewAccounts, activeAccount?.id ?? previewAccounts.find((item) => !item.accountType || item.accountType === 'cash')?.id);
+      setCsvPreview({ ...result, fileName: file.name });
+      setNotice(result.fatalError ? result.fatalError : `${result.rows.length} baris siap diperiksa. Belum ada transaksi yang disimpan.`);
+    } catch {
+      setNotice('File CSV tidak dapat dibaca. Pastikan file menggunakan format CSV teks.');
+    } finally {
+      setCsvBusy(false);
+      if (csvInputRef.current) csvInputRef.current.value = '';
+    }
+  };
+
+  const importCsvRows = () => {
+    if (!store || !profile || !csvPreview || csvPreview.fatalError || !csvPreview.rows.length) return;
+    const migratedStore = ensureLedgerAccounts(store);
+    const importAccounts = (migratedStore.accounts ?? []).filter((item) => item.profileId === profile.id && item.book === book);
+    const seen = new Set(migratedStore.entries.map(financeCsvEntryKey));
+    const imported: Entry[] = [];
+    let duplicates = 0;
+    for (const row of csvPreview.rows) {
+      const account = importAccounts.find((item) => item.name.toLocaleLowerCase() === row.account.toLocaleLowerCase() && (!item.accountType || item.accountType === 'cash'));
+      if (!account) continue;
+      const entry: Entry = {
+        id: crypto.randomUUID(), profileId: profile.id, book, date: row.date, kind: row.kind,
+        description: row.description, category: row.category, amount: row.amount,
+        account: account.name, accountId: account.id,
+      };
+      const key = financeCsvEntryKey(entry);
+      if (seen.has(key)) { duplicates += 1; continue; }
+      seen.add(key);
+      imported.push(entry);
+    }
+    if (imported.length) setStore({ ...migratedStore, entries: [...imported.reverse(), ...migratedStore.entries] });
+    setCsvPreview(null);
+    setNotice(`${imported.length} transaksi diimpor.${duplicates ? ` ${duplicates} duplikat dilewati.` : ''} Data tetap tersimpan lokal.`);
+  };
+
+  const downloadFinanceCsvTemplate = () => saveBlob(
+    new Blob([FINANCE_CSV_TEMPLATE], { type: 'text/csv;charset=utf-8' }),
+    `template-transaksi-${book}.csv`,
+  );
 
   const uploadReceipt = async (file?: File) => {
     if (!file) return;
@@ -654,6 +708,14 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
         </section>}
         {section === 'reports' && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Laporan keuangan pribadi' : 'Laporan perusahaan & jurnal umum'}</h2><p className="mt-1 text-xs text-slate-500">Ringkasan periode, daftar transaksi, saldo akun, dan lampiran opsional.</p></div><button type="button" disabled={busy} onClick={() => void makeReportInWorker()} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{busy ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14} />}{busy ? busyAction || 'Menyusun PDF…' : 'Buat PDF'}</button></div><label className="mt-3 block max-w-sm text-xs font-medium text-slate-600">Pisahkan laporan berdasarkan COA / kategori<select value={reportCoa} onChange={(event) => setReportCoa(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all">Semua COA</option>{reportCategories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><p className="mt-1 text-[10px] text-slate-500">Filter ini membatasi transaksi dan bon dalam PDF; ringkasan saldo akun tetap menunjukkan posisi keseluruhan.</p><label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={includeReceipts} onChange={(event) => setIncludeReceipts(event.target.checked)}/> Sertakan bon yang diunggah (foto dikompres; proses di latar belakang)</label>
           {book === 'business' && <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900"><strong>Akuntansi usaha:</strong> Pemasukan, beban, pembelian aset, dan penjualan aset otomatis dicatat sebagai jurnal debit-kredit seimbang. Laporan resmi akrual, utang, persediaan, dan pajak perlu disesuaikan.</div>}
+        </section>}
+        {section === 'transactions' && <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold text-slate-900">Impor transaksi dari CSV</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">Pindahkan catatan dari spreadsheet atau ekspor bank. File dibaca lokal di browser dan tidak diunggah. Impor mendukung pemasukan/pengeluaran sampai 500 baris dan hanya menyimpan setelah kamu memeriksa pratinjau.</p></div><button type="button" onClick={downloadFinanceCsvTemplate} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Download size={14}/>Unduh template CSV</button></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2"><input ref={csvInputRef} type="file" accept=".csv,text/csv" aria-label="Pilih file transaksi CSV" onChange={(event) => void previewCsvImport(event.target.files?.[0])} className="max-w-full rounded-lg border border-slate-200 bg-white p-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700"/><span className="text-[10px] text-slate-500">Maksimal 5 MB. Kolom wajib: date/tanggal, type/jenis, description/keterangan, amount/nominal. Tanggal: YYYY-MM-DD atau DD/MM/YYYY.</span></div>
+          {csvBusy && <p role="status" className="mt-3 text-xs text-blue-700">Membaca CSV secara lokal…</p>}
+          {csvPreview && <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-xs font-semibold text-slate-800">Pratinjau: {csvPreview.fileName}</h3><p className="mt-1 text-[10px] text-slate-600">{csvPreview.rows.length} baris valid · {csvPreview.errors.length} baris bermasalah{csvPreview.fatalError ? ` · ${csvPreview.fatalError}` : ''}</p></div><div className="flex gap-2"><button type="button" onClick={() => setCsvPreview(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">Batal</button><button type="button" disabled={!csvPreview.rows.length || Boolean(csvPreview.fatalError) || saving} onClick={importCsvRows} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><FileUp size={14}/>Impor {csvPreview.rows.length} baris valid</button></div></div>
+            {csvPreview.rows.length > 0 && <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[540px] text-left text-[10px]"><thead className="text-slate-500"><tr><th className="px-2 py-1.5">Tanggal</th><th className="px-2 py-1.5">Jenis</th><th className="px-2 py-1.5">Keterangan</th><th className="px-2 py-1.5">Kategori</th><th className="px-2 py-1.5 text-right">Nominal</th><th className="px-2 py-1.5">Rekening</th></tr></thead><tbody>{csvPreview.rows.slice(0, 5).map((row) => <tr key={row.line} className="border-t border-slate-200 text-slate-700"><td className="px-2 py-1.5">{row.date}</td><td className="px-2 py-1.5">{row.kind === 'income' ? 'Pemasukan' : 'Pengeluaran'}</td><td className="max-w-40 truncate px-2 py-1.5">{row.description}</td><td className="px-2 py-1.5">{row.category}</td><td className="px-2 py-1.5 text-right">{money(row.amount)}</td><td className="px-2 py-1.5">{row.account}</td></tr>)}</tbody></table>{csvPreview.rows.length > 5 && <p className="mt-1 text-[10px] text-slate-500">Menampilkan 5 dari {csvPreview.rows.length} baris valid.</p>}</div>}
+            {csvPreview.errors.length > 0 && <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[10px] leading-4 text-amber-900"><p className="font-semibold">Baris yang tidak akan diimpor:</p><ul className="mt-1 list-inside list-disc">{csvPreview.errors.slice(0, 5).map((error, index) => <li key={`${error.line}-${index}`}>Baris {error.line}: {error.message}</li>)}</ul>{csvPreview.errors.length > 5 && <p className="mt-1">Dan {csvPreview.errors.length - 5} baris lainnya.</p>}</div>}
+          </div>}
         </section>}
         {(section === 'transactions' || section === 'debts') && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mt-1 flex items-center justify-between border-b border-slate-100 pb-3"><h3 className="text-sm font-semibold text-slate-800">{section === 'debts' ? 'Aktivitas utang & kartu' : book === 'personal' ? 'Riwayat transaksi' : 'Jurnal transaksi perusahaan'} · {monthEntries.length}</h3><span className="text-xs text-slate-500">Kas: {money(allCash)}</span></div>
           <div className="mt-2 max-h-[480px] space-y-2 overflow-y-auto">{monthEntries.length ? monthEntries.map((entry) => { const source = ledgerAccounts.find((item) => item.id === entry.accountId)?.name ?? entry.account; const destination = ledgerAccounts.find((item) => item.id === entry.destinationAccountId)?.name; return <article key={entry.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${entry.kind === 'income' || entry.kind === 'sell' ? 'bg-emerald-50 text-emerald-700' : entry.kind === 'buy' ? 'bg-violet-50 text-violet-700' : entry.kind === 'transfer' ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'}`}>{ENTRY_KINDS.find((item) => item.value === entry.kind)?.label}</span><span className="text-[10px] text-slate-400">{entry.date}</span></div><p className="mt-1 truncate text-sm font-medium text-slate-900">{entry.description}</p><p className="text-[10px] text-slate-500">{entry.kind === 'transfer' || entry.kind === 'borrow' || entry.kind === 'debt_payment' ? `${source} ${entry.kind === 'transfer' ? '→' : entry.kind === 'borrow' ? '← pinjaman dari' : '→ bayar'} ${destination ?? 'rekening tujuan'}` : `${entry.category} · ${source}`}{entry.receipt ? ` · 📎 ${entry.receipt.name}` : ''}</p></div><div className="flex shrink-0 items-center gap-2"><span className={`text-xs font-bold ${entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow' ? 'text-emerald-700' : entry.kind === 'transfer' ? 'text-blue-700' : 'text-slate-800'}`}>{entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow' ? '+' : entry.kind === 'transfer' ? '↔ ' : '−'}{money(entry.amount)}</span><button type="button" onClick={() => removeEntry(entry.id)} aria-label="Hapus transaksi" className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={14}/></button></div></article>; }) : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada catatan untuk {periodLabel}.</p>}</div>

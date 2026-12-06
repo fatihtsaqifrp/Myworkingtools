@@ -113,3 +113,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan panduan ID/EN untuk memilih file hingga 250 MB, memilih kompres/potong/ekstrak MP3, mengunduh hasil, serta menjelaskan pemrosesan lokal dan kebutuhan memori.
 - Production smoke berhasil mengekspor fixture WebM audio ke MP3 dan memotong fixture WebM video menjadi MP4 setelah perbaikan pemuatan worker FFmpeg. Screenshot empat varian dan uji kompresi/batas/cancel masih terbuka.
 - Tidak ada stylesheet, token desain, atau tata letak yang diubah.
+
+# 2026-12-06 — Impor transaksi CSV keuangan
+
+- Menambahkan impor CSV di halaman Transaksi untuk buku personal dan perusahaan. File diproses lokal; pratinjau memisahkan baris valid dan bermasalah, transaksi duplikat dilewati, dan hanya pemasukan/pengeluaran yang diimpor.
+- Menyediakan template CSV, batas 5 MB/500 baris, pengaitan ke rekening kas/bank yang ada, dan tombol konfirmasi sebelum data ditulis ke IndexedDB.
+- Tidak mengubah stylesheet, token desain, atau layout bersama.

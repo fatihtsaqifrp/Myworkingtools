@@ -135,7 +135,7 @@ npm run github:roadmap
 | **17. Background Remover & OCR** | Hapus latar foto melalui API cloud withoutBG atau proses gratis secara lokal; OCR gambar dikirim ke OCR.space dalam Bahasa Indonesia/English. |
 | **18. Scientific Calculator** | Kalkulator ilmiah lokal dengan fungsi trigonometri (DEG/RAD), logaritma, akar, pangkat, faktorial, konstanta, dan riwayat perhitungan. |
 | **19. Mini Games** | Main Sudoku, 2048, Zip, Patches (susun patch warna dengan drag-and-drop), dan Queens langsung di browser tanpa backend. |
-| **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman khusus untuk ringkasan, transaksi, akun, aset, utang, analisis, dan laporan. |
+| **20. Keuangan Pribadi & Perusahaan** | Dua menu terpisah untuk buku lokal personal dan perusahaan, dengan halaman ringkasan, transaksi, akun, aset, utang, analisis, laporan, serta impor CSV transaksi dengan pratinjau, validasi, dan pencegahan duplikat. |
 | **21. Bagi Tagihan** | Analisis foto/PDF bon dengan Gemini AI untuk mengambil nama dan jumlah item, PPN/pajak, layanan, tip, diskon, subtotal, dan total. Periksa hasilnya, tentukan siapa berbagi item, bagikan rincian, atau unduh laporan PDF bergrafik. |
 | **22. AI Research Studio** | Baca beberapa PDF di browser, tanya dokumen dengan konteks halaman relevan dan sitasi, buat rangkuman, flashcards, mindmap Mermaid, parafrase, dan draft presentasi PPTX. Memakai Gemini melalui backend dengan API key dari environment server. |
 | **23. Draft & Otomasi Logbook iLogbook** | Susun draft dengan Gemini dan olah workbook di Web Worker browser. Setelah ditinjau, unggah workbook ke Chromium headless di Render untuk mengisi form; pengguna memasukkan akun, menyelesaikan CAPTCHA, memeriksa mode uji, dan memilih submit. Tersedia pada menu Kesehatan. |
@@ -157,8 +157,8 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | **Alat Bantu Klinis** | Enam kategori: Cairan & Diare, Obstetri, Emergency, Status Gizi, Dosis & Farmakologi, dan Fungsi Organ & Lab. Mencakup balance dan rumatan cairan, rehidrasi diare, tetesan infus, siklus/HPL, taksiran berat janin, APGAR, GCS, qSOFA, NEWS2, Parkland, Alvarado, IMT/BBI Broca, BMR/TDEE, syringe pump, BSA, Cockcroft–Gault, eGFR CKD-EPI 2021, koreksi lab, MAP, dan interpretasi awal AGD. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
 | **Document Scanner** | Pindai melalui kamera atau foto, atur empat sudut crop perspektif, filter tiap halaman, susun halaman, dan ekspor PDF/ZIP lokal. Halaman hanya dikirim ke OCR.space setelah pengguna memilih OCR dan menyetujui konfirmasi. |
 | **Pelacak Siklus Menstruasi Personal (.ics)** | Simpan catatan siklus di `localStorage`, tampilkan kalender dan analisis pola, serta impor/ekspor iCalendar (`.ics`) langsung di browser. Tidak ada API atau database. |
-| **Keuangan Pribadi** | Menu sendiri dengan halaman Ringkasan, Transaksi, Rekening, Investasi, Utang & Cicilan, Analisis, dan Laporan PDF. |
-| **Keuangan Perusahaan** | Menu sendiri dengan halaman Dashboard, Jurnal & Transaksi, Kas & Akun, Aset, Utang & Modal, Analisis, dan Laporan. |
+| **Keuangan Pribadi** | Menu sendiri dengan halaman Ringkasan, Transaksi (termasuk impor CSV), Rekening, Investasi, Utang & Cicilan, Analisis, dan Laporan PDF. |
+| **Keuangan Perusahaan** | Menu sendiri dengan halaman Dashboard, Jurnal & Transaksi (termasuk impor CSV), Kas & Akun, Aset, Utang & Modal, Analisis, dan Laporan. |
 | **AI Analisis & Prompt Keuangan** | Analisis edukatif berbasis ringkasan agregat buku/profil aktif: arus kas, pengeluaran per kategori, saldo rekening, portofolio, dan kewajiban. Tersedia prompt audit arus kas, pelunasan utang, kesehatan keuangan, dan ringkasan usaha serta prompt bebas. |
 
 ### Easter egg: Friendship & Relationship Tracker
