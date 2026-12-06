@@ -4,7 +4,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
 ## Selesai
 
-- Fase 0: fetch berhasil; baseline branch/commit ditetapkan; tidak ada perubahan lokal yang belum di-push; 196 screenshot disimpan lokal dan artefak di-ignore.
+- Fase 0: fetch berhasil; baseline branch/commit ditetapkan; tidak ada perubahan lokal yang belum di-push; 200 screenshot disimpan lokal dan artefak di-ignore.
 - Capture baseline diulang dari build v1.0.2.22 dengan seed kutipan deterministik.
 - `npm ci` dan baseline `npm run build` selesai dengan kode keluar 0.
 - `docs/BASELINE.md`, `docs/INVENTORY.md`, `docs/UI-CHANGELOG.md`, `docs/AUDIT.md`, dan `docs/KEY-USAGE.md` dibuat sebagai catatan awal.

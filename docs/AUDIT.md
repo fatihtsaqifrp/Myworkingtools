@@ -9,7 +9,7 @@ Tanggal mulai: 2026-12-06 (Asia/Jakarta). Baseline kode: `2776897f13fc181a0c3bf7
 - Unit tests yang sudah ada: ✅ `node --test tests/*.test.mjs` lulus 20/20.
 - API tanpa key: ✅ `/api/health` 200; endpoint OCR, Split Bill, background removal, konversi cloud, empat endpoint AI dan dua cek kredit layanan opsional memberi 503 dengan pesan. Batas per IP: 5 respons konfigurasi lalu respons ke-6 mendapat 429 pada endpoint relationship. Poll/cancel ID job tidak dikenal memberi 404; job hidup dan expiry belum diuji.
 - Fixture sintetis: PDF teks/scan/25 halaman, PNG/JPG/WebP, XLSX kecil/berantakan/5.000 baris, CSV kecil/besar, DOCX, audio/video WebM, dan file salah format berhasil dibuat dan beberapa format dibuka ulang/parse. Hasil ini belum menjalankan alur UI alat.
-- Baseline screenshot: ✅ 48 entri alat + dashboard, desktop/mobile, terang/gelap. Ini membuktikan halaman dapat diambil, bukan alur alat.
+- Baseline screenshot: ✅ 48 entri katalog + dashboard + Friendship Tracker tersembunyi (200 PNG), desktop/mobile, terang/gelap. Ini membuktikan halaman dapat diambil, bukan alur alat.
 - Pemeriksaan browser: ⚠️ terdapat HTTP 503 saat UI memeriksa kredit withoutBG dan CloudConvert tanpa key konfigurasi. Rincian ada di `test-artifacts/baseline-ui/console-errors.json`.
 - Uji alur alat dengan fixture, input salah/kosong, batas file, batal, pengulangan, bahasa, backup/restore, dan pembukaan ulang hasil: belum dijalankan.
 - P0 terkonfirmasi: 0. P1 terkonfirmasi: 4 kelompok (password admin tema default; dependensi memiliki 12 advisori npm; Merge PDF dan Kalkulator Ilmiah tidak memiliki contoh sekali klik dan langkah 1–2–3 yang terlihat). P2 terkonfirmasi: belum dinilai. Gerbang belum lulus; inventaris uji masih belum lengkap.

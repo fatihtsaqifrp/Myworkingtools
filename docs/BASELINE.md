@@ -13,7 +13,7 @@
 
 ## Baseline screenshot
 
-Status: baseline screenshot tersedia di `test-artifacts/baseline-ui/` (196 PNG: dashboard dan 48 entri alat, masing-masing pada desktop 1280px dan mobile 360px, mode terang dan gelap). Tema musiman yang aktif saat pengambilan adalah Natal. Runner `scripts/capture-baseline-ui.mjs` memakai Playwright dan build produksi; `Math.random` dibuat deterministik supaya kutipan acak stabil. Build yang direkam memakai nomor versi dari commit baseline, bukan nomor versi branch kerja.
+Status: baseline screenshot tersedia di `test-artifacts/baseline-ui/` (200 PNG: dashboard, 48 entri alat katalog, dan Friendship Tracker tersembunyi, masing-masing pada desktop 1280px dan mobile 360px, mode terang dan gelap). Tema musiman yang aktif saat pengambilan adalah Natal. Runner `scripts/capture-baseline-ui.mjs` memakai Playwright dan build produksi; `Math.random` dibuat deterministik supaya kutipan acak stabil. Build yang direkam memakai nomor versi dari commit baseline, bukan nomor versi branch kerja.
 
 `test-artifacts/` ditambahkan ke `.gitignore`. Empat variasi mode/ukuran mencatat 503 dari `/api/withoutbg/credits` (dua pemanggilan) dan `/api/cloudconvert/quota` (satu pemanggilan), sesuai layanan yang tidak memiliki key pada lingkungan lokal. Rinciannya tersimpan di `console-errors.json`. Ini menjadi temuan untuk audit layanan opsional; capture berhasil, namun pemeriksaan console belum bersih.
 

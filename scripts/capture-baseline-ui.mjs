@@ -38,10 +38,14 @@ try {
         await card.click();
         await page.waitForTimeout(700);
         await page.screenshot({ path: resolve(output, `${tool.id}-${viewport.name}-${colorMode}.png`), fullPage: true });
-        const back = page.getByRole('button').filter({ hasText: /kembali|back/i }).first();
+        const back = page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true });
         await back.click();
         await page.waitForTimeout(150);
       }
+      await page.getByRole('button', { name: 'Buka kejutan kecil' }).click();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: resolve(output, `friendship-tracker-${viewport.name}-${colorMode}.png`), fullPage: true });
+      await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
       await page.close();
       consoleReport.push({ viewport: viewport.name, colorMode, errors: consoleErrors, failedResponses });
     }
@@ -51,4 +55,4 @@ try {
 }
 
 await writeFile(resolve(output, 'console-errors.json'), `${JSON.stringify(consoleReport, null, 2)}\n`);
-console.log(`Captured dashboard and ${tools.length} tool entries in four viewport/color combinations: ${output}`);
+console.log(`Captured dashboard, ${tools.length} catalog tools, and Friendship Tracker in four viewport/color combinations: ${output}`);
