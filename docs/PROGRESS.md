@@ -34,6 +34,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - AI Research Studio pada build produksi tanpa Gemini key: impor PDF diekstrak lokal dan tidak mengirim request sampai pengguna meminta rangkuman; error setup jelas. Peringatan data sensitif dan lima mode lain belum diverifikasi.
 - `npm ci`, build produksi, dan unit test: berhasil; 20/20 unit test lulus. Build memberi peringatan chunk >500 KB; `npm audit` tetap 12 advisori (1 critical, 6 high, 5 moderate).
 - Production route smoke membuka 48/48 entri katalog tanpa uncaught page error; tiga console 503 cocok dengan layanan cloud/OCR yang key-nya sengaja dikosongkan. Ini hanya bukti route terbuka, bukan bukti fungsi.
+- AI Research Studio produksi diuji lagi dengan `GEMINI_RESEARCH_API_KEY` sintetis dan upstream Gemini mock: rangkuman sukses, satu job dibuat/dipoll, output tampil, dan tidak ada panggilan Google nyata.
 
 ## Sedang dikerjakan
 
