@@ -30,6 +30,7 @@ export function DocumentConverterTool() {
   const [targetFormat, setTargetFormat] = useState<ConversionFormat>('docx');
   const [mode, setMode] = useState<ConversionMode>('editable');
   const [useCloudConvert, setUseCloudConvert] = useState(false);
+  const [consentToExternalProcessing, setConsentToExternalProcessing] = useState(false);
   const [cloudQuota, setCloudQuota] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +57,7 @@ export function DocumentConverterTool() {
     try {
       const format = detectConversionSource(selected);
       setFile(selected);
+      setConsentToExternalProcessing(false);
       setSourceFormat(format);
       setTargetFormat(format === 'docx' ? 'pdf' : 'docx');
       setMode('visual');
@@ -71,6 +73,11 @@ export function DocumentConverterTool() {
 
   const convert = async () => {
     if (!file || !sourceFormat) return;
+    const maySendFile = useCloudConvert || (mode === 'editable' && (sourceFormat === 'pdf' || sourceFormat === 'image'));
+    if (maySendFile && !consentToExternalProcessing) {
+      setError('Setujui pengiriman file ke layanan pihak ketiga terlebih dahulu.');
+      return;
+    }
     setBusy(true);
     setError(null);
     setDownload(null);
@@ -163,6 +170,7 @@ export function DocumentConverterTool() {
               onChange={(event) => {
                 const next = event.target.value as ConversionFormat;
                 setTargetFormat(next);
+                setConsentToExternalProcessing(false);
                 if (next === 'xlsx' || next === 'csv') setMode('editable');
                 else if (next === 'png') setMode('visual');
               }}
@@ -182,7 +190,7 @@ export function DocumentConverterTool() {
             Cara konversi
             <select
               value={mode}
-              onChange={(event) => setMode(event.target.value as ConversionMode)}
+              onChange={(event) => { setMode(event.target.value as ConversionMode); setConsentToExternalProcessing(false); }}
               disabled={busy || useCloudConvert || spreadsheetTarget || targetFormat === 'png'}
               className="w-full rounded-lg border border-gray-200 bg-white px-3 py-3 text-sm font-normal text-gray-800 disabled:bg-gray-100 sm:text-base"
             >
@@ -199,9 +207,16 @@ export function DocumentConverterTool() {
         </div>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-700">
-          <input type="checkbox" checked={useCloudConvert} onChange={(event) => setUseCloudConvert(event.target.checked)} disabled={busy} className="mt-0.5 size-4 accent-blue-600" />
+          <input type="checkbox" checked={useCloudConvert} onChange={(event) => { setUseCloudConvert(event.target.checked); setConsentToExternalProcessing(false); }} disabled={busy} className="mt-0.5 size-4 accent-blue-600" />
           <span><strong>Konversi dengan CloudConvert</strong><span className="block text-gray-500">{cloudQuota === null ? 'Sisa kuota: —' : `Sisa kuota: ${cloudQuota} kredit`}</span></span>
         </label>
+
+        {(useCloudConvert || (mode === 'editable' && (sourceFormat === 'pdf' || sourceFormat === 'image'))) && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
+            <input type="checkbox" checked={consentToExternalProcessing} onChange={(event) => setConsentToExternalProcessing(event.target.checked)} disabled={busy} className="mt-0.5 size-4 accent-blue-600" />
+            <span>Saya setuju mengirim file ini ke layanan pihak ketiga yang diperlukan (CloudConvert atau OCR) untuk konversi. Saya sudah memastikan file aman untuk dibagikan.</span>
+          </label>
+        )}
 
         {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
 
@@ -220,7 +235,7 @@ export function DocumentConverterTool() {
         <button
           type="button"
           onClick={convert}
-          disabled={!file || !sourceFormat || busy || targetDisabled(targetFormat)}
+          disabled={!file || !sourceFormat || busy || targetDisabled(targetFormat) || ((useCloudConvert || (mode === 'editable' && (sourceFormat === 'pdf' || sourceFormat === 'image'))) && !consentToExternalProcessing)}
           className="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
         >
           {busy ? 'Sedang mengonversi…' : `Konversi ke ${FORMAT_LABELS[targetFormat]}`}

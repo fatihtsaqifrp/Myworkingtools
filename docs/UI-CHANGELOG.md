@@ -97,3 +97,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Mengambil ulang 32 screenshot production untuk Protect, Image Optimizer, Calculator, Spreadsheet Merger, QR/Barcode, Mail Merge, OCR, dan AI Research Studio: desktop/mobile serta terang/gelap. Artefak berada di `test-artifacts/audit/p1-guides-latest/` dan di-ignore Git.
 - Dibanding baseline `test-artifacts/baseline-ui/`, perubahan yang tampak berasal dari panduan, contoh, persetujuan OCR, dan pergeseran konten. Tinggi halaman bertambah pada mobile untuk beberapa alat karena instruksi baru; elemen formulir, tombol proses, dan navigasi tetap tampak pada layar. Tidak ada stylesheet, token, atau komponen gaya diubah.
+
+## 2026-12-06 — Consent upload lintas layanan
+
+- Menambahkan persetujuan eksplisit sebelum mengirim gambar ke OCR.space massal atau withoutBG, dan sebelum Konversi Dokumen mengirim file ke CloudConvert/OCR. Pilihan/berkas baru menghapus persetujuan lama.
+- Production mock membuktikan ketiga layanan dan jalur OCR converter tidak menerima request sebelum consent lalu berhasil sesudahnya. Screenshot empat varian untuk perubahan consent ini belum diambil.

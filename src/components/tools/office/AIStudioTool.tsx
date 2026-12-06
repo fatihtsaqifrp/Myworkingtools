@@ -25,11 +25,13 @@ function getErrorMessage(error: unknown, fallback: string): string {
 export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const mode = initialMode;
   const [backgroundProvider, setBackgroundProvider] = useState<BackgroundProvider>('cloud');
+  const [consentToCloudBackground, setConsentToCloudBackground] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [edgeThreshold, setEdgeThreshold] = useState(20);
   const [cloudCreditState, setCloudCreditState] = useState<CloudCreditState>({ credit: null, expirationDate: null, loading: false, error: null });
   const [creditRefreshKey, setCreditRefreshKey] = useState(0);
   const [language, setLanguage] = useState<'eng' | 'ind'>('ind');
+  const [consentToOcr, setConsentToOcr] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrDetail, setOcrDetail] = useState('');
@@ -82,6 +84,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const runBackgroundRemoval = () => {
     if (!files.length) return;
     if (backgroundProvider === 'cloud') {
+      if (!consentToCloudBackground) return;
       run(() => new Worker(new URL('../../../workers/background-removal-cloud.worker.ts', import.meta.url), { type: 'module' }), { files });
       return;
     }
@@ -90,6 +93,10 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
 
   const runOcr = async () => {
     if (!files.length) return;
+    if (!consentToOcr) {
+      setOcrError('Setujui pengiriman gambar ke OCR.space terlebih dahulu.');
+      return;
+    }
     setOcrBusy(true);
     setOcrError(null);
     setOcrText('');
@@ -165,6 +172,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   if (mode === 'background') {
     const selectImages = (selectedFiles: File[]) => {
       setFiles(selectedFiles.filter((file) => file.type.startsWith('image/')));
+      setConsentToCloudBackground(false);
     };
 
     return (
@@ -196,17 +204,19 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
           <fieldset className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
             <legend className="px-1 text-xs font-bold text-gray-700">Metode penghapusan latar</legend>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" aria-pressed={backgroundProvider === 'local'} onClick={() => setBackgroundProvider('local')} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'local' ? 'border-blue-500 bg-blue-50 text-blue-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+              <button type="button" aria-pressed={backgroundProvider === 'local'} onClick={() => { setBackgroundProvider('local'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'local' ? 'border-blue-500 bg-blue-50 text-blue-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <span className="block font-bold">Lokal · Gratis</span>
                 <span className="mt-1 block text-[10px] font-normal">Proses di laptop, foto tidak diunggah</span>
               </button>
-              <button type="button" aria-pressed={backgroundProvider === 'cloud'} onClick={() => setBackgroundProvider('cloud')} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'cloud' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+              <button type="button" aria-pressed={backgroundProvider === 'cloud'} onClick={() => { setBackgroundProvider('cloud'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'cloud' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <span className="block font-bold">Cloud · Kualitas tinggi</span>
                 <span className="mt-1 block text-[10px] font-normal">1 kredit/gambar berhasil · maks. 10 per menit</span>
               </button>
             </div>
             {backgroundProvider === 'cloud' && (
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900" aria-live="polite">
+              <div className="space-y-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900" aria-live="polite">
+                <label className="flex items-start gap-2"><input type="checkbox" required checked={consentToCloudBackground} onChange={(event) => setConsentToCloudBackground(event.target.checked)} className="mt-0.5"/><span>Saya setuju mengirim foto ke withoutBG untuk menghapus latar. Foto tidak boleh berisi data rahasia atau pribadi yang tidak perlu.</span></label>
+                <div className="flex items-center justify-between gap-2">
                 <span>
                   {cloudCreditState.loading
                     ? 'Memuat saldo kredit…'
@@ -215,6 +225,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
                       : cloudCreditState.error || 'Saldo kredit belum tersedia.'}
                 </span>
                 <button type="button" onClick={() => setCreditRefreshKey((key) => key + 1)} disabled={cloudCreditState.loading} className="shrink-0 font-semibold underline disabled:opacity-50">Perbarui</button>
+                </div>
               </div>
             )}
           </fieldset>
@@ -328,7 +339,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
       >
         <label className="block space-y-2 text-sm font-medium text-gray-700">
           Pilih gambar untuk OCR
-          <input required type="file" accept="image/*" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+          <input required type="file" accept="image/*" multiple onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setConsentToOcr(false); setOcrText(''); setOcrError(null); }} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
         </label>
         <label className="block space-y-1.5 text-xs font-semibold text-gray-600">
           Bahasa utama
@@ -340,6 +351,10 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
           Gambar dikirim ke OCR.space untuk diproses. Batas paket gratis: 1 MB per gambar, maksimal 10 gambar per batch, dan 1.000 konversi per bulan. Hindari dokumen sensitif.
         </p>
+        <label className="flex items-start gap-2 text-xs text-gray-700">
+          <input type="checkbox" required checked={consentToOcr} onChange={(event) => setConsentToOcr(event.target.checked)} className="mt-0.5" />
+          <span>Saya setuju mengirim gambar pilihan ke OCR.space dan telah memastikan gambar tidak berisi data rahasia atau informasi pribadi yang tidak perlu.</span>
+        </label>
         {ocrBusy && <p className="text-xs text-gray-500">Diproses OCR.space · {formatDuration((performance.now() - ocrStartedRef.current) / 1000)}</p>}
         {ocrText && (
           <div className="space-y-2">

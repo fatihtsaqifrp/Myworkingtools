@@ -43,6 +43,7 @@ Status `✅` pada daftar ini hanya berarti alur inti skrip tersebut lulus. Belum
 | Alur | Skrip | Hasil |
 |---|---|---|
 | OCR PDF/gambar UI | `tests/ocr-ui-smoke.mjs` | ✅ Contoh PNG lokal + fixture PDF; consent wajib, key server sintetis/mock menghasilkan teks pada dua run, tanpa page error |
+| Bulk OCR, withoutBG, CloudConvert, OCR converter | `tests/bulk-ocr-consent-smoke.mjs`, `tests/third-party-upload-consent-smoke.mjs` | ✅ Tidak ada request upload sebelum checkbox consent; OCR batch, penghapus latar cloud, CloudConvert, dan OCR dari PDF scan berhasil setelah persetujuan dengan key dan upstream mock produksi |
 | OCR.space, withoutBG, CloudConvert, Split Bill, relationship, finance, similarity | `tests/keyed-services-production-smoke.mjs` | ✅ Respons berhasil dan format output diperiksa; mock menolak host lain |
 | AI Research tanpa key | `tests/research-studio-consent-smoke.mjs` | ✅ Sumber tetap lokal, consent diperlukan, error setup terlihat |
 | AI Research dengan key sintetis | `tests/research-studio-production-mock.mjs` | ✅ Contoh lokal tanpa request; consent, job asynchronous, polling, dan ringkasan tampil; Gemini dimock dan host eksternal tak terkait ditolak. Lima mode lain belum diuji. |

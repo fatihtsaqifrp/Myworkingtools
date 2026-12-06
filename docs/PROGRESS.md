@@ -58,6 +58,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - OCR kini memiliki panduan ID/EN dan contoh struk PNG sintetis yang dibuat lokal. Production UI smoke dengan `OCR_SPACE_API_KEY` sintetis + mock memastikan consent tetap wajib, contoh dan PDF menghasilkan respons mock, serta tidak ada page error. Tidak ada panggilan provider nyata.
 - AI Research Studio kini menerangkan langkah untuk enam mode dan menyediakan contoh catatan sintetis lokal. Production mock membuktikan tombol contoh tidak memanggil API dan rangkuman tetap menunggu consent, membuat job, dipoll, lalu menampilkan hasil. Lima mode lainnya belum diuji end-to-end.
 - Perbandingan visual batch untuk delapan layar panduan P1 selesai: 32 screenshot production desktop/mobile dan terang/gelap dibanding baseline. Perubahan adalah copy/checkbox dan konten yang bergeser/bertambah tinggi di mobile; kontrol masih terlihat. Bukti lokal ada di `test-artifacts/audit/p1-guides-latest/` dan catatan `docs/UI-CHANGELOG.md`.
+- Sweep privasi endpoint file menemukan OCR massal, penghapus latar cloud, CloudConvert, dan OCR dalam Konversi Dokumen belum mewajibkan checkbox khusus. Consent wajib kini diterapkan. Production mock membuktikan keempat jalur tidak mengunggah sebelum setuju dan dapat berjalan sesudah consent menggunakan key sintetis.
 
 ## Sedang dikerjakan
 
@@ -65,7 +66,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
 ## Belum dikerjakan
 
-- Audit perbandingan screenshot pascaperbaikan belum dimulai (belum ada perbaikan produk).
+- Screenshot perubahan awal sejumlah alat PDF dan batch delapan panduan sudah dibandingkan; screenshot seluruh temuan yang tersisa belum selesai.
 - Perbaikan temuan dan gerbang Fase 2.
 - Gelombang 1, Gelombang 2, Gelombang 3.
 - Verifikasi akhir dan push ke branch kerja.
