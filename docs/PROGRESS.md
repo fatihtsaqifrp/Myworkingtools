@@ -27,10 +27,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Crop PDF smoke lulus dua kali; PDF hasil dibuka ulang dengan 25 halaman dan CropBox lebih kecil dari MediaBox setelah margin diubah.
 - Sign & Stamp PDF smoke lulus dua kali untuk cap teks; hasil dibuka ulang dengan semua halaman dan konten tertanam. Mode gambar/manual belum diuji.
 - Batch Compress PDF smoke lulus dua kali; output scan PDF dibuka ulang dan ukuran halaman/jumlah halaman cocok. Keterbacaan visual dan manfaat pengurangan ukuran belum dinilai.
+- Gambar↔PDF smoke lulus dua kali untuk dua arah: PDF A4 2 halaman, dan ZIP hasil ekstraksi berisi JPEG valid. Format salah/batas/pembatalan belum diuji.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Dua belas kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Tiga belas kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Gambar↔PDF, Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
