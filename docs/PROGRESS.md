@@ -23,10 +23,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - DOCX Mail Merge smoke lulus dua kali; ZIP hasil dibuka ulang dan kedua dokumen berisi field yang cocok dengan baris CSV sintetis.
 - Batch Split PDF smoke lulus dua kali; PDF hasil dalam ZIP dibuka ulang dan jumlah halaman sesuai rentang yang diminta.
 - Atur & Gabungkan Halaman PDF smoke lulus dua kali; hasil dibuka ulang dengan 24 halaman, halaman yang dihapus hilang dan rotasi halaman tersimpan.
+- Crop PDF smoke lulus dua kali; PDF hasil dibuka ulang dengan 25 halaman dan CropBox lebih kecil dari MediaBox setelah margin diubah.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Sembilan kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Atur & Gabungkan PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Sepuluh kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
