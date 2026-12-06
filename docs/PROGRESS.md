@@ -44,6 +44,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - `docs/VERIFICATION.md` ditambahkan sebagai bukti terpusat berisi perintah, hasil produksi, mock key, dan daftar manual yang belum dilakukan. Gate Fase 2 tetap belum lulus.
 - Super Merge P1 UX ditangani: panduan langkah 1–2–3 ID/EN dan contoh dua PDF sintetis ditambahkan. Production smoke memastikan PDF contoh dua halaman valid, fixture merge 26 halaman lulus dua kali, serta tidak ada page error. Screenshot empat varian dibandingkan; diff konten yang diharapkan dijelaskan di UI changelog.
 - Batch Split P1 UX ditangani: panduan ID/EN dan contoh PDF 6 halaman dengan rentang 2–4 ditambahkan. Build produksi mengeluarkan ZIP berisi PDF 3 halaman; fixture normal lulus dua kali. Empat screenshot dibandingkan dan dicatat. Input salah/batas/cancel masih perlu diuji.
+- Crop PDF P1 UX ditangani: panduan ID/EN dan contoh satu halaman dengan margin 10% ditambahkan. Hasil produksi dibuka ulang, CropBox lebih kecil, fixture 25 halaman lulus dua kali. Empat screenshot dibandingkan; file salah/margin ekstrem/cancel belum diuji.
 
 ## Sedang dikerjakan
 

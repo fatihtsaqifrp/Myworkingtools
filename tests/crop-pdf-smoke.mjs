@@ -16,6 +16,22 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Potong PDF');
   await page.getByRole('button').filter({ hasText: 'Potong PDF' }).first().click();
+  await page.getByText(/Langkah: pilih PDF, atur margin sambil melihat pratinjau/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByLabel('Crop margin Atas').waitFor({ state: 'visible', timeout: 30000 });
+  await page.getByRole('button', { name: 'Potong PDF dan unduh' }).click();
+  await page.getByRole('heading', { name: 'Crop PDF selesai' }).waitFor({ state: 'visible', timeout: 30000 });
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh Dokumen PDF' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  const exampleOutput = await PDFDocument.load(await readFile(await exampleDownload.path()));
+  assert.equal(exampleOutput.getPageCount(), 1);
+  assert.ok(exampleOutput.getPage(0).getCropBox().height < exampleOutput.getPage(0).getMediaBox().height);
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await page.getByText(/Steps: choose a PDF, adjust the margins/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const fixture = { name: 'many-pages.pdf', mimeType: 'application/pdf', buffer: await readFile('test-fixtures/many-pages.pdf') };
 
   for (let run = 0; run < 2; run += 1) {

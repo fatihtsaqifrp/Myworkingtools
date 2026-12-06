@@ -29,7 +29,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | DOCX Mail Merge | `tests/mail-merge-smoke.mjs` | ✅ ZIP/DOCX dan field sintetis diperiksa |
 | Batch Split PDF | `tests/split-pdf-smoke.mjs` | ✅ Contoh rentang 2–4 menghasilkan PDF 3 halaman dalam ZIP; fixture normal diuji dua kali dan jumlah halaman diperiksa; label ID/EN diperiksa |
 | Atur & Gabungkan Halaman PDF | `tests/organize-pdf-smoke.mjs` | ✅ hasil 24 halaman dan rotasi diperiksa |
-| Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ jumlah halaman dan CropBox diperiksa |
+| Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ Contoh satu halaman dengan CropBox mengecil; fixture 25 halaman diuji dua kali; copy ID/EN diperiksa |
 | Sign & Stamp PDF | `tests/sign-stamp-smoke.mjs` | ✅ hasil PDF dan cap teks diperiksa |
 | Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ PDF dan ukuran halaman diperiksa; mutu visual/rasio belum dinilai |
 | Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ PDF dan ZIP gambar dibuka ulang |

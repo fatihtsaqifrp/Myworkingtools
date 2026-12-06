@@ -23,3 +23,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menjelaskan alur 1–2–3 dalam ID/EN dan menyediakan PDF contoh enam halaman dengan rentang contoh 2–4 yang sudah terpilih.
 - Smoke produksi memastikan ZIP berisi PDF tiga halaman yang dapat dibuka ulang; fixture normal diuji dua kali. Copy dan tombol diuji pada kedua bahasa.
 - Screenshot desktop/mobile dan terang/gelap dibandingkan. Diff berasal dari teks dan tombol baru serta pergeseran konten; tidak ada gaya, token, file stylesheet, atau komponen bersama yang diubah.
+
+## 2026-12-06 — Langkah dan contoh Crop PDF
+
+- Menjelaskan alur 1–2–3 dalam ID/EN. Contoh lokal membuat PDF satu halaman dengan margin 10% yang terlihat di pratinjau.
+- Build produksi menghasilkan PDF yang dapat dibuka ulang dengan CropBox lebih kecil; fixture 25 halaman lulus dua kali. Salinan langkah dan tombol contoh diperiksa dalam ID/EN.
+- Screenshot empat varian dibandingkan. Perbedaan datang dari panduan/tombol dan konten yang bergeser karena teks lebih panjang, termasuk pada 360px. Tidak ada stylesheet, token, gaya bersama atau layout grid yang diubah.

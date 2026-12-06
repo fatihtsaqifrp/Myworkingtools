@@ -5,6 +5,8 @@ import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult, ProcessTelemetry } from '../../types';
 import { formatDuration } from '../../utils/natural-sort';
 import { pdfjsLib, renderThumbnail } from '../../utils/pdfjs-config';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 interface CropMargins {
   top: number;
@@ -22,6 +24,7 @@ const marginLabels: { key: keyof CropMargins; label: string }[] = [
 ];
 
 export function CropTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [previewPage, setPreviewPage] = useState(1);
@@ -82,6 +85,16 @@ export function CropTool() {
       await updatePreview(document, 1);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Gagal membaca dokumen PDF.');
+    }
+  };
+
+  const loadExample = async () => {
+    try {
+      const title = language === 'id' ? 'Halaman contoh untuk crop' : 'Sample page for cropping';
+      await loadFile(await createPdfExampleFile('contoh-crop.pdf', [title]));
+      setMargins({ top: 10, right: 10, bottom: 10, left: 10 });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
     }
   };
 
@@ -187,7 +200,9 @@ export function CropTool() {
       <div>
         <h2 className="text-lg font-bold text-gray-900 sm:text-xl">Potong Area PDF</h2>
         <p className="text-xs text-gray-500">
-          Atur margin crop sambil melihat pratinjau. Potongan yang sama diterapkan ke semua halaman.
+          {language === 'id'
+            ? 'Atur area tepi yang ingin dipotong pada setiap halaman. Langkah: pilih PDF, atur margin sambil melihat pratinjau, lalu unduh hasil.'
+            : 'Choose how much to trim from each page. Steps: choose a PDF, adjust the margins while previewing, then download the result.'}
         </p>
       </div>
 
@@ -202,6 +217,8 @@ export function CropTool() {
           subtitle="Pratinjau dan pengaturan area crop berjalan di browser"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && (
         <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-5">
