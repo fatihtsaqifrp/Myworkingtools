@@ -92,3 +92,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan langkah untuk enam mode serta contoh catatan belajar sintetis lokal. Sumber contoh disimpan di notebook perangkat; permintaan AI tetap memerlukan persetujuan eksplisit dan memperingatkan agar data rahasia tidak dikirim.
 - Production mock membuktikan sumber contoh tidak memicu request; rangkuman membuat job dan hasil tampil setelah consent. Lima mode AI lainnya dan screenshot setelah perubahan masih perlu diuji.
+
+## 2026-12-06 — Perbandingan screenshot batch panduan P1
+
+- Mengambil ulang 32 screenshot production untuk Protect, Image Optimizer, Calculator, Spreadsheet Merger, QR/Barcode, Mail Merge, OCR, dan AI Research Studio: desktop/mobile serta terang/gelap. Artefak berada di `test-artifacts/audit/p1-guides-latest/` dan di-ignore Git.
+- Dibanding baseline `test-artifacts/baseline-ui/`, perubahan yang tampak berasal dari panduan, contoh, persetujuan OCR, dan pergeseran konten. Tinggi halaman bertambah pada mobile untuk beberapa alat karena instruksi baru; elemen formulir, tombol proses, dan navigasi tetap tampak pada layar. Tidak ada stylesheet, token, atau komponen gaya diubah.

@@ -57,6 +57,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - DOCX Mail Merge kini menjelaskan tag `{NamaKolom}` dan menyediakan contoh template Word + CSV sintetis. Production smoke membuka ZIP dan dua DOCX hasil lalu memeriksa nilai personalisasi; fixture normal lulus dua kali.
 - OCR kini memiliki panduan ID/EN dan contoh struk PNG sintetis yang dibuat lokal. Production UI smoke dengan `OCR_SPACE_API_KEY` sintetis + mock memastikan consent tetap wajib, contoh dan PDF menghasilkan respons mock, serta tidak ada page error. Tidak ada panggilan provider nyata.
 - AI Research Studio kini menerangkan langkah untuk enam mode dan menyediakan contoh catatan sintetis lokal. Production mock membuktikan tombol contoh tidak memanggil API dan rangkuman tetap menunggu consent, membuat job, dipoll, lalu menampilkan hasil. Lima mode lainnya belum diuji end-to-end.
+- Perbandingan visual batch untuk delapan layar panduan P1 selesai: 32 screenshot production desktop/mobile dan terang/gelap dibanding baseline. Perubahan adalah copy/checkbox dan konten yang bergeser/bertambah tinggi di mobile; kontrol masih terlihat. Bukti lokal ada di `test-artifacts/audit/p1-guides-latest/` dan catatan `docs/UI-CHANGELOG.md`.
 
 ## Sedang dikerjakan
 
