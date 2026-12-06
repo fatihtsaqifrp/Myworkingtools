@@ -82,3 +82,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menjelaskan bahwa tag Word harus sama dengan nama kolom data serta menambahkan template DOCX dan dua baris CSV sintetis yang dibuat lokal.
 - Smoke produksi membuka ZIP contoh dan memeriksa kedua DOCX personalisasi; fixture normal diuji dua kali. Input XLSX, batas, dan skenario tag tidak cocok masih terbuka; screenshot pascaperubahan belum dibandingkan.
+
+## 2026-12-06 — Panduan dan contoh OCR
+
+- Menambahkan langkah ID/EN dan struk sintetis yang dibuat di browser. Persetujuan menyebut file dikirim ke OCR.space dan hanya boleh dikirim jika aman untuk dibagikan.
+- Production smoke dengan key sintetis dan OCR.space mock memeriksa consent wajib serta respons untuk contoh PNG dan fixture PDF. Provider nyata, error/batas, dan screenshot pascaperubahan belum diuji.

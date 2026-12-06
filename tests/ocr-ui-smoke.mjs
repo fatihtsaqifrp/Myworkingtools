@@ -23,7 +23,11 @@ try {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.getByRole('button', { name: /aktifkan mode gelap|enable dark mode/i }).click();
     }
-    await page.locator('input[type="file"]').first().setInputFiles(fixture);
+    if (run === 0) {
+      await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+    } else {
+      await page.locator('input[type="file"]').first().setInputFiles(fixture);
+    }
     const startButton = page.getByRole('button', { name: 'Mulai OCR dengan OCR.space' });
     assert.equal(await startButton.isDisabled(), true, 'OCR must be blocked until explicit consent');
     await page.getByLabel(/Saya setuju mengirim file ini ke OCR.space/i).check();
@@ -33,7 +37,7 @@ try {
   }
 
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('; ')}`);
-  console.log('OCR UI production smoke passed twice with a synthetic server key: explicit-consent gate, mocked OCR output, repeat flow, and no page errors.');
+  console.log('OCR UI production smoke passed with a synthetic image example and PDF fixture: consent gate, mocked OCR output, repeat flow, and no page errors.');
 } finally {
   await browser.close();
 }

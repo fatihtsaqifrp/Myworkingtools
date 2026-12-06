@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DropZone } from '../common/DropZone';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
 import { takePendingToolFile } from '../../utils/pending-tool-files';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const OCR_FUNCTION_URL = '/api/ocr';
 const MAX_FILE_SIZE = 1024 * 1024;
@@ -14,6 +15,7 @@ interface OcrResponse {
 }
 
 export function OcrTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [extractedText, setExtractedText] = useState('');
   const [copied, setCopied] = useState(false);
@@ -24,6 +26,30 @@ export function OcrTool() {
   const [consentToSend, setConsentToSend] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const loadExample = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 240;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#111827';
+    context.font = 'bold 32px sans-serif';
+    context.fillText('SAMPLE RECEIPT', 32, 70);
+    context.font = '24px sans-serif';
+    context.fillText('Coffee  2 x 3.00', 32, 120);
+    context.fillText('TOTAL  6.00', 32, 175);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) return;
+    setFile(new File([blob], 'contoh-struk.png', { type: 'image/png' }));
+    setConsentToSend(false);
+    setExtractedText('');
+    setError(null);
+  };
 
   useEffect(() => () => abortControllerRef.current?.abort(), []);
 
@@ -147,10 +173,15 @@ export function OcrTool() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">Ekstrak Teks (OCR)</h2>
+        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">{language === 'id' ? 'Ekstrak Teks (OCR)' : 'Extract Text (OCR)'}</h2>
         <p className="text-xs text-gray-500">
-          OCR.space Engine 3 melalui API server, dengan deteksi bahasa, tabel, dan orientasi otomatis.
+          {language === 'id' ? 'Baca teks dari gambar atau PDF scan menggunakan OCR.space Engine 3.' : 'Read text from an image or scanned PDF using OCR.space Engine 3.'}
         </p>
+        <div className="mt-2 space-y-1 text-xs text-gray-600">
+          <p>{language === 'id' ? 'Cara pakai: 1. Pilih gambar/PDF atau coba contoh. 2. Setujui pengiriman setelah memastikan file aman dibagikan. 3. Mulai OCR, lalu salin atau unduh teks.' : 'How to use: 1. Choose an image/PDF or try the example. 2. Consent to sending it after checking it is safe to share. 3. Run OCR, then copy or download the text.'}</p>
+          <p>{language === 'id' ? 'Contoh dibuat di browser. Saat diproses, file tetap dikirim ke layanan OCR.space; gunakan data sintetis saja.' : 'The example is created in your browser. When processed, it is still sent to OCR.space; use synthetic data only.'}</p>
+          <button type="button" onClick={() => void loadExample()} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+        </div>
       </div>
 
       {!file && (
@@ -193,12 +224,12 @@ export function OcrTool() {
           </div>
 
           <p className="text-[11px] text-amber-800">
-            File dikirim ke server lalu diteruskan ke OCR.space. Jangan proses dokumen rahasia. API key disimpan sebagai environment variable rahasia di server Render, bukan di browser. Paket gratis: maksimal 1 MB per file dan PDF 3 halaman.
+            {language === 'id' ? 'File dikirim ke server lalu diteruskan ke OCR.space. Jangan proses dokumen rahasia. Maksimal 1 MB per file dan PDF 3 halaman.' : 'The file is sent to the server and forwarded to OCR.space. Do not process confidential documents. Maximum 1 MB per file and 3 PDF pages.'}
           </p>
 
           <label className="flex items-start gap-2 text-xs text-gray-700">
             <input type="checkbox" checked={consentToSend} onChange={(event) => setConsentToSend(event.target.checked)} className="mt-0.5" />
-            <span>Saya setuju mengirim file ini ke OCR.space untuk dibaca. Saya sudah memastikan file tidak berisi data rahasia atau informasi pribadi yang tidak perlu.</span>
+            <span>{language === 'id' ? 'Saya setuju mengirim file ini ke OCR.space untuk dibaca. Saya sudah memastikan file tidak berisi data rahasia atau informasi pribadi yang tidak perlu.' : 'I agree to send this file to OCR.space for reading. I have checked that it contains no confidential data or unnecessary personal information.'}</span>
           </label>
 
           <button
