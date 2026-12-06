@@ -143,7 +143,7 @@ function AppContent() {
     try {
       const response = await fetch('/api/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: selectedTheme, password: themePassword }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Tema global tidak dapat diperbarui.');
+      if (!response.ok) throw new Error(data.error === 'theme_admin_not_configured' ? t.themeAdminNotConfigured : data.error || 'Tema global tidak dapat diperbarui.');
       setSeasonalTheme(data.theme); setThemePassword(''); setThemeAdminOpen(false);
     } catch (error) { setThemeError(error instanceof Error ? error.message : 'Tema global tidak dapat diperbarui.'); }
     finally { setThemeBusy(false); }

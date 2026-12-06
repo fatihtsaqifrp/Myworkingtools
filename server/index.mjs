@@ -67,7 +67,9 @@ async function updateTheme(request, response) {
   let body;
   try { body = await requestJson(request, 4096); } catch { return json(response, 400, { error: 'Request tidak valid.' }); }
   if (!THEME_VALUES.has(body?.theme)) return json(response, 400, { error: 'Tema tidak dikenal.' });
-  if (typeof body.password !== 'string' || body.password !== (process.env.THEME_ADMIN_KEY || 'fatih2026')) return json(response, 401, { error: 'Password admin salah.' });
+  const adminKey = process.env.THEME_ADMIN_KEY;
+  if (!adminKey) return json(response, 503, { error: 'theme_admin_not_configured' });
+  if (typeof body.password !== 'string' || body.password !== adminKey) return json(response, 401, { error: 'Password admin salah.' });
   getActiveTheme();
   activeTheme = body.theme;
   if (themeWss) for (const client of themeWss.clients) if (client.readyState === 1) client.send(JSON.stringify({ theme: activeTheme }));

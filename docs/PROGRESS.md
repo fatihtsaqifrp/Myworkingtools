@@ -13,12 +13,15 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - `node --test tests/*.test.mjs`: lulus 20/20.
 - `npm run dev -- --host 127.0.0.1`: halaman Vite merespons HTTP 200.
 - Smoke Playwright Merge PDF dan Kalkulator Ilmiah berjalan dua kali; output PDF diparse ulang dan nilai kalkulator diverifikasi. Cakupan tiap skenario tercatat di `docs/AUDIT.md`.
+- Smoke Excel/CSV Merger berjalan dua kali; file XLSX keluaran dibuka ulang, jumlah baris, deduplikasi, dan normalisasi kapitalisasi diverifikasi.
 - Fixture sintetis dibuat dan format utama parse ulang; PDF terenkripsi dan HEIC tetap ⚠️.
 - `npm audit`: 12 advisori (1 Critical, 6 High, 5 Moderate); perbaikan rantai produksi/toolchain belum diterapkan.
+- `node tests/server-ai-smoke.mjs`: mock AI API lulus untuk key kosong, invalid, 429, fallback model, polling job, serta redaksi key di respons dan log.
+- Theme admin UI smoke lulus dalam bahasa Indonesia dan Inggris dengan API server berjalan tanpa `THEME_ADMIN_KEY`; pesan setup tampil sesuai terjemahan.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional tiap alat, fixture, batas laju, skenario API berkunci, job polling/kedaluwarsa, serta smoke test penuh belum selesai. Audit statis key sudah dimulai; temuan hardcoded default `THEME_ADMIN_KEY` perlu diperbaiki.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Empat kelompok P1 lain masih terbuka.
 
 ## Belum dikerjakan
 
@@ -30,7 +33,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 ## Langkah berikutnya
 
 1. Lengkapi fixture sintetis dan smoke test untuk tiap alat.
-2. Jalankan uji Fase 1 termasuk endpoint dengan mock key, batas laju, dan job; perbarui tabel temuan berdasarkan bukti.
+2. Jalankan uji Fase 1 untuk alur UI tiap alat, kamera/format khusus secara manual bila perlu, job expiry, dan layanan eksternal; perbarui tabel temuan berdasarkan bukti.
 3. Setelah audit penuh selesai, perbaiki temuan berurutan P0/P1/P2 dan jalankan gerbang Fase 2.
 
 Belum ada fitur baru yang dimulai. Perbaikan produk menunggu penyelesaian audit Fase 1.
