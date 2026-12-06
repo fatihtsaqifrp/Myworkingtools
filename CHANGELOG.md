@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-06
 
+- 2026-12-06 · `1aef1bf` · `v1.0.28.0` — Tambahkan failover untuk enam lane Gemini
 - 2026-12-06 · `e591f37` · `v1.0.27.0` — Tampilkan impor CSV sebagai menu keuangan
 - 2026-12-06 · `5b11104` · `v1.0.26.0` — Tambahkan impor CSV untuk buku keuangan
 - 2026-12-06 · `4b5f0ff` · `v1.0.25.2` — Dokumentasikan sinkronisasi Wiki dan roadmap GitHub
