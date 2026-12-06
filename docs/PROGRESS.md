@@ -30,10 +30,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Gambar↔PDF smoke lulus dua kali untuk dua arah: PDF A4 2 halaman, dan ZIP hasil ekstraksi berisi JPEG valid. Format salah/batas/pembatalan belum diuji.
 - Watermark & Nomor Halaman smoke lulus dua kali; output dibuka ulang dengan 25 halaman dan konten watermark/nomor tertanam. Posisi visual dan skenario error belum diuji.
 - P0 redaksi PDF diperbaiki: teks sintetis pada area sensor tidak dapat diekstrak dari output, diuji pada dev dan build produksi. Empat screenshot layar awal Protect PDF sama persis dengan baseline (desktop/mobile, terang/gelap); full protocol cek kedua dan kasus error belum lengkap.
+- OCR UI di build produksi diuji dua kali tanpa key; pesan setup jelas. Ditemukan P1: file dikirim ke pihak ketiga setelah tombol mulai tanpa persetujuan eksplisit; layanan nyata/fallback lokal belum diuji.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P0 redaksi PDF dan P1 default password tema telah diperbaiki. Lima belas kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Protect & Redact PDF, Watermark PDF, Gambar↔PDF, Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P0 redaksi PDF dan P1 default password tema telah diperbaiki. Enam belas kelompok P1 lain masih terbuka, termasuk persetujuan OCR pihak ketiga dan panduan/contoh yang belum ada pada Protect & Redact PDF, OCR, Watermark PDF, Gambar↔PDF, Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
