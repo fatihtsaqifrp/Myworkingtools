@@ -48,6 +48,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Atur & Gabungkan Halaman PDF P1 UX ditangani: panduan ID/EN dan contoh empat halaman ditambahkan. Output contoh diuji setelah putar/hapus (3 halaman), fixture 25 halaman lulus dua kali; screenshot empat varian dicatat. Tambah file/drag order/error/cancel masih belum diuji.
 - Batch Compress PDF P1 UX ditangani: panduan ID/EN, contoh scan, dan penjelasan teks menjadi tak dapat dicari ditambahkan. Contoh dan fixture produksi lulus; screenshot empat varian dicatat. Ukuran/mutu visual belum dinilai dan tetap terbuka.
 - Sign & Stamp PDF P1 UX ditangani: panduan ID/EN dan contoh cap teks sintetis ditambahkan. Production smoke membuka ulang PDF contoh dan menjalankan fixture 25 halaman dua kali; empat screenshot baseline dibandingkan. Mode manual/gambar dan posisi visual masih perlu diuji.
+- Watermark PDF P1 UX ditangani: panduan dan contoh dua halaman ditambahkan; smoke produksi contoh plus fixture 25 halaman dua run lulus. Gambar↔PDF P1 UX ditangani: kedua tab mendapat contoh masing-masing; smoke produksi menguji contoh dan fixture dua arah, serta screenshot empat varian dibandingkan.
 
 ## Sedang dikerjakan
 

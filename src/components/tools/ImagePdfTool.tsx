@@ -5,8 +5,11 @@ import { ResultCard } from '../common/ResultCard';
 import type { ProcessTelemetry, ProcessResult } from '../../types';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { formatBytes } from '../../utils/natural-sort';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function ImagePdfTool() {
+  const { language } = useLanguage();
   const [subMode, setSubMode] = useState<'img2pdf' | 'pdf2img'>('img2pdf');
 
   // img2pdf state
@@ -25,6 +28,24 @@ export function ImagePdfTool() {
 
   const workerRef = useRef<Worker | null>(null);
   const isCancelledRef = useRef(false);
+
+  const loadImageExample = async () => {
+    try {
+      const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 200;
+      const context = canvas.getContext('2d'); if (!context) throw new Error('Tidak bisa membuat gambar contoh.');
+      context.fillStyle = '#e0f2fe'; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#1e3a8a'; context.font = 'bold 24px sans-serif'; context.fillText(language === 'id' ? 'Gambar Contoh' : 'Sample Image', 32, 100);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error('Gagal membuat gambar contoh.')), 'image/png'));
+      setImages([new File([blob], 'contoh-gambar.png', { type: 'image/png' })]); setError(null);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat gambar contoh.' : 'Could not create the sample image.')); }
+  };
+
+  const loadPdfExample = async () => {
+    try {
+      const labels = language === 'id' ? ['PDF contoh halaman 1', 'PDF contoh halaman 2'] : ['Sample PDF page 1', 'Sample PDF page 2'];
+      setPdfFile(await createPdfExampleFile('contoh-ekstrak-gambar.pdf', labels)); setError(null);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat PDF contoh.' : 'Could not create the sample PDF.')); }
+  };
 
   const handleImagesToPdf = async () => {
     if (images.length === 0) return;
@@ -194,7 +215,9 @@ export function ImagePdfTool() {
           Konversi PDF &lt;-&gt; Gambar
         </h2>
         <p className="text-xs text-gray-500">
-          Ubah kumpulan gambar menjadi 1 file PDF, atau ekstrak semua halaman PDF menjadi gambar ke file ZIP.
+          {language === 'id'
+            ? 'Ubah gambar menjadi PDF, atau simpan halaman PDF sebagai gambar di ZIP. Pilih tab, gunakan contoh atau file sendiri, lalu buat hasil.'
+            : 'Turn images into a PDF, or save PDF pages as images in a ZIP. Choose a tab, try an example or add your own file, then create the output.'}
         </p>
       </div>
 
@@ -236,6 +259,8 @@ export function ImagePdfTool() {
             title="Pilih atau seret gambar ke sini"
             subtitle="Mendukung JPG, PNG, dan WebP"
           />
+
+          {!images.length && <button type="button" onClick={() => void loadImageExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
           {images.length > 0 && !isProcessing && (
             <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
@@ -309,6 +334,8 @@ export function ImagePdfTool() {
               subtitle="Setiap halaman akan disimpan sebagai file gambar"
             />
           )}
+
+          {!pdfFile && <button type="button" onClick={() => void loadPdfExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
           {pdfFile && !isProcessing && (
             <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">

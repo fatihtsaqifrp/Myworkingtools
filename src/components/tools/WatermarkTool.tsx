@@ -4,8 +4,11 @@ import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult, WatermarkOptions } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function WatermarkTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [pagePreviewUrl, setPagePreviewUrl] = useState('');
   const [totalPages, setTotalPages] = useState(1);
@@ -15,6 +18,17 @@ export function WatermarkTool() {
   const previewRef = useRef<HTMLDivElement | null>(null);
   const activePreviewItemRef = useRef<'watermark' | 'pageNumber' | null>(null);
   const dragOffsetRef = useRef({ x: 0, y: 0 });
+
+  const loadExample = async () => {
+    try {
+      const label = language === 'id' ? 'Dokumen contoh watermark' : 'Watermark example document';
+      await handleSelectFile(await createPdfExampleFile('contoh-watermark.pdf', [label, language === 'id' ? 'Halaman kedua contoh' : 'Second sample page']));
+      setWatermarkText(language === 'id' ? 'CONTOH' : 'SAMPLE');
+      setEnablePageNumbers(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
+    }
+  };
 
   // Watermark Options
   const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL / RAHASIA');
@@ -154,7 +168,9 @@ export function WatermarkTool() {
           Watermark & Nomor Halaman
         </h2>
         <p className="text-xs text-gray-500">
-          Tambahkan cap teks transparan dan penomoran halaman otomatis secara massal ke seluruh lembar PDF.
+          {language === 'id'
+            ? 'Tambahkan cap dan nomor otomatis ke setiap halaman. Langkah: pilih PDF, atur teks/posisi, lihat pratinjau, lalu simpan.'
+            : 'Add a watermark and automatic page numbers. Steps: choose a PDF, set the text/position, preview, then save.'}
         </p>
       </div>
 
@@ -169,6 +185,8 @@ export function WatermarkTool() {
           subtitle="Teks cap dan nomor halaman akan ditambahkan ke setiap halaman"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && !isProcessing && (
         <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-5">

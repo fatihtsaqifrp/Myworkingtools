@@ -46,3 +46,13 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menjelaskan langkah 1–2–3 dalam ID/EN dan membuat tombol contoh yang memuat PDF lokal satu halaman serta memilih mode stempel teks.
 - Production smoke mengunduh dan membuka ulang PDF contoh; fixture 25 halaman lulus dua kali. Screenshot empat varian dibandingkan; diff berasal dari copy/tombol dan konten bawah yang bergeser. Tidak ada gaya atau stylesheet diubah.
+
+## 2026-12-06 — Langkah dan contoh Watermark PDF
+
+- Menambahkan langkah 1–2–3 ID/EN dan PDF contoh dua halaman dengan watermark contoh serta penomoran aktif. Pengguna dapat memeriksa pratinjau sebelum menyimpan.
+- Build produksi mengeluarkan PDF dua halaman; fixture 25 halaman lulus dua kali. Screenshot empat varian dibandingkan; diff berasal dari copy/tombol dan konten yang bergeser.
+
+## 2026-12-06 — Panduan dan contoh Gambar ↔ PDF
+
+- Menambahkan instruksi ID/EN yang menjelaskan dua tab. Setiap arah memiliki contoh lokal: gambar PNG sintetis untuk gambar→PDF dan PDF dua halaman untuk PDF→ZIP.
+- Build produksi memastikan contoh menghasilkan PDF satu halaman dan ZIP dengan dua gambar; kedua alur fixture lulus dua kali. Screenshot baseline desktop/mobile dan terang/gelap dibandingkan; perubahan berasal dari copy dan tombol contoh, tanpa mengubah gaya.

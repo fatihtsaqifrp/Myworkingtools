@@ -32,8 +32,8 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ Contoh satu halaman dengan CropBox mengecil; fixture 25 halaman diuji dua kali; copy ID/EN diperiksa |
 | Sign & Stamp PDF | `tests/sign-stamp-smoke.mjs` | ✅ PDF contoh dan fixture 25 halaman dibuka ulang; fixture diuji dua kali; copy ID/EN diperiksa. Mode gambar/manual belum diuji. |
 | Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ Contoh dan fixture diuji, hasil PDF dibuka ulang dan ukuran halaman diperiksa; klaim ukuran/mutu visual belum dinilai; copy ID/EN diperiksa |
-| Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ PDF dan ZIP gambar dibuka ulang |
-| Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ jumlah halaman dan konten PDF diperiksa |
+| Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ Contoh gambar menghasilkan PDF 1 halaman, contoh PDF menghasilkan 2 gambar dalam ZIP; fixture dua arah diuji dua kali dan dibuka ulang; copy ID/EN diperiksa |
+| Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ Contoh 2 halaman dan fixture 25 halaman diuji; fixture dua kali dan PDF dibuka ulang; copy ID/EN diperiksa |
 | Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak |
 
 Status `✅` pada daftar ini hanya berarti alur inti skrip tersebut lulus. Belum satu pun alat dianggap lulus protokol cek 1+2 penuh: fixture independen kedua, input kosong/salah/batas, cancel, bahasa ID/EN, penyimpanan/restore, screenshot pascaperbaikan, dan seluruh console belum diperiksa di setiap alat. Detail sisa skenario ada pada tabel `docs/AUDIT.md`.

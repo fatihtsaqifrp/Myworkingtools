@@ -18,6 +18,30 @@ try {
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Gambar ke PDF');
   await page.getByRole('button').filter({ hasText: 'Gambar ke PDF' }).first().click();
   await page.getByText('Pilih atau seret gambar ke sini').waitFor({ state: 'visible' });
+  await page.getByText(/Pilih tab, gunakan contoh atau file sendiri/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).first().click();
+  await page.getByRole('button', { name: /Ubah 1 Gambar Menjadi 1 File PDF/ }).click();
+  await page.getByRole('heading', { name: 'Konversi ke PDF Selesai' }).waitFor({ state: 'visible', timeout: 30000 });
+  const imageExampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh Dokumen PDF' }).click();
+  const imageExampleDownload = await imageExampleDownloadPromise;
+  assert.equal((await PDFDocument.load(await readFile(await imageExampleDownload.path()))).getPageCount(), 1);
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'PDF ke Gambar (ZIP)' }).click();
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByRole('button', { name: 'Ekstrak Seluruh Halaman ke File ZIP' }).click();
+  await page.getByRole('heading', { name: 'Ekstraksi Gambar Selesai' }).waitFor({ state: 'visible', timeout: 30000 });
+  const pdfExampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh File ZIP' }).click();
+  const pdfExampleDownload = await pdfExampleDownloadPromise;
+  const pdfExampleZip = await JSZip.loadAsync(await readFile(await pdfExampleDownload.path()));
+  assert.equal(Object.keys(pdfExampleZip.files).filter((name) => !pdfExampleZip.files[name].dir).length, 2);
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'Gambar ke PDF', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await page.getByText(/Choose a tab, try an example or add your own file/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try an example' }).first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
 
   for (let run = 0; run < 2; run += 1) {
     if (run > 0) {

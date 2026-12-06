@@ -16,6 +16,20 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Watermark PDF');
   await page.getByRole('button').filter({ hasText: 'Watermark PDF' }).first().click();
+  await page.getByText(/Langkah: pilih PDF, atur teks\/posisi/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByPlaceholder('Contoh: RAHASIA / DRAFT / SALINAN').waitFor({ state: 'visible', timeout: 30000 });
+  await page.getByRole('button', { name: 'Terapkan Watermark & Nomor Halaman' }).click();
+  await page.getByRole('heading', { name: 'Watermark & Nomor Halaman Berhasil Diterapkan' }).waitFor({ state: 'visible', timeout: 30000 });
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh Dokumen PDF' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  assert.equal((await PDFDocument.load(await readFile(await exampleDownload.path()))).getPageCount(), 2);
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await page.getByText(/Steps: choose a PDF, set the text\/position/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const sourceBytes = await readFile('test-fixtures/many-pages.pdf');
   const fixture = { name: 'many-pages.pdf', mimeType: 'application/pdf', buffer: sourceBytes };
 
