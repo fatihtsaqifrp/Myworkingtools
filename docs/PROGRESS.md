@@ -21,10 +21,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Bulk Image Optimizer smoke lulus dua kali dengan fixture PNG/JPG/WebP; signature output valid, tetapi isi visual, file salah, batas ukuran, dan pembatalan belum diuji.
 - QR/Barcode Generator smoke lulus dua kali untuk jenis QR dan Code 128; kedua output dibuka ulang sebagai PDF. Impor tabel dan pemindaian kode belum diuji.
 - DOCX Mail Merge smoke lulus dua kali; ZIP hasil dibuka ulang dan kedua dokumen berisi field yang cocok dengan baris CSV sintetis.
+- Batch Split PDF smoke lulus dua kali; PDF hasil dalam ZIP dibuka ulang dan jumlah halaman sesuai rentang yang diminta.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Tujuh kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Delapan kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
