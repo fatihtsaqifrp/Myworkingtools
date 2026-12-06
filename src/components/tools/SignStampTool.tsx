@@ -3,8 +3,11 @@ import { DropZone } from '../common/DropZone';
 import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult, SignatureStamp } from '../../types';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function SignStampTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -46,6 +49,19 @@ export function SignStampTool() {
       await renderCurrentPage(doc, 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat PDF');
+    }
+  };
+
+  const loadExample = async () => {
+    try {
+      const label = language === 'id' ? 'Dokumen contoh untuk stempel' : 'Sample document for stamping';
+      const sample = await createPdfExampleFile('contoh-stempel.pdf', [label]);
+      setStampType('text');
+      setTextStamp(language === 'id' ? 'CONTOH' : 'SAMPLE');
+      setFile(sample);
+      await handleLoadPdf(sample);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
     }
   };
 
@@ -233,7 +249,9 @@ export function SignStampTool() {
           Tanda Tangan & Stempel
         </h2>
         <p className="text-xs text-gray-500">
-          Buat tanda tangan manual, unggah PNG, atau buat stempel teks langsung di lembar PDF.
+          {language === 'id'
+            ? 'Tempel tanda tangan atau stempel ke PDF. Langkah: pilih PDF, pilih gambar/manual/teks, atur posisi, lalu simpan.'
+            : 'Place a signature or stamp on a PDF. Steps: choose a PDF, choose image/draw/text, set its position, then save.'}
         </p>
       </div>
 
@@ -251,6 +269,8 @@ export function SignStampTool() {
           subtitle="Tanda tangan dibubuhkan langsung tanpa merusak format berkas"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

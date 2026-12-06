@@ -46,6 +46,8 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Batch Split P1 UX ditangani: panduan ID/EN dan contoh PDF 6 halaman dengan rentang 2–4 ditambahkan. Build produksi mengeluarkan ZIP berisi PDF 3 halaman; fixture normal lulus dua kali. Empat screenshot dibandingkan dan dicatat. Input salah/batas/cancel masih perlu diuji.
 - Crop PDF P1 UX ditangani: panduan ID/EN dan contoh satu halaman dengan margin 10% ditambahkan. Hasil produksi dibuka ulang, CropBox lebih kecil, fixture 25 halaman lulus dua kali. Empat screenshot dibandingkan; file salah/margin ekstrem/cancel belum diuji.
 - Atur & Gabungkan Halaman PDF P1 UX ditangani: panduan ID/EN dan contoh empat halaman ditambahkan. Output contoh diuji setelah putar/hapus (3 halaman), fixture 25 halaman lulus dua kali; screenshot empat varian dicatat. Tambah file/drag order/error/cancel masih belum diuji.
+- Batch Compress PDF P1 UX ditangani: panduan ID/EN, contoh scan, dan penjelasan teks menjadi tak dapat dicari ditambahkan. Contoh dan fixture produksi lulus; screenshot empat varian dicatat. Ukuran/mutu visual belum dinilai dan tetap terbuka.
+- Sign & Stamp PDF P1 UX ditangani: panduan ID/EN dan contoh cap teks sintetis ditambahkan. Production smoke membuka ulang PDF contoh dan menjalankan fixture 25 halaman dua kali; empat screenshot baseline dibandingkan. Mode manual/gambar dan posisi visual masih perlu diuji.
 
 ## Sedang dikerjakan
 

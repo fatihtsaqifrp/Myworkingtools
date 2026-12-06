@@ -30,8 +30,8 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Batch Split PDF | `tests/split-pdf-smoke.mjs` | ✅ Contoh rentang 2–4 menghasilkan PDF 3 halaman dalam ZIP; fixture normal diuji dua kali dan jumlah halaman diperiksa; label ID/EN diperiksa |
 | Atur & Gabungkan Halaman PDF | `tests/organize-pdf-smoke.mjs` | ✅ Contoh 4 halaman diubah menjadi 3; fixture normal diuji dua kali (24 halaman dan rotasi diperiksa); copy ID/EN diperiksa |
 | Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ Contoh satu halaman dengan CropBox mengecil; fixture 25 halaman diuji dua kali; copy ID/EN diperiksa |
-| Sign & Stamp PDF | `tests/sign-stamp-smoke.mjs` | ✅ hasil PDF dan cap teks diperiksa |
-| Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ PDF dan ukuran halaman diperiksa; mutu visual/rasio belum dinilai |
+| Sign & Stamp PDF | `tests/sign-stamp-smoke.mjs` | ✅ PDF contoh dan fixture 25 halaman dibuka ulang; fixture diuji dua kali; copy ID/EN diperiksa. Mode gambar/manual belum diuji. |
+| Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ Contoh dan fixture diuji, hasil PDF dibuka ulang dan ukuran halaman diperiksa; klaim ukuran/mutu visual belum dinilai; copy ID/EN diperiksa |
 | Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ PDF dan ZIP gambar dibuka ulang |
 | Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ jumlah halaman dan konten PDF diperiksa |
 | Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak |

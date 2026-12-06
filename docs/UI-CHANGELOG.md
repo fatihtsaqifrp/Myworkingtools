@@ -35,3 +35,14 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menjelaskan alur 1–2–3 dan menyediakan PDF contoh empat halaman; pengguna dapat mencoba putar, hapus, dan susun halaman tanpa memilih file sendiri. Copy baru mendukung ID/EN.
 - Build produksi menghasilkan tiga halaman setelah satu halaman dihapus dan rotasi halaman kedua tetap ada. Fixture normal diuji dua kali dan dibuka ulang.
 - Screenshot empat varian dibandingkan. Diff berasal dari instruksi/tombol baru dan konten yang bergeser; gaya visual/stylesheet tidak diubah.
+
+## 2026-12-06 — Langkah dan contoh Batch Compress PDF
+
+- Menambahkan langkah 1–2–3 ID/EN dan contoh scan sintetis. Menjelaskan sebelum proses bahwa PDF diratakan menjadi gambar sehingga teks hasil tak dapat dipilih atau dicari.
+- Production smoke memproses contoh dan fixture dua kali serta membuka ulang PDF. Mutu visual dan rasio ukuran belum diukur, jadi janji penghematan bawaan masih perlu diverifikasi.
+- Screenshot desktop/mobile dan terang/gelap dibandingkan. Perbedaan hanya dari teks/tombol baru dan pergeseran konten; gaya dan stylesheet dikunci tetap.
+
+## 2026-12-06 — Langkah dan contoh Sign & Stamp PDF
+
+- Menjelaskan langkah 1–2–3 dalam ID/EN dan membuat tombol contoh yang memuat PDF lokal satu halaman serta memilih mode stempel teks.
+- Production smoke mengunduh dan membuka ulang PDF contoh; fixture 25 halaman lulus dua kali. Screenshot empat varian dibandingkan; diff berasal dari copy/tombol dan konten bawah yang bergeser. Tidak ada gaya atau stylesheet diubah.

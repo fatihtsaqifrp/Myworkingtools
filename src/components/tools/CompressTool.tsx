@@ -6,8 +6,11 @@ import { ResultCard } from '../common/ResultCard';
 import type { ProcessTelemetry, ProcessResult, CompressionLevel } from '../../types';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { formatBytes } from '../../utils/natural-sort';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function CompressTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [level, setLevel] = useState<CompressionLevel>('medium');
 
@@ -17,6 +20,17 @@ export function CompressTool() {
   const [error, setError] = useState<string | null>(null);
 
   const isCancelledRef = useRef(false);
+
+  const loadExample = async () => {
+    try {
+      const label = language === 'id' ? 'Contoh hasil scan untuk kompresi' : 'Scanned page compression example';
+      setLevel('medium');
+      setFile(await createPdfExampleFile('contoh-kompresi.pdf', [label]));
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
+    }
+  };
 
   const handleStartCompress = async () => {
     if (!file) return;
@@ -122,7 +136,9 @@ export function CompressTool() {
           Kompres PDF (Kecilkan Ukuran)
         </h2>
         <p className="text-xs text-gray-500">
-          Perkecil ukuran PDF hasil scan dengan pilihan kualitas Ringan, Sedang, atau Ekstrem.
+          {language === 'id'
+            ? 'Perkecil PDF scan. Langkah: pilih PDF, tentukan kualitas, lalu unduh hasil. Halaman diratakan menjadi gambar; teks hasil tidak dapat dipilih atau dicari.'
+            : 'Shrink a scanned PDF. Steps: choose a PDF, select quality, then download. Pages are flattened into images, so output text cannot be selected or searched.'}
         </p>
       </div>
 
@@ -137,6 +153,8 @@ export function CompressTool() {
           subtitle="Cocok untuk PDF scan yang berukuran besar"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && !isProcessing && (
         <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-5">
