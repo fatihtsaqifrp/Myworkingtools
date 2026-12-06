@@ -18,10 +18,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - `npm audit`: 12 advisori (1 Critical, 6 High, 5 Moderate); perbaikan rantai produksi/toolchain belum diterapkan.
 - `node tests/server-ai-smoke.mjs`: mock AI API lulus untuk key kosong, invalid, 429, fallback model, polling job, serta redaksi key di respons dan log.
 - Theme admin UI smoke lulus dalam bahasa Indonesia dan Inggris dengan API server berjalan tanpa `THEME_ADMIN_KEY`; pesan setup tampil sesuai terjemahan.
+- Bulk Image Optimizer smoke lulus dua kali dengan fixture PNG/JPG/WebP; signature output valid, tetapi isi visual, file salah, batas ukuran, dan pembatalan belum diuji.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Empat kelompok P1 lain masih terbuka.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Lima kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Bulk Image Optimizer.
 
 ## Belum dikerjakan
 
