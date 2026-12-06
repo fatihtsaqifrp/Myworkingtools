@@ -39,10 +39,13 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Jalur AI produksi tambahan lulus dengan key sintetis: Split Bill mengurai bon sintetis; relationship, finance, dan similarity parafrase membuat job dan hasil dapat dipoll. AI Research UI sukses diuji terpisah dengan Gemini mock dan key sintetis.
 - P1 privasi diperbaiki: OCR sekarang memerlukan checkbox persetujuan; AI Research memerlukan persetujuan eksplisit serta memperingatkan agar tidak mengirim data sensitif. Tes produksi membuktikan proses tertahan sebelum consent dan berjalan setelah consent.
 - Regressi unit terbaru setelah perubahan consent: `node --test tests/*.test.mjs` lulus 20/20. Perbandingan screenshot Research Studio empat varian mencatat tinggi bertambah karena teks peringatan dan checkbox baru; tidak ada perubahan stylesheet/token. `docs/UI-CHANGELOG.md` mencatat sebab diff.
+- Dependency security: setelah `npm ci`, `npm audit` penuh dan `npm audit --omit=dev` sama-sama 0 vulnerabilities menggunakan overrides transitive yang kompatibel; tidak memakai `--force` atau downgrade paket utama. Build produksi dan unit tests 20/20 kembali lulus; chunk >500 kB masih menjadi P2 performa.
+- Cek ulang pada build produksi pasca-`npm ci`: 14 smoke alur inti (Merge, Calculator, Spreadsheet, image optimizer, QR/barcode, Mail Merge, Split/Organize/Crop/Sign/Compress/Image↔PDF/Watermark/Redaction) lulus, hasil file diperiksa oleh skrip. Catalog route 48/48, API AI mock, health/short-link/unknown-job/iLogbook, dan PPTX dengan gambar lulus. Protokol cek kedua independen penuh masih belum lulus untuk alat-alat ini.
+- `docs/VERIFICATION.md` ditambahkan sebagai bukti terpusat berisi perintah, hasil produksi, mock key, dan daftar manual yang belum dilakukan. Gate Fase 2 tetap belum lulus.
 
 ## Sedang dikerjakan
 
-- Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan tiga kelompok P1 (password admin tema, consent OCR, consent/peringatan AI Research) sudah diperbaiki. P1 fitur belum memiliki panduan/contoh dan belum lulus pengujian batas/error; dependensi juga masih punya advisori.
+- Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan empat kelompok P1 (password admin tema, consent OCR, consent/peringatan AI Research, advisori dependensi) sudah diperbaiki. P1 fitur belum memiliki panduan/contoh dan belum lulus pengujian batas/error.
 
 ## Belum dikerjakan
 

@@ -1,0 +1,59 @@
+# Catatan Verifikasi
+
+Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis. Layanan eksternal hanya dites melalui mock lokal; tidak ada API key atau file pribadi sungguhan.
+
+## Regresi lintas aplikasi
+
+| Cek | Perintah/lingkungan | Hasil |
+|---|---|---|
+| Instalasi bersih | `npm ci` | ✅ 733 paket ditambahkan; 0 vulnerabilities |
+| Build/typecheck produksi | `npm run build` | ✅ selesai dengan exit 0. Vite masih memberi warning beberapa chunk >500 kB (P2 performa). |
+| Unit test | `node --test tests/*.test.mjs` | ✅ 20/20 |
+| Audit paket | `npm audit`; `npm audit --omit=dev` | ✅ 0 vulnerabilities pada tree penuh dan produksi |
+| Hasil PPTX sesudah override `image-size` | `node tests/pptxgen-smoke.mjs` | ✅ PPTX dibuka ulang dari ZIP; slide dan PNG tertanam ditemukan |
+| Semua route katalog | `node tests/catalog-route-smoke.mjs` di `npm start` | ✅ 48/48 dibuka tanpa uncaught page error. Tiga 503 tanpa key sesuai kondisi yang diuji. Ini bukan tes fungsi tiap route. |
+| API AI, error dan job | `node tests/server-ai-smoke.mjs` | ✅ key kosong, invalid, kuota, fallback, poll job, redaksi key, dan theme admin mock |
+| API umum | Node fetch terhadap `npm start` | ✅ health, buat/ikuti short link, job tidak dikenal 404, iLogbook nonaktif memberi 503 |
+
+## Smoke alur inti pada build produksi
+
+Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build`. Skrip memakai dua run atau lebih dan membuka ulang hasil PDF/XLSX/DOCX/ZIP bila tersedia.
+
+| Alat | Skrip | Hasil cek produksi |
+|---|---|---|
+| Super Merge PDF | `tests/merge-smoke.mjs` | ✅ PDF 26 halaman dibuka ulang |
+| Kalkulator Ilmiah | `tests/calculator-smoke.mjs` | ✅ hasil 8.5, input invalid, reset |
+| Excel & CSV Merger | `tests/spreadsheet-smoke.mjs` | ✅ XLSX dan jumlah baris diperiksa |
+| Bulk Image Optimizer | `tests/image-optimizer-smoke.mjs` | ✅ signature PNG/JPG/WebP valid |
+| QR & Barcode Generator | `tests/code-generator-smoke.mjs` | ✅ PDF keluaran dibuka ulang |
+| DOCX Mail Merge | `tests/mail-merge-smoke.mjs` | ✅ ZIP/DOCX dan field sintetis diperiksa |
+| Batch Split PDF | `tests/split-pdf-smoke.mjs` | ✅ PDF dalam ZIP dan jumlah halaman diperiksa |
+| Atur & Gabungkan Halaman PDF | `tests/organize-pdf-smoke.mjs` | ✅ hasil 24 halaman dan rotasi diperiksa |
+| Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ jumlah halaman dan CropBox diperiksa |
+| Sign & Stamp PDF | `tests/sign-stamp-smoke.mjs` | ✅ hasil PDF dan cap teks diperiksa |
+| Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ PDF dan ukuran halaman diperiksa; mutu visual/rasio belum dinilai |
+| Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ PDF dan ZIP gambar dibuka ulang |
+| Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ jumlah halaman dan konten PDF diperiksa |
+| Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak |
+
+Status `✅` pada daftar ini hanya berarti alur inti skrip tersebut lulus. Belum satu pun alat dianggap lulus protokol cek 1+2 penuh: fixture independen kedua, input kosong/salah/batas, cancel, bahasa ID/EN, penyimpanan/restore, screenshot pascaperbaikan, dan seluruh console belum diperiksa di setiap alat. Detail sisa skenario ada pada tabel `docs/AUDIT.md`.
+
+## API key sintetis pada build produksi
+
+| Alur | Skrip | Hasil |
+|---|---|---|
+| OCR PDF/gambar UI | `tests/ocr-ui-smoke.mjs` | ✅ Dua run; tombol tertahan sampai consent, mock OCR menghasilkan teks |
+| OCR.space, withoutBG, CloudConvert, Split Bill, relationship, finance, similarity | `tests/keyed-services-production-smoke.mjs` | ✅ Respons berhasil dan format output diperiksa; mock menolak host lain |
+| AI Research tanpa key | `tests/research-studio-consent-smoke.mjs` | ✅ Sumber tetap lokal, consent diperlukan, error setup terlihat |
+| AI Research dengan key sintetis | `tests/research-studio-production-mock.mjs` | ✅ Consent, job asynchronous, polling, jawaban tampil; fetch Gemini dimock dan host lain ditolak |
+
+Mock tidak menggantikan uji provider sungguhan. Tanpa key aktif provider, kode akun, biaya, kuota, serta perubahan upstream bertanda ⚠️ dan harus diuji manual sebelum diandalkan untuk pengguna.
+
+## Masih ⚠️ — perlu cek manual atau smoke tambahan
+
+- Semua alat lainnya dalam `docs/INVENTORY.md`, termasuk Office Suite, 13 submenu Engineering, 6 kategori klinis, Photobox/kamera, media, scanner, penyimpanan keuangan/siklus/friendship, backup/restore, iLogbook dan alat bantu lain: belum diuji end-to-end secara menyeluruh. Buka tiap alat pada build produksi dan ikuti alur/input salah/cancel dalam `docs/AUDIT.md`; pakai profil browser sintetis baru. Kamera harus diuji dengan izin kamera nyata.
+- Tanpa key layanan nyata, uji manual dengan key yang memang berizin untuk memastikan kuota/provider; jangan gunakan data sensitif. Layanan yang harus dipastikan pada deployment: OCR.space, withoutBG, CloudConvert, Gemini dan sumber harga/kurs XAUS/Yahoo.
+- Job expiry 10 menit, pembatalan saat upstream berjalan, batas payload maksimum setiap tool, file terenkripsi/HEIC, pembaca layar/keyboard penuh, kamera dua perangkat WebRTC, dan PWA offline/update belum lolos protokol.
+- Screenshot Research Studio setelah consent dibandingkan pada empat variasi ukuran/tema. Tinggi berubah akibat teks peringatan dan checkbox yang memang ditambahkan. Tidak ada file stylesheet, design token, atau gaya bersama diubah. Perubahan alur dicatat di `docs/UI-CHANGELOG.md`.
+
+Gate Fase 2: **belum lulus**. Sisa daftar di atas dan P1 pada `docs/AUDIT.md` harus ditutup atau memiliki alasan teknis tertulis sebelum masuk Fase 2.
