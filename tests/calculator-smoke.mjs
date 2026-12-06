@@ -17,6 +17,11 @@ try {
   const input = page.getByRole('textbox', { name: 'Ekspresi matematika' });
   const result = page.locator('[aria-live="polite"]').last();
 
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  assert.equal(await input.inputValue(), 'sin(30) + 2^3');
+  await page.getByRole('button', { name: 'Hitung =' }).click();
+  assert.equal((await result.innerText()).trim(), '8.5');
+
   for (let run = 0; run < 2; run += 1) {
     await input.fill('sin(30) + 2^3');
     await page.getByRole('button', { name: 'Hitung =' }).click();

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { evaluateScientificExpression } from '../../utils/scientific-calculator';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface Calculation {
   expression: string;
@@ -60,6 +61,7 @@ function formatResult(value: number): string {
 }
 
 export function ScientificCalculatorTool() {
+  const { language } = useLanguage();
   const [expression, setExpression] = useState('');
   const [degrees, setDegrees] = useState(true);
   const [answer, setAnswer] = useState(0);
@@ -131,8 +133,14 @@ export function ScientificCalculatorTool() {
       <header>
         <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Scientific Calculator</h1>
         <p className="mt-1 text-sm leading-6 text-gray-500">
-          Hitung ekspresi matematika langsung di browser. Mendukung trigonometri, logaritma, pangkat, faktorial, dan konstanta.
+          {language === 'id'
+            ? 'Hitung matematika langsung di browser. Mendukung trigonometri, logaritma, pangkat, faktorial, dan konstanta.'
+            : 'Calculate math directly in your browser. Supports trigonometry, logarithms, powers, factorials, and constants.'}
         </p>
+        <div className="mt-2 space-y-1 text-xs text-gray-600">
+          <p>{language === 'id' ? 'Cara pakai: 1. Ketik rumus atau pilih contoh. 2. Pilih DEG untuk derajat atau RAD untuk radian. 3. Tekan Hitung atau Enter.' : 'How to use: 1. Type a formula or choose the example. 2. Select DEG for degrees or RAD for radians. 3. Press Calculate or Enter.'}</p>
+          <button type="button" onClick={() => { setDegrees(true); setExpression('sin(30) + 2^3'); setResult(null); setError(null); }} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+        </div>
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">

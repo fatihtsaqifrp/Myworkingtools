@@ -62,3 +62,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Protect PDF kini menjelaskan dalam ID/EN bahwa hanya halaman pertama yang disensor, halaman lain tetap utuh, dan halaman sensor diratakan sehingga teksnya tidak dapat dicari. Tombol contoh berisi teks sintetis untuk dites; seluruh proses tetap lokal di browser.
 - Optimizer Gambar mendapat instruksi ID/EN dan contoh PNG yang dibuat di browser. Smoke produksi memproses contoh serta PNG/JPG/WebP dua kali dan memeriksa signature berkas. Tes contoh awal menemukan validasi pemilih berkas menghalangi contoh; syarat sekarang mengikuti state gambar yang dipilih.
 - Build produksi dan smoke redaksi lulus. Perbandingan screenshot untuk copy/tombol baru belum dilakukan pada empat varian, jadi tetap tercatat sebagai pekerjaan audit.
+
+## 2026-12-06 — Panduan dan contoh Kalkulator Ilmiah
+
+- Menambahkan langkah sederhana dalam ID/EN serta contoh `sin(30) + 2^3` dengan mode DEG. Pengguna memasukkan contoh lalu menekan Hitung.
+- Smoke produksi lulus dua kali untuk contoh (hasil 8.5), ekspresi salah, dan reset pada desktop terang dan mobile gelap. Screenshot pascaperubahan empat varian masih perlu dibandingkan; gaya visual tidak diubah.
