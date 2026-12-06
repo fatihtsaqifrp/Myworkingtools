@@ -1,6 +1,6 @@
 import type { ToolId } from '../types';
 
-export const toolCatalogEN: Partial<Record<ToolId, { title: string; description: string }>> = {
+export const toolCatalogEN: Record<ToolId, { title: string; description: string }> = {
   'background-remover': { title: 'Remove Image Background', description: 'Choose Cloud for more detail or process locally for free.' },
   'bulk-ocr': { title: 'Extract Text from Images', description: 'Extract text from receipt or document photos with OCR.' },
   merge: { title: 'Merge PDFs', description: 'Combine multiple PDFs into one file.' },
@@ -43,12 +43,15 @@ export const toolCatalogEN: Partial<Record<ToolId, { title: string; description:
   'engineering-concrete': { title: 'Concrete and Rebar', description: 'Estimate concrete mixes and rebar weight.' },
   'engineering-hydraulic': { title: 'Hydraulic Calculator', description: 'Calculate cylinders, pipes, accumulators, and press requirements.' },
   'engineering-workbook': { title: 'Open Excel and Create Charts', description: 'Read every sheet and create charts from Excel files.' },
+  'engineering-suite': { title: 'Engineering Suite', description: 'Explore engineering calculators, reference tools, and visual workbooks.' },
   'clinical-calculator': { title: 'Clinical and Midwifery Calculator', description: 'Calculate basic clinical and midwifery parameters locally.' },
   'ilogbook-health': { title: 'iLogbook Draft Assistant', description: 'Read a workbook and draft a logbook with AI assistance.' },
   'menstrual-tracker': { title: 'Menstrual Cycle Tracker', description: 'Track cycle patterns, view a calendar, and export to .ics.' },
   'finance-personal': { title: 'Personal Finance', description: 'Manage accounts, spending, investments, debt, and personal reports.' },
   'finance-business': { title: 'Business Finance', description: 'Track income, expenses, assets, debt, journals, and business reports.' },
+  finance: { title: 'Finance', description: 'Manage personal or business finances, transactions, and reports.' },
   'split-bill': { title: 'Split a Bill', description: 'Split items, calculate tax and tip, then share each person’s total.' },
+  'friendship-tracker': { title: 'Relationship Journal', description: 'Reflect on relationships and keep private notes on your device.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

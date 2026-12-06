@@ -206,6 +206,16 @@ body {
   animation-name: seasonal-sparkle;
 }
 
+.seasonal-effects-ramadan .seasonal-particle { top: -6vh; border-radius: 2px 2px 5px 5px; background: linear-gradient(90deg, #f8e2a0, #d6ae55 48%, #fff3cf); box-shadow: 0 0 12px rgb(232 191 90 / 65%); animation-name: seasonal-sparkle; }
+.seasonal-effects-islamic .seasonal-particle { background: radial-gradient(circle at 35% 35%, #fff8d8, #d6ae55 70%, #047857); box-shadow: 0 0 10px rgb(214 174 85 / 52%); }
+.seasonal-effects-imlek .seasonal-particle { top: -5vh; width: max(3px, calc(var(--particle-size) * .72)); height: calc(var(--particle-size) * 1.8); border-radius: 2px; background: linear-gradient(#ffd974, #dc2626 45%, #a31622); box-shadow: 0 0 9px rgb(220 38 38 / 34%); animation-name: seasonal-sparkle; }
+.seasonal-effects-nyepi .seasonal-particle { background: radial-gradient(circle, #fff 0 20%, #b9d9d9 65%, #7da7b2); box-shadow: 0 0 14px rgb(185 217 217 / 72%); }
+.seasonal-effects-buddhist .seasonal-particle { background: radial-gradient(circle at 35% 30%, #fff6d4, #f0b94c 60%, #bd7b1d); box-shadow: 0 0 12px rgb(240 185 76 / 55%); }
+.seasonal-effects-national .seasonal-particle { top: -5vh; width: max(3px, calc(var(--particle-size) * .65)); height: calc(var(--particle-size) * 1.6); border-radius: 1px; background: linear-gradient(#fff, #f5f5f4 50%, #e64b59 51%); animation-name: seasonal-sparkle; }
+.seasonal-effects-eid .seasonal-particle { top: -6vh; width: max(4px, calc(var(--particle-size) * .85)); height: calc(var(--particle-size) * 1.7); border-radius: 3px 3px 7px 7px; background: linear-gradient(90deg, #fff4c2, #ddb955 48%, #fff); box-shadow: 0 0 11px rgb(221 185 85 / 62%); animation-name: seasonal-sparkle; }
+.seasonal-effects-christian .seasonal-particle { background: radial-gradient(circle at 35% 30%, #fff, #dbbd73 57%, #5879b6); box-shadow: 0 0 11px rgb(219 189 115 / 48%); }
+.seasonal-effects-labour .seasonal-particle { top: -5vh; width: max(3px, calc(var(--particle-size) * .8)); height: calc(var(--particle-size) * 1.5); border-radius: 1px; background: linear-gradient(#f2c58d, #b93832 50%, #f7e5c6); box-shadow: 0 0 9px rgb(185 56 50 / 34%); animation-name: seasonal-sparkle; }
+
 @keyframes seasonal-fall {
   0% { transform: translate3d(0, -5vh, 0); opacity: 0; }
   10% { opacity: .78; }
@@ -248,7 +258,10 @@ body {
   box-shadow: 0 4px 18px rgb(15 23 42 / 8%);
 }
 
+.app-shell[data-theme="christmas"] { --seasonal-accent: #17633c; --seasonal-deep: #8b1e24; --seasonal-glow: #d5b65d; --seasonal-wash: #f3f7ef; }
+.app-shell[data-theme="newyear"] { --seasonal-accent: #d4a72c; --seasonal-deep: #172554; --seasonal-glow: #f2d777; --seasonal-wash: #f1f3f8; }
 .app-shell[data-theme="islamic"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #d6ae55; --seasonal-wash: #e9f6ee; }
+.app-shell[data-theme="ramadan"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #e8bf5a; --seasonal-wash: #e8f4e9; }
 .app-shell[data-theme="imlek"] { --seasonal-accent: #dc2626; --seasonal-deep: #7f1d1d; --seasonal-glow: #e9bd4c; --seasonal-wash: #fff0e8; }
 .app-shell[data-theme="nyepi"] { --seasonal-accent: #526276; --seasonal-deep: #26374a; --seasonal-glow: #9bcbd0; --seasonal-wash: #edf5f6; }
 .app-shell[data-theme="eid"] { --seasonal-accent: #059669; --seasonal-deep: #064e3b; --seasonal-glow: #ddb955; --seasonal-wash: #e9f7ef; }
@@ -257,12 +270,22 @@ body {
 .app-shell[data-theme="buddhist"] { --seasonal-accent: #bb811e; --seasonal-deep: #704214; --seasonal-glow: #e9bd62; --seasonal-wash: #fff6df; }
 .app-shell[data-theme="national"] { --seasonal-accent: #c92d3d; --seasonal-deep: #7f1725; --seasonal-glow: #ffffff; --seasonal-wash: #fff0f1; }
 .seasonal-navbar-special {
+  position: relative;
   border-top: 3px solid transparent;
   border-image: linear-gradient(90deg, var(--seasonal-deep), var(--seasonal-glow), var(--seasonal-accent)) 1;
   border-bottom: 1px solid color-mix(in srgb, var(--seasonal-accent) 22%, white);
   background: linear-gradient(110deg, color-mix(in srgb, var(--seasonal-wash) 76%, white), rgb(255 255 255 / 94%));
   box-shadow: 0 4px 20px color-mix(in srgb, var(--seasonal-deep) 9%, transparent);
 }
+.seasonal-navbar-special::after { position: absolute; z-index: 0; top: 5px; right: 4%; color: var(--seasonal-glow); content: "✦　·　✦"; font-size: 10px; letter-spacing: .35em; opacity: .82; pointer-events: none; }
+.seasonal-navbar-islamic::after { content: "☾　✦　☪　✦　☾"; }
+.seasonal-navbar-imlek::after { content: "🏮　✦　福　✦　🏮"; }
+.seasonal-navbar-nyepi::after { content: "✧　☾　🕊　☾　✧"; }
+.seasonal-navbar-eid::after { content: "☾　✦　🏮　✦　☾"; }
+.seasonal-navbar-christian::after { content: "✧　✝　🕊　✝　✧"; }
+.seasonal-navbar-labour::after { content: "⚙　✦　✊　✦　⚙"; }
+.seasonal-navbar-buddhist::after { content: "🪷　✧　☸　✧　🪷"; }
+.seasonal-navbar-national::after { content: "★　⚪　🔴　⚪　★"; }
 .seasonal-event-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--seasonal-deep); }
 .seasonal-event-brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid color-mix(in srgb, var(--seasonal-glow) 58%, white); border-radius: 12px; background: linear-gradient(145deg, white, var(--seasonal-wash)); color: var(--seasonal-accent); font-family: Georgia, serif; font-size: 20px; box-shadow: 0 3px 10px color-mix(in srgb, var(--seasonal-deep) 12%, transparent); }
 .seasonal-event-brand-copy { display: grid; gap: 1px; text-align: left; }
@@ -272,6 +295,7 @@ body {
   background-color: var(--seasonal-wash);
   background-image: radial-gradient(ellipse at 82% 3%, color-mix(in srgb, var(--seasonal-glow) 18%, transparent), transparent 43%), radial-gradient(ellipse at 8% 52%, color-mix(in srgb, var(--seasonal-accent) 9%, transparent), transparent 44%), linear-gradient(135deg, white, var(--seasonal-wash));
 }
+.app-shell[data-theme="ramadan"] { background-color: var(--seasonal-wash); }
 .app-shell[data-theme="islamic"] .dashboard-hero, .app-shell[data-theme="imlek"] .dashboard-hero, .app-shell[data-theme="nyepi"] .dashboard-hero, .app-shell[data-theme="eid"] .dashboard-hero, .app-shell[data-theme="christian"] .dashboard-hero, .app-shell[data-theme="labour"] .dashboard-hero, .app-shell[data-theme="buddhist"] .dashboard-hero, .app-shell[data-theme="national"] .dashboard-hero {
   border: 1px solid color-mix(in srgb, var(--seasonal-accent) 19%, white);
   border-radius: 28px;
@@ -1604,3 +1628,92 @@ body {
 .theme-dark.app-shell :is([class~="text-amber-700"], [class~="text-indigo-500"], [class~="text-indigo-600"], [class~="text-indigo-700"], [class~="text-indigo-800"], [class~="text-indigo-950"]) { color: #c7d2fe !important; }
 .theme-dark.app-shell :is([class~="text-rose-700"], [class~="text-rose-900"], [class~="text-rose-950"]) { color: #fda4af !important; }
 .theme-dark.app-shell :is([class~="text-violet-800"], [class~="text-teal-800"], [class~="text-teal-900"], [class~="text-emerald-900"], [class~="text-emerald-950"]) { color: #6ee7b7 !important; }
+
+/* Shared festive treatment for the Ramadan theme and a visible edition marker for every holiday. */
+.app-shell[data-theme="ramadan"] {
+  background-color: #e8f4e9;
+  background-image: radial-gradient(ellipse at 78% 4%, rgb(232 191 90 / 19%), transparent 42%), radial-gradient(ellipse at 12% 46%, rgb(4 120 87 / 10%), transparent 44%), linear-gradient(135deg, #fbfff7, #e7f3e8 58%, #fff8e7);
+}
+.app-shell[data-theme="ramadan"] .dashboard-hero {
+  border: 1px solid rgb(4 120 87 / 22%);
+  border-radius: 30px;
+  background-image: radial-gradient(ellipse at 50% 115%, rgb(232 191 90 / 40%), transparent 43%), repeating-linear-gradient(45deg, transparent 0 34px, rgb(4 120 87 / 5%) 34px 36px), linear-gradient(135deg, #fbfff7, #e2f1e6 56%, #fff8e7);
+  box-shadow: 0 18px 46px rgb(6 78 59 / 12%);
+}
+.seasonal-hero-decor-ramadan .seasonal-hero-emblem {
+  border-radius: 50% 50% 45% 45%;
+  border: 2px solid rgb(232 191 90 / 75%);
+  background: radial-gradient(circle at 38% 35%, #fff8d7, #e8bf5a 72%, #047857);
+  box-shadow: 0 0 0 8px rgb(232 191 90 / 10%), 0 0 42px rgb(232 191 90 / 42%);
+}
+.seasonal-hero-decor-ramadan .seasonal-hero-motif { color: #b8872f; }
+.seasonal-hero-decor-ramadan .seasonal-hero-ribbon { background: linear-gradient(110deg, #064e3b, #087b5b); color: #fff5d6; border-color: #e8bf5a; }
+.app-shell[data-theme="ramadan"] .seasonal-category-card,
+.app-shell[data-theme="ramadan"] .seasonal-module-card {
+  background-image: repeating-linear-gradient(45deg, transparent 0 30px, rgb(4 120 87 / 4%) 30px 32px), linear-gradient(140deg, #fffef8, #e8f4e9 62%, #fff8e7) !important;
+}
+.app-shell[data-theme="ramadan"] .tool-card:hover { border-color: #047857 !important; box-shadow: 0 12px 30px rgb(6 78 59 / 16%); }
+.app-shell[data-theme="ramadan"] > footer { border-top: 1px solid rgb(4 120 87 / 20%); background: rgb(255 255 255 / 78%); }
+.seasonal-navbar-ramadan { position: relative; }
+.seasonal-navbar-ramadan::after { position: absolute; top: 3px; left: 50%; color: #b8872f; content: "☾　✦　🏮　✦　☾"; font-size: 10px; letter-spacing: .45em; opacity: .78; pointer-events: none; transform: translateX(-50%); }
+.seasonal-navbar-special > div { position: relative; z-index: 1; }
+.seasonal-edition-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0 auto .8rem;
+  padding: .4rem .85rem;
+  border: 1px solid color-mix(in srgb, var(--seasonal-glow) 72%, white);
+  border-radius: 999px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--seasonal-deep) 94%, black), var(--seasonal-accent));
+  color: #fff9e8;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--seasonal-deep) 20%, transparent), inset 0 1px rgb(255 255 255 / 20%);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .18em;
+  line-height: 1;
+}
+.seasonal-edition-badge span { color: var(--seasonal-glow); font-size: 11px; }
+.seasonal-edition-badge-ramadan { border-color: #e8bf5a; background: linear-gradient(110deg, #064e3b, #087b5b); box-shadow: 0 5px 20px rgb(6 78 59 / 22%), 0 0 18px rgb(232 191 90 / 16%); }
+@media (max-width: 639px) {
+  .seasonal-navbar-special::after { right: 5.5rem; font-size: 8px; letter-spacing: .12em; }
+  .seasonal-navbar-ramadan::after { left: auto; transform: none; }
+  .seasonal-edition-badge { font-size: 8px; letter-spacing: .13em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-edition-badge, .seasonal-navbar-ramadan::after { animation: none !important; }
+}
+
+/* Seasonal surfaces inherit Black mode too, including the Ramadan-specific artwork. */
+.theme-dark.app-shell[data-theme] {
+  background-color: #000 !important;
+  background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 38%), transparent 48%), linear-gradient(135deg, #000 0%, #09090b 100%) !important;
+}
+.theme-dark.app-shell[data-theme] .seasonal-navbar,
+.theme-dark.app-shell[data-theme] > footer { background: #09090b !important; border-color: #27272a !important; color: #f4f4f5; }
+.theme-dark.app-shell[data-theme] .dashboard-hero[class*="dashboard-hero-"] {
+  border-color: #3f3f46 !important;
+  background-color: #121214 !important;
+  background-image: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--seasonal-accent) 16%, transparent), transparent 45%), linear-gradient(135deg, #121214, #18181b) !important;
+  box-shadow: 0 18px 46px rgb(0 0 0 / 35%) !important;
+}
+.theme-dark.app-shell[data-theme] .dashboard-hero[class*="dashboard-hero-"] :is(.seasonal-hero-title, .seasonal-hero-copy, .seasonal-hero-eyebrow) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] .seasonal-category-card,
+.theme-dark.app-shell[data-theme] .seasonal-module-card { border-color: #27272a !important; background-color: #121214 !important; background-image: linear-gradient(145deg, #121214, #18181b) !important; color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] .seasonal-category-card :is(span, h2, h3, p),
+.theme-dark.app-shell[data-theme] .seasonal-module-card :is(span, h2, h3, p) { color: inherit; }
+.theme-dark.app-shell[data-theme] .seasonal-category-sticker,
+.theme-dark.app-shell[data-theme] .seasonal-module-sticker { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }
+.theme-dark.app-shell[data-theme] .seasonal-edition-badge { border-color: color-mix(in srgb, var(--seasonal-glow) 55%, #27272a); background: linear-gradient(110deg, #18181b, #27272a); color: #fff; }
+.theme-dark.app-shell[data-theme] .seasonal-hero-ribbon { border-color: #3f3f46; background: #18181b; color: #f4f4f5; }
+.theme-dark.app-shell[data-theme] .seasonal-navbar-special::after { color: var(--seasonal-glow); }
+.theme-dark.app-shell[data-theme] :is(.seasonal-event-brand, .seasonal-event-brand-copy small) { color: #e4e4e7; }
+.theme-dark.app-shell[data-theme] :is(.seasonal-hero-motif, .seasonal-hero-emblem) { filter: drop-shadow(0 4px 10px rgb(0 0 0 / 48%)); }
+.theme-dark.app-shell[data-theme] .seasonal-hero-emblem { border-color: color-mix(in srgb, var(--seasonal-glow) 48%, #27272a); background: #18181b; }
+.theme-dark.app-shell[data-theme] .theme-quote { border-color: #27272a; background: #121214; color: #f4f4f5; }
+.theme-dark.app-shell[data-theme] .theme-quote figcaption { color: #a1a1aa; }
+.theme-dark.app-shell[data-theme] .theme-quote button { border-color: #3f3f46; background: #18181b; color: #e4e4e7; }
+.theme-dark.app-shell[data-theme] :is([class~="text-zinc-800"], [class~="text-zinc-900"], [class~="text-neutral-800"], [class~="text-neutral-900"]) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is([class~="text-zinc-600"], [class~="text-zinc-700"], [class~="text-neutral-600"], [class~="text-neutral-700"]) { color: #a1a1aa !important; }
+.theme-dark.app-shell[data-theme] :is(thead, th) { background-color: #18181b; }
+.theme-dark.app-shell[data-theme] svg text { fill: #e4e4e7; }
