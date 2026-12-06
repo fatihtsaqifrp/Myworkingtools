@@ -19,6 +19,22 @@ try {
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Buat dokumen massal');
   await page.getByRole('button').filter({ hasText: 'Buat dokumen massal' }).first().click();
 
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByRole('button', { name: 'Baca kolom data' }).click();
+  await page.getByLabel('Kolom nama file (opsional)').waitFor({ state: 'visible' });
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Buat dokumen dan unduh ZIP' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  const exampleArchive = await JSZip.loadAsync(await readFile(await exampleDownload.path()));
+  const exampleDocs = Object.keys(exampleArchive.files).filter((name) => name.endsWith('.docx'));
+  assert.equal(exampleDocs.length, 2);
+  for (const name of exampleDocs) {
+    const doc = await JSZip.loadAsync(await exampleArchive.file(name).async('uint8array'));
+    const xml = await doc.file('word/document.xml').async('string');
+    assert.ok(xml.includes(name.includes('001') ? 'Ayu' : 'Raka'));
+    assert.ok(xml.includes(name.includes('001') ? 'Design' : 'Engineering'));
+  }
+
   for (let run = 0; run < 2; run += 1) {
     if (run === 1) {
       await page.setViewportSize({ width: 360, height: 800 });

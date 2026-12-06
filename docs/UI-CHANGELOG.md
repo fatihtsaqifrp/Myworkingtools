@@ -77,3 +77,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menjelaskan kegunaan QR untuk tautan/teks dan Code 128 untuk nomor barang; menambahkan contoh nilai sintetis dan langkah ID/EN.
 - Production smoke membuat PDF contoh dan fixture QR/barcode yang dibuka ulang. Pemindaian oleh perangkat fisik belum diuji; screenshot pascaperubahan belum dibandingkan.
+
+## 2026-12-06 — Panduan dan contoh DOCX Mail Merge
+
+- Menjelaskan bahwa tag Word harus sama dengan nama kolom data serta menambahkan template DOCX dan dua baris CSV sintetis yang dibuat lokal.
+- Smoke produksi membuka ZIP contoh dan memeriksa kedua DOCX personalisasi; fixture normal diuji dua kali. Input XLSX, batas, dan skenario tag tidak cocok masih terbuka; screenshot pascaperubahan belum dibandingkan.

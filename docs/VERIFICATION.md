@@ -26,7 +26,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Excel & CSV Merger | `tests/spreadsheet-smoke.mjs` | ✅ contoh 2 CSV dideduplikasi ke 3 nama yang diharapkan; fixture XLSX dibuka ulang dan diuji dua kali |
 | Bulk Image Optimizer | `tests/image-optimizer-smoke.mjs` | ✅ contoh PNG lokal + PNG/JPG/WebP fixture diuji; signature keluaran valid, fixture diulang dua kali |
 | QR & Barcode Generator | `tests/code-generator-smoke.mjs` | ✅ contoh QR dan fixture QR/Code 128; PDF keluaran dibuka ulang. Pemindaian fisik belum diuji. |
-| DOCX Mail Merge | `tests/mail-merge-smoke.mjs` | ✅ ZIP/DOCX dan field sintetis diperiksa |
+| DOCX Mail Merge | `tests/mail-merge-smoke.mjs` | ✅ contoh DOCX+CSV dan fixture diperiksa; ZIP dibuka ulang, field cocok dengan data sintetis |
 | Batch Split PDF | `tests/split-pdf-smoke.mjs` | ✅ Contoh rentang 2–4 menghasilkan PDF 3 halaman dalam ZIP; fixture normal diuji dua kali dan jumlah halaman diperiksa; label ID/EN diperiksa |
 | Atur & Gabungkan Halaman PDF | `tests/organize-pdf-smoke.mjs` | ✅ Contoh 4 halaman diubah menjadi 3; fixture normal diuji dua kali (24 halaman dan rotasi diperiksa); copy ID/EN diperiksa |
 | Crop PDF | `tests/crop-pdf-smoke.mjs` | ✅ Contoh satu halaman dengan CropBox mengecil; fixture 25 halaman diuji dua kali; copy ID/EN diperiksa |
