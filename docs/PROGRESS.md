@@ -25,10 +25,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Atur & Gabungkan Halaman PDF smoke lulus dua kali; hasil dibuka ulang dengan 24 halaman, halaman yang dihapus hilang dan rotasi halaman tersimpan.
 - Crop PDF smoke lulus dua kali; PDF hasil dibuka ulang dengan 25 halaman dan CropBox lebih kecil dari MediaBox setelah margin diubah.
 - Sign & Stamp PDF smoke lulus dua kali untuk cap teks; hasil dibuka ulang dengan semua halaman dan konten tertanam. Mode gambar/manual belum diuji.
+- Batch Compress PDF smoke lulus dua kali; output scan PDF dibuka ulang dan ukuran halaman/jumlah halaman cocok. Keterbacaan visual dan manfaat pengurangan ukuran belum dinilai.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Sebelas kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Dua belas kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
