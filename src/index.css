@@ -1542,15 +1542,15 @@ body {
   }
 }
 
-/* Shared quote panel and complete Black palette overrides. */
-.theme-quote { background: #fff; border-color: #dbe3ef; color: #334155; }
-.theme-quote figcaption { color: #64748b; }
-.theme-quote button { border-color: #cbd5e1; color: #1d4ed8; background: #fff; }
-.theme-ramadan .theme-quote { border-color: #d6b75d; background: linear-gradient(135deg, #f0fdf4, #fffbeb); }
+/* The rotating quote is part of the hero composition, not a separate card. */
+.theme-quote { position: relative; display: grid; justify-items: center; padding: 0 1rem; background: transparent; border: 0; box-shadow: none; color: var(--seasonal-deep, #1e3a8a); }
+.theme-quote-mark { height: 2.2rem; color: var(--seasonal-glow, #60a5fa); font-family: Georgia, serif; font-size: 4rem; font-weight: 700; line-height: 1; opacity: .9; }
+.theme-quote blockquote { max-width: 58rem; text-wrap: balance; text-shadow: 0 1px rgb(255 255 255 / 28%); }
+.theme-quote figcaption { color: color-mix(in srgb, var(--seasonal-deep, #1e3a8a) 72%, white); }
 .theme-ramadan .seasonal-navbar { border-color: #d6b75d; }
 .theme-ramadan .seasonal-effects .seasonal-particle { background: #f7d774; box-shadow: 0 0 12px #fbbf24; }
 .theme-dark.app-shell { color: #f4f4f5; background-color: #000; background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 55%), transparent 48%), linear-gradient(135deg, #000 0%, #09090b 100%); }
-.theme-dark .theme-quote { background: #121214; border-color: #27272a; color: #f4f4f5; }
+.theme-dark .theme-quote { background: transparent; border-color: transparent; color: #f4f4f5; }
 .theme-dark .theme-quote figcaption { color: #a1a1aa; }
 .theme-dark .theme-quote button, .theme-dark .seasonal-navbar button { background-color: #18181b; border-color: #3f3f46; color: #e4e4e7; }
 .theme-dark :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { color-scheme: dark; background-color: #121214; color: #f4f4f5; border-color: #3f3f46; }
@@ -1710,7 +1710,7 @@ body {
 .theme-dark.app-shell[data-theme] :is(.seasonal-event-brand, .seasonal-event-brand-copy small) { color: #e4e4e7; }
 .theme-dark.app-shell[data-theme] :is(.seasonal-hero-motif, .seasonal-hero-emblem) { filter: drop-shadow(0 4px 10px rgb(0 0 0 / 48%)); }
 .theme-dark.app-shell[data-theme] .seasonal-hero-emblem { border-color: color-mix(in srgb, var(--seasonal-glow) 48%, #27272a); background: #18181b; }
-.theme-dark.app-shell[data-theme] .theme-quote { border-color: #27272a; background: #121214; color: #f4f4f5; }
+.theme-dark.app-shell[data-theme] .theme-quote { border-color: transparent; background: transparent; color: #f4f4f5; }
 .theme-dark.app-shell[data-theme] .theme-quote figcaption { color: #a1a1aa; }
 .theme-dark.app-shell[data-theme] .theme-quote button { border-color: #3f3f46; background: #18181b; color: #e4e4e7; }
 .theme-dark.app-shell[data-theme] :is([class~="text-zinc-800"], [class~="text-zinc-900"], [class~="text-neutral-800"], [class~="text-neutral-900"]) { color: #f4f4f5 !important; }

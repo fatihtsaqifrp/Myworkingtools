@@ -195,7 +195,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   const { language, t } = useLanguage();
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
   const quotes = themeQuotes[seasonalTheme];
-  useEffect(() => { setQuoteIndex(Math.floor(Math.random() * quotes.length)); }, [seasonalTheme, language, quotes.length]);
+  useEffect(() => { setQuoteIndex(Math.floor(Math.random() * quotes.length)); }, [seasonalTheme, quotes.length]);
   const quote = quotes[quoteIndex % quotes.length];
   const copyFor = (theme: Exclude<SeasonalTheme, 'default'>) => language === 'en' ? { ...seasonalCopy[theme], ...seasonalCopyEN[theme] } : seasonalCopy[theme];
   const [search, setSearch] = useState('');
@@ -254,9 +254,10 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
           <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></>}</h1>
           <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? t.heroBody : copyFor(seasonalTheme).message}</p>
-          <figure className="theme-quote mx-auto mt-5 max-w-2xl rounded-2xl border px-5 py-4 text-left shadow-sm">
-            <blockquote className="text-sm font-medium leading-6 sm:text-base">“{language === 'id' ? quote.idText : quote.en}”</blockquote>
-            <figcaption className="mt-2 flex items-center justify-between gap-3 text-xs"><span>{quote.source}</span><button type="button" onClick={() => setQuoteIndex((index) => (index + 1 + Math.floor(Math.random() * (quotes.length - 1))) % quotes.length)} className="shrink-0 rounded-full border px-3 py-1.5 font-semibold">↻ {t.randomQuote}</button></figcaption>
+          <figure aria-label={t.quoteLabel} className="theme-quote mx-auto mt-8 max-w-3xl">
+            <span className="theme-quote-mark" aria-hidden="true">“</span>
+            <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
+            <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{quote.source}</figcaption>
           </figure>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">{language === 'id' ? 'Cari alat' : 'Search tools'}</span>
