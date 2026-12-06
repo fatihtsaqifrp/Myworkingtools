@@ -32,6 +32,8 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - P0 redaksi PDF diperbaiki: teks sintetis pada area sensor tidak dapat diekstrak dari output, diuji pada dev dan build produksi. Empat screenshot layar awal Protect PDF sama persis dengan baseline (desktop/mobile, terang/gelap); full protocol cek kedua dan kasus error belum lengkap.
 - OCR UI di build produksi diuji dua kali tanpa key; pesan setup jelas. Ditemukan P1: file dikirim ke pihak ketiga setelah tombol mulai tanpa persetujuan eksplisit; layanan nyata/fallback lokal belum diuji.
 - AI Research Studio pada build produksi tanpa Gemini key: impor PDF diekstrak lokal dan tidak mengirim request sampai pengguna meminta rangkuman; error setup jelas. Peringatan data sensitif dan lima mode lain belum diverifikasi.
+- `npm ci`, build produksi, dan unit test: berhasil; 20/20 unit test lulus. Build memberi peringatan chunk >500 KB; `npm audit` tetap 12 advisori (1 critical, 6 high, 5 moderate).
+- Production route smoke membuka 48/48 entri katalog tanpa uncaught page error; tiga console 503 cocok dengan layanan cloud/OCR yang key-nya sengaja dikosongkan. Ini hanya bukti route terbuka, bukan bukti fungsi.
 
 ## Sedang dikerjakan
 
