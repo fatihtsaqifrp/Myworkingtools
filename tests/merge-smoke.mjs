@@ -17,6 +17,21 @@ try {
   const input = page.locator('input[type="file"]').first();
   const mergeButton = page.getByRole('button').filter({ hasText: /Gabungkan \d+ File PDF/ });
   assert.equal(await mergeButton.count(), 0, 'empty input has no merge action');
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await mergeButton.waitFor({ state: 'visible' });
+  assert.match(await page.getByText(/2 file dipilih/).innerText(), /2 file dipilih/);
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await mergeButton.click();
+  const exampleDownload = await exampleDownloadPromise;
+  const examplePath = await exampleDownload.path();
+  assert.ok(examplePath, 'example download has a file path');
+  const exampleResult = await PDFDocument.load(await readFile(examplePath));
+  assert.equal(exampleResult.getPageCount(), 2, 'example PDFs merge into a two-page result');
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await page.getByText(/Steps: choose at least 2 PDFs/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const fixtureNames = ['text.pdf', 'many-pages.pdf'];
   const fixtureFiles = await Promise.all(fixtureNames.map(async (name) => ({
     name,
@@ -42,7 +57,7 @@ try {
   }
 
   assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('; ')}`);
-  console.log('Merge PDF smoke passed twice (desktop/light and mobile/dark); empty state showed no merge action, and both output PDFs reopened with 26 pages.');
+  console.log('Merge PDF production smoke passed: example PDFs reopened with 2 pages, then fixture merge passed twice with 26 pages; no page errors.');
 } finally {
   await browser.close();
 }

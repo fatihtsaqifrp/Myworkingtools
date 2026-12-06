@@ -11,3 +11,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - **OCR PDF/gambar:** menambahkan checkbox persetujuan sebelum file dikirim ke OCR.space; tombol OCR tetap nonaktif sampai disetujui. Persetujuan direset saat file diganti. Alasan: pengguna harus melihat tujuan pengiriman dan menyetujui secara eksplisit.
 - **AI Research Studio:** menambahkan peringatan data sensitif dan checkbox persetujuan sebelum sumber pilihan dikirim ke Gemini. Semua tombol permintaan AI tertahan sebelum persetujuan. Alasan: sumber bisa memuat data rahasia; persetujuan perlu jelas dan berlaku untuk seluruh mode analisis.
 - Tampilan memakai input dan pola kelas Tailwind yang sudah tersedia; tidak ada perubahan token, gaya bersama, atau file stylesheet. Screenshot Research Studio dibandingkan pada desktop/mobile dan terang/gelap: tinggi bertambah karena peringatan dan checkbox baru, jadi diff piksel yang timbul berasal dari kontrol/copy alur yang memang ditambahkan. OCR layar awal tanpa file tetap tidak tersentuh; screenshot setelah memilih file menunjukkan checkbox baru sesuai perubahan ini.
+
+## 2026-12-06 — Langkah dan contoh Super Merge PDF
+
+- Menjelaskan alur 1–2–3 dan menambah tombol **Coba dengan contoh / Try an example**. Tombol membuat dua PDF sintetis di browser agar pengguna dapat langsung melihat cara penggabungan.
+- Smoke build produksi memastikan contoh menghasilkan PDF dua halaman yang dapat dibuka ulang; fixture normal lulus dua kali dengan 26 halaman. Copy diuji dalam ID dan EN.
+- Screenshot baseline dibandingkan pada desktop/mobile dan terang/gelap. Diff muncul dari panduan dan tombol baru serta pergeseran konten di bawahnya; tipografi, warna, spacing kelas yang sudah ada, ikon, komponen bersama, dan stylesheet tidak diubah.

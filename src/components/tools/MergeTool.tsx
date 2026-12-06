@@ -2,13 +2,16 @@ import { useState, useRef } from 'react';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, useSortable, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { DropZone } from '../common/DropZone';
 import { ProgressBar } from '../common/ProgressBar';
 import { ResultCard } from '../common/ResultCard';
+import { useLanguage } from '../../i18n/LanguageContext';
 import type { PDFFileItem, ProcessTelemetry, ProcessResult } from '../../types';
 import { naturalSort, formatBytes } from '../../utils/natural-sort';
 
 export function MergeTool() {
+  const { language } = useLanguage();
   const [files, setFiles] = useState<PDFFileItem[]>([]);
   const [outputFileName, setOutputFileName] = useState('merged_document');
   const [autoDownload, setAutoDownload] = useState(true);
@@ -38,6 +41,28 @@ export function MergeTool() {
       const unique = items.filter((i) => !existing.has(`${i.name}_${i.size}`));
       return [...prev, ...unique];
     });
+  };
+
+  const handleLoadExample = async () => {
+    try {
+      const samples: File[] = [];
+      for (const [index, text] of (language === 'id'
+        ? ['Halaman contoh pertama', 'Halaman contoh kedua']
+        : ['First example page', 'Second example page']).entries()) {
+        const document = await PDFDocument.create();
+        const page = document.addPage();
+        const font = await document.embedFont(StandardFonts.Helvetica);
+        page.drawText(text, { x: 48, y: 720, size: 18, font, color: rgb(0.1, 0.2, 0.35) });
+        const savedBytes = await document.save();
+        const fileBytes = new Uint8Array(savedBytes.length);
+        fileBytes.set(savedBytes);
+        samples.push(new File([fileBytes.buffer], `contoh-merge-${index + 1}.pdf`, { type: 'application/pdf' }));
+      }
+      setOutputFileName('contoh-merge');
+      handleFilesSelected(samples);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example files.'));
+    }
   };
 
   const handleSort = (mode: 'custom' | 'name-asc' | 'name-desc' | 'date-desc') => {
@@ -218,7 +243,9 @@ export function MergeTool() {
           Gabungkan PDF (Merge)
         </h2>
         <p className="text-xs text-gray-500">
-          Gabungkan beberapa file PDF menjadi satu. Waktu proses bergantung pada ukuran dan kompleksitas PDF serta perangkat Anda.
+          {language === 'id'
+            ? 'Gabungkan beberapa file PDF menjadi satu. Langkah: pilih minimal 2 PDF, atur urutan, lalu klik Gabungkan. Waktu proses bergantung pada ukuran file dan perangkat.'
+            : 'Combine several PDF files into one. Steps: choose at least 2 PDFs, set their order, then click Merge. Processing time depends on file size and your device.'}
         </p>
       </div>
 
@@ -229,6 +256,12 @@ export function MergeTool() {
           title="Seret file PDF ke sini"
           subtitle="atau klik tombol di bawah untuk memilih file / folder"
         />
+      )}
+
+      {!files.length && !result && !isProcessing && (
+        <button type="button" onClick={() => void handleLoadExample()} className="text-xs font-semibold text-blue-600 hover:underline">
+          {language === 'id' ? 'Coba dengan contoh' : 'Try an example'}
+        </button>
       )}
 
       {files.length > 0 && !result && !isProcessing && (

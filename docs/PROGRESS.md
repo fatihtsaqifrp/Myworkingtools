@@ -42,6 +42,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Dependency security: setelah `npm ci`, `npm audit` penuh dan `npm audit --omit=dev` sama-sama 0 vulnerabilities menggunakan overrides transitive yang kompatibel; tidak memakai `--force` atau downgrade paket utama. Build produksi dan unit tests 20/20 kembali lulus; chunk >500 kB masih menjadi P2 performa.
 - Cek ulang pada build produksi pasca-`npm ci`: 14 smoke alur inti (Merge, Calculator, Spreadsheet, image optimizer, QR/barcode, Mail Merge, Split/Organize/Crop/Sign/Compress/Image↔PDF/Watermark/Redaction) lulus, hasil file diperiksa oleh skrip. Catalog route 48/48, API AI mock, health/short-link/unknown-job/iLogbook, dan PPTX dengan gambar lulus. Protokol cek kedua independen penuh masih belum lulus untuk alat-alat ini.
 - `docs/VERIFICATION.md` ditambahkan sebagai bukti terpusat berisi perintah, hasil produksi, mock key, dan daftar manual yang belum dilakukan. Gate Fase 2 tetap belum lulus.
+- Super Merge P1 UX ditangani: panduan langkah 1–2–3 ID/EN dan contoh dua PDF sintetis ditambahkan. Production smoke memastikan PDF contoh dua halaman valid, fixture merge 26 halaman lulus dua kali, serta tidak ada page error. Screenshot empat varian dibandingkan; diff konten yang diharapkan dijelaskan di UI changelog.
 
 ## Sedang dikerjakan
 

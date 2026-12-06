@@ -21,7 +21,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 
 | Alat | Skrip | Hasil cek produksi |
 |---|---|---|
-| Super Merge PDF | `tests/merge-smoke.mjs` | ✅ PDF 26 halaman dibuka ulang |
+| Super Merge PDF | `tests/merge-smoke.mjs` | ✅ Contoh dua PDF dibuka ulang (2 halaman); fixture normal diuji dua kali (26 halaman); langkah/copy ID dan EN diperiksa |
 | Kalkulator Ilmiah | `tests/calculator-smoke.mjs` | ✅ hasil 8.5, input invalid, reset |
 | Excel & CSV Merger | `tests/spreadsheet-smoke.mjs` | ✅ XLSX dan jumlah baris diperiksa |
 | Bulk Image Optimizer | `tests/image-optimizer-smoke.mjs` | ✅ signature PNG/JPG/WebP valid |
