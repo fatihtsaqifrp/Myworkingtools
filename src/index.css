@@ -1536,7 +1536,71 @@ body {
 .theme-dark .tool-card { background-color: #121214; border-color: #27272a; color: #f4f4f5; }
 .theme-dark .tool-card :is(h2, h3, span, p) { color: inherit; }
 .theme-dark .tool-card .text-slate-500, .theme-dark .tool-card .text-gray-500 { color: #a1a1aa; }
-.theme-dark .app-shell :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) { background-color: #121214; }
-.theme-dark .app-shell :is(.text-slate-900, .text-slate-950, .text-gray-900, .text-black) { color: #f4f4f5; }
-.theme-dark .app-shell :is(.border-slate-200, .border-gray-200, .border-gray-300) { border-color: #27272a; }
+.theme-dark.app-shell :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) { background-color: #121214; }
+.theme-dark.app-shell :is(.text-slate-900, .text-slate-950, .text-gray-900, .text-black) { color: #f4f4f5; }
+.theme-dark.app-shell :is(.border-slate-200, .border-gray-200, .border-gray-300) { border-color: #27272a; }
 .theme-dark .seasonal-particle { opacity: .45; }
+
+/* Black theme utility audit: override the light utility surfaces used throughout tool UIs. */
+.theme-dark.app-shell :is(
+  [class~="bg-white"], [class~="bg-white/95"], [class~="bg-white/90"], [class~="bg-white/85"],
+  [class~="bg-white/80"], [class~="bg-white/75"], [class~="bg-white/70"], [class~="bg-white/60"],
+  [class~="bg-white/50"], [class~="bg-white/25"], [class~="bg-white/20"], [class~="bg-white/15"], [class~="bg-white/10"],
+  [class~="bg-gray-50"], [class~="bg-gray-50/50"], [class~="bg-gray-100"], [class~="bg-gray-200"],
+  [class~="bg-slate-50"], [class~="bg-slate-50/80"], [class~="bg-slate-50/70"], [class~="bg-slate-100"],
+  [class~="bg-slate-200"], [class~="bg-slate-200/70"], [class~="bg-gray-300"]
+) { background-color: #121214 !important; }
+.theme-dark.app-shell :is([class~="bg-slate-950"], [class~="bg-slate-900"], [class~="bg-slate-800"], [class~="bg-slate-700"]) { background-color: #18181b !important; }
+.theme-dark.app-shell :is(
+  [class~="text-black"], [class~="text-gray-950"], [class~="text-gray-900"], [class~="text-gray-800"],
+  [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"]
+) { color: #f4f4f5 !important; }
+.theme-dark.app-shell :is(
+  [class~="text-gray-700"], [class~="text-gray-600"], [class~="text-slate-700"], [class~="text-slate-600"],
+  [class~="text-gray-500"], [class~="text-slate-500"], [class~="text-zinc-500"]
+) { color: #a1a1aa !important; }
+.theme-dark.app-shell :is([class~="text-gray-400"], [class~="text-slate-400"], [class~="text-zinc-400"]) { color: #a1a1aa !important; }
+.theme-dark.app-shell :is(
+  [class~="border-gray-100"], [class~="border-gray-200"], [class~="border-gray-300"],
+  [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-300"],
+  [class~="border-zinc-100"], [class~="border-zinc-200"], [class~="border-zinc-300"]
+) { border-color: #27272a !important; }
+.theme-dark.app-shell :is(table, thead, tbody, tr, th, td) { border-color: #27272a; }
+.theme-dark.app-shell :is(th, td) { color: #e4e4e7; }
+.theme-dark.app-shell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color-scheme: dark; background-color: #121214 !important; color: #f4f4f5 !important; border-color: #3f3f46 !important;
+}
+.theme-dark.app-shell :is(input, textarea)::placeholder { color: #a1a1aa !important; opacity: 1; }
+.theme-dark.app-shell option { background: #18181b; color: #f4f4f5; }
+.theme-dark.app-shell [role="dialog"] { background-color: #121214 !important; border-color: #27272a !important; color: #f4f4f5 !important; }
+.theme-dark.app-shell [role="dialog"] :is(label, p, span, h1, h2, h3) { color: inherit; }
+.theme-dark.app-shell .tool-card { background: #121214 !important; color: #f4f4f5 !important; border-color: #27272a !important; }
+
+/* Keep semantic status panels distinct while removing pale surfaces in Black mode. */
+.theme-dark.app-shell :is([class~="bg-blue-50"], [class~="bg-blue-50/50"], [class~="bg-blue-50/60"], [class~="bg-blue-50/80"], [class~="bg-blue-50/90"], [class~="bg-blue-100"], [class~="bg-blue-200"], [class~="bg-indigo-50"], [class~="bg-indigo-50/70"], [class~="bg-indigo-100"]) { background-color: #111a2b !important; }
+.theme-dark.app-shell :is([class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-teal-50"], [class~="bg-teal-50/40"], [class~="bg-teal-100"], [class~="bg-teal-200"]) { background-color: #10221b !important; }
+.theme-dark.app-shell :is([class~="bg-red-50"], [class~="bg-red-50/50"], [class~="bg-red-100"], [class~="bg-rose-50"], [class~="bg-rose-100"]) { background-color: #261518 !important; }
+.theme-dark.app-shell :is([class~="bg-amber-50"], [class~="bg-amber-100"], [class~="bg-amber-200"], [class~="bg-violet-50"], [class~="bg-violet-50/70"], [class~="bg-violet-100"], [class~="bg-pink-300/15"]) { background-color: #241d10 !important; }
+.theme-dark.app-shell :is([class~="bg-sky-50"]) { background-color: #101f2a !important; }
+.theme-dark.app-shell :is([class~="bg-blue-200/60"], [class~="bg-slate-900/5"]) { background-color: #18181b !important; }
+
+/* Photobox has its own cream palette; adapt its controls and panels when Black mode is selected. */
+.theme-dark .photobox-tool { background: #09090b !important; border-color: #27272a !important; color: #f4f4f5 !important; }
+.theme-dark .photobox-tool :is(section, .photobox-layout-card, .photobox-frame-choice, .photobox-preview-stage, .photobox-edition-badge, .photobox-camera-frame) { background-color: #121214 !important; border-color: #27272a !important; }
+.theme-dark .photobox-tool :is(h1, h2, h3, p, label, strong, button, span, small, footer) { color: #d4d4d8 !important; }
+.theme-dark .photobox-tool :is(h1, h2, h3) { color: #f4f4f5 !important; }
+.theme-dark .photobox-tool :is(input, select, textarea) { background-color: #09090b !important; color: #f4f4f5 !important; border-color: #3f3f46 !important; }
+.theme-dark .photobox-tool video, .theme-dark .photobox-tool img { filter: none; }
+
+.theme-dark.app-shell :is([class~="text-blue-950"], [class~="text-indigo-800"], [class~="text-indigo-950"]) { color: #c7d2fe !important; }
+.theme-dark.app-shell :is([class~="text-emerald-900"], [class~="text-emerald-950"], [class~="text-teal-900"]) { color: #6ee7b7 !important; }
+.theme-dark.app-shell :is([class~="text-red-900"], [class~="text-rose-900"], [class~="text-rose-950"]) { color: #fda4af !important; }
+.theme-dark.app-shell :is([class~="text-orange-900"], [class~="text-orange-800"]) { color: #fdba74 !important; }
+.theme-dark.app-shell .tool-card { background-image: linear-gradient(145deg, #121214, #18181b) !important; }
+.theme-dark .tool-card [class*="text-[#1E293B]"] { color: #f4f4f5 !important; }
+.theme-dark.app-shell [id^="slide-"] :is(input, textarea) { background: transparent !important; }
+.theme-dark svg[role="img"] text { fill: #a1a1aa !important; }
+.theme-dark svg[role="img"] line { stroke: #3f3f46 !important; }
+.theme-dark.app-shell :is([class~="text-amber-700"], [class~="text-indigo-500"], [class~="text-indigo-600"], [class~="text-indigo-700"], [class~="text-indigo-800"], [class~="text-indigo-950"]) { color: #c7d2fe !important; }
+.theme-dark.app-shell :is([class~="text-rose-700"], [class~="text-rose-900"], [class~="text-rose-950"]) { color: #fda4af !important; }
+.theme-dark.app-shell :is([class~="text-violet-800"], [class~="text-teal-800"], [class~="text-teal-900"], [class~="text-emerald-900"], [class~="text-emerald-950"]) { color: #6ee7b7 !important; }

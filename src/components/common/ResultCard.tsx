@@ -31,7 +31,7 @@ export function ResultCard({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
         <div>
-          <h3 className="text-base font-bold text-gray-900">{title}</h3>
+          <h3 className="text-base font-bold text-gray-900">{title ?? t.completed}</h3>
           <p className="text-xs text-gray-500">
             {result.totalPages ? `${result.totalPages.toLocaleString(language === 'id' ? 'id-ID' : 'en-US')} ${language === 'id' ? 'halaman' : 'pages'} • ` : ''}
             {t.fileSize}: {formatBytes(result.resultSize || result.blob.size)}
@@ -73,7 +73,7 @@ export function ResultCard({
             value={fileName}
             onChange={(e) => setFileName(e.target.value)}
             className="flex-1 px-3 py-2 text-xs text-gray-900 focus:outline-none"
-            placeholder="hasil"
+            placeholder={language === 'id' ? 'hasil' : 'output'}
           />
           <span className="flex items-center pr-3 text-xs text-gray-400">
             {isZip ? '.zip' : '.pdf'}

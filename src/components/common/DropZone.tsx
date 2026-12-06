@@ -142,8 +142,8 @@ export function DropZone({
   const acceptsPdf = accept.includes('.pdf') || accept.includes('application/pdf');
   const acceptsImages = accept.includes('image/');
   const fileButtonLabel = acceptsPdf && acceptsImages
-    ? 'Pilih File'
-    : `Pilih File ${acceptsImages ? 'Gambar' : 'PDF'}`;
+    ? t.chooseFile
+    : `${t.chooseFile} ${acceptsImages ? (language === 'id' ? 'Gambar' : 'Images') : 'PDF'}`;
 
   return (
     <div
@@ -203,7 +203,7 @@ export function DropZone({
         <p className="text-sm font-semibold text-gray-800">
           {isScanning ? t.scanning : isDragging ? (language === 'id' ? 'Lepaskan file di sini' : 'Drop files here') : title === 'Seret & lepas file PDF di sini' && language === 'en' ? 'Drag and drop PDF files here' : title}
         </p>
-        <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
+        <p className="mt-1 text-xs text-gray-400">{language === 'en' && subtitle === 'atau pilih langsung dari perangkat Anda' ? 'or choose files from your device' : subtitle}</p>
       </div>
 
       {/* Buttons */}
@@ -230,7 +230,7 @@ export function DropZone({
       </div>
 
       <p className="mt-4 text-[11px] text-gray-400">
-       Supported formats: {accept.split(',').join(', ')}. Maximum file size: {fileSizeLabel}.
+       {language === 'id' ? 'Format didukung' : t.supported}: {accept.split(',').join(', ')}. {language === 'id' ? 'Ukuran file maksimum' : t.maxFileSize}: {fileSizeLabel}.
       </p>
     </div>
   );

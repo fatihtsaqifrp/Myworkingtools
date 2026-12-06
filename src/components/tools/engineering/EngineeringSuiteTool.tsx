@@ -27,7 +27,40 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 function NumberInput({ label, value, set, unit, min, max }: { label: string; value: number; set: (v: number) => void; unit?: string; min?: number; max?: number }) { return <label className="block text-xs font-medium text-slate-600">{label}{unit ? ` (${unit})` : ''}<NumericInput className={`${field} mt-1`} min={min} max={max} value={value} onValueChange={next => set(Math.max(min??-Infinity,Math.min(max??Infinity,next)))}/></label>; }
 function parseLineError(error:unknown,source:string){if(error instanceof SyntaxError){const position=error.message.match(/position (\d+)/i);if(position){const line=source.slice(0,Number(position[1])).split('\n').length;return `JSON tidak valid pada baris ${line}: ${error.message}`}}const line=(error as {mark?:{line?:number}})?.mark?.line;if(typeof line==='number')return `Data tidak valid pada baris ${line+1}.`;return error instanceof Error?error.message:'Payload tidak valid.'}
 function save(name: string, text: string, type = 'text/plain') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
-function Chart({ rows, x, y, type, onPng }: { rows: Row[]; x: string; y: string[]; type: string; onPng:(value:string)=>void }) { const ref=useRef<HTMLDivElement>(null); useEffect(()=>{let chart:EChartsType|undefined;let active=true;void import('echarts').then(({init})=>{if(!active||!ref.current)return;const instance=init(ref.current);chart=instance;const cats=rows.map(r=>String(r[x]));const vals=rows.map(r=>Number(r[y[0]])||0);if(!rows.length){instance.clear();return}instance.setOption(type==='Pie'?{tooltip:{},series:[{type:'pie',data:rows.map((r,i)=>({name:cats[i],value:vals[i]}))}]}:type==='Heatmap'?{tooltip:{},xAxis:{type:'category',data:cats},yAxis:{type:'category',data:y},visualMap:{min:Math.min(...vals),max:Math.max(...vals)},series:y.map((name,si)=>({type:'heatmap',name,data:rows.map((r,i)=>[i,si,Number(r[name])||0])}))}:{tooltip:{trigger:'axis'},xAxis:{type:'category',data:cats},yAxis:{type:'value'},series:y.map(name=>({name,type:type==='Area'?'line':type.toLowerCase(),data:rows.map(r=>Number(r[name])||0),areaStyle:type==='Area'?{}:undefined,symbolSize:type==='Scatter'?10:undefined}))});onPng(instance.getDataURL({pixelRatio:3,backgroundColor:'#ffffff'}));});const resize=()=>chart?.resize();window.addEventListener('resize',resize);return()=>{active=false;window.removeEventListener('resize',resize);chart?.dispose()}},[rows,x,y,type,onPng]);return <div ref={ref} className="h-64 w-full" aria-label={`${type} chart`}/>; }
+function Chart({ rows, x, y, type, onPng }: { rows: Row[]; x: string; y: string[]; type: string; onPng:(value:string)=>void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const update = () => setDark(Boolean(ref.current?.closest('.theme-dark')));
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    let chart: EChartsType | undefined;
+    let active = true;
+    void import('echarts').then(({ init }) => {
+      if (!active || !ref.current) return;
+      const instance = init(ref.current, dark ? 'dark' : undefined);
+      chart = instance;
+      const cats = rows.map((row) => String(row[x]));
+      const vals = rows.map((row) => Number(row[y[0]]) || 0);
+      if (!rows.length) { instance.clear(); return; }
+      const option = type === 'Pie'
+        ? { tooltip: {}, series: [{ type: 'pie' as const, data: rows.map((row, index) => ({ name: cats[index], value: vals[index] })) }] }
+        : type === 'Heatmap'
+          ? { tooltip: {}, xAxis: { type: 'category' as const, data: cats }, yAxis: { type: 'category' as const, data: y }, visualMap: { min: Math.min(...vals), max: Math.max(...vals) }, series: y.map((name, seriesIndex) => ({ type: 'heatmap' as const, name, data: rows.map((row, index) => [index, seriesIndex, Number(row[name]) || 0]) })) }
+          : { tooltip: { trigger: 'axis' as const }, xAxis: { type: 'category' as const, data: cats }, yAxis: { type: 'value' as const }, series: y.map((name) => ({ name, type: type === 'Area' ? 'line' : type.toLowerCase(), data: rows.map((row) => Number(row[name]) || 0), areaStyle: type === 'Area' ? {} : undefined, symbolSize: type === 'Scatter' ? 10 : undefined })) };
+      instance.setOption(option);
+      onPng(instance.getDataURL({ pixelRatio: 3, backgroundColor: dark ? '#09090b' : '#ffffff' }));
+    });
+    const resize = () => chart?.resize();
+    window.addEventListener('resize', resize);
+    return () => { active = false; window.removeEventListener('resize', resize); chart?.dispose(); };
+  }, [rows, x, y, type, onPng, dark]);
+  return <div ref={ref} className="h-64 w-full" aria-label={`${type} chart`} />;
+}
 
 export function EngineeringSuiteTool({ initialTab = 0 }: { initialTab?: number }) {
  const [tab,setTab]=useState(initialTab); const [dataDragging,setDataDragging]=useState(false); const [rows,setRows]=useState<Row[]>(sample); const [x,setX]=useState('Month'); const [ys,setYs]=useState('Production'); const [selectedSeries,setSelectedSeries]=useState(['Production','Energy']); const [chartType,setChartType]=useState('Line'); const [chartPng,setChartPng]=useState(''); const [aggregate,setAggregate]=useState('Sum'); const [filter,setFilter]=useState(''); const [filterColumn,setFilterColumn]=useState(''); const [expr,setExpr]=useState('sin(x)'); const [xrange,setXrange]=useState(10); const [matrix,setMatrix]=useState('1,2;3,4'); const [matrixB,setMatrixB]=useState('5,6;7,8'); const [b,setB]=useState('5,11'); const [left,setLeft]=useState('const x = 1;'); const [right,setRight]=useState('const x = 2;'); const [ignoreWhitespace,setIgnoreWhitespace]=useState(false); const [ignoreCase,setIgnoreCase]=useState(false); const [payload,setPayload]=useState('{"ok":true}'); const [diagram,setDiagram]=useState('flowchart TD\n A[Start] --> B{Ready?}\n B -->|Yes| C[Run]'); const [fluid,setFluid]=useState({flow:30,diameter:0.05,length:20,density:998,viscosity:0.001}); const [motor,setMotor]=useState({kw:5,voltage:400,pf:.85,eff:.9,rpm:1450}); const [msg,setMsg]=useState('');

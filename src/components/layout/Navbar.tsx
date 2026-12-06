@@ -7,6 +7,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string }>> = {
   islamic: { mark: '☾', label: 'Islamic edition' },
+  ramadan: { mark: '☾', label: 'Ramadan edition' },
   imlek: { mark: '福', label: 'Lunar new year' },
   nyepi: { mark: 'ॐ', label: 'Nyepi edition' },
   eid: { mark: '✦', label: 'Eid edition' },
@@ -14,6 +15,10 @@ const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string 
   labour: { mark: '✊', label: 'Labour day' },
   buddhist: { mark: '☸', label: 'Vesak edition' },
   national: { mark: '🇮🇩', label: 'Indonesia edition' },
+};
+const specialBrandID: Partial<Record<SeasonalTheme, string>> = {
+  islamic: 'Edisi Islam', imlek: 'Tahun Baru Imlek', nyepi: 'Edisi Nyepi', eid: 'Edisi Idulfitri',
+  christian: 'Masa Paskah', labour: 'Hari Buruh', buddhist: 'Edisi Waisak', national: 'Edisi Indonesia', ramadan: 'Edisi Ramadan',
 };
 
 interface NavbarProps {
@@ -26,7 +31,7 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const konversiClicks = useRef(0);
   const clickReset = useRef<number | undefined>(undefined);
   function handleKonversiClick() {
@@ -58,7 +63,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
               <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
               <span className="text-red-600 animate-pulse">_</span>
             </span>
-          </div> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt="fatihworkingtools edisi Natal" className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt="Santa melambaikan tangan" className="christmas-santa-header-art" /></span> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label="fatihworkingtools edisi Tahun Baru 2027" className="seasonal-special-logo seasonal-special-logo-newyear" /> : <span className="seasonal-event-brand"><span className={`seasonal-event-brand-mark seasonal-event-brand-mark-${seasonalTheme}`} aria-hidden="true">{specialBrand[seasonalTheme]?.mark ?? '✦'}</span><span className="seasonal-event-brand-copy"><strong>fatihworkingtools</strong><small>{specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span></span>}
+          </div> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : seasonalTheme === 'newyear' ? <video src="/seasonal/newyear-logo-v2.mp4" autoPlay muted loop playsInline aria-label={language === 'id' ? 'fatihworkingtools edisi Tahun Baru 2027' : 'fatihworkingtools New Year 2027 edition'} className="seasonal-special-logo seasonal-special-logo-newyear" /> : <span className="seasonal-event-brand"><span className={`seasonal-event-brand-mark seasonal-event-brand-mark-${seasonalTheme}`} aria-hidden="true">{specialBrand[seasonalTheme]?.mark ?? '✦'}</span><span className="seasonal-event-brand-copy"><strong>fatihworkingtools</strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span></span>}
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>
@@ -88,27 +93,27 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
           <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100">{language === 'id' ? 'ID' : 'EN'}</button>
           {activeTool ? (
             <>
-              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="text-xs font-mono font-semibold text-blue-600 hover:underline" style={{ fontFamily: "'Courier New', Courier, monospace" }}>About Me</a>
+              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="text-xs font-mono font-semibold text-blue-600 hover:underline" style={{ fontFamily: "'Courier New', Courier, monospace" }}>{t.about}</a>
               <button
                 onClick={() => onSelectTool(null)}
                 className="text-xs font-mono font-semibold text-blue-600 hover:underline"
                 style={{ fontFamily: "'Courier New', Courier, monospace" }}
               >
-                ← [menu]
+                {t.navMenu}
               </button>
             </>
           ) : (
             <span className="inline text-[10px] font-mono text-gray-400 sm:text-xs">
-              <span className="hidden sm:inline">Gabung · Pisah · Kompres · </span><button type="button" onClick={handleKonversiClick} className="cursor-text hover:text-gray-600" title="Konversi tema admin">Konversi</button>
+              <span className="hidden sm:inline">{language === 'id' ? 'Gabung · Pisah · Kompres · ' : 'Merge · Split · Compress · '}</span><button type="button" onClick={handleKonversiClick} className="cursor-text hover:text-gray-600" title={t.conversion}>{t.conversion}</button>
               <span aria-hidden="true"> · </span>
-              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gray-600">About Me</a>
+              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gray-600">{t.about}</a>
             </span>
           )}
           <button
             type="button"
             onClick={onToggleDarkMode}
-            aria-label={isDarkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-            title={isDarkMode ? 'Mode terang' : 'Mode gelap'}
+            aria-label={isDarkMode ? t.lightMode : t.darkMode}
+            title={isDarkMode ? t.lightMode : t.darkMode}
             className="theme-toggle inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 transition hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
           >
             {isDarkMode ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}

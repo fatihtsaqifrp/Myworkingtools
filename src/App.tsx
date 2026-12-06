@@ -8,6 +8,7 @@ import type { ToolId } from './types';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
 import { LanguageProvider } from './i18n/LanguageContext';
+import { useLanguage } from './i18n/LanguageContext';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((module) => ({ default: module.MergeTool })));
 const SplitTool = lazy(() => import('./components/tools/SplitTool').then((module) => ({ default: module.SplitTool })));
@@ -74,6 +75,12 @@ const THEME_OPTIONS: { id: SeasonalTheme; label: string; note: string }[] = [
   { id: 'national', label: 'Hari nasional Indonesia', note: 'Merah putih yang bersih' },
 ];
 const THEME_IDS = THEME_OPTIONS.map(({ id }) => id);
+const THEME_OPTIONS_EN: Record<SeasonalTheme, { label: string; note: string }> = {
+  default: { label: 'Default', note: 'Standard theme' }, christmas: { label: 'Christmas', note: 'Snow, evergreens, and warm lights' }, newyear: { label: 'New Year', note: 'Midnight blue and golden sparkle' },
+  islamic: { label: 'Islamic holidays', note: 'Emerald green and crescent moon' }, ramadan: { label: 'Ramadan begins', note: 'Emerald, gold, lanterns, and crescent moon' }, imlek: { label: 'Lunar New Year', note: 'Lucky red and gold' },
+  nyepi: { label: 'Nyepi', note: 'Twilight blue and quiet atmosphere' }, eid: { label: 'Eid al-Fitr and Eid al-Adha', note: 'Mint green and gold accents' }, christian: { label: 'Christian holidays', note: 'Sky blue and ivory' },
+  labour: { label: 'International Workers’ Day', note: 'Brick red and charcoal' }, buddhist: { label: 'Vesak', note: 'Saffron, ivory, and soft light' }, national: { label: 'Indonesian national days', note: 'Red and white' },
+};
 const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
   left: `${(index * 47 + 7) % 100}%`,
   top: `${(index * 67 + 13) % 100}%`,
@@ -82,6 +89,7 @@ const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
 }));
 
 function AppContent() {
+  const { language, t } = useLanguage();
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -176,12 +184,12 @@ function AppContent() {
                 onClick={() => setActiveTool(null)}
                 className="text-xs font-medium text-blue-600 hover:underline"
               >
-                ← Kembali ke Semua Alat
+                {t.backToTools}
               </button>
             </div>
 
             {/* Active Tool View */}
-            <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">Memuat alat...</div>}>
+            <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
               <div className="mt-2">
               {activeTool === 'merge' && <MergeTool />}
               {activeTool === 'split' && <SplitTool />}
@@ -230,7 +238,7 @@ function AppContent() {
 
       {/* Footer */}
       <Footer seasonalTheme={seasonalTheme} onOpenEasterEgg={() => setActiveTool('friendship-tracker')} />
-      {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">Pengaturan Global</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">Tema spesial</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label="Tutup">×</button></div><div className="mt-5 grid max-h-[45vh] gap-2 overflow-y-auto pr-1">{THEME_OPTIONS.map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">Password admin<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? 'Menerapkan…' : 'Terapkan Global'}</button></div></form></div>}
+      {themeAdminOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setThemeAdminOpen(false); }}><form onSubmit={applyGlobalTheme} className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="theme-admin-heading"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-700">{t.themeAdmin}</p><h2 id="theme-admin-heading" className="mt-1 text-xl font-bold">{t.specialTheme}</h2></div><button type="button" onClick={() => setThemeAdminOpen(false)} className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100" aria-label={t.close}>×</button></div><div className="mt-5 grid max-h-[45vh] gap-2 overflow-y-auto pr-1">{THEME_OPTIONS.map((item) => <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${selectedTheme === item.id ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="theme" value={item.id} checked={selectedTheme === item.id} onChange={() => setSelectedTheme(item.id)} /><span><span className="block text-sm font-semibold">{language === 'en' ? THEME_OPTIONS_EN[item.id].label : item.label}</span><span className="block text-xs text-slate-500">{language === 'en' ? THEME_OPTIONS_EN[item.id].note : item.note}</span></span></label>)}</div><label className="mt-4 block text-sm font-medium">{t.adminPassword}<input type="password" autoComplete="current-password" value={themePassword} onChange={(event) => setThemePassword(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" /></label>{themeError && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{themeError}</p>}<div className="mt-5 flex justify-end"><button type="submit" disabled={themeBusy} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">{themeBusy ? t.applying : t.apply}</button></div></form></div>}
     </div>
   );
 }

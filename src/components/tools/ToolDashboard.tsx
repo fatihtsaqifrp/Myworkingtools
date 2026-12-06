@@ -9,6 +9,7 @@ import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 import { themeQuotes } from '../../data/theme-quotes';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { groupCatalogEN, toolCatalogEN } from '../../i18n/catalog.en';
 import {
   BaubleWatermarkSVG,
   ChristmasCardAccentSVG,
@@ -115,6 +116,20 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
 };
 
+const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: string; title: string; accent: string; message: string }>> = {
+  christmas: { name: 'Christmas', eyebrow: 'SEASON OF GIVING · WINTER MAGIC', title: 'Merry Christmas,', accent: 'make file work feel warm.', message: 'May every document be tidy and every moment feel a little more special.' },
+  newyear: { name: 'New Year 2027', eyebrow: '✦ A FRESH START · A BRIGHTER YEAR ✦', title: 'Hello,', accent: '2027!', message: 'Start the new year with fresh ideas and more organized work.' },
+  islamic: { name: 'Isra Mi’raj', eyebrow: '☾ A NIGHT FULL OF LIGHT · ISRA MI’RAJ ☾', title: 'Remembering', accent: 'Isra Mi’raj.', message: 'May this day bring calm, inspiration, and goodness.' },
+  ramadan: { name: 'Ramadan', eyebrow: '☾ RAMADAN · A MONTH OF BLESSINGS ☾', title: 'Welcome, Ramadan,', accent: 'with an open heart.', message: 'May devotion, patience, and kindness grow throughout this holy month.' },
+  imlek: { name: 'Lunar New Year 2578', eyebrow: '福 · LUNAR NEW YEAR · 福', title: 'Gong Xi Fa Cai,', accent: 'wishing you blessings.', message: 'Welcome the new year with good fortune, togetherness, and renewed energy.' },
+  nyepi: { name: 'Nyepi 1949 Saka', eyebrow: 'NYEPI · SAKA NEW YEAR', title: 'Pause in silence,', accent: 'welcome the light.', message: 'May quiet bring peace and a clearer beginning.' },
+  eid: { name: 'Eid', eyebrow: 'TAQABBALALLAHU MINNA WA MINKUM', title: 'Happy Eid,', accent: 'wishing you peace and joy.', message: 'Celebrate togetherness and keep good moments with the people you love.' },
+  christian: { name: 'Easter season', eyebrow: 'HOPE · RENEWAL · EASTER SEASON', title: 'A day of hope,', accent: 'welcome a new beginning.', message: 'May peace, love, and hope accompany every step.' },
+  labour: { name: 'International Workers’ Day', eyebrow: 'MAY 1 · INTERNATIONAL WORKERS’ DAY', title: 'Celebrate the work,', accent: 'honor every effort.', message: 'For every working hand and every idea that brings change.' },
+  buddhist: { name: 'Vesak 2571 BE', eyebrow: 'PEACE · COMPASSION · WISDOM', title: 'Happy Vesak,', accent: 'may peace be with you.', message: 'May loving-kindness and wisdom grow in everyday life.' },
+  national: { name: 'Indonesia', eyebrow: 'UNITED · SOVEREIGN · INDONESIA', title: 'Red and white in our hearts,', accent: 'proud to be Indonesian.', message: 'Let’s care for our unity and keep creating for our country.' },
+};
+
 function ChristmasCardDecor({ category, index }: { category: string; index: number }) {
   const Watermark = category === 'Gambar'
     ? ChristmasFrameWatermarkSVG
@@ -182,13 +197,18 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   const quotes = themeQuotes[seasonalTheme];
   useEffect(() => { setQuoteIndex(Math.floor(Math.random() * quotes.length)); }, [seasonalTheme, language, quotes.length]);
   const quote = quotes[quoteIndex % quotes.length];
+  const copyFor = (theme: Exclude<SeasonalTheme, 'default'>) => language === 'en' ? { ...seasonalCopy[theme], ...seasonalCopyEN[theme] } : seasonalCopy[theme];
   const [search, setSearch] = useState('');
   const groupsRef = useRef<HTMLElement>(null);
-  const query = search.trim().toLocaleLowerCase('id');
+  const query = search.trim().toLocaleLowerCase(language === 'id' ? 'id' : 'en');
   const filteredTools = useMemo(() => {
     if (!query) return TOOLS;
-    return TOOLS.filter((tool) => `${tool.title} ${tool.description} ${tool.group}`.toLocaleLowerCase('id').includes(query));
-  }, [query]);
+    return TOOLS.filter((tool) => {
+      const english = toolCatalogEN[tool.id];
+      const groupEnglish = groupCatalogEN[tool.group];
+      return `${tool.title} ${tool.description} ${tool.group} ${english?.title ?? ''} ${english?.description ?? ''} ${groupEnglish?.name ?? ''}`.toLocaleLowerCase(language === 'id' ? 'id' : 'en').includes(query);
+    });
+  }, [query, language]);
   const visibleTools = query ? filteredTools : filteredTools.filter((tool) => tool.group === activeGroup);
 
   return (
@@ -225,20 +245,20 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <span className="christmas-hero-star christmas-hero-star-right" />
         </div>}
         {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
-        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true"><span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span><span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span><span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span><span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span><span className="seasonal-hero-ribbon">{seasonalCopy[seasonalTheme].name}</span></div>}
+        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true"><span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span><span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span><span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span><span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span><span className="seasonal-hero-ribbon">{copyFor(seasonalTheme).name}</span></div>}
         <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
         <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
         <div className="relative z-10 mx-auto max-w-3xl">
-          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{seasonalCopy[seasonalTheme].eyebrow}</p>}
-          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{seasonalCopy[seasonalTheme].title} <span>{seasonalCopy[seasonalTheme].accent}</span></>}</h1>
-          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? t.heroBody : seasonalCopy[seasonalTheme].message}</p>
+          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
+          <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></>}</h1>
+          <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? t.heroBody : copyFor(seasonalTheme).message}</p>
           <figure className="theme-quote mx-auto mt-5 max-w-2xl rounded-2xl border px-5 py-4 text-left shadow-sm">
             <blockquote className="text-sm font-medium leading-6 sm:text-base">“{language === 'id' ? quote.idText : quote.en}”</blockquote>
             <figcaption className="mt-2 flex items-center justify-between gap-3 text-xs"><span>{quote.source}</span><button type="button" onClick={() => setQuoteIndex((index) => (index + 1 + Math.floor(Math.random() * (quotes.length - 1))) % quotes.length)} className="shrink-0 rounded-full border px-3 py-1.5 font-semibold">↻ {t.randomQuote}</button></figcaption>
           </figure>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
-            <span className="sr-only">Cari alat</span>
+            <span className="sr-only">{language === 'id' ? 'Cari alat' : 'Search tools'}</span>
             <input
               type="search"
               value={search}
@@ -250,7 +270,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           {!search && (
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {([
-                ['Kompres PDF', 'compress'], ['Gabungkan PDF', 'merge'], ['Kompres gambar', 'image-optimizer'],
+                [t.quickCompressPdf, 'compress'], [t.quickMergePdf, 'merge'], [t.quickCompressImage, 'image-optimizer'],
               ] as const).map(([label, id]) => (
                 <button key={id} type="button" onClick={() => onSelectTool(id)} className="rounded-full border border-blue-100 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700 hover:shadow-md">
                   {label}<ArrowRight size={14} className="ml-1.5 inline-block" />
@@ -260,7 +280,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           )}
           {!search && !activeGroup && (
             <button type="button" onClick={() => groupsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:gap-3">
-              Lihat semua alat <ArrowDown size={16} />
+              {t.seeAll} <ArrowDown size={16} />
             </button>
           )}
         </div>
@@ -269,8 +289,8 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       {!query && !activeGroup ? (
         <section ref={groupsRef} className="scroll-mt-8">
         <div className="mb-5">
-          <h2 className="text-xl font-semibold tracking-tight text-slate-900">Pilih kategori</h2>
-          <p className="mt-1 text-sm text-slate-500">Semua alat tersusun rapi, tinggal pilih yang kamu perlu.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900">{t.categories}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t.categoryIntro}</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map((group, index) => {
@@ -287,10 +307,10 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 {isChristmas && <ChristmasCardDecor category={group.name} index={index} />}
                 {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>}
                 <GroupIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={76} strokeWidth={1.2} aria-hidden="true" />
-                <span className={`relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{group.name}</span>
-                <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{group.description}</span>
+                <span className={`relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? groupCatalogEN[group.name]?.name ?? group.name : group.name}</span>
+                <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{language === 'en' ? groupCatalogEN[group.name]?.description ?? group.description : group.description}</span>
                 <span className={`relative z-10 mt-auto flex w-full items-center justify-between pt-4 text-xs font-medium ${isChristmas ? 'text-[#8B1E24]/80' : 'text-slate-500'}`}>
-                  <span>{count} alat</span>
+                  <span>{count} {t.toolCount}</span>
                   <span className={isChristmas ? 'grid h-8 w-8 place-items-center rounded-full border border-[#F5D0D0] bg-[#FDF2F2] transition-colors group-hover:border-[#8B1E24] group-hover:bg-[#8B1E24]' : ''}>
                     <ArrowRight size={15} className={`${isChristmas ? 'text-[#8B1E24] group-hover:text-white' : 'text-blue-600'} transition-transform group-hover:translate-x-1`} />
                   </span>
@@ -305,11 +325,11 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           {!query && activeGroup && (
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">{activeGroup}</h2>
-                <p className="text-sm text-slate-500">Pilih alat yang kamu butuhkan.</p>
+                <h2 className="text-lg font-semibold text-slate-900">{language === 'en' ? groupCatalogEN[activeGroup]?.name ?? activeGroup : activeGroup}</h2>
+                <p className="text-sm text-slate-500">{t.chooseTool}</p>
               </div>
               <button type="button" onClick={() => onActiveGroupChange(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-blue-700">
-                <ArrowLeft size={16} /> Semua kategori
+                <ArrowLeft size={16} /> {t.allCategories}
               </button>
             </div>
           )}
@@ -328,15 +348,15 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                   {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
                   {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
                   <ToolIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={70} strokeWidth={1.2} aria-hidden="true" />
-                  <span className="relative z-10 text-xs font-medium text-slate-500">{tool.group}</span>
-                  <span className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{tool.title}</span>
-                  <span className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{tool.description}</span>
+                  <span className="relative z-10 text-xs font-medium text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span>
+                  <span className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
+                  <span className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{language === 'en' ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
                 </button>
                 );
               })}
             </div>
           ) : (
-            <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Alat tidak ditemukan. Coba kata kunci lain.</p>
+            <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{t.notFound}</p>
           )}
         </>
       )}
