@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-06
 
+- 2026-12-06 · `5b11104` · `v1.0.26.0` — Tambahkan impor CSV untuk buku keuangan
 - 2026-12-06 · `4b5f0ff` · `v1.0.25.2` — Dokumentasikan sinkronisasi Wiki dan roadmap GitHub
 - 2026-12-06 · `a59eed9` · `v1.0.25.0` — Rapikan README, aturan push/versi, changelog historis, dan sinkronisasi GitHub
 - 2026-12-06 · `aa4a60b` · `v1.0.24.1` — Fix production FFmpeg worker loading
