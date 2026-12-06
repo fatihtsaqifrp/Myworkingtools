@@ -11,6 +11,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Pemeriksaan API lokal tanpa key: `/api/health` memberi 200; endpoint AI, OCR/cloud opsional memberi pesan konfigurasi 503; job ID tidak dikenal memberi 404.
 - Batas laju `/api/ai/relationship`: lima respons 503 karena key kosong, request keenam dari IP uji yang sama mendapat 429. GET job dan POST cancel untuk job yang tidak dikenal memberi 404; polling job aktif/expiry belum teruji.
 - `node --test tests/*.test.mjs`: lulus 20/20.
+- Setelah penambahan smoke tests alat PDF/Office: `npm run build` lulus (peringatan chunk >500 KB masih ada) dan `node --test tests/*.test.mjs` lulus 20/20.
 - `npm run dev -- --host 127.0.0.1`: halaman Vite merespons HTTP 200.
 - Smoke Playwright Merge PDF dan Kalkulator Ilmiah berjalan dua kali; output PDF diparse ulang dan nilai kalkulator diverifikasi. Cakupan tiap skenario tercatat di `docs/AUDIT.md`.
 - Smoke Excel/CSV Merger berjalan dua kali; file XLSX keluaran dibuka ulang, jumlah baris, deduplikasi, dan normalisasi kapitalisasi diverifikasi.
