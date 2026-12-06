@@ -16,6 +16,15 @@ try {
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Kompres gambar');
   await page.getByRole('button').filter({ hasText: 'Kompres gambar' }).first().click();
 
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByRole('button', { name: 'Kompres dan unduh gambar' }).click();
+  await page.getByRole('status').filter({ hasText: 'Selesai dalam' }).waitFor({ state: 'visible', timeout: 30_000 });
+  const exampleDownload = page.waitForEvent('download');
+  await page.getByRole('link', { name: /^Unduh / }).click();
+  const exampleFile = await exampleDownload;
+  const exampleBytes = await readFile(await exampleFile.path());
+  assert.deepEqual([...exampleBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+
   const fixtures = ['sample.png', 'sample.jpg', 'sample.webp'];
   for (let run = 0; run < 2; run += 1) {
     await page.locator('input[type="file"]').first().setInputFiles(await Promise.all(fixtures.map(async (name) => ({

@@ -7,6 +7,7 @@ import { formatBytes } from '../../utils/natural-sort';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { takePendingToolFile } from '../../utils/pending-tool-files';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function ProtectTool() {
   const { language } = useLanguage();
@@ -29,6 +30,8 @@ export function ProtectTool() {
 
   const handleFileSelect = async (selected: File) => {
     try {
+      setError(null);
+      setResult(null);
       setFile(selected);
       const buf = await selected.arrayBuffer();
       fileBufferRef.current = buf.slice(0);
@@ -42,6 +45,17 @@ export function ProtectTool() {
     } catch {
       setError('Gagal membaca PDF');
     }
+  };
+
+  const loadExample = async () => {
+    const example = await createPdfExampleFile('contoh-sensor.pdf', ['CONTOH: DATA RAHASIA']);
+    const pdf = await PDFDocument.load(await example.arrayBuffer());
+    pdf.getPages()[0].drawText('SECRET-SYNTHETIC-654321', { x: 48, y: 545, size: 16 });
+    const bytes = await pdf.save();
+    const fileBytes = new Uint8Array(bytes.length);
+    fileBytes.set(bytes);
+    await handleFileSelect(new File([fileBytes.buffer], example.name, { type: 'application/pdf' }));
+    setMode('redact');
   };
 
   useEffect(() => {
@@ -163,8 +177,15 @@ export function ProtectTool() {
           Sensor (Redact) & Buka Proteksi PDF
         </h2>
         <p className="text-xs text-gray-500">
-          Sensor bagian dokumen yang rahasia secara permanen atau hilangkan batasan enkripsi PDF.
+          {language === 'id'
+            ? 'Tutup informasi sensitif pada halaman pertama PDF, atau simpan ulang PDF tanpa batasan proteksi. Pemrosesan dilakukan di browser.'
+            : 'Cover sensitive information on the first PDF page, or save a PDF copy without protection restrictions. Processing happens in your browser.'}
         </p>
+        <div className="mt-2 space-y-1 text-xs text-gray-600">
+          <p>{language === 'id' ? 'Cara pakai: 1. Pilih PDF atau coba contoh. 2. Atur kotak pada pratinjau halaman pertama. 3. Terapkan sensor, lalu buka ulang hasilnya.' : 'How to use: 1. Choose a PDF or try the example. 2. Position the box on the first-page preview. 3. Apply redaction, then reopen the result.'}</p>
+          <p>{language === 'id' ? 'Penting: hanya halaman pertama yang disensor. Halaman lain tetap utuh. Halaman yang disensor diratakan menjadi gambar, sehingga teksnya tidak dapat dicari atau disalin.' : 'Important: only the first page is redacted. Other pages stay unchanged. The redacted page is flattened into an image, so its text cannot be searched or copied.'}</p>
+          <button type="button" onClick={() => void loadExample()} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+        </div>
       </div>
 
       {!file && !result && (

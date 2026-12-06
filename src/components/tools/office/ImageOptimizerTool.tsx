@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { NumericInput } from '../../common/NumericInput';
 import { useOfficeWorker } from './useOfficeWorker';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 export function ImageOptimizerTool() {
+  const { language } = useLanguage();
   const [files, setFiles] = useState<File[]>([]);
   const [maxDimension, setMaxDimension] = useState(2000);
   const [quality, setQuality] = useState(0.82);
@@ -19,6 +21,28 @@ export function ImageOptimizerTool() {
     );
   };
 
+  const loadExample = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 420;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const gradient = context.createLinearGradient(0, 0, 640, 420);
+    gradient.addColorStop(0, '#dbeafe');
+    gradient.addColorStop(1, '#60a5fa');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#1e3a8a';
+    context.font = 'bold 32px sans-serif';
+    context.fillText('Synthetic example', 36, 72);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) return;
+    setFiles([new File([blob], 'contoh-gambar.png', { type: 'image/png' })]);
+    setMaxDimension(480);
+  };
+
   return (
     <OfficeToolFrame
       title="Bulk Image Optimizer"
@@ -28,9 +52,14 @@ export function ImageOptimizerTool() {
       onSubmit={optimize}
       onCancel={stop}
     >
+      <div className="space-y-1 text-xs text-gray-600">
+        <p>{language === 'id' ? 'Cara pakai: 1. Pilih gambar atau coba contoh. 2. Atur ukuran dan kualitas; watermark opsional. 3. Kompres, lalu unduh setiap hasil.' : 'How to use: 1. Choose images or try the example. 2. Set size and quality; watermark is optional. 3. Optimize, then download each result.'}</p>
+        <p>{language === 'id' ? 'Gambar contoh dibuat lokal di browser dan tidak diunggah. Hasil memakai format gambar yang sama.' : 'The sample image is created locally in your browser and is not uploaded. Output keeps the image format.'}</p>
+        <button type="button" onClick={() => void loadExample()} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+      </div>
       <label className="block space-y-2 text-sm font-medium text-gray-700">
         Pilih gambar
-        <input required type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+        <input required={!files.length} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
         <span className="text-xs font-normal text-gray-400">{files.length ? `${files.length} gambar dipilih` : 'Mendukung JPG, PNG, dan WebP. Format hasil mengikuti ekstensi file.'}</span>
       </label>
 

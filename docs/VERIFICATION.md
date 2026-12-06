@@ -24,7 +24,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Super Merge PDF | `tests/merge-smoke.mjs` | ✅ Contoh dua PDF dibuka ulang (2 halaman); fixture normal diuji dua kali (26 halaman); langkah/copy ID dan EN diperiksa |
 | Kalkulator Ilmiah | `tests/calculator-smoke.mjs` | ✅ hasil 8.5, input invalid, reset |
 | Excel & CSV Merger | `tests/spreadsheet-smoke.mjs` | ✅ XLSX dan jumlah baris diperiksa |
-| Bulk Image Optimizer | `tests/image-optimizer-smoke.mjs` | ✅ signature PNG/JPG/WebP valid |
+| Bulk Image Optimizer | `tests/image-optimizer-smoke.mjs` | ✅ contoh PNG lokal + PNG/JPG/WebP fixture diuji; signature keluaran valid, fixture diulang dua kali |
 | QR & Barcode Generator | `tests/code-generator-smoke.mjs` | ✅ PDF keluaran dibuka ulang |
 | DOCX Mail Merge | `tests/mail-merge-smoke.mjs` | ✅ ZIP/DOCX dan field sintetis diperiksa |
 | Batch Split PDF | `tests/split-pdf-smoke.mjs` | ✅ Contoh rentang 2–4 menghasilkan PDF 3 halaman dalam ZIP; fixture normal diuji dua kali dan jumlah halaman diperiksa; label ID/EN diperiksa |
@@ -34,7 +34,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Batch Compress PDF | `tests/compress-pdf-smoke.mjs` | ✅ Contoh dan fixture diuji, hasil PDF dibuka ulang dan ukuran halaman diperiksa; klaim ukuran/mutu visual belum dinilai; copy ID/EN diperiksa |
 | Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ Contoh gambar menghasilkan PDF 1 halaman, contoh PDF menghasilkan 2 gambar dalam ZIP; fixture dua arah diuji dua kali dan dibuka ulang; copy ID/EN diperiksa |
 | Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ Contoh 2 halaman dan fixture 25 halaman diuji; fixture dua kali dan PDF dibuka ulang; copy ID/EN diperiksa |
-| Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak |
+| Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak dari PDF hasil yang dibuka ulang; copy ID/EN menyatakan halaman pertama saja yang disensor. Batas halaman dan posisi visual kotak belum dites otomatis. |
 
 Status `✅` pada daftar ini hanya berarti alur inti skrip tersebut lulus. Belum satu pun alat dianggap lulus protokol cek 1+2 penuh: fixture independen kedua, input kosong/salah/batas, cancel, bahasa ID/EN, penyimpanan/restore, screenshot pascaperbaikan, dan seluruh console belum diperiksa di setiap alat. Detail sisa skenario ada pada tabel `docs/AUDIT.md`.
 

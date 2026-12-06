@@ -56,3 +56,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan instruksi ID/EN yang menjelaskan dua tab. Setiap arah memiliki contoh lokal: gambar PNG sintetis untuk gambar→PDF dan PDF dua halaman untuk PDF→ZIP.
 - Build produksi memastikan contoh menghasilkan PDF satu halaman dan ZIP dengan dua gambar; kedua alur fixture lulus dua kali. Screenshot baseline desktop/mobile dan terang/gelap dibandingkan; perubahan berasal dari copy dan tombol contoh, tanpa mengubah gaya.
+
+## 2026-12-06 — Panduan Sensor PDF dan contoh Optimizer Gambar
+
+- Protect PDF kini menjelaskan dalam ID/EN bahwa hanya halaman pertama yang disensor, halaman lain tetap utuh, dan halaman sensor diratakan sehingga teksnya tidak dapat dicari. Tombol contoh berisi teks sintetis untuk dites; seluruh proses tetap lokal di browser.
+- Optimizer Gambar mendapat instruksi ID/EN dan contoh PNG yang dibuat di browser. Smoke produksi memproses contoh serta PNG/JPG/WebP dua kali dan memeriksa signature berkas. Tes contoh awal menemukan validasi pemilih berkas menghalangi contoh; syarat sekarang mengikuti state gambar yang dipilih.
+- Build produksi dan smoke redaksi lulus. Perbandingan screenshot untuk copy/tombol baru belum dilakukan pada empat varian, jadi tetap tercatat sebagai pekerjaan audit.

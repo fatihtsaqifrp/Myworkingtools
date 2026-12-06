@@ -49,10 +49,12 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Batch Compress PDF P1 UX ditangani: panduan ID/EN, contoh scan, dan penjelasan teks menjadi tak dapat dicari ditambahkan. Contoh dan fixture produksi lulus; screenshot empat varian dicatat. Ukuran/mutu visual belum dinilai dan tetap terbuka.
 - Sign & Stamp PDF P1 UX ditangani: panduan ID/EN dan contoh cap teks sintetis ditambahkan. Production smoke membuka ulang PDF contoh dan menjalankan fixture 25 halaman dua kali; empat screenshot baseline dibandingkan. Mode manual/gambar dan posisi visual masih perlu diuji.
 - Watermark PDF P1 UX ditangani: panduan dan contoh dua halaman ditambahkan; smoke produksi contoh plus fixture 25 halaman dua run lulus. Gambar↔PDF P1 UX ditangani: kedua tab mendapat contoh masing-masing; smoke produksi menguji contoh dan fixture dua arah, serta screenshot empat varian dibandingkan.
+- Protect & Redact PDF kini menjelaskan batas halaman pertama, dampak rasterisasi, dan menyediakan contoh teks sintetis dalam ID/EN. Smoke produksi membuktikan string rahasia contoh tidak dapat diekstrak dari hasil. Posisi overlay visual dan skenario error/cancel masih terbuka.
+- Bulk Image Optimizer kini memiliki instruksi ID/EN dan contoh PNG yang dibuat di browser. Smoke produksi lulus untuk contoh dan fixture PNG/JPG/WebP. Diperbaiki bug validasi form yang sebelumnya tetap meminta file meski contoh sudah dipilih.
 
 ## Sedang dikerjakan
 
-- Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan empat kelompok P1 (password admin tema, consent OCR, consent/peringatan AI Research, advisori dependensi) sudah diperbaiki. P1 fitur belum memiliki panduan/contoh dan belum lulus pengujian batas/error.
+- Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan P1 privasi/dependensi sudah diperbaiki. Sebagian P1 panduan/contoh sudah ditangani; lihat tabel `docs/AUDIT.md` untuk daftar terbuka dan `docs/VERIFICATION.md` untuk bukti smoke.
 
 ## Belum dikerjakan
 
@@ -63,8 +65,8 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
 ## Langkah berikutnya
 
-1. Lanjutkan smoke test produksi semua UI/API key lane dengan data sintetis; audit key mock tanpa koneksi asli.
-2. Lengkapi uji alur, batas, error, pembatalan, bahasa ID/EN, mobile, storage/restore, kamera/format khusus, job expiry, dan screenshot pascaperbaikan.
+1. Tambahkan langkah dan contoh pada alat P1 yang masih tercatat di `docs/AUDIT.md`.
+2. Lengkapi uji batas/error/cancel, bahasa, mobile, storage/restore, kamera/format khusus, job expiry, dan screenshot pascaperbaikan.
 3. Lengkapi/perbaiki temuan P0/P1 satu per satu, jalankan semua tes ulang, lalu nilai gerbang Fase 2. Tidak ada fitur Gelombang dimulai sebelum gate.
 
 Belum ada fitur baru yang dimulai. Perbaikan produk menunggu penyelesaian audit Fase 1.
