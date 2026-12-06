@@ -35,10 +35,14 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - `npm ci`, build produksi, dan unit test: berhasil; 20/20 unit test lulus. Build memberi peringatan chunk >500 KB; `npm audit` tetap 12 advisori (1 critical, 6 high, 5 moderate).
 - Production route smoke membuka 48/48 entri katalog tanpa uncaught page error; tiga console 503 cocok dengan layanan cloud/OCR yang key-nya sengaja dikosongkan. Ini hanya bukti route terbuka, bukan bukti fungsi.
 - AI Research Studio produksi diuji lagi dengan `GEMINI_RESEARCH_API_KEY` sintetis dan upstream Gemini mock: rangkuman sukses, satu job dibuat/dipoll, output tampil, dan tidak ada panggilan Google nyata.
+- API key eksternal diuji pada build produksi memakai key sintetis dan `tests/mock-third-party-fetch.mjs`: OCR.space menghasilkan teks mock; withoutBG kredit (42) dan PNG valid; CloudConvert kuota (17) dan PDF valid. Mock menolak seluruh host yang tidak tercantum, jadi tak ada panggilan ke penyedia sungguhan.
+- Jalur AI produksi tambahan lulus dengan key sintetis: Split Bill mengurai bon sintetis; relationship, finance, dan similarity parafrase membuat job dan hasil dapat dipoll. AI Research UI sukses diuji terpisah dengan Gemini mock dan key sintetis.
+- P1 privasi diperbaiki: OCR sekarang memerlukan checkbox persetujuan; AI Research memerlukan persetujuan eksplisit serta memperingatkan agar tidak mengirim data sensitif. Tes produksi membuktikan proses tertahan sebelum consent dan berjalan setelah consent.
+- Regressi unit terbaru setelah perubahan consent: `node --test tests/*.test.mjs` lulus 20/20. Perbandingan screenshot Research Studio empat varian mencatat tinggi bertambah karena teks peringatan dan checkbox baru; tidak ada perubahan stylesheet/token. `docs/UI-CHANGELOG.md` mencatat sebab diff.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P0 redaksi PDF dan P1 default password tema telah diperbaiki. Tujuh belas kelompok P1 lain masih terbuka, termasuk peringatan data sensitif AI Research, persetujuan OCR pihak ketiga, dan panduan/contoh yang belum ada pada Protect & Redact PDF, OCR, Watermark PDF, Gambar↔PDF, Batch Split PDF, Atur & Gabungkan PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
+- Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan tiga kelompok P1 (password admin tema, consent OCR, consent/peringatan AI Research) sudah diperbaiki. P1 fitur belum memiliki panduan/contoh dan belum lulus pengujian batas/error; dependensi juga masih punya advisori.
 
 ## Belum dikerjakan
 
@@ -49,8 +53,8 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
 ## Langkah berikutnya
 
-1. Lengkapi fixture sintetis dan smoke test untuk tiap alat.
-2. Jalankan uji Fase 1 untuk alur UI tiap alat, kamera/format khusus secara manual bila perlu, job expiry, dan layanan eksternal; perbarui tabel temuan berdasarkan bukti.
-3. Setelah audit penuh selesai, perbaiki temuan berurutan P0/P1/P2 dan jalankan gerbang Fase 2.
+1. Lanjutkan smoke test produksi semua UI/API key lane dengan data sintetis; audit key mock tanpa koneksi asli.
+2. Lengkapi uji alur, batas, error, pembatalan, bahasa ID/EN, mobile, storage/restore, kamera/format khusus, job expiry, dan screenshot pascaperbaikan.
+3. Lengkapi/perbaiki temuan P0/P1 satu per satu, jalankan semua tes ulang, lalu nilai gerbang Fase 2. Tidak ada fitur Gelombang dimulai sebelum gate.
 
 Belum ada fitur baru yang dimulai. Perbaikan produk menunggu penyelesaian audit Fase 1.

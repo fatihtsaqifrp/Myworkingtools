@@ -17,7 +17,7 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('AI Research Studio');
   await page.getByRole('button').filter({ hasText: 'AI Research Studio' }).first().click();
-  await page.getByText(/Teks sumber terpilih dikirim ke Gemini saat kamu meminta analisis/i).waitFor({ state: 'visible' });
+  await page.getByText(/jangan kirim data rahasia.*informasi keuangan pribadi/i).waitFor({ state: 'visible' });
   await page.locator('input[type="file"]').first().setInputFiles({
     name: 'text.pdf',
     mimeType: 'application/pdf',
@@ -25,8 +25,10 @@ try {
   });
   await page.getByText('text.pdf', { exact: true }).waitFor({ state: 'visible', timeout: 30000 });
   assert.equal(aiRequests.length, 0, 'importing and extracting source files must stay local');
-
   await page.getByRole('tab', { name: 'Rangkuman' }).click();
+  const summaryButton = page.getByRole('button', { name: 'Buat rangkuman' });
+  assert.equal(await summaryButton.isDisabled(), true, 'analysis is blocked until explicit consent');
+  await page.getByLabel(/Saya paham sumber pilihan saya akan dikirim/i).check();
   await page.getByRole('button', { name: 'Buat rangkuman' }).click();
   await page.getByRole('alert').waitFor({ state: 'visible', timeout: 30000 });
   assert.equal(aiRequests.length, 1, 'only the user-initiated analysis sends the source');

@@ -21,6 +21,7 @@ export function OcrTool() {
   const [error, setError] = useState<string | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
   const [apiProcessingMs, setApiProcessingMs] = useState<number | null>(null);
+  const [consentToSend, setConsentToSend] = useState(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -54,7 +55,7 @@ export function OcrTool() {
   }, [file, isProcessing]);
 
   const handleStartOcr = async () => {
-    if (!file) return;
+    if (!file || !consentToSend) return;
     if (file.size > MAX_FILE_SIZE) {
       setError('Paket gratis OCR.space membatasi ukuran file hingga 1 MB.');
       return;
@@ -161,6 +162,7 @@ export function OcrTool() {
           onFilesSelected={(files) => {
             if (files[0]) {
               setFile(files[0]);
+              setConsentToSend(false);
               setExtractedText('');
               setError(null);
             }
@@ -181,6 +183,7 @@ export function OcrTool() {
               type="button"
               onClick={() => {
                 setFile(null);
+                setConsentToSend(false);
                 setError(null);
               }}
               className="text-xs text-red-600 hover:underline"
@@ -193,10 +196,16 @@ export function OcrTool() {
             File dikirim ke server lalu diteruskan ke OCR.space. Jangan proses dokumen rahasia. API key disimpan sebagai environment variable rahasia di server Render, bukan di browser. Paket gratis: maksimal 1 MB per file dan PDF 3 halaman.
           </p>
 
+          <label className="flex items-start gap-2 text-xs text-gray-700">
+            <input type="checkbox" checked={consentToSend} onChange={(event) => setConsentToSend(event.target.checked)} className="mt-0.5" />
+            <span>Saya setuju mengirim file ini ke OCR.space untuk dibaca. Saya sudah memastikan file tidak berisi data rahasia atau informasi pribadi yang tidak perlu.</span>
+          </label>
+
           <button
             type="button"
             onClick={handleStartOcr}
-            className="w-full rounded-lg bg-blue-600 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800"
+            disabled={!consentToSend}
+            className="w-full rounded-lg bg-blue-600 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Mulai OCR dengan OCR.space
           </button>
