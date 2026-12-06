@@ -6,8 +6,11 @@ import { DropZone } from '../common/DropZone';
 import { ResultCard } from '../common/ResultCard';
 import type { PageThumbnailItem, ProcessResult } from '../../types';
 import { pdfjsLib, renderPageToDataUrl, renderThumbnail } from '../../utils/pdfjs-config';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function OrganizeTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState<PageThumbnailItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -92,6 +95,15 @@ export function OrganizeTool() {
       await loadPdfThumbnails(selectedFile);
     } finally {
       setIsLoadingFiles(false);
+    }
+  };
+
+  const loadExample = async () => {
+    try {
+      const labels = language === 'id' ? ['Sampul contoh', 'Isi contoh', 'Data contoh', 'Lampiran contoh'] : ['Sample cover', 'Sample contents', 'Sample data', 'Sample appendix'];
+      await loadInitialPdf(await createPdfExampleFile('contoh-atur-halaman.pdf', labels));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
     }
   };
 
@@ -231,7 +243,9 @@ export function OrganizeTool() {
           Atur & Gabungkan Halaman PDF
         </h2>
         <p className="text-xs text-gray-500">
-          Tambahkan halaman dari PDF lain, lalu putar, hapus, atau susun ulang sebelum menyimpan.
+          {language === 'id'
+            ? 'Atur halaman PDF tanpa mengubah file asli. Langkah: pilih PDF, putar/hapus/geser halaman, lalu simpan dokumen baru.'
+            : 'Arrange PDF pages without changing the original file. Steps: choose a PDF, rotate/delete/drag pages, then save a new document.'}
         </p>
       </div>
 
@@ -246,6 +260,8 @@ export function OrganizeTool() {
           subtitle="Thumbnail seluruh halaman akan dimuat langsung di browser"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && (
         <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">

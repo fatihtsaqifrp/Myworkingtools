@@ -29,3 +29,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menjelaskan alur 1–2–3 dalam ID/EN. Contoh lokal membuat PDF satu halaman dengan margin 10% yang terlihat di pratinjau.
 - Build produksi menghasilkan PDF yang dapat dibuka ulang dengan CropBox lebih kecil; fixture 25 halaman lulus dua kali. Salinan langkah dan tombol contoh diperiksa dalam ID/EN.
 - Screenshot empat varian dibandingkan. Perbedaan datang dari panduan/tombol dan konten yang bergeser karena teks lebih panjang, termasuk pada 360px. Tidak ada stylesheet, token, gaya bersama atau layout grid yang diubah.
+
+## 2026-12-06 — Langkah dan contoh Atur & Gabungkan Halaman PDF
+
+- Menjelaskan alur 1–2–3 dan menyediakan PDF contoh empat halaman; pengguna dapat mencoba putar, hapus, dan susun halaman tanpa memilih file sendiri. Copy baru mendukung ID/EN.
+- Build produksi menghasilkan tiga halaman setelah satu halaman dihapus dan rotasi halaman kedua tetap ada. Fixture normal diuji dua kali dan dibuka ulang.
+- Screenshot empat varian dibandingkan. Diff berasal dari instruksi/tombol baru dan konten yang bergeser; gaya visual/stylesheet tidak diubah.

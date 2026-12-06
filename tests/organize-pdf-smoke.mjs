@@ -16,6 +16,24 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Atur halaman PDF');
   await page.getByRole('button').filter({ hasText: 'Atur halaman PDF' }).first().click();
+  await page.getByText(/Langkah: pilih PDF, putar\/hapus\/geser halaman/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByRole('button', { name: 'Putar Semua (90°)' }).waitFor({ state: 'visible', timeout: 30000 });
+  await page.locator('button[title="Putar Kanan 90°"]').nth(1).click();
+  await page.getByRole('button', { name: 'Hapus', exact: true }).nth(2).click();
+  await page.getByRole('button', { name: 'Simpan Dokumen (3 Halaman)' }).click();
+  await page.getByRole('heading', { name: 'Penataan Halaman Selesai' }).waitFor({ state: 'visible', timeout: 30000 });
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh Dokumen PDF' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  const exampleOutput = await PDFDocument.load(await readFile(await exampleDownload.path()));
+  assert.equal(exampleOutput.getPageCount(), 3);
+  assert.equal(exampleOutput.getPage(1).getRotation().angle, 90);
+  await page.getByRole('button', { name: 'Mulai Baru' }).click();
+  await page.getByRole('button', { name: 'Switch to English' }).click();
+  await page.getByText(/Steps: choose a PDF, rotate\/delete\/drag pages/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const fixture = { name: 'many-pages.pdf', mimeType: 'application/pdf', buffer: await readFile('test-fixtures/many-pages.pdf') };
 
   for (let run = 0; run < 2; run += 1) {
