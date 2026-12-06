@@ -19,6 +19,9 @@ try {
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('AI Research Studio');
   await page.getByRole('button').filter({ hasText: 'AI Research Studio' }).first().click();
   await page.getByText(/jangan kirim data rahasia.*informasi keuangan pribadi/i).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByText('Contoh belajar.txt', { exact: true }).waitFor({ state: 'visible' });
+  assert.equal(apiRequests.length, 0, 'adding a local synthetic example must not call Gemini');
   await page.locator('input[type="file"]').first().setInputFiles({
     name: 'text.pdf',
     mimeType: 'application/pdf',

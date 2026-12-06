@@ -87,3 +87,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan langkah ID/EN dan struk sintetis yang dibuat di browser. Persetujuan menyebut file dikirim ke OCR.space dan hanya boleh dikirim jika aman untuk dibagikan.
 - Production smoke dengan key sintetis dan OCR.space mock memeriksa consent wajib serta respons untuk contoh PNG dan fixture PDF. Provider nyata, error/batas, dan screenshot pascaperubahan belum diuji.
+
+## 2026-12-06 — Panduan dan contoh AI Research Studio
+
+- Menambahkan langkah untuk enam mode serta contoh catatan belajar sintetis lokal. Sumber contoh disimpan di notebook perangkat; permintaan AI tetap memerlukan persetujuan eksplisit dan memperingatkan agar data rahasia tidak dikirim.
+- Production mock membuktikan sumber contoh tidak memicu request; rangkuman membuat job dan hasil tampil setelah consent. Lima mode AI lainnya dan screenshot setelah perubahan masih perlu diuji.

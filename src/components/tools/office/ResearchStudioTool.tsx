@@ -6,6 +6,7 @@ import PptxGenJS from 'pptxgenjs';
 import mermaid from 'mermaid';
 import { requestAi } from '../../../utils/ai-request';
 import { MarkdownResponse } from '../../common/MarkdownResponse';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 type Tab = 'chat' | 'summary' | 'flashcards' | 'mindmap' | 'slides' | 'paraphrase';
@@ -47,6 +48,7 @@ async function loadNotebook() { const db = await openNotebookDb(); return new Pr
 async function saveNotebook(docs: StudioDoc[]) { const db = await openNotebookDb(); return new Promise<void>((resolve, reject) => { const transaction = db.transaction('notebooks', 'readwrite'); transaction.objectStore('notebooks').put(docs, 'current'); transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); }); }
 
 export function ResearchStudioTool() {
+  const { language } = useLanguage();
   const [tab, setTab] = useState<Tab>('chat');
   const [docs, setDocs] = useState<StudioDoc[]>([]);
   const [notebookReady, setNotebookReady] = useState(false);
@@ -154,6 +156,13 @@ export function ResearchStudioTool() {
     const note: StudioDoc = { id, name: `${noteTitle.trim() || 'Catatan'}.txt`, pages: [{ file: `${noteTitle.trim() || 'Catatan'}.txt`, page: 1, text: content }] };
     setDocs((old) => [...old, note]); setSelectedDocIds((old) => [...old, id]); setNoteText(''); setShowNoteEditor(false);
   };
+  const addExampleSource = () => {
+    const id = 'example-research-note';
+    const name = 'Contoh belajar.txt';
+    const example: StudioDoc = { id, name, pages: [{ file: name, page: 1, text: 'Fotosintesis adalah proses tumbuhan mengubah cahaya, air, dan karbon dioksida menjadi gula dan oksigen. Klorofil membantu menangkap energi cahaya. Proses ini terutama berlangsung di daun. Faktor yang memengaruhi lajunya antara lain intensitas cahaya, ketersediaan air, dan karbon dioksida.' }] };
+    setDocs((old) => [...old.filter((doc) => doc.id !== id), example]);
+    setSelectedDocIds((old) => [...new Set([...old, id])]);
+  };
   const exportPptx = async () => { if (!result) return; setBusy(true); setError(''); setProgress('Menyusun slide PowerPoint…'); try { const raw = result.match(/\[[\s\S]*\]/)?.[0]; if (!raw) throw new Error('Draft slide belum berupa struktur yang bisa diekspor. Buat ulang draft PPT.'); const slides = JSON.parse(raw) as { title: string; body: string }[]; const deck = new PptxGenJS(); deck.layout = 'LAYOUT_WIDE'; for (const item of slides) { const slide = deck.addSlide(); slide.background = { color: 'F8FAFC' }; slide.addText(item.title, { x: .7, y: .55, w: 12, h: .8, fontFace: 'Aptos Display', fontSize: 26, bold: true, color: '0F172A' }); slide.addText(item.body.split(/\n|•|;/).filter(Boolean).map((line) => ({ text: line.replace(/^[-*\s]+/, ''), options: { bullet: { indent: 14 }, breakLine: true } })), { x: 1, y: 1.7, w: 11, h: 4.8, fontFace: 'Aptos', fontSize: 18, color: '334155', breakLine: false, paraSpaceAfter: 12 }); slide.addText('Draft AI · verifikasi isi dan sitasi sebelum digunakan', { x: .7, y: 6.9, w: 12, h: .3, fontSize: 9, color: '64748B' }); } const blob = await deck.write({ outputType: 'blob' }) as Blob; saveBlob(blob, 'draft-ai-research.pptx'); setProgress('PPTX berhasil dibuat.'); } catch (err) { setError(friendlyError(err)); } finally { setBusy(false); } };
   const cancel = () => { cancelled.current = true; controller.current?.abort(); void pdfTask.current?.destroy(); setBusy(false); setProgress('Proses dibatalkan.'); };
   const copy = async (value = answer || result) => { try { await navigator.clipboard.writeText(value); setCopied(true); window.setTimeout(() => setCopied(false), 1400); } catch { setError('Clipboard tidak tersedia di browser ini.'); } };
@@ -169,6 +178,7 @@ export function ResearchStudioTool() {
 
   return <section className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-start gap-3"><span className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Sparkles size={20}/></span><div><h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Notebook Riset</h1><p className="mt-1 text-sm text-slate-500">Kumpulkan sumber, tanyakan isinya, lalu buat bahan belajar dari dokumenmu.</p></div></div><span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Gemini · konfigurasi server</span></header>
+    <div className="space-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600"><p>{language === 'id' ? 'Cara pakai: 1. Tambahkan PDF/TXT atau contoh. 2. Pilih sumber dan jenis hasil (Tanya, Rangkuman, Flashcards, Mindmap, Draft PPT, atau Parafrase). 3. Setujui pengiriman sumber terpilih ke Gemini, lalu jalankan.' : 'How to use: 1. Add a PDF/TXT or the example. 2. Select sources and an output type (Chat, Summary, Flashcards, Mindmap, Slides, or Paraphrase). 3. Consent to sending selected sources to Gemini, then run it.'}<br/>{language === 'id' ? 'Contoh belajar hanya berisi teks sintetis dan disimpan di perangkat. Saat meminta hasil AI, sumber terpilih dikirim ke layanan Gemini. Jangan kirim rahasia atau data pribadi.' : 'The study example contains synthetic text and is stored on this device. When requesting AI output, selected sources are sent to Gemini. Do not send secrets or personal data.'}</p><button type="button" onClick={addExampleSource} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button></div>
     <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600"><p>PDF diekstrak di browser. Saat kamu bertanya atau membuat bahan di Studio, hanya sumber terpilih dikirim ke server dan diproses Gemini. Jangan kirim data rahasia, identitas, data pasien, atau informasi keuangan pribadi.</p><label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={consentToSend} onChange={(event) => setConsentToSend(event.target.checked)} className="mt-0.5"/><span>Saya paham sumber pilihan saya akan dikirim ke layanan AI pihak ketiga dan setuju melanjutkan.</span></label></div>
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertTriangle size={17} className="mt-0.5 shrink-0"/><div className="flex-1">{error}</div><button type="button" onClick={() => setError('')} aria-label="Tutup pesan"><X size={15}/></button></div>}
     {progress && !(tab === 'chat' && pendingQuestion) && <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><span className="flex items-center gap-2"><LoaderCircle size={16} className="animate-spin"/>{progress}</span>{busy && <button type="button" onClick={cancel} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold">Batal</button>}</div>}
