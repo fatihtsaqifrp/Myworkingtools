@@ -20,10 +20,11 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Theme admin UI smoke lulus dalam bahasa Indonesia dan Inggris dengan API server berjalan tanpa `THEME_ADMIN_KEY`; pesan setup tampil sesuai terjemahan.
 - Bulk Image Optimizer smoke lulus dua kali dengan fixture PNG/JPG/WebP; signature output valid, tetapi isi visual, file salah, batas ukuran, dan pembatalan belum diuji.
 - QR/Barcode Generator smoke lulus dua kali untuk jenis QR dan Code 128; kedua output dibuka ulang sebagai PDF. Impor tabel dan pemindaian kode belum diuji.
+- DOCX Mail Merge smoke lulus dua kali; ZIP hasil dibuka ulang dan kedua dokumen berisi field yang cocok dengan baris CSV sintetis.
 
 ## Sedang dikerjakan
 
-- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Enam kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Bulk Image Optimizer dan QR/Barcode Generator.
+- Fase 1: uji fungsional sebagian besar alat, UI AI, job expiry, endpoint eksternal, serta smoke test penuh belum selesai. P1 default password tema sudah diperbaiki dan diuji dengan mock. Tujuh kelompok P1 lain masih terbuka, termasuk panduan/contoh yang belum ada pada Bulk Image Optimizer, QR/Barcode Generator, dan Mail Merge.
 
 ## Belum dikerjakan
 
