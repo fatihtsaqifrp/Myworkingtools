@@ -6,7 +6,7 @@ API ini dipakai aplikasi fatihworkingtools sendiri dan bukan kontrak publik yang
 
 | Method | Path | Fungsi |
 |---|---|---|
-| `GET` | `/api/health` | Health check; mengembalikan status dan identitas release bila tersedia |
+| `GET` | `/api/health` | Health check, identitas release, `ai: ok|degraded`, dan status enam lane Gemini tanpa nilai key |
 | `GET`, `POST` | `/api/theme` | Baca atau ubah tema. POST memerlukan tema valid, admin key server, origin yang sama, serta batas percobaan |
 | `POST` | `/api/short-links` | Buat slug pendek dari URL dan slug opsional; redirect dilakukan melalui `/{slug}` |
 | `POST` | `/api/ocr` | OCR file multipart melalui OCR.space; dibatasi ukuran dan request per IP |

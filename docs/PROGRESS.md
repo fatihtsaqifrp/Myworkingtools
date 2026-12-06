@@ -2,6 +2,14 @@
 
 Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
+## Infrastruktur Gemini 6 lane
+
+- Menambahkan resolver server untuk lane `receipt`, `research`, `similarity`, `tools`, `media`, dan `fallback`. Endpoint aktif diarahkan ke lane sesuai fungsi; lane tools/media siap dipakai fitur berikutnya.
+- Failover hanya menuju lane fallback. Key kosong langsung mencoba fallback; respons 429/kuota dan 503 memulai cooldown eksponensial 60 detik–10 menit. Antrean tiap lane membatasi dua pemrosesan bersamaan dan delapan antrean.
+- `/api/health` memberi `ai: ok|degraded` dan status lane tanpa menampilkan secret. Model default mempertahankan model yang sebelumnya dipakai tiap lane; `GEMINI_MODEL` dan `GEMINI_MODEL_<LANE>` dapat override.
+- `render.yaml`, `.env.example`, README, serta docs deployment/API/key usage mencantumkan nama key dan aturan penyimpanan.
+- Verifikasi mock otomatis mencakup key invalid, lane tanpa key, failover 503 dan 429, fallback habis, cooldown, `retryAfter`, serta health redacted. Provider Gemini nyata belum dites dengan secret produksi; setelah key dipasang, cek status dan akses/kuota Render tanpa mengirim data pribadi.
+
 ## Selesai
 
 - Fase 0: fetch berhasil; baseline branch/commit ditetapkan; tidak ada perubahan lokal yang belum di-push; 200 screenshot disimpan lokal dan artefak di-ignore.

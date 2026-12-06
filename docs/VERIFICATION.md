@@ -15,6 +15,7 @@ Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis
 | Sweep rute build terbaru v1.0.23.0 | `SMOKE_URL=http://127.0.0.1:10000/ node tests/catalog-route-smoke.mjs` | ✅ 48 rute terbuka; 0 uncaught/page runtime error. Tiga console 503 dari layanan cloud/OCR tanpa key, sesuai setup keyless. |
 | Sweep setelah perbaikan Media | `SMOKE_URL=http://127.0.0.1:10000/ node tests/catalog-route-smoke.mjs` pada production build terbaru | ✅ 48/48 dibuka tanpa uncaught page error; tiga console 503 layanan keyless sesuai kondisi yang diuji. |
 | API AI, error dan job | `node tests/server-ai-smoke.mjs` | ✅ key kosong, invalid, kuota, fallback, poll job, redaksi key, dan theme admin mock |
+| Infrastruktur Gemini bernama | `node tests/server-ai-smoke.mjs` | ✅ enam status lane di health; key invalid; key primary kosong; failover 503/429; cooldown primary/fallback; 429 + `retryAfter` bila keduanya habis; tidak ada panggilan Google nyata |
 | API umum | Node fetch terhadap `npm start` | ✅ health, buat/ikuti short link, job tidak dikenal 404, iLogbook nonaktif memberi 503 |
 
 ## Smoke alur inti pada build produksi

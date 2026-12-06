@@ -1,4 +1,5 @@
-const MODELS = ['gemini-3.5-flash', 'gemini-3.8-flash'];
+import { getGeminiModel } from './gemini-keys.mjs';
+
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MIME_BY_EXTENSION = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
@@ -64,15 +65,15 @@ function receiptPrompt(source) {
   ].join('\n');
 }
 
-async function callGemini(parts, apiKey, source) {
+async function callGemini(parts, apiKey, source, model) {
   if (!apiKey) return failure(503, 'Gemini belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di server.');
   let upstream;
   let result;
-  let usedModel = MODELS[0];
-  for (const model of MODELS) {
-    usedModel = model;
+  let usedModel = model;
+  for (const currentModel of [model]) {
+    usedModel = currentModel;
     try {
-      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts }],
@@ -87,13 +88,13 @@ async function callGemini(parts, apiKey, source) {
     try { result = await upstream.json(); }
     catch { return failure(502, `Gemini ${model} mengirim respons bukan JSON (HTTP ${upstream.status}).`); }
     if (upstream.ok) break;
-    if (upstream.status === 404 && model !== MODELS.at(-1)) continue;
+    if (upstream.status === 404 && currentModel !== model) continue;
 
     const upstreamMessage = safeText(result?.error?.message, 220).replaceAll(apiKey, '[key disamarkan]');
     if (upstream.status === 429) return failure(429, `Kuota atau batas permintaan Gemini tercapai${upstreamMessage ? `: ${upstreamMessage}` : '. Coba lagi nanti.'}`);
     if (upstream.status === 400 && /schema|json|response.?mime/i.test(upstreamMessage)) {
       try {
-        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: 4096 } }),
           signal: AbortSignal.timeout(45_000),
@@ -105,7 +106,7 @@ async function callGemini(parts, apiKey, source) {
     const detail = safeText(result?.error?.message, 220).replaceAll(apiKey, '[key disamarkan]');
     const setupHint = [400, 401, 403, 404].includes(upstream.status)
       ? ' Periksa GEMINI_API_KEY dan akses model yang aktif di Google AI Studio.' : '';
-    return failure(502, `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}${setupHint}`);
+    return failure(upstream.status === 503 ? 503 : 502, `Gemini gagal (HTTP ${upstream.status})${detail ? `: ${detail}` : '.'}${setupHint}`);
   }
 
   const responseText = result?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('').trim();
@@ -144,13 +145,13 @@ async function callGemini(parts, apiKey, source) {
   };
 }
 
-export async function parseReceiptTextWithGemini(text, apiKey) {
+export async function parseReceiptTextWithGemini(text, apiKey, model = getGeminiModel('receipt')) {
   if (typeof text !== 'string' || !text.trim()) return failure(400, 'OCR tidak menghasilkan teks dari bon.');
   if (text.length > 80_000) return failure(413, 'Teks OCR terlalu panjang. Gunakan foto bon satu halaman.');
-  return callGemini([{ text: `${receiptPrompt('teks OCR berikut')}\n\n--- MULAI TEKS BON ---\n${text.trim()}\n--- AKHIR TEKS BON ---` }], apiKey, 'ocr-text');
+  return callGemini([{ text: `${receiptPrompt('teks OCR berikut')}\n\n--- MULAI TEKS BON ---\n${text.trim()}\n--- AKHIR TEKS BON ---` }], apiKey, 'ocr-text', model);
 }
 
-export async function parseReceiptWithGemini(file, apiKey) {
+export async function parseReceiptWithGemini(file, apiKey, model = getGeminiModel('receipt')) {
   if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function' || !file.size) return failure(400, 'Pilih foto atau PDF bon terlebih dahulu.');
   if (file.size > MAX_FILE_BYTES) return failure(413, 'Ukuran bon maksimal 4 MB.');
   const extension = `.${String(file.name || '').split('.').pop()?.toLowerCase()}`;
@@ -158,7 +159,7 @@ export async function parseReceiptWithGemini(file, apiKey) {
   if (!mimeType || !Object.values(MIME_BY_EXTENSION).includes(mimeType) || MIME_BY_EXTENSION[extension] !== mimeType) return failure(415, 'Format tidak didukung. Gunakan JPG, PNG, WEBP, HEIC, atau PDF.');
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
-    return callGemini([{ text: receiptPrompt('foto/PDF') }, { inlineData: { mimeType, data: bytes.toString('base64') } }], apiKey, 'vision');
+    return callGemini([{ text: receiptPrompt('foto/PDF') }, { inlineData: { mimeType, data: bytes.toString('base64') } }], apiKey, 'vision', model);
   } catch {
     return failure(400, 'Foto/PDF bon tidak dapat dibaca. Coba simpan ulang sebagai JPG, PNG, atau PDF lalu unggah lagi.');
   }

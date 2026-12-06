@@ -1,4 +1,4 @@
-type ApiPayload = { jobId?: string; status?: 'processing' | 'done' | 'failed' | 'cancelled'; text?: string; error?: string };
+type ApiPayload = { jobId?: string; status?: 'processing' | 'done' | 'failed' | 'cancelled'; text?: string; error?: string; retryAfter?: number };
 
 async function readPayload(response: Response): Promise<ApiPayload> {
   const raw = await response.text();
@@ -38,7 +38,10 @@ export async function requestAi(path: string, body: unknown, signal: AbortSignal
       const payload = await readPayload(response);
       if (!response.ok) throw new Error(`${response.status} ${payload.error ?? 'Status pekerjaan AI gagal dibaca.'}`.trim());
       if (payload.status === 'done' && payload.text) return payload.text;
-      if (payload.status === 'failed' || payload.status === 'cancelled') throw new Error(payload.error ?? 'Pekerjaan AI tidak selesai.');
+      if (payload.status === 'failed' || payload.status === 'cancelled') {
+        const retryHint = payload.retryAfter ? ` Coba lagi dalam ${payload.retryAfter} detik.` : '';
+        throw new Error(`${payload.error ?? 'Pekerjaan AI tidak selesai.'}${retryHint}`);
+      }
     }
     throw new DOMException('Proses dibatalkan.', 'AbortError');
   } catch (error) {

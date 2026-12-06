@@ -20,6 +20,12 @@ services:
         sync: false
       - key: GEMINI_SIMILARITY_API_KEY
         sync: false
+      - key: GEMINI_TOOLS_API_KEY
+        sync: false
+      - key: GEMINI_MEDIA_API_KEY
+        sync: false
+      - key: GEMINI_FALLBACK_API_KEY
+        sync: false
       - key: CLOUDCONVERT_API_KEY
         sync: false
       - key: THEME_ADMIN_KEY

@@ -312,10 +312,12 @@ cd /Users/fatihtsaqif/Downloads/Merge
 # 2. Pasang dependensi
 npm install
 
-# 3. Jalankan backend API di terminal pertama
-export GEMINI_RESEARCH_API_KEY="<key proyek AI Research yang terpisah>"
-export GEMINI_SIMILARITY_API_KEY="<key proyek pemeriksa kemiripan>"
-export GEMINI_API_KEY="<key proyek Gemini untuk Split Bill dan analisis hubungan>"
+# 3. Salin .env.example ke .env dan isi key di perangkat ini
+cp -n .env.example .env
+# Muat nilainya ke terminal, lalu jalankan backend API
+set -a
+. ./.env
+set +a
 npm start
 
 # 4. Jalankan Vite di terminal kedua (proxy /api ke backend port 10000)
@@ -340,8 +342,8 @@ Backup hanya dilakukan secara manual melalui alat **Backup lokal**. Alat ini men
 Layanan web ini dapat dipilih pada plan gratis untuk uji coba. Render Free menyediakan 512 MB RAM dan 0,1 CPU, tidur setelah 15 menit tanpa request, dapat restart, dan filesystem-nya sementara. Chromium mungkin kehabisan memori; sesi logbook dan file di RAM hilang saat restart. Biarkan halaman otomasi terbuka selama proses.
 
 1. Push repository ke GitHub dan buat/sinkronkan Blueprint Render dari repository tersebut.
-2. Isi `GEMINI_RESEARCH_API_KEY` untuk AI Keuangan. `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, dan `GEMINI_SIMILARITY_API_KEY` diperlukan hanya untuk fitur terkait.
+2. Isi environment server sesuai fitur yang diaktifkan. Enam lane Gemini (`GEMINI_API_KEY`, `GEMINI_RESEARCH_API_KEY`, `GEMINI_SIMILARITY_API_KEY`, `GEMINI_TOOLS_API_KEY`, `GEMINI_MEDIA_API_KEY`, dan `GEMINI_FALLBACK_API_KEY`) dijelaskan pada [panduan deployment](docs/DEPLOYMENT.md); key fallback hanya dipakai otomatis saat lane utama kosong atau kehabisan kuota. Untuk kuota lebih terpisah, buat tiap key dari proyek Google yang berbeda.
 3. Render membangun satu Docker image berisi aplikasi, Playwright, dan Chromium. Health check tersedia di `/api/health`.
 
-Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini memakai `GEMINI_API_KEY`. AI Research Studio dan AI Keuangan memakai `GEMINI_RESEARCH_API_KEY`. Pemeriksa kemiripan memakai `GEMINI_SIMILARITY_API_KEY` yang terpisah. Atur secret melalui Environment Render atau environment lokal saat menjalankan server.
+Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini dan analisis hubungan memakai lane `receipt` (`GEMINI_API_KEY`). AI Research Studio dan AI Keuangan memakai lane `research` (`GEMINI_RESEARCH_API_KEY`). Pemeriksa kemiripan memakai lane `similarity` (`GEMINI_SIMILARITY_API_KEY`). Lane `tools` dan `media` disediakan untuk fitur AI berikutnya. Lane `fallback` dipakai otomatis saat key lane lain belum diatur atau menerima 429/503; fitur tidak saling meminjam key. Model default mengikuti model yang dipakai modul lama; `GEMINI_MODEL` dapat mengganti default global dan `GEMINI_MODEL_<LANE>` dapat mengganti satu lane. Key hanya disimpan di environment server, tidak di browser atau repo.
 # Myworkingtools

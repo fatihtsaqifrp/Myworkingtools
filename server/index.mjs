@@ -10,6 +10,7 @@ import { parseReceiptTextWithGemini, parseReceiptWithGemini } from './gemini-rec
 import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity-scraper.mjs';
 import { getScheduledSeasonalTheme, seasonalThemeIds } from '../src/utils/seasonal-schedule.mjs';
 import { generateShortSlug, normalizeDestination, normalizeShortSlug } from './short-links.mjs';
+import { getGeminiHealth, runGeminiLane } from './gemini-keys.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
@@ -287,18 +288,17 @@ async function runSplitBillParse(request, response) {
   if (isRateLimited(getClientIp(request), 5)) {
     return json(response, 429, { error: 'Batas pemindaian tercapai. Coba lagi satu menit lagi.' });
   }
-  if (!process.env.GEMINI_API_KEY) return json(response, 503, { error: 'Gemini belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di Render.' });
   const form = await parseForm(request, response, 4 * 1024 * 1024);
   if (!form) return;
   const text = form.get('text');
-  const result = typeof text === 'string'
-    ? await parseReceiptTextWithGemini(text, process.env.GEMINI_API_KEY)
-    : await parseReceiptWithGemini(form.get('file'), process.env.GEMINI_API_KEY);
+  const result = await runGeminiLane('receipt', (apiKey, model) => typeof text === 'string'
+    ? parseReceiptTextWithGemini(text, apiKey, model)
+    : parseReceiptWithGemini(form.get('file'), apiKey, model));
   return json(response, result.status, result.body);
 }
 
-async function generateGeminiText(prompt, context, apiKey, signal) {
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+async function generateGeminiText(prompt, context, apiKey, signal, model) {
+  const models = [model];
   const input = `${prompt}\n\nSUMBER TERPILIH (gunakan hanya sebagai bukti; kutip label sumber/halaman yang tersedia):\n${context}`;
   const timedOutModels = [];
   for (let index = 0; index < models.length; index += 1) {
@@ -336,6 +336,25 @@ async function generateGeminiText(prompt, context, apiKey, signal) {
   failure.status = timedOutModels.length ? 504 : 503; throw failure;
 }
 
+function startGeminiJob(lane, operation, job) {
+  void runGeminiLane(lane, operation).then((result) => {
+    if (result?.status >= 400) {
+      job.status = 'failed';
+      job.error = result.body?.error ?? 'Layanan AI belum tersedia. Coba lagi nanti.';
+      job.errorStatus = result.status;
+      job.retryAfter = result.body?.retryAfter;
+      return;
+    }
+    job.status = 'done';
+    job.text = result.text;
+    job.model = result.model ?? '';
+  }).catch((error) => {
+    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
+    job.error = 'Layanan AI tidak dapat menyelesaikan permintaan. Coba lagi nanti.';
+    job.errorStatus = error?.status ?? 502;
+  });
+}
+
 function pruneAiJobs() {
   const cutoff = Date.now() - 10 * 60_000;
   for (const [id, job] of aiJobs) {
@@ -350,8 +369,6 @@ async function runGeminiAssistant(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 12)) return json(response, 429, { error: 'Batas permintaan AI tercapai. Coba lagi sebentar.' });
-  const apiKey = process.env.GEMINI_RESEARCH_API_KEY;
-  if (!apiKey) return json(response, 503, { error: 'AI Research/Keuangan belum dikonfigurasi. Admin perlu mengatur GEMINI_RESEARCH_API_KEY di environment server.' });
   let raw = '';
   for await (const chunk of request) {
     raw += chunk.toString();
@@ -369,15 +386,7 @@ async function runGeminiAssistant(request, response) {
   const id = randomUUID();
   const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: '' };
   aiJobs.set(id, job);
-  void generateGeminiText(prompt, context, apiKey, job.controller.signal).then((result) => {
-    job.status = 'done'; job.text = result.text; job.model = result.model;
-  }).catch((error) => {
-    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
-    job.error = error?.name === 'TimeoutError'
-      ? 'Model AI terlalu lama merespons. Coba ulangi atau pilih lebih sedikit sumber.'
-      : error?.message ?? 'Analisis AI gagal.';
-    job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
-  });
+  startGeminiJob('research', (apiKey, model) => generateGeminiText(prompt, context, apiKey, job.controller.signal, model), job);
   return json(response, 202, { jobId: id, status: job.status });
 }
 
@@ -385,8 +394,6 @@ async function runRelationshipAnalysis(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 5)) return json(response, 429, { error: 'Batas analisis tercapai. Coba lagi sebentar.' });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json(response, 503, { error: 'Analisis AI belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di environment server.' });
   let raw = '';
   for await (const chunk of request) {
     raw += chunk.toString();
@@ -402,13 +409,7 @@ async function runRelationshipAnalysis(request, response) {
   const id = randomUUID();
   const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: '' };
   aiJobs.set(id, job);
-  void generateGeminiText(prompt, context, apiKey, job.controller.signal).then((result) => {
-    job.status = 'done'; job.text = result.text; job.model = result.model;
-  }).catch((error) => {
-    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
-    job.error = error?.name === 'TimeoutError' ? 'Model AI terlalu lama merespons. Coba lagi.' : error?.message ?? 'Analisis AI gagal.';
-    job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
-  });
+  startGeminiJob('receipt', (apiKey, model) => generateGeminiText(prompt, context, apiKey, job.controller.signal, model), job);
   return json(response, 202, { jobId: id, status: job.status });
 }
 
@@ -416,8 +417,6 @@ async function runSimilarityCheck(request, response) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 5)) return json(response, 429, { error: 'Batas pemeriksaan tercapai. Coba lagi satu menit lagi.' });
-  const apiKey = process.env.GEMINI_SIMILARITY_API_KEY;
-  if (!apiKey) return json(response, 503, { error: 'Pemeriksa kemiripan belum dikonfigurasi. Admin perlu mengatur GEMINI_SIMILARITY_API_KEY di environment server.' });
   let raw = '';
   for await (const chunk of request) {
     raw += chunk.toString();
@@ -432,18 +431,14 @@ async function runSimilarityCheck(request, response) {
   pruneAiJobs();
   if ([...aiJobs.values()].filter((job) => job.status === 'processing').length >= 4) return json(response, 429, { error: 'Server sedang memproses beberapa permintaan AI. Tunggu sebentar lalu coba lagi.' });
   const id = randomUUID();
-  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: 'gemini-3.8-flash' };
+  const job = { id, status: 'processing', createdAt: Date.now(), controller: new AbortController(), text: '', error: '', model: '' };
   aiJobs.set(id, job);
-  const work = action === 'paraphrase'
-    ? paraphraseSimilaritySentence(input, apiKey, job.controller.signal)
-    : analyzeWebSimilarity(input, apiKey, job.controller.signal).then((result) => JSON.stringify(result));
-  void work.then((result) => {
-    job.status = 'done'; job.text = result;
-  }).catch((error) => {
-    job.status = error?.name === 'AbortError' ? 'cancelled' : 'failed';
-    job.error = error?.name === 'TimeoutError' ? 'Pencarian web terlalu lama. Coba lagi.' : error?.message ?? 'Pemeriksaan kemiripan gagal.';
-    job.errorStatus = error?.status ?? (error?.name === 'TimeoutError' ? 504 : 502);
-  });
+  startGeminiJob('similarity', async (apiKey, model) => {
+    const text = action === 'paraphrase'
+      ? await paraphraseSimilaritySentence(input, apiKey, job.controller.signal, model)
+      : JSON.stringify(await analyzeWebSimilarity(input, apiKey, job.controller.signal, model));
+    return { text, model };
+  }, job);
   return json(response, 202, { jobId: id, status: job.status });
 }
 
@@ -461,7 +456,7 @@ function readAiJob(request, response, id, cancel = false) {
   if (isRateLimited(getClientIp(request), 120)) return json(response, 429, { error: 'Terlalu sering memeriksa status. Tunggu sebentar.' });
   // Keep job-state responses at HTTP 200 so Cloudflare forwards the JSON result
   // instead of replacing upstream 5xx responses with its own HTML error page.
-  if (job.status === 'failed') return json(response, 200, { status: job.status, error: job.error });
+  if (job.status === 'failed') return json(response, 200, { status: job.status, error: job.error, errorStatus: job.errorStatus, retryAfter: job.retryAfter });
   return json(response, 200, { status: job.status, ...(job.status === 'done' ? { text: job.text, model: job.model } : {}) });
 }
 
@@ -606,7 +601,7 @@ const server = createServer(async (request, response) => {
       return response.end();
     }
     const pathname = new URL(request.url, 'http://localhost').pathname;
-    if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local' });
+    if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
     if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/short-links') return await createShortLink(request, response);
     if (pathname === '/api/ilogbook' || pathname.startsWith('/api/ilogbook/')) return proxyIlogbook(request, response, pathname);
