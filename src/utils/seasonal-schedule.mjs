@@ -25,10 +25,22 @@ export const seasonalEvents = [
   { date: '2027-12-26', theme: 'islamic', label: 'Isra Mikraj 1449 H' },
 ];
 
-// Ramadan moves about 10–11 days earlier each Gregorian year. Keep future schedules
-// available without relying on a server timezone; these dates follow Umm al-Qura estimates.
-for (const [year, date] of [[2028,'2028-01-28'],[2029,'2029-01-16'],[2030,'2030-01-06'],[2031,'2030-12-26'],[2032,'2031-12-15'],[2033,'2033-12-04'],[2034,'2034-11-24'],[2035,'2035-11-13']]) {
-  seasonalEvents.push({ date, theme: 'ramadan', label: `Awal Puasa Ramadan ${year - 579} H` });
+// Calculate future Ramadan dates using the browser/runtime's Umm al-Qura calendar.
+// Format each candidate at midday in Jakarta to avoid date-boundary shifts.
+const hijriDate = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+  timeZone: 'Asia/Jakarta', year: 'numeric', month: 'long', day: 'numeric',
+});
+for (let year = 2028; year <= 2050; year += 1) {
+  const start = Date.UTC(year, 0, 1);
+  const end = Date.UTC(year + 1, 0, 1);
+  for (let day = start; day < end; day += 86400000) {
+    const candidate = new Date(day + 12 * 3600000);
+    const parts = Object.fromEntries(hijriDate.formatToParts(candidate).map(({ type, value }) => [type, value]));
+    if (parts.month === 'Ramadan' && parts.day === '1') {
+      const date = new Date(day).toISOString().slice(0, 10);
+      seasonalEvents.push({ date, theme: 'ramadan', label: `Awal Puasa Ramadan ${parts.year} H` });
+    }
+  }
 }
 
 const specialWindows = seasonalEvents.map((event) => {
