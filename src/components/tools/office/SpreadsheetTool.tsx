@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 export function SpreadsheetTool() {
+  const { language } = useLanguage();
   const [files, setFiles] = useState<File[]>([]);
   const [deduplicateColumn, setDeduplicateColumn] = useState('');
   const [outputFormat, setOutputFormat] = useState<'xlsx' | 'csv'>('xlsx');
@@ -25,6 +27,15 @@ export function SpreadsheetTool() {
     );
   };
 
+  const loadExample = () => {
+    const first = new File(['Nama,Divisi\n  siti aminah  ,Penjualan\nBudi Santoso,Operasional\n'], 'contoh-1.csv', { type: 'text/csv' });
+    const second = new File(['Nama,Divisi\nSiti Aminah,Penjualan\nDewi Putri,Keuangan\n'], 'contoh-2.csv', { type: 'text/csv' });
+    setFiles([first, second]);
+    setDeduplicateColumn('');
+    setCapitalization('title');
+    setOutputFormat('xlsx');
+  };
+
   return (
     <OfficeToolFrame
       title="Excel & CSV Merger"
@@ -34,10 +45,15 @@ export function SpreadsheetTool() {
       onSubmit={mergeFiles}
       onCancel={stop}
     >
+      <div className="space-y-1 text-xs text-gray-600">
+        <p>{language === 'id' ? 'Cara pakai: 1. Pilih beberapa file atau coba contoh. 2. Pilih format, lalu opsional baca kolom untuk menghapus duplikat. 3. Gabungkan dan unduh file master.' : 'How to use: 1. Choose multiple files or try the example. 2. Choose a format, then optionally inspect columns to remove duplicates. 3. Merge and download the master file.'}</p>
+        <p>{language === 'id' ? 'Contoh berisi 2 file CSV dengan satu nama duplikat. Data diproses lokal di browser.' : 'The example contains 2 CSV files with one duplicate name. Data is processed locally in your browser.'}</p>
+        <button type="button" onClick={loadExample} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>
+      </div>
       <label className="block space-y-2 text-sm font-medium text-gray-700">
         Pilih file data
         <input
-          required
+          required={!files.length}
           type="file"
           accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
           multiple

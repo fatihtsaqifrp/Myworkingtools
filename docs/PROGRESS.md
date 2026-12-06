@@ -52,6 +52,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Protect & Redact PDF kini menjelaskan batas halaman pertama, dampak rasterisasi, dan menyediakan contoh teks sintetis dalam ID/EN. Smoke produksi membuktikan string rahasia contoh tidak dapat diekstrak dari hasil. Posisi overlay visual dan skenario error/cancel masih terbuka.
 - Bulk Image Optimizer kini memiliki instruksi ID/EN dan contoh PNG yang dibuat di browser. Smoke produksi lulus untuk contoh dan fixture PNG/JPG/WebP. Diperbaiki bug validasi form yang sebelumnya tetap meminta file meski contoh sudah dipilih.
 - Kalkulator Ilmiah kini punya langkah ID/EN dan tombol contoh. Production smoke membuktikan contoh `sin(30) + 2^3` menghasilkan 8.5 serta tes invalid/reset lulus dua kali pada desktop/mobile. Screenshot pascaperubahan belum dibandingkan.
+- Excel & CSV Merger kini memiliki panduan dan dua CSV contoh dengan satu baris duplikat. Production smoke membaca ulang XLSX dan memverifikasi deduplikasi menjadi tiga nama yang tepat; fixture normal juga lulus dua kali.
 
 ## Sedang dikerjakan
 

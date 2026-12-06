@@ -67,3 +67,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan langkah sederhana dalam ID/EN serta contoh `sin(30) + 2^3` dengan mode DEG. Pengguna memasukkan contoh lalu menekan Hitung.
 - Smoke produksi lulus dua kali untuk contoh (hasil 8.5), ekspresi salah, dan reset pada desktop terang dan mobile gelap. Screenshot pascaperubahan empat varian masih perlu dibandingkan; gaya visual tidak diubah.
+
+## 2026-12-06 — Panduan dan contoh Excel & CSV Merger
+
+- Menambahkan petunjuk ID/EN dan dua CSV lokal sintetis dengan satu nama duplikat. Pengguna dapat mencoba baca kolom, deduplikasi, kapitalisasi, lalu menghasilkan XLSX.
+- Production smoke membuka ulang XLSX contoh dan memastikan tiga nama unik benar; fixture normal diuji dua kali. Screenshot pascaperubahan belum dibandingkan; tidak ada perubahan gaya.

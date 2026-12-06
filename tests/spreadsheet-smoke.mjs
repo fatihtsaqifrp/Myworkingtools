@@ -23,6 +23,19 @@ try {
     buffer: await readFile(`test-fixtures/${name}`),
   })));
 
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.getByRole('button', { name: 'Baca kolom untuk deduplikasi' }).click();
+  const exampleDedupe = page.getByLabel('Hapus duplikat berdasarkan kolom');
+  await exampleDedupe.waitFor({ state: 'visible' });
+  await exampleDedupe.selectOption('Nama');
+  const exampleDownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Gabungkan dan unduh' }).click();
+  const exampleDownload = await exampleDownloadPromise;
+  const exampleWorkbook = XLSX.read(await readFile(await exampleDownload.path()), { type: 'buffer' });
+  const exampleRows = XLSX.utils.sheet_to_json(exampleWorkbook.Sheets.Master, { header: 1 });
+  assert.equal(exampleRows.length, 4, 'example output keeps three unique people');
+  assert.deepEqual(exampleRows.slice(1).map((row) => row[0]), ['Siti Aminah', 'Budi Santoso', 'Dewi Putri']);
+
   for (let run = 0; run < 2; run += 1) {
     await input.setInputFiles(files);
     if (run === 1) {
