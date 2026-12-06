@@ -74,6 +74,17 @@ Push ke `main` memicu auto-deploy Render sesuai `render.yaml`. Pastikan build be
 
 Riwayat commit lengkap tersedia di [`CHANGELOG.md`](CHANGELOG.md). Dokumen teknis terstruktur: [arsitektur](docs/ARCHITECTURE.md), [deploy Render](docs/DEPLOYMENT.md), dan [API server](docs/API.md).
 
+### Sinkronisasi GitHub Wiki dan roadmap Issues
+
+Gunakan `gh auth login` satu kali. GitHub baru membuat repository Wiki setelah halaman awal dibuat dari tab **Wiki** di GitHub; buat halaman `Home` pertama kali, lalu jalankan dari root repo:
+
+```bash
+npm run wiki:sync
+npm run github:roadmap
+```
+
+`wiki:sync` menerbitkan halaman yang ada di `wiki-pages/` dan menyalin `CHANGELOG.md` ke halaman Wiki. `github:roadmap` membuat label standar dan enam issue roadmap; skrip memeriksa judul yang sudah ada agar aman dijalankan ulang.
+
 ---
 
 ## ⚡ Arsitektur & Rekayasa Performa Tinggi

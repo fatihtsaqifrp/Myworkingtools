@@ -11,7 +11,7 @@ const run = (args, options = {}) => execFileSync('git', args, { cwd: worktree, s
 
 try {
   try {
-    execFileSync('git', ['clone', wikiUrl, worktree], { stdio: 'inherit' });
+    execFileSync('git', ['clone', wikiUrl, worktree], { stdio: 'ignore' });
   } catch {
     // GitHub creates the wiki Git repository on its first successful push.
     run(['init', '--initial-branch=master']);
@@ -26,7 +26,11 @@ try {
   } else {
     run(['commit', '-m', 'Sync project wiki and changelog']);
     const branch = execFileSync('git', ['branch', '--show-current'], { cwd: worktree, encoding: 'utf8' }).trim() || 'master';
-    run(['push', 'origin', `${branch}:master`]);
+    try {
+      run(['push', 'origin', `${branch}:master`]);
+    } catch (error) {
+      throw new Error(`Wiki belum dapat dipush. Pastikan sudah ada halaman awal melalui tab Wiki di GitHub dan credential punya akses tulis. Setelah itu jalankan ulang npm run wiki:sync. ${error instanceof Error ? error.message : ''}`);
+    }
     console.log(`Wiki berhasil diperbarui: ${wikiUrl}`);
   }
 } finally {

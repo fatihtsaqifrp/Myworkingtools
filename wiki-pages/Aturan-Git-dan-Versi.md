@@ -7,3 +7,5 @@ Versi empat angka mengikuti `major.category.module.update`. Commit biasa menaikk
 Jalankan `npm run build`, stage perubahan `CHANGELOG.md` yang dibuat hook, lalu merge ke `main` dan push dengan `git push origin main` untuk auto-deploy Render. Jangan memakai `--no-verify` kecuali darurat; jika terpaksa, pulihkan versi dan changelog manual.
 
 Panduan lengkap dan contoh perintah ada di bagian “Alur Kerja Git, Aturan Push & Konvensi Versi” dalam [README](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/README.md).
+
+Untuk Wiki dan roadmap: login dengan `gh auth login`; setelah halaman awal Wiki dibuat di GitHub satu kali, jalankan `npm run wiki:sync` dan `npm run github:roadmap`. Sinkronisasi issue melewati judul yang sudah ada.
