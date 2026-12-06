@@ -17,3 +17,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menjelaskan alur 1–2–3 dan menambah tombol **Coba dengan contoh / Try an example**. Tombol membuat dua PDF sintetis di browser agar pengguna dapat langsung melihat cara penggabungan.
 - Smoke build produksi memastikan contoh menghasilkan PDF dua halaman yang dapat dibuka ulang; fixture normal lulus dua kali dengan 26 halaman. Copy diuji dalam ID dan EN.
 - Screenshot baseline dibandingkan pada desktop/mobile dan terang/gelap. Diff muncul dari panduan dan tombol baru serta pergeseran konten di bawahnya; tipografi, warna, spacing kelas yang sudah ada, ikon, komponen bersama, dan stylesheet tidak diubah.
+
+## 2026-12-06 — Langkah dan contoh Batch Split PDF
+
+- Menjelaskan alur 1–2–3 dalam ID/EN dan menyediakan PDF contoh enam halaman dengan rentang contoh 2–4 yang sudah terpilih.
+- Smoke produksi memastikan ZIP berisi PDF tiga halaman yang dapat dibuka ulang; fixture normal diuji dua kali. Copy dan tombol diuji pada kedua bahasa.
+- Screenshot desktop/mobile dan terang/gelap dibandingkan. Diff berasal dari teks dan tombol baru serta pergeseran konten; tidak ada gaya, token, file stylesheet, atau komponen bersama yang diubah.

@@ -5,8 +5,11 @@ import { NumericInput } from '../common/NumericInput';
 import { ResultCard } from '../common/ResultCard';
 import type { ProcessTelemetry, ProcessResult, SplitMode } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { createPdfExampleFile } from '../../utils/pdf-example';
 
 export function SplitTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [splitMode, setSplitMode] = useState<SplitMode>('all');
   const [rangeString, setRangeString] = useState('1-3, 5');
@@ -20,6 +23,18 @@ export function SplitTool() {
   const workerRef = useRef<Worker | null>(null);
   const startTimeRef = useRef<number>(0);
   const timerIntervalRef = useRef<any>(null);
+
+  const loadExample = async () => {
+    try {
+      const labels = language === 'id' ? ['Laporan contoh', 'Data contoh', 'Catatan contoh', 'Ringkasan contoh', 'Lampiran contoh', 'Penutup contoh'] : ['Sample report', 'Sample data', 'Sample notes', 'Sample summary', 'Sample appendix', 'Sample closing'];
+      setFile(await createPdfExampleFile('contoh-split.pdf', labels));
+      setSplitMode('range');
+      setRangeString('2-4');
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
+    }
+  };
 
   const handleStartSplit = async () => {
     if (!file) return;
@@ -144,7 +159,9 @@ export function SplitTool() {
           Pisahkan PDF (Split)
         </h2>
         <p className="text-xs text-gray-500">
-          Pisah halaman berdasarkan rentang atau ekstrak semua halaman ke dalam arsip ZIP.
+          {language === 'id'
+            ? 'Pisahkan halaman PDF ke file terpisah. Langkah: pilih PDF, pilih rentang atau jumlah halaman, lalu buat ZIP.'
+            : 'Split PDF pages into separate files. Steps: choose a PDF, select a page range or count, then create a ZIP.'}
         </p>
       </div>
 
@@ -159,6 +176,8 @@ export function SplitTool() {
           subtitle="Pilih 1 dokumen PDF"
         />
       )}
+
+      {!file && !result && <button type="button" onClick={() => void loadExample()} className="text-xs font-semibold text-blue-600 hover:underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button>}
 
       {file && !result && !isProcessing && (
         <div className="space-y-5 rounded-xl border border-gray-200 bg-white p-5">
