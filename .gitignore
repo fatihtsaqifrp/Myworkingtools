@@ -13,6 +13,9 @@ __pycache__/
 dist
 dist-ssr
 *.local
+test-artifacts/
+.env*
+!.env.example
 
 # Editor directories and files
 .vscode/*
