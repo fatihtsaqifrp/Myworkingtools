@@ -22,6 +22,7 @@ try {
       const page = await browser.newPage({ viewport });
       const consoleErrors = [];
       const failedResponses = [];
+      await page.addInitScript(() => { Math.random = () => 0.5; });
       page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
       page.on('pageerror', (error) => consoleErrors.push(error.message));
       page.on('response', (response) => { if (response.status() >= 400) failedResponses.push({ status: response.status(), url: response.url() }); });
