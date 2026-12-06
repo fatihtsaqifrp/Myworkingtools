@@ -13,6 +13,7 @@ Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis
 | Hasil PPTX sesudah override `image-size` | `node tests/pptxgen-smoke.mjs` | ✅ PPTX dibuka ulang dari ZIP; slide dan PNG tertanam ditemukan |
 | Semua route katalog | `node tests/catalog-route-smoke.mjs` di `npm start` | ✅ 48/48 dibuka tanpa uncaught page error. Tiga 503 tanpa key sesuai kondisi yang diuji. Ini bukan tes fungsi tiap route. |
 | Sweep rute build terbaru v1.0.23.0 | `SMOKE_URL=http://127.0.0.1:10000/ node tests/catalog-route-smoke.mjs` | ✅ 48 rute terbuka; 0 uncaught/page runtime error. Tiga console 503 dari layanan cloud/OCR tanpa key, sesuai setup keyless. |
+| Sweep setelah perbaikan Media | `SMOKE_URL=http://127.0.0.1:10000/ node tests/catalog-route-smoke.mjs` pada production build terbaru | ✅ 48/48 dibuka tanpa uncaught page error; tiga console 503 layanan keyless sesuai kondisi yang diuji. |
 | API AI, error dan job | `node tests/server-ai-smoke.mjs` | ✅ key kosong, invalid, kuota, fallback, poll job, redaksi key, dan theme admin mock |
 | API umum | Node fetch terhadap `npm start` | ✅ health, buat/ikuti short link, job tidak dikenal 404, iLogbook nonaktif memberi 503 |
 
@@ -36,6 +37,7 @@ Semua skrip berikut berhasil pada 2026-12-06 setelah `npm ci` dan `npm run build
 | Gambar ↔ PDF | `tests/image-pdf-smoke.mjs` | ✅ Contoh gambar menghasilkan PDF 1 halaman, contoh PDF menghasilkan 2 gambar dalam ZIP; fixture dua arah diuji dua kali dan dibuka ulang; copy ID/EN diperiksa |
 | Watermark & Nomor Halaman | `tests/watermark-pdf-smoke.mjs` | ✅ Contoh 2 halaman dan fixture 25 halaman diuji; fixture dua kali dan PDF dibuka ulang; copy ID/EN diperiksa |
 | Protect & Redact PDF | `tests/pdf-redaction-security-smoke.mjs` | ✅ teks rahasia sintetis tidak dapat diekstrak dari PDF hasil yang dibuka ulang; copy ID/EN menyatakan halaman pertama saja yang disensor. Batas halaman dan posisi visual kotak belum dites otomatis. |
+| Audio & Video Tools | `tests/media-tool-smoke.mjs` | ✅ Production build lokal: WebM audio sintetis diekspor ke MP3 dan WebM video dipotong ke MP4; signature MP3 dan kontainer MP4 diperiksa, tanpa page error. Tes pertama menemukan worker FFmpeg mentah gagal memuat modul relatif pada build; pemuatan diperbaiki memakai worker default yang dibundel Vite lalu kedua alur lulus. Kompresi, format lain, batas/error/cancel, kualitas visual, dan cek kedua belum diuji. |
 
 Status `✅` pada daftar ini hanya berarti alur inti skrip tersebut lulus. Belum satu pun alat dianggap lulus protokol cek 1+2 penuh: fixture independen kedua, input kosong/salah/batas, cancel, bahasa ID/EN, penyimpanan/restore, screenshot pascaperbaikan, dan seluruh console belum diperiksa di setiap alat. Detail sisa skenario ada pada tabel `docs/AUDIT.md`.
 

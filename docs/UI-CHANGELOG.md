@@ -108,3 +108,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - AI analisis/forecast keuangan meminta persetujuan sebelum mengirim ringkasan transaksi/kategori; perubahan data menghapus persetujuan sebelumnya.
 - Pemeriksa kemiripan kini menunggu persetujuan sebelum pencarian web, parafrase, atau pencarian otomatis. Persetujuan direset ketika teks editor berubah. Ini mencegah mode otomatis mengunggah teks tanpa izin baru.
 - Build produksi berhasil. Smoke UI untuk memastikan tidak ada request Gemini sebelum consent di ketiga alat ini belum dijalankan; screenshot pascaperubahan juga masih terbuka.
+# 2026-12-06 — Panduan Audio & Video
+
+- Menambahkan panduan ID/EN untuk memilih file hingga 250 MB, memilih kompres/potong/ekstrak MP3, mengunduh hasil, serta menjelaskan pemrosesan lokal dan kebutuhan memori.
+- Production smoke berhasil mengekspor fixture WebM audio ke MP3 dan memotong fixture WebM video menjadi MP4 setelah perbaikan pemuatan worker FFmpeg. Screenshot empat varian dan uji kompresi/batas/cancel masih terbuka.
+- Tidak ada stylesheet, token desain, atau tata letak yang diubah.

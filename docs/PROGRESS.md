@@ -66,6 +66,8 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 
 - Fase 1: audit penuh semua alat, state penyimpanan, endpoint, error/batas, i18n, a11y non-visual, serta protokol cek kedua belum selesai. P0 redaksi PDF dan P1 privasi/dependensi sudah diperbaiki. Sebagian P1 panduan/contoh sudah ditangani; lihat tabel `docs/AUDIT.md` untuk daftar terbuka dan `docs/VERIFICATION.md` untuk bukti smoke.
 
+- Audio & Video: production smoke menemukan FFmpeg macet karena URL class worker mentah meminta `const.js`/`errors.js` yang tidak ikut dibundel. Pemuatan worker default Vite menyelesaikan masalah; ekspor MP3 dan potong MP4 kini lulus pada server production lokal dengan fixture sintetis. Regresi unit (20/20), route (48/48), API key sintetis/mock, dan kedua audit dependency (0 advisori) lulus ulang; gate Fase 2 tetap tertutup sampai semua temuan terbuka ditangani.
+
 ## Belum dikerjakan
 
 - Screenshot perubahan awal sejumlah alat PDF dan batch delapan panduan sudah dibandingkan; screenshot seluruh temuan yang tersisa belum selesai.

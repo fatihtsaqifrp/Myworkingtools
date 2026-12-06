@@ -1,7 +1,6 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
-import classWorkerURL from '@ffmpeg/ffmpeg/worker?url';
 import { toTransferableBuffer } from './office/table-data';
 
 type MediaJob = {
@@ -41,7 +40,10 @@ self.onmessage = async (event: MessageEvent<MediaJob>) => {
     });
 
     self.postMessage({ type: 'progress', current: 0, total: 100, detail: 'Memuat FFmpeg WebAssembly...' });
-    await ffmpeg.load({ coreURL, wasmURL, classWorkerURL });
+    // Let @ffmpeg/ffmpeg use its Vite-bundled default class worker. Importing
+    // the package's raw worker URL leaves its relative const.js/errors.js
+    // modules unresolved in production builds.
+    await ffmpeg.load({ coreURL, wasmURL });
 
     const sourceExtension = file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toLowerCase() ?? 'bin';
     const inputName = `source.${sourceExtension}`;

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
 import { NumericInput } from '../../common/NumericInput';
+import { useLanguage } from '../../../i18n/LanguageContext';
 
 type MediaMode = 'compress' | 'trim' | 'audio';
 
 export function MediaTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<MediaMode>('compress');
   const [startSeconds, setStartSeconds] = useState(0);
@@ -29,6 +31,10 @@ export function MediaTool() {
       onSubmit={process}
       onCancel={stop}
     >
+      <div className="space-y-1 text-xs leading-5 text-gray-600">
+        <p>{language === 'id' ? 'Cara pakai: 1. Pilih file audio/video (maks. 250 MB). 2. Pilih kompres, potong klip, atau ekstrak MP3. 3. Tunggu proses selesai, lalu unduh hasil.' : 'How to use: 1. Choose an audio/video file (up to 250 MB). 2. Choose compress, trim, or extract MP3. 3. Wait for processing, then download the result.'}</p>
+        <p>{language === 'id' ? 'File diproses lokal di browser dan menggunakan memori perangkat. File besar bisa memerlukan waktu lama; tombol Batalkan menghentikan proses.' : 'Files are processed locally in your browser and use device memory. Large files may take time; Cancel stops processing.'}</p>
+      </div>
       <label className="block space-y-2 text-sm font-medium text-gray-700">
         Pilih audio atau video
         <input required type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.mkv,.mp3,.wav,.m4a" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
