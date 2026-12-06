@@ -1717,3 +1717,84 @@ body {
 .theme-dark.app-shell[data-theme] :is([class~="text-zinc-600"], [class~="text-zinc-700"], [class~="text-neutral-600"], [class~="text-neutral-700"]) { color: #a1a1aa !important; }
 .theme-dark.app-shell[data-theme] :is(thead, th) { background-color: #18181b; }
 .theme-dark.app-shell[data-theme] svg text { fill: #e4e4e7; }
+
+/* Last-pass Black palette: these rules cover every holiday skin and small shared control. */
+.theme-dark.app-shell[data-theme] {
+  color-scheme: dark !important;
+  color: #e4e4e7 !important;
+  background: #000 !important;
+  background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 28%), transparent 48%), linear-gradient(135deg, #000, #09090b) !important;
+}
+.theme-dark.app-shell[data-theme] > header,
+.theme-dark.app-shell[data-theme] > footer,
+.theme-dark.app-shell[data-theme] .seasonal-navbar,
+.theme-dark.app-shell[data-theme] .seasonal-footer-christmas {
+  border-color: #27272a !important;
+  border-image: none !important;
+  background: #09090b !important;
+  background-image: none !important;
+  color: #e4e4e7 !important;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 35%) !important;
+}
+.theme-dark.app-shell[data-theme] .dashboard-hero {
+  border-color: #3f3f46 !important;
+  background: #121214 !important;
+  background-image: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--seasonal-accent, #3b82f6) 12%, transparent), transparent 48%), linear-gradient(145deg, #121214, #18181b) !important;
+  box-shadow: 0 18px 46px rgb(0 0 0 / 36%) !important;
+}
+.theme-dark.app-shell[data-theme] .dashboard-hero :is(h1, h2, h3, .seasonal-hero-title) { color: #f4f4f5 !important; text-shadow: none !important; }
+.theme-dark.app-shell[data-theme] .dashboard-hero .seasonal-hero-title span { color: var(--seasonal-glow, #93c5fd) !important; }
+.theme-dark.app-shell[data-theme] .dashboard-hero :is(p, .seasonal-hero-copy, .seasonal-hero-eyebrow) { color: #d4d4d8 !important; }
+.theme-dark.app-shell[data-theme] .dashboard-hero .seasonal-hero-eyebrow { border-color: #3f3f46 !important; background: #18181b !important; }
+.theme-dark.app-shell[data-theme] .tool-card,
+.theme-dark.app-shell[data-theme] .christmas-frost-card,
+.theme-dark.app-shell[data-theme] .seasonal-category-card,
+.theme-dark.app-shell[data-theme] .seasonal-module-card {
+  border-color: #27272a !important;
+  background-color: #121214 !important;
+  background-image: linear-gradient(145deg, #121214, #18181b) !important;
+  color: #e4e4e7 !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%) !important;
+  backdrop-filter: none !important;
+}
+.theme-dark.app-shell[data-theme] :is(.seasonal-category-card, .seasonal-module-card, .christmas-frost-card) :is(h2, h3, p, span, small, strong, label) { color: inherit !important; }
+.theme-dark.app-shell[data-theme] :is(.seasonal-category-sticker, .seasonal-module-sticker, .photobox-edition-badge) { border-color: #3f3f46 !important; background: #18181b !important; color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] .theme-quote { border: 0 !important; background: transparent !important; color: #f4f4f5 !important; box-shadow: none !important; }
+.theme-dark.app-shell[data-theme] .theme-quote-mark { color: var(--seasonal-glow, #93c5fd) !important; }
+.theme-dark.app-shell[data-theme] .theme-quote figcaption { color: #a1a1aa !important; }
+.theme-dark.app-shell[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]) {
+  border-color: #3f3f46 !important;
+  background-color: #121214 !important;
+  color: #f4f4f5 !important;
+  color-scheme: dark;
+  box-shadow: none;
+}
+.theme-dark.app-shell[data-theme] :is(input, textarea, [contenteditable="true"])::placeholder { color: #a1a1aa !important; opacity: 1; }
+.theme-dark.app-shell[data-theme] option,
+.theme-dark.app-shell[data-theme] optgroup { background: #18181b !important; color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is(button, a, [role="button"], [role="tab"], summary) { outline-color: #60a5fa; }
+.theme-dark.app-shell[data-theme] :is(button, a, [role="button"], [role="tab"]) :is(svg, span, small) { text-shadow: none; }
+.theme-dark.app-shell[data-theme] [role="dialog"],
+.theme-dark.app-shell[data-theme] [role="menu"],
+.theme-dark.app-shell[data-theme] [role="listbox"] { border-color: #27272a !important; background-color: #121214 !important; color: #e4e4e7 !important; }
+.theme-dark.app-shell[data-theme] :is(table, thead, tbody, tfoot, tr, th, td) { border-color: #27272a !important; }
+.theme-dark.app-shell[data-theme] :is(thead, th) { background-color: #18181b !important; color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is([class~="bg-white"], [class~="bg-white/95"], [class~="bg-white/90"], [class~="bg-white/85"], [class~="bg-white/80"], [class~="bg-white/75"], [class~="bg-white/70"], [class~="bg-white/60"], [class~="bg-white/50"], [class~="bg-white/40"], [class~="bg-white/25"], [class~="bg-white/20"], [class~="bg-white/15"], [class~="bg-white/10"], [class~="bg-gray-50"], [class~="bg-gray-50/50"], [class~="bg-gray-100"], [class~="bg-gray-200"], [class~="bg-gray-300"], [class~="bg-slate-50"], [class~="bg-slate-50/80"], [class~="bg-slate-50/70"], [class~="bg-slate-100"], [class~="bg-slate-200"], [class~="bg-slate-200/70"], [class~="bg-blue-50"], [class~="bg-blue-50/50"], [class~="bg-blue-50/60"], [class~="bg-blue-50/80"], [class~="bg-blue-50/90"], [class~="bg-blue-100"], [class~="bg-blue-200"], [class~="bg-blue-200/60"], [class~="bg-blue-300"], [class~="bg-indigo-50"], [class~="bg-indigo-50/70"], [class~="bg-indigo-100"], [class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-teal-50"], [class~="bg-teal-50/40"], [class~="bg-teal-100"], [class~="bg-teal-200"], [class~="bg-red-50"], [class~="bg-red-50/50"], [class~="bg-red-100"], [class~="bg-rose-50"], [class~="bg-rose-100"], [class~="bg-rose-300"], [class~="bg-amber-50"], [class~="bg-amber-100"], [class~="bg-amber-200"], [class~="bg-amber-300"], [class~="bg-violet-50"], [class~="bg-violet-50/70"], [class~="bg-violet-100"], [class~="bg-violet-300"], [class~="bg-sky-50"], [class~="bg-pink-300/15"], [class~="bg-slate-900/5"]) { background-color: #18181b !important; }
+.theme-dark.app-shell[data-theme] :is([class~="bg-blue-50"], [class~="bg-blue-50/50"], [class~="bg-blue-50/60"], [class~="bg-blue-50/80"], [class~="bg-blue-50/90"], [class~="bg-blue-100"], [class~="bg-blue-200"], [class~="bg-indigo-50"], [class~="bg-indigo-50/70"], [class~="bg-indigo-100"], [class~="bg-sky-50"]) { background-color: #111a2b !important; }
+.theme-dark.app-shell[data-theme] :is([class~="bg-emerald-50"], [class~="bg-emerald-100"], [class~="bg-teal-50"], [class~="bg-teal-50/40"], [class~="bg-teal-100"], [class~="bg-teal-200"]) { background-color: #10221b !important; }
+.theme-dark.app-shell[data-theme] :is([class~="bg-red-50"], [class~="bg-red-50/50"], [class~="bg-red-100"], [class~="bg-rose-50"], [class~="bg-rose-100"], [class~="bg-rose-300"]) { background-color: #261518 !important; }
+.theme-dark.app-shell[data-theme] :is([class~="bg-amber-50"], [class~="bg-amber-100"], [class~="bg-amber-200"], [class~="bg-amber-300"], [class~="bg-violet-50"], [class~="bg-violet-50/70"], [class~="bg-violet-100"], [class~="bg-violet-300"], [class~="bg-pink-300/15"]) { background-color: #241d10 !important; }
+.theme-dark.app-shell[data-theme] :is([class*="text-"][class*="-950"], [class*="text-"][class*="-900"], [class*="text-"][class*="-800"]) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is([class*="text-"][class*="-700"], [class*="text-"][class*="-600"], [class*="text-"][class*="-500"], [class*="text-"][class*="-400"]) { color: #c4c4c8 !important; }
+.theme-dark.app-shell[data-theme] :is([class~="border-gray-100"], [class~="border-gray-200"], [class~="border-gray-300"], [class~="border-gray-400"], [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-300"], [class~="border-slate-400"], [class~="border-blue-100"], [class~="border-blue-200"], [class~="border-blue-300"], [class~="border-indigo-100"], [class~="border-indigo-200"], [class~="border-rose-100"], [class~="border-rose-200"], [class~="border-amber-100"], [class~="border-amber-200"], [class~="border-emerald-100"], [class~="border-emerald-200"], [class~="border-teal-100"], [class~="border-teal-200"], [class~="border-violet-100"], [class~="border-violet-200"]) { border-color: #27272a !important; }
+.theme-dark.app-shell[data-theme] [class*="from-white"],
+.theme-dark.app-shell[data-theme] [class*="via-white"],
+.theme-dark.app-shell[data-theme] [class*="to-white"] { --tw-gradient-from: #18181b var(--tw-gradient-from-position) !important; --tw-gradient-via: #121214 var(--tw-gradient-via-position) !important; --tw-gradient-to: #09090b var(--tw-gradient-to-position) !important; }
+.theme-dark.app-shell[data-theme] :is(.text-white, [class~="text-gray-50"], [class~="text-slate-50"]) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is(.seasonal-event-brand, .seasonal-event-brand-copy small, .seasonal-edition-badge) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] :is(.seasonal-hero-ribbon, .seasonal-category-sticker, .seasonal-module-sticker) { color: #f4f4f5 !important; }
+.theme-dark.app-shell[data-theme] .seasonal-effects { opacity: .55; }
+html[data-color-mode="dark"] { color-scheme: dark; background: #000 !important; }
+html[data-color-mode="dark"] body { background: #000 !important; color: #e4e4e7; }
+html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="listbox"]) { border-color: #27272a !important; background-color: #121214 !important; color: #e4e4e7 !important; }
+html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="listbox"]) :is(input, select, textarea) { border-color: #3f3f46 !important; background: #09090b !important; color: #f4f4f5 !important; }

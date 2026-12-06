@@ -107,6 +107,11 @@ function AppContent() {
   }, [seasonalTheme]);
 
   useEffect(() => {
+    document.documentElement.dataset.colorMode = isDarkMode ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = isDarkMode ? 'dark' : 'light';
+  }, [isDarkMode]);
+
+  useEffect(() => {
     let active = true;
     let hasSyncedTheme = false;
     let reconnectTimer: number | undefined;
