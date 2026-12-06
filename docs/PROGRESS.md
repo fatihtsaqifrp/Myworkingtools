@@ -60,6 +60,7 @@ Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
 - Perbandingan visual batch untuk delapan layar panduan P1 selesai: 32 screenshot production desktop/mobile dan terang/gelap dibanding baseline. Perubahan adalah copy/checkbox dan konten yang bergeser/bertambah tinggi di mobile; kontrol masih terlihat. Bukti lokal ada di `test-artifacts/audit/p1-guides-latest/` dan catatan `docs/UI-CHANGELOG.md`.
 - Sweep privasi endpoint file menemukan OCR massal, penghapus latar cloud, CloudConvert, dan OCR dalam Konversi Dokumen belum mewajibkan checkbox khusus. Consent wajib kini diterapkan. Production mock membuktikan keempat jalur tidak mengunggah sebelum setuju dan dapat berjalan sesudah consent menggunakan key sintetis.
 - Sweep endpoint Gemini menemukan analisis/forecast finansial dan similarity/paraphrase (termasuk mode otomatis) belum memiliki consent. Checkbox wajib ditambahkan; consent similarity hilang ketika isi dokumen berubah, dan AI hanya mengirim setelah consent. Build produksi lulus; UI request-spy khusus untuk temuan ini belum dijalankan.
+- Regresi build v1.0.23.0 lulus: production build, 20/20 unit tests, npm audit penuh/produksi 0, dan route sweep 48/48 tanpa runtime error. Tiga console 503 berasal dari layanan cloud/OCR yang sengaja tanpa key.
 
 ## Sedang dikerjakan
 
