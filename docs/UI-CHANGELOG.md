@@ -116,6 +116,6 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 # 2026-12-06 — Impor transaksi CSV keuangan
 
-- Menambahkan impor CSV di halaman Transaksi untuk buku personal dan perusahaan. File diproses lokal; pratinjau memisahkan baris valid dan bermasalah, transaksi duplikat dilewati, dan hanya pemasukan/pengeluaran yang diimpor.
+- Menambahkan tab menu **Impor CSV** yang terpisah dan mudah ditemukan untuk buku personal dan perusahaan. File diproses lokal; pratinjau memisahkan baris valid dan bermasalah, transaksi duplikat dilewati, dan hanya pemasukan/pengeluaran yang diimpor.
 - Menyediakan template CSV, batas 5 MB/500 baris, pengaitan ke rekening kas/bank yang ada, dan tombol konfirmasi sebelum data ditulis ke IndexedDB.
 - Tidak mengubah stylesheet, token desain, atau layout bersama.

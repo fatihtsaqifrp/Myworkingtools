@@ -17,7 +17,7 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/', { waitUntil: 'networkidle' });
   await page.locator('input[type="search"]').fill('Keuangan Pribadi');
   await page.getByRole('button').filter({ hasText: 'Keuangan Pribadi' }).first().click();
-  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
+  await page.getByRole('button', { name: 'Impor CSV', exact: true }).click();
   await page.getByRole('heading', { name: 'Impor transaksi dari CSV' }).waitFor({ state: 'visible' });
   const templateDownloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Unduh template CSV' }).click();
@@ -37,12 +37,15 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Impor 2 baris valid' }).isEnabled(), true);
   await page.getByRole('button', { name: 'Impor 2 baris valid' }).click();
   await page.getByRole('status').filter({ hasText: '2 transaksi diimpor' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
   await page.getByText('Coffee import smoke', { exact: true }).waitFor({ state: 'visible' });
   await page.getByText('Salary import smoke', { exact: true }).waitFor({ state: 'visible' });
 
+  await page.getByRole('button', { name: 'Impor CSV', exact: true }).click();
   await file.setInputFiles({ name: 'finance-smoke.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByRole('button', { name: 'Impor 2 baris valid' }).click();
   await page.getByRole('status').filter({ hasText: '0 transaksi diimpor. 2 duplikat dilewati.' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
   assert.equal(await page.getByText('Coffee import smoke', { exact: true }).count(), 1);
 
   await page.reload({ waitUntil: 'networkidle' });
@@ -54,10 +57,11 @@ try {
   await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
   await page.locator('input[type="search"]').fill('Keuangan Perusahaan');
   await page.getByRole('button').filter({ hasText: 'Keuangan Perusahaan' }).first().click();
-  await page.getByRole('button', { name: 'Jurnal & transaksi', exact: true }).click();
+  await page.getByRole('button', { name: 'Impor CSV', exact: true }).click();
   const businessCsv = `date,type,description,category,amount\n${date},expense,Business import smoke,Operasional,75000\n`;
   await page.getByLabel('Pilih file transaksi CSV').setInputFiles({ name: 'business-smoke.csv', mimeType: 'text/csv', buffer: Buffer.from(businessCsv) });
   await page.getByRole('button', { name: 'Impor 1 baris valid' }).click();
+  await page.getByRole('button', { name: 'Jurnal & transaksi', exact: true }).click();
   await page.getByText('Business import smoke', { exact: true }).waitFor({ state: 'visible' });
   assert.equal(await page.getByText('Coffee import smoke', { exact: true }).count(), 0, 'personal ledger entries stay out of business book');
 
