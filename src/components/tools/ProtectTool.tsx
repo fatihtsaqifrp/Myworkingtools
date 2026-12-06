@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument } from 'pdf-lib';
 import { DropZone } from '../common/DropZone';
 import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { takePendingToolFile } from '../../utils/pending-tool-files';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export function ProtectTool() {
+  const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<'redact' | 'unlock'>('redact');
 
@@ -55,42 +57,79 @@ export function ProtectTool() {
 
     try {
       if (mode === 'redact') {
-        const pdfDoc = await PDFDocument.load(fileBufferRef.current.slice(0), {
+        const sourcePdf = await PDFDocument.load(fileBufferRef.current.slice(0), {
           ignoreEncryption: true,
         });
+        const previewTask = pdfjsLib.getDocument({ data: fileBufferRef.current.slice(0) });
+        try {
+          const previewPdf = await previewTask.promise;
+          if (redactPage < 1 || redactPage > sourcePdf.getPageCount()) {
+            throw new Error('Halaman yang dipilih untuk disensor tidak tersedia.');
+          }
+          const outputPdf = await PDFDocument.create();
+          for (let pageIndex = 0; pageIndex < sourcePdf.getPageCount(); pageIndex += 1) {
+            if (pageIndex + 1 !== redactPage) {
+              const [copiedPage] = await outputPdf.copyPages(sourcePdf, [pageIndex]);
+              outputPdf.addPage(copiedPage);
+              continue;
+            }
 
-        const targetPage = pdfDoc.getPage(redactPage - 1);
-        const { width: pW, height: pH } = targetPage.getSize();
+            // Flatten the redacted page so sensitive text/content is not recoverable underneath a black overlay.
+            const sourcePage = await previewPdf.getPage(redactPage);
+            const baseViewport = sourcePage.getViewport({ scale: 1 });
+            const renderScale = Math.min(2, 3000 / Math.max(baseViewport.width, baseViewport.height));
+            const rendered = await renderPageToDataUrl(previewPdf, redactPage, renderScale, 1, 'blob', 'image/png');
+            const bitmap = await createImageBitmap(rendered.blob);
+            const canvas = document.createElement('canvas');
+            canvas.width = rendered.width;
+            canvas.height = rendered.height;
+            try {
+              const context = canvas.getContext('2d', { alpha: false });
+              if (!context) throw new Error('Browser tidak menyediakan canvas untuk menyensor PDF.');
+              context.drawImage(bitmap, 0, 0);
+              context.fillStyle = '#000000';
+              for (const box of redactBoxes) {
+                context.fillRect(
+                  (box.x / 100) * canvas.width,
+                  (box.y / 100) * canvas.height,
+                  (box.w / 100) * canvas.width,
+                  (box.h / 100) * canvas.height,
+                );
+              }
+              const flattenedBlob = await new Promise<Blob>((resolve, reject) => {
+                canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Tidak bisa membuat halaman PDF yang disensor.')), 'image/png');
+              });
+              const flattenedImage = await outputPdf.embedPng(await flattenedBlob.arrayBuffer());
+              const outputPage = outputPdf.addPage([rendered.width / renderScale, rendered.height / renderScale]);
+              outputPage.drawImage(flattenedImage, {
+                x: 0,
+                y: 0,
+                width: rendered.width / renderScale,
+                height: rendered.height / renderScale,
+              });
+            } finally {
+              bitmap.close();
+              canvas.width = 0;
+              canvas.height = 0;
+            }
+          }
 
-        for (const box of redactBoxes) {
-          const bx = (box.x / 100) * pW;
-          const by = pH - (box.y / 100) * pH - ((box.h / 100) * pH);
-          const bw = (box.w / 100) * pW;
-          const bh = (box.h / 100) * pH;
+          const pdfBytes = await outputPdf.save({ useObjectStreams: false });
+          const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+          const elapsed = (Date.now() - startTime) / 1000;
 
-          targetPage.drawRectangle({
-            x: bx,
-            y: by,
-            width: bw,
-            height: bh,
-            color: rgb(0, 0, 0),
-            opacity: 1.0,
+          setResult({
+            blob,
+            fileName: `${file.name.replace(/\.pdf$/i, '')}_redacted`,
+            totalPages: outputPdf.getPageCount(),
+            originalSize: file.size,
+            resultSize: blob.size,
+            elapsedSeconds: elapsed,
+            speedPagesPerSec: 0,
           });
+        } finally {
+          await previewTask.destroy();
         }
-
-        const pdfBytes = await pdfDoc.save({ useObjectStreams: false });
-        const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
-        const elapsed = (Date.now() - startTime) / 1000;
-
-        setResult({
-          blob,
-          fileName: `${file.name.replace(/\.pdf$/i, '')}_redacted`,
-          totalPages: pdfDoc.getPageCount(),
-          originalSize: file.size,
-          resultSize: blob.size,
-          elapsedSeconds: elapsed,
-          speedPagesPerSec: 0,
-        });
       } else {
         const pdfDoc = await PDFDocument.load(fileBufferRef.current.slice(0), {
           ignoreEncryption: true,
@@ -185,6 +224,11 @@ export function ProtectTool() {
               <h4 className="text-xs font-semibold text-gray-800">
                 Atur Kotak Sensor (Halaman 1 dari {totalPages})
               </h4>
+              <p className="text-[11px] leading-relaxed text-gray-600">
+                {language === 'id'
+                  ? 'Halaman ini diratakan menjadi gambar agar isi yang disensor tidak bisa dipulihkan dari balik kotak. Teks pada halaman ini tidak lagi bisa dicari atau disalin. Pastikan kotak menutup semua informasi sensitif.'
+                  : 'This page is flattened into an image so redacted content cannot be recovered from underneath the box. Text on this page will no longer be searchable or selectable. Make sure the box covers all sensitive information.'}
+              </p>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
