@@ -9,6 +9,9 @@
     "start": "node server/index.mjs",
     "preview": "vite preview",
     "setup:hooks": "node scripts/setup-git-hooks.mjs",
+    "changelog:generate": "node scripts/generate-changelog.mjs",
+    "wiki:sync": "node scripts/sync-github-wiki.mjs",
+    "github:roadmap": "node scripts/sync-github-roadmap.mjs",
     "test:ocr": "node --test tests/ocr-function.test.mjs",
     "test:games": "node --experimental-strip-types --test tests/mini-games.test.mjs",
     "test:site-backup": "node --experimental-strip-types --test tests/site-data-backup.test.mjs"

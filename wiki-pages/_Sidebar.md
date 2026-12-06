@@ -1,0 +1,5 @@
+* [Beranda](Home)
+* [Daftar fitur dan modul](Daftar-Fitur-dan-Modul)
+* [Aturan Git dan versi](Aturan-Git-dan-Versi)
+* [Deploy Render](Panduan-Deploy-Render)
+* [Changelog](Changelog)

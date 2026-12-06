@@ -15,9 +15,64 @@ Format versi adalah `perubahan-besar.kategori.modul.update`:
 3. **Angka ketiga** naik untuk perubahan kecil pada modul.
 4. **Angka keempat** naik otomatis pada setiap commit.
 
-Setelah clone repo, aktifkan hook Git satu kali dengan `npm run setup:hooks`. Commit biasa otomatis menaikkan angka keempat dan menambahkan versi ke pesan commit, misalnya `[v1.0.0.1] Update photobox`. Untuk menaikkan tingkat perubahan tertentu, set `APP_VERSION_BUMP` saat commit, misalnya `APP_VERSION_BUMP=module git commit -m "Update photobox"`. Nilai yang didukung: `major`, `category`, `module`, dan `update`. Setiap kenaikan tingkat akan mengatur ulang angka di sebelah kanannya ke `0`. Hook dilewati jika commit dibuat dengan `--no-verify`.
+Setelah clone repo, aktifkan hook Git satu kali dengan `npm run setup:hooks`. Commit biasa otomatis menaikkan angka keempat dan menambahkan versi ke pesan commit, misalnya `[v1.0.0.1] Update photobox`. Untuk menaikkan tingkat perubahan tertentu, set `APP_VERSION_BUMP` saat commit, misalnya `APP_VERSION_BUMP=module git commit -m "Update photobox"`. Nilai yang didukung: `major`, `category`, `module`, dan `update`. Setiap kenaikan tingkat akan mengatur ulang angka di sebelah kanannya ke `0`. Hook `post-commit` mencatat tanggal, hash, versi, dan pesan commit ke `CHANGELOG.md`; perubahan changelog muncul di working tree dan perlu ikut commit sebelum push. Lihat aturan lengkap di bagian **Alur Kerja Git, Aturan Push & Konvensi Versi**. Jangan gunakan `--no-verify`, kecuali darurat dan perubahan versi/log dicatat manual.
 
 Versi tampil di footer global sehingga terlihat di semua modul, dan dicetak ke console saat app dimuat. Worker JavaScript tidak di-precache atau disimpan di cache runtime; browser mengunduhnya dari jaringan saat fiturnya dipakai. Fitur yang memakai worker memerlukan koneksi online. File WebAssembly/model besar juga dimuat saat fitur terkait pertama kali digunakan.
+
+## Alur Kerja Git, Aturan Push & Konvensi Versi
+
+### Setup setelah clone
+
+Jalankan sekali dari root repo agar Git memakai hook yang menjaga nomor versi dan log perubahan:
+
+```bash
+npm install
+npm run setup:hooks
+```
+
+Skrip setup mengatur `core.hooksPath` ke `.githooks`. Jika clone baru dipindahkan atau dibuat ulang, jalankan setup lagi.
+
+### Versi empat angka
+
+Format versi aplikasi ialah `major.category.module.update`. Commit biasa menaikkan angka keempat otomatis. Gunakan tingkat yang sesuai saat commit:
+
+```bash
+# Perubahan kecil pada satu alat atau modul
+APP_VERSION_BUMP=module git commit -m "Perbaiki ekspor audio"
+
+# Penambahan kategori atau gelombang fitur besar
+APP_VERSION_BUMP=category git commit -m "Tambahkan kategori alat baru"
+
+# Perubahan arsitektur besar
+APP_VERSION_BUMP=major git commit -m "Ubah arsitektur pemrosesan dokumen"
+```
+
+`update` adalah nilai default. Saat tingkat dinaikkan, angka di sebelah kanannya direset ke nol. Hook `commit-msg` menambahkan prefix `[vX.X.X.X]`; hook `post-commit` menambahkan baris riwayat baru ke `CHANGELOG.md`. Karena Git tidak dapat memasukkan hash commit ke commit yang sama sebelum hash tersebut ada, `post-commit` memperbarui working tree. Stage dan commit perubahan `CHANGELOG.md` itu sebelum push. Pesan khusus `chore(changelog): checkpoint generated history` menyimpan entri yang dibuat hook tanpa membuat rantai commit pencatat tanpa akhir; commit checkpoint ini adalah satu-satunya yang tidak mencatat dirinya sendiri.
+
+### Branch, build, merge, dan push
+
+Kerjakan perubahan di branch terpisah bernama `feat/...` atau `fix/...`. Jangan mengubah histori yang sudah dipush dengan rebase atau force push. Alur standar:
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c feat/nama-perubahan
+# ubah kode dan dokumentasi
+npm run build
+git add .
+git commit -m "Jelaskan perubahan"
+# stage CHANGELOG.md yang dibuat hook, bila belum termasuk commit
+git add CHANGELOG.md
+git commit -m "chore(changelog): checkpoint generated history"
+git switch main
+git pull --ff-only origin main
+git merge --ff-only feat/nama-perubahan
+git push origin main
+```
+
+Push ke `main` memicu auto-deploy Render sesuai `render.yaml`. Pastikan build berhasil, branch main mutakhir, dan changelog tercatat sebelum push. Jangan gunakan `git commit --no-verify` atau `git push --force`; gunakan hanya saat darurat, lalu pulihkan prefix versi dan changelog secara manual sebelum deploy.
+
+Riwayat commit lengkap tersedia di [`CHANGELOG.md`](CHANGELOG.md). Dokumen teknis terstruktur: [arsitektur](docs/ARCHITECTURE.md), [deploy Render](docs/DEPLOYMENT.md), dan [API server](docs/API.md).
 
 ---
 
