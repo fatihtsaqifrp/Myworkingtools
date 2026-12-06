@@ -102,3 +102,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan persetujuan eksplisit sebelum mengirim gambar ke OCR.space massal atau withoutBG, dan sebelum Konversi Dokumen mengirim file ke CloudConvert/OCR. Pilihan/berkas baru menghapus persetujuan lama.
 - Production mock membuktikan ketiga layanan dan jalur OCR converter tidak menerima request sebelum consent lalu berhasil sesudahnya. Screenshot empat varian untuk perubahan consent ini belum diambil.
+
+## 2026-12-06 — Consent Gemini untuk konten keuangan dan dokumen
+
+- AI analisis/forecast keuangan meminta persetujuan sebelum mengirim ringkasan transaksi/kategori; perubahan data menghapus persetujuan sebelumnya.
+- Pemeriksa kemiripan kini menunggu persetujuan sebelum pencarian web, parafrase, atau pencarian otomatis. Persetujuan direset ketika teks editor berubah. Ini mencegah mode otomatis mengunggah teks tanpa izin baru.
+- Build produksi berhasil. Smoke UI untuk memastikan tidak ada request Gemini sebelum consent di ketiga alat ini belum dijalankan; screenshot pascaperubahan juga masih terbuka.
