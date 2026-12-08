@@ -210,3 +210,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Kartu subkategori sekarang mengisi kolom grid sepenuhnya dan merentang setinggi baris agar bintang tetap sejajar dengan kartu.
 - Memakai kelas dan warna kartu yang sudah ada; tidak mengubah CSS global atau tema.
 
+# 2026-12-08 — Panel Favorit & Terakhir dipakai pada tema musiman
+
+- Kelompokkan panel dalam dua kolom seimbang di desktop dan susun satu kolom di layar kecil.
+- Pada tema Natal, gunakan latar frosted krem-hijau, garis kartu hangat, ornamen salju yang sama dengan kartu kategori, serta aksen bintang/jam. Tema lain tetap memakai kartu netral yang ada.
+
