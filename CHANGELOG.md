@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `72f956b` · `v1.0.51.0` — Rapikan Spin Wheel dan pindahkan ke Tools lainnya
 - 2026-12-08 · `0113720` · `v1.0.50.0` — Tambah kamera langsung untuk OCR
 - 2026-12-08 · `5135e82` · `v1.0.49.0` — Tambah filter PDF per rekening dan analisis dinamis
 - 2026-12-08 · `a2e807f` · `v1.0.48.0` — Tambah Kartu Belajar, Kuis, dan Spin Wheel
