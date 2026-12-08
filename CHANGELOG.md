@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `f438577` · `v1.0.37.0` — Tambahkan kalkulator tanggal dan hari kerja
 - 2026-12-08 · `37b3afb` · `v1.0.36.0` — Perbaiki resume timer setelah dijeda
 - 2026-12-08 · `fee62fd` · `v1.0.35.0` — Tambahkan timer dan stopwatch lokal
 - 2026-12-08 · `404a319` · `v1.0.34.0` — Tambahkan catatan cepat lokal
