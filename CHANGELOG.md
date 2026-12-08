@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-08
+
+- 2026-12-08 · `54fdd48` · `v1.0.29.0` — Tambahkan pembuat password lokal
+
 ## 2026-12-06
 
 - 2026-12-06 · `1aef1bf` · `v1.0.28.0` — Tambahkan failover untuk enam lane Gemini
