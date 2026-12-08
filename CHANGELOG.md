@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `c043f1d` · `v1.0.30.0` — Tambahkan kalkulator usia lokal
 - 2026-12-08 · `54fdd48` · `v1.0.29.0` — Tambahkan pembuat password lokal
 
 ## 2026-12-06
