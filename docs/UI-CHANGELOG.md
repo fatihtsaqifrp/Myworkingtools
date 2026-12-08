@@ -220,3 +220,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Kalender membuka form catatan satu tanggal: perdarahan, gejala, dan catatan pribadi; intensitas harian dibedakan pada kalender. Rentang siklus lama tetap tersedia untuk analisis pola.
 - Catatan harian disimpan lokal, masuk backup, dan ikut ekspor/impor `.ics`. Tidak ada perubahan tema atau stylesheet bersama.
 
+# 2026-12-08 — Navigasi dan panduan Engineering
+
+- Tambahkan pencarian pada daftar 13 alat dalam suite Engineering dan pesan jelas saat tidak ada hasil. Daftar tetap bisa digulir di layar kecil.
+- Setiap alat kini menjelaskan kegunaan, langkah penggunaan, bentuk hasil, dan catatan asumsi/perkiraan. Perubahan terbatas di halaman suite; kategori dashboard dan gaya bersama tidak diubah.
+
