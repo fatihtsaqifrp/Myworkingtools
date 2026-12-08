@@ -193,3 +193,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Tambah satu kartu di kategori Keuangan dan layar invoice. UI memakai kartu, field, tombol, badge dan warna yang sudah ada. Draft form otomatis disimpan hanya di localStorage dan PDF dibuat lokal.
 - Mode kwitansi menampilkan area tempel meterai fisik yang bukan e-meterai. Tidak mengubah stylesheet global, komponen bersama, atau tema.
 
+# 2026-12-08 — Metadata PDF
+
+- Tambah tab Lihat & Hapus Metadata pada alat Sensor atau buka PDF; alur redaksi dan buka proteksi yang sudah ada tetap tersedia.
+- Hasil diperiksa ulang di panel yang sama. Tidak mengubah stylesheet global, komponen bersama, tema, atau kartu dashboard.
+

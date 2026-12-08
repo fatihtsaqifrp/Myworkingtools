@@ -8,11 +8,14 @@ import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { takePendingToolFile } from '../../utils/pending-tool-files';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { createPdfExampleFile } from '../../utils/pdf-example';
+import { readPdfMetadata, sanitizePdfMetadata } from '../../utils/pdf-metadata.mjs';
+import type { PdfMetadata } from '../../utils/pdf-metadata.mjs';
 
 export function ProtectTool() {
   const { language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<'redact' | 'unlock'>('redact');
+  const [mode, setMode] = useState<'redact' | 'unlock' | 'metadata'>('redact');
+  const [metadata, setMetadata] = useState<PdfMetadata | null>(null);
 
   // Redact state
   const [redactPage] = useState(1);
@@ -35,6 +38,7 @@ export function ProtectTool() {
       setFile(selected);
       const buf = await selected.arrayBuffer();
       fileBufferRef.current = buf.slice(0);
+      setMetadata(await readPdfMetadata(buf));
 
       const task = pdfjsLib.getDocument({ data: buf });
       const doc = await task.promise;
@@ -54,8 +58,8 @@ export function ProtectTool() {
     const bytes = await pdf.save();
     const fileBytes = new Uint8Array(bytes.length);
     fileBytes.set(bytes);
-    await handleFileSelect(new File([fileBytes.buffer], example.name, { type: 'application/pdf' }));
     setMode('redact');
+    await handleFileSelect(new File([fileBytes.buffer], example.name, { type: 'application/pdf' }));
   };
 
   useEffect(() => {
@@ -70,7 +74,14 @@ export function ProtectTool() {
     const startTime = Date.now();
 
     try {
-      if (mode === 'redact') {
+      if (mode === 'metadata') {
+        const pdfBytes = await sanitizePdfMetadata(fileBufferRef.current);
+        const cleaned = await readPdfMetadata(pdfBytes);
+        setMetadata(cleaned);
+        const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+        const elapsed = (Date.now() - startTime) / 1000;
+        setResult({ blob, fileName: `${file.name.replace(/\.pdf$/i, '')}_metadata_clean`, totalPages, originalSize: file.size, resultSize: blob.size, elapsedSeconds: elapsed, speedPagesPerSec: 0 });
+      } else if (mode === 'redact') {
         const sourcePdf = await PDFDocument.load(fileBufferRef.current.slice(0), {
           ignoreEncryption: true,
         });
@@ -219,10 +230,11 @@ export function ProtectTool() {
           </div>
 
           {/* Submode Switcher */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[
               { id: 'redact', title: 'Sensor Area Tertentu (Kotak Hitam)' },
               { id: 'unlock', title: 'Buka Proteksi / Salin Bersih' },
+              { id: 'metadata', title: language === 'id' ? 'Lihat & Hapus Metadata' : 'View & Remove Metadata' },
             ].map((m) => (
               <button
                 key={m.id}
@@ -321,12 +333,26 @@ export function ProtectTool() {
             </div>
           )}
 
+          {mode === 'metadata' && metadata && (
+            <div className="space-y-3 rounded-lg bg-gray-50 p-4 text-xs text-gray-700">
+              <h4 className="font-semibold text-gray-900">{language === 'id' ? 'Metadata sebelum / sesudah' : 'Metadata before / after'}</h4>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {Object.entries(metadata).map(([key, value]) => (
+                  <div key={key} className="rounded border border-gray-200 bg-white p-2">
+                    <span className="font-semibold">{key}: </span>{String(value || (language === 'id' ? 'kosong' : 'empty'))}
+                  </div>
+                ))}
+              </div>
+              <p>{language === 'id' ? 'PDF bertanda tangan digital dapat kehilangan keabsahan setelah disimpan ulang. Metadata di lampiran tertanam dan data privat nonstandar mungkin tidak tercakup.' : 'Saving a digitally signed PDF may invalidate its signature. Metadata in embedded attachments and nonstandard private data may not be covered.'}</p>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleExecute}
             className="w-full rounded-lg bg-blue-600 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800"
           >
-            {mode === 'redact' ? 'Terapkan Sensor & Simpan PDF' : 'Buka Proteksi Dokumen'}
+            {mode === 'redact' ? 'Terapkan Sensor & Simpan PDF' : mode === 'metadata' ? (language === 'id' ? 'Hapus Metadata & Simpan PDF' : 'Remove Metadata & Save PDF') : 'Buka Proteksi Dokumen'}
           </button>
         </div>
       )}
@@ -351,7 +377,7 @@ export function ProtectTool() {
             setResult(null);
             setFile(null);
           }}
-          title={mode === 'redact' ? 'Sensor Dokumen Selesai' : 'Dokumen Berhasil Dibuka'}
+          title={mode === 'redact' ? 'Sensor Dokumen Selesai' : mode === 'metadata' ? (language === 'id' ? 'Metadata PDF Dihapus' : 'PDF Metadata Removed') : 'Dokumen Berhasil Dibuka'}
         />
       )}
 
