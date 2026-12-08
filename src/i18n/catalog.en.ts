@@ -62,6 +62,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'timer-stopwatch': { title: 'Timer & Stopwatch', description: 'Run a countdown timer or local stopwatch that stays accurate in background tabs.' },
   'date-workday': { title: 'Date & Working Day Calculator', description: 'Find date differences and add workdays with your weekend and holiday rules.' },
   'education-groups': { title: 'Group Randomizer', description: 'Shuffle participants into balanced groups; repeat a draw with a seed.' },
+  'invoice-receipt': { title: 'Invoice & Receipt', description: 'Create an invoice, calculate discounts and tax, then download an A4 PDF.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

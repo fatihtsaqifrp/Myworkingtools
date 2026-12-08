@@ -85,3 +85,12 @@ test('backs up custom document templates and validates their schema', () => {
   valid.data.localStorage['fwt.document-templates.v1'] = JSON.stringify({ version: 1, templates: [{ id: 'broken id', name: '', body: '' }] });
   assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.document-templates\.v1/);
 });
+
+test('backs up and validates local invoice drafts and number sequence', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.invoice.v1'] = JSON.stringify({ version: 1, mode: 'invoice', invoiceNumber: 'INV-2026-0001', date: '2026-12-08', seller: 'Toko', sellerAddress: '', sellerTaxId: '', buyer: 'Ayu', buyerAddress: '', items: [{ id: 'i1', name: 'Kopi', quantity: 1, unitPrice: 15000, discountPercent: 0 }], taxPercent: 0, notes: '', logo: null, signature: null });
+  valid.data.localStorage['fwt.invoice-sequence.v1'] = JSON.stringify({ version: 1, year: 2026, sequence: 1 });
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.invoice.v1'] = JSON.stringify({ version: 1, mode: 'invoice', logo: 'data:text/html;base64,AAAA' });
+  assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.invoice\.v1/);
+});

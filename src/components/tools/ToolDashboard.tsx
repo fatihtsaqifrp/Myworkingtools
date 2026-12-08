@@ -78,6 +78,7 @@ const TOOLS: ToolItem[] = [
   { id: 'timer-stopwatch', title: 'Timer & Stopwatch', description: 'Atur hitung mundur atau stopwatch lokal yang akurat di tab latar.', group: 'Lainnya' },
   { id: 'date-workday', title: 'Kalkulator Tanggal & Hari Kerja', description: 'Hitung selisih tanggal dan hari kerja dengan aturan akhir pekan/libur.', group: 'Lainnya' },
   { id: 'education-groups', title: 'Pengacak Kelompok & Undian', description: 'Bagi peserta secara acak dan seimbang; ulangi hasil dengan seed.', group: 'Pendidikan' },
+  { id: 'invoice-receipt', title: 'Invoice & Kwitansi', description: 'Buat invoice, hitung diskon dan pajak, lalu unduh PDF A4.', group: 'Keuangan' },
   { id: 'engineering-data', title: 'Grafik Data', description: 'Ubah file tabel jadi grafik yang mudah dibaca.', group: 'Engineering' },
   { id: 'engineering-math', title: 'Kalkulator Rumus', description: 'Hitung grafik dan persamaan dengan contoh siap pakai.', group: 'Engineering' },
   { id: 'engineering-units', title: 'Konversi Satuan', description: 'Samakan satuan suhu, energi, tekanan, dan lainnya.', group: 'Engineering' },
@@ -205,7 +206,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   finance: Wallet,
   'finance-personal': Wallet,
   'finance-business': Wallet,
-  'split-bill': Receipt, photobox: Camera, 'link-shortener': Link2, 'site-backup': HardDrive, 'password-generator': KeyRound, 'age-calculator': CalendarDays, terbilang: Hash, 'dev-utilities': Clock3, 'world-clock': Clock3, 'todo-habits': ListTodo, 'quick-notes': FileText, 'timer-stopwatch': Timer, 'date-workday': CalendarDays, 'education-groups': Shuffle,
+  'split-bill': Receipt, 'invoice-receipt': Receipt, photobox: Camera, 'link-shortener': Link2, 'site-backup': HardDrive, 'password-generator': KeyRound, 'age-calculator': CalendarDays, terbilang: Hash, 'dev-utilities': Clock3, 'world-clock': Clock3, 'todo-habits': ListTodo, 'quick-notes': FileText, 'timer-stopwatch': Timer, 'date-workday': CalendarDays, 'education-groups': Shuffle,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {

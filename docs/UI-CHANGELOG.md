@@ -188,3 +188,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Tambah kategori Pendidikan memakai pola kartu dan ikon yang sudah ada, plus satu kartu Pengacak Kelompok & Undian. Dibanding screenshot baseline 360 px: hanya kartu kategori baru ditambahkan di akhir; kartu lama, warna, font, dan jaraknya tetap sama. Screenshot di `test-artifacts/education-groups-dashboard-mobile.png`.
 - Layar alat memakai pola header, field, kartu hasil, dan tombol yang sudah dipakai. Tidak mengubah stylesheet bersama, warna, font, atau tema.
 
+# 2026-12-08 — Invoice & Kwitansi
+
+- Tambah satu kartu di kategori Keuangan dan layar invoice. UI memakai kartu, field, tombol, badge dan warna yang sudah ada. Draft form otomatis disimpan hanya di localStorage dan PDF dibuat lokal.
+- Mode kwitansi menampilkan area tempel meterai fisik yang bukan e-meterai. Tidak mengubah stylesheet global, komponen bersama, atau tema.
+

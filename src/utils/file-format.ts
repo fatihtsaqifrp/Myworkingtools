@@ -67,6 +67,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'timer-stopwatch': { label: 'TIMER', color: 'text' },
   'date-workday': { label: 'DATE', color: 'text' },
   'education-groups': { label: 'CSV / JSON', color: 'spreadsheet' },
+  'invoice-receipt': { label: 'PDF / IDR', color: 'document' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

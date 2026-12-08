@@ -30,6 +30,7 @@ const DocumentConverterTool = lazy(() => import('./components/tools/DocumentConv
 const ScientificCalculatorTool = lazy(() => import('./components/tools/ScientificCalculatorTool').then((module) => ({ default: module.ScientificCalculatorTool })));
 const PlayGamesTool = lazy(() => import('./components/tools/PlayGamesTool').then((module) => ({ default: module.PlayGamesTool })));
 const EducationGroupDrawTool = lazy(() => import('./components/tools/EducationGroupDrawTool').then((module) => ({ default: module.EducationGroupDrawTool })));
+const InvoiceReceiptTool = lazy(() => import('./components/tools/InvoiceReceiptTool').then((module) => ({ default: module.InvoiceReceiptTool })));
 const EngineeringSuiteTool = lazy(() => import('./components/tools/engineering/EngineeringSuiteTool').then((module) => ({ default: module.EngineeringSuiteTool })));
 const OfficeSuiteTool = lazy(() => import('./components/tools/OfficeSuiteTool').then((module) => ({ default: module.OfficeSuiteTool })));
 const ResearchStudioTool = lazy(() => import('./components/tools/office/ResearchStudioTool').then((module) => ({ default: module.ResearchStudioTool })));
@@ -233,6 +234,7 @@ function AppContent() {
               {activeTool === 'calculator' && <ScientificCalculatorTool />}
               {activeTool === 'games' && <PlayGamesTool />}
               {activeTool === 'education-groups' && <EducationGroupDrawTool />}
+              {activeTool === 'invoice-receipt' && <InvoiceReceiptTool />}
               {activeTool === 'engineering-suite' && <EngineeringSuiteTool />}
               {activeTool in ENGINEERING_MODULE_TABS && <EngineeringSuiteTool key={activeTool} initialTab={ENGINEERING_MODULE_TABS[activeTool]!} />}
               {activeTool === 'engineering-hydraulic' && <HydraulicCalculatorTool />}

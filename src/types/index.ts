@@ -59,7 +59,8 @@ export type ToolId =
   | 'quick-notes'
   | 'timer-stopwatch'
   | 'date-workday'
-  | 'education-groups';
+  | 'education-groups'
+  | 'invoice-receipt';
 
 export interface ToolMetadata {
   id: ToolId;
