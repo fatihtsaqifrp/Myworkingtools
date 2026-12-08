@@ -77,3 +77,11 @@ test('backs up dashboard favorites, recents, and profession with validation', ()
   valid.data.localStorage['fwt.recent.v1'] = JSON.stringify(Array.from({ length: 9 }, (_, i) => `tool-${i}`));
   assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.recent\.v1/);
 });
+
+test('backs up custom document templates and validates their schema', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.document-templates.v1'] = JSON.stringify({ version: 1, templates: [{ id: 'custom-1', name: 'Surat saya', body: '<p>{{nama}}</p>' }] });
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.document-templates.v1'] = JSON.stringify({ version: 1, templates: [{ id: 'broken id', name: '', body: '' }] });
+  assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.document-templates\.v1/);
+});

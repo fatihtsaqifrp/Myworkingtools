@@ -1,4 +1,7 @@
 # Data yang menunggu verifikasi
 
+- **Office Suite · layout kecil:** browser production di viewport 360 px menunjukkan navbar aplikasi melebar sampai `scrollWidth` 409 px (kontrol di header/navbar). Panel Template Library tetap berada dalam viewport. Komponen bersama terkunci oleh spesifikasi fitur; belum diperbaiki. Ulangi pada perangkat sentuh fisik sebelum perubahan layout bersama.
+- **Pustaka Template · PDF fisik:** preview iframe A4 terbentuk dan berisi dokumen yang benar. Buka “Cetak / Simpan PDF” di Chrome/Safari desktop dan Android/iOS, pilih penyimpanan PDF, lalu periksa jumlah halaman, margin, dan teks.
+
 - **Hari libur nasional dan cuti bersama Indonesia 2026–2027:** sumber resmi SKB ditemukan, tetapi daftar tanggal belum ditranskripsi dan dicek satu per satu. `src/data/holidays-id.json` sengaja tidak berisi tanggal sampai verifikasi selesai. Pengguna memasukkan tanggal kustom sementara. Sumber resmi: [JDIH PANRB, SKB 2026](https://jdih.menpan.go.id/dokumen-hukum/keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pendayagunaan-aparatur-negara-2045) dan [Kemenag, SKB 2027](https://aceh.kemenag.go.id/baca/skb-tiga-menteri-tentang-hari-libur-nasional-dan-cuti-bersama-tahun-2027).
 - **Kalkulator tanggal:** dataset sengaja kosong, sehingga tidak memuat tanggal asumsi. Tahun tanpa data menampilkan peringatan dan kalkulator menerima hari libur kustom. Setelah tanggal resmi disalin dari SKB, verifikasi setiap tanggal/hari dalam minggu serta tandai cuti bersama terpisah sebelum mengisi `src/data/holidays-id.json`.

@@ -10,6 +10,7 @@ export type SiteBackupSnapshot = {
 
 import { validateTodoData } from './todo-habits.mjs';
 import { validateQuickNotes } from './quick-notes.mjs';
+import { validateTemplateLibrary } from './document-templates.mjs';
 
 type ResearchPage = { file: string; page: number; text: string };
 type ResearchDocument = { id: string; name: string; pages: ResearchPage[] };
@@ -30,6 +31,7 @@ const STORAGE_KEYS = [
   'fwt.favorites.v1',
   'fwt.recent.v1',
   'fwt.profession.v1',
+  'fwt.document-templates.v1',
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
   'office.docs.title',
@@ -136,6 +138,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (key === 'fwt.quick-notes.v1' && !validateQuickNotes(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if ((key === 'fwt.favorites.v1' || key === 'fwt.recent.v1') && (!Array.isArray(parsed) || parsed.some((id) => typeof id !== 'string') || (key === 'fwt.recent.v1' && parsed.length > 8))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.profession.v1' && !['teacher', 'student', 'health', 'business-it', 'admin-hr', 'finance-sme', 'creator', 'engineer', 'other'].includes(String(parsed))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
+    if (key === 'fwt.document-templates.v1' && !validateTemplateLibrary(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
   }
   if (data.finance !== null && data.finance !== undefined) {
     if (typeof data.finance !== 'object' || Array.isArray(data.finance)) throw new Error('Data keuangan dalam backup tidak valid.');

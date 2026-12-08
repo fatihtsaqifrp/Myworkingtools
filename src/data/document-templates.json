@@ -1,0 +1,12 @@
+{
+  "updatedAt": "2026-12-08",
+  "source": "Template umum disusun untuk aplikasi ini; sesuaikan sebelum digunakan.",
+  "templates": [
+    {"id":"brd","name":"BRD · Kebutuhan Bisnis","body":"<h1>Dokumen Kebutuhan Bisnis</h1><p>Proyek: {{nama_proyek}}</p><p>Pemilik: {{pemilik}}</p><p>Tanggal: {{tanggal}}</p><h2>1. Latar belakang</h2><p>{{latar_belakang}}</p><h2>2. Tujuan</h2><p>{{tujuan}}</p><h2>3. Ruang lingkup</h2><p>{{ruang_lingkup}}</p><h2>4. Pemangku kepentingan</h2><p>{{stakeholder}}</p><h2>5. Kriteria keberhasilan</h2><p>{{kriteria}}</p><h2>6. Risiko dan asumsi</h2><p>{{risiko}}</p>"},
+    {"id":"fsd","name":"FSD · Spesifikasi Fungsional","body":"<h1>Spesifikasi Fungsional</h1><p>Sistem: {{nama_sistem}}</p><p>Versi: {{versi}}</p><p>Penyusun: {{penyusun}}</p><h2>1. Ringkasan</h2><p>{{ringkasan}}</p><h2>2. Pengguna dan hak akses</h2><p>{{pengguna}}</p><h2>3. Alur utama</h2><p>{{alur}}</p><h2>4. Aturan bisnis</h2><p>{{aturan}}</p><h2>5. Validasi dan pesan kesalahan</h2><p>{{validasi}}</p><h2>6. Integrasi dan data</h2><p>{{integrasi}}</p>"},
+    {"id":"meeting-minutes","name":"Notulen Rapat","body":"<h1>Notulen Rapat</h1><p>Rapat: {{judul}}</p><p>Tanggal dan waktu: {{tanggal}}</p><p>Peserta: {{peserta}}</p><h2>Agenda</h2><p>{{agenda}}</p><h2>Pembahasan</h2><p>{{pembahasan}}</p><h2>Keputusan</h2><p>{{keputusan}}</p><h2>Tindak lanjut</h2><p>{{tindak_lanjut}}</p>"},
+    {"id":"weekly-report","name":"Laporan Mingguan","body":"<h1>Laporan Mingguan</h1><p>Nama: {{nama}}</p><p>Periode: {{periode}}</p><h2>Ringkasan pekerjaan</h2><p>{{ringkasan}}</p><h2>Pekerjaan selesai</h2><p>{{selesai}}</p><h2>Pekerjaan berikutnya</h2><p>{{berikutnya}}</p><h2>Kendala dan bantuan</h2><p>{{kendala}}</p>"},
+    {"id":"uat-checklist","name":"Checklist UAT","body":"<h1>Checklist UAT</h1><p>Produk/modul: {{modul}}</p><p>Penguji: {{penguji}}</p><p>Tanggal: {{tanggal}}</p><h2>Prasyarat</h2><p>{{prasyarat}}</p><h2>Skenario dan hasil yang diharapkan</h2><p>{{skenario}}</p><h2>Hasil aktual dan bukti</h2><p>{{hasil}}</p><h2>Persetujuan</h2><p>{{persetujuan}}</p>"},
+    {"id":"task-letter","name":"Surat Tugas Sederhana","body":"<h1>SURAT TUGAS</h1><p>Nomor: {{nomor}}</p><p>Yang bertanda tangan di bawah ini: {{pemberi_tugas}}</p><p>Memberi tugas kepada: {{nama_penerima}}</p><p>Jabatan: {{jabatan}}</p><p>Untuk melaksanakan: {{uraian_tugas}}</p><p>Tempat dan waktu: {{tempat_waktu}}</p><p>Surat tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab.</p><p>{{kota}}, {{tanggal}}</p><p>{{nama_pemberi_tugas}}</p>"}
+  ]
+}

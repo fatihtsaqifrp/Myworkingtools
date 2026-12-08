@@ -177,3 +177,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Screenshot dashboard bersih ID terang 360 px dibanding baseline. Hero, kategori, kartu, warna, tipografi, dan jarak yang sudah ada tetap sama; penambahan baris membuat kategori turun sedikit. Screenshot detail ada di `test-artifacts/dashboard-discovery-default-mobile.png` dan `test-artifacts/dashboard-discovery-default-desktop.png`.
 - Tidak mengubah stylesheet global, konfigurasi Tailwind, tema, atau komponen bersama.
 
+# 2026-12-08 — Pustaka Template Dokumen
+
+- Tambah tombol yang membuka panel template di Docs. Panel tertutup pada awalnya sehingga alur editor tetap sama sampai diminta.
+- Memilih template memperlihatkan form placeholder dan editor teks template. Label fitur tersedia dalam ID/EN; template contoh berbahasa Indonesia. Pengguna dapat mengisi contoh, simpan versi lokal, impor/ekspor JSON, membuat dokumen, unduh Markdown, ekspor DOCX lewat tombol editor, atau buka dialog cetak untuk memilih Simpan sebagai PDF.
+- Tidak mengubah gaya bersama, warna, font, tema, atau layout alat lain. Uji cetak PDF masih perlu dilakukan manual karena tergantung dialog browser.
+

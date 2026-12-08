@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlignCenter, AlignLeft, Bold, Download, FileText, FileUp, Italic, List, Plus, LoaderCircle,
+  AlignCenter, AlignLeft, Bold, Download, FileText, FileUp, Italic, List, Plus, LoaderCircle, BookOpen, Save, FileDown,
   Presentation, Table2, Trash2, Underline,
 } from 'lucide-react';
 import { Document, Packer, Paragraph, TextRun, type IRunOptions } from 'docx';
@@ -9,6 +9,9 @@ import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 import { pdfjsLib } from '../../utils/pdfjs-config';
 import { SimilarityChecker } from './office/SimilarityChecker';
+import builtInTemplates from '../../data/document-templates.json';
+import { extractTemplateLibrary, renderTemplate, templateFields, validateTemplateLibrary, type DocumentTemplate } from '../../utils/document-templates.mjs';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 type SuiteTab = 'docs' | 'sheets' | 'slides';
 interface Slide { title: string; body: string }
@@ -62,6 +65,27 @@ function safeDocumentHtml(html: string): string {
     });
   });
   return parsed.body.innerHTML;
+}
+
+function htmlToMarkdown(html: string): string {
+  const root = new DOMParser().parseFromString(safeDocumentHtml(html), 'text/html').body;
+  const convert = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+    if (!(node instanceof HTMLElement)) return '';
+    const inner = Array.from(node.childNodes, convert).join('');
+    if (node.tagName === 'H1') return `# ${inner.trim()}\n\n`;
+    if (node.tagName === 'H2') return `## ${inner.trim()}\n\n`;
+    if (node.tagName === 'H3') return `### ${inner.trim()}\n\n`;
+    if (node.tagName === 'P' || node.tagName === 'DIV') return `${inner.trim()}\n\n`;
+    if (node.tagName === 'LI') return `- ${inner.trim()}\n`;
+    if (node.tagName === 'UL' || node.tagName === 'OL') return `${inner}\n`;
+    if (node.tagName === 'BR') return '\n';
+    if (node.tagName === 'B' || node.tagName === 'STRONG') return `**${inner}**`;
+    if (node.tagName === 'I' || node.tagName === 'EM') return `*${inner}*`;
+    if (node.tagName === 'U') return inner;
+    return inner;
+  };
+  return Array.from(root.childNodes, convert).join('').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function columnName(index: number): string {
@@ -212,6 +236,8 @@ function exportDocBlocks(root: HTMLElement): Paragraph[] {
 }
 
 export function OfficeSuiteTool() {
+  const { language } = useLanguage();
+  const en = language === 'en';
   const [tab, setTab] = useState<SuiteTab>('docs');
   const [docTitle, setDocTitle] = useState(() => readDraft('office.docs.title', 'Dokumen baru'));
   const [docHtml, setDocHtml] = useState(() => safeDocumentHtml(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis. Pilih teks untuk mengubah huruf, ukuran, warna, atau perataan.</p>')));
@@ -224,6 +250,13 @@ export function OfficeSuiteTool() {
   const [notice, setNotice] = useState('Siap digunakan');
   const [busyAction, setBusyAction] = useState('');
   const [draggingSheet, setDraggingSheet] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [templateId, setTemplateId] = useState(builtInTemplates.templates[0].id);
+  const [templateName, setTemplateName] = useState(builtInTemplates.templates[0].name);
+  const [templateBody, setTemplateBody] = useState(builtInTemplates.templates[0].body);
+  const [templateValues, setTemplateValues] = useState<Record<string, string>>({});
+  const [userTemplates, setUserTemplates] = useState<DocumentTemplate[]>(() => extractTemplateLibrary(localStorage.getItem('fwt.document-templates.v1')).templates);
+  const allTemplates = [...builtInTemplates.templates, ...userTemplates];
   const editorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -234,8 +267,59 @@ export function OfficeSuiteTool() {
       localStorage.setItem('office.slides.items', JSON.stringify(slides));
       localStorage.setItem('office.slides.theme', JSON.stringify(slideTheme));
       localStorage.setItem('office.slides.font', JSON.stringify(slideFont));
+      localStorage.setItem('fwt.document-templates.v1', JSON.stringify({ version: 1, templates: userTemplates }));
     } catch { setNotice('Penyimpanan browser penuh. Unduh file agar aman.'); }
-  }, [docTitle, docHtml, rows, slides, slideTheme, slideFont]);
+  }, [docTitle, docHtml, rows, slides, slideTheme, slideFont, userTemplates]);
+
+  const loadTemplate = (id: string) => {
+    const template = allTemplates.find((item) => item.id === id);
+    if (!template) return;
+    setTemplateId(template.id); setTemplateName(template.name); setTemplateBody(template.body); setTemplateValues({});
+  };
+  const useTemplate = () => {
+    const fields = templateFields(templateBody);
+    const missing = fields.filter((field) => !templateValues[field]?.trim());
+    if (missing.length) { setNotice(`Isi dulu kolom wajib: ${missing.map((field) => `{{${field}}}`).join(', ')}`); return; }
+    const html = safeDocumentHtml(renderTemplate(templateBody, templateValues));
+    setDocTitle(templateName); setDocHtml(html); setDocText(new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '');
+    if (editorRef.current) { editorRef.current.innerHTML = html; editorRef.current.dataset.ready = 'true'; }
+    setTemplatesOpen(false); setNotice('Template dimasukkan ke dokumen. Periksa dan sesuaikan sebelum digunakan.');
+  };
+  const fillTemplateExample = () => {
+    const examples: Record<string, string> = { judul: 'Rapat Tim Contoh', tanggal: '8 Desember 2026', peserta: 'Andi, Sari, Budi', agenda: 'Rencana kerja pekan ini', pembahasan: 'Tinjau progres dan kendala tiap bagian.', keputusan: 'Prioritas disepakati bersama.', tindak_lanjut: 'Andi mengirim ringkasan sebelum Jumat.' };
+    setTemplateValues(Object.fromEntries(templateFields(templateBody).map((field) => [field, examples[field] ?? `Contoh ${field.replace(/[_-]/g, ' ')}`])));
+  };
+  const saveUserTemplate = () => {
+    const template: DocumentTemplate = { id: `custom-${crypto.randomUUID()}`, name: templateName.trim(), body: safeDocumentHtml(templateBody) };
+    const next = [...userTemplates, template].slice(-100);
+    setUserTemplates(next); setTemplateId(template.id); setTemplateBody(template.body); setNotice('Versi template tersimpan di browser.');
+  };
+  const exportTemplateLibrary = () => downloadBlob(new Blob([JSON.stringify({ version: 1, templates: userTemplates }, null, 2)], { type: 'application/json' }), 'template-dokumen.json');
+  const importTemplateLibrary = async (file?: File) => {
+    if (!file) return;
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error('File template melebihi 2 MB.');
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!validateTemplateLibrary(parsed)) throw new Error('Format atau versi file template tidak dikenal.');
+      const imported = (parsed as { templates: DocumentTemplate[] }).templates.map((template, index) => ({ ...template, id: `imported-${Date.now()}-${index}` }));
+      const merged = [...userTemplates, ...imported].slice(-100);
+      setUserTemplates(merged); setNotice(`${(parsed as { templates: DocumentTemplate[] }).templates.length} template berhasil diimpor.`);
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'File template tidak valid.'); }
+  };
+  const exportMarkdown = () => {
+    const html = editorRef.current?.innerHTML ?? docHtml;
+    const markdown = htmlToMarkdown(html) || docText;
+    downloadBlob(new Blob([`${markdown}\n`], { type: 'text/markdown;charset=utf-8' }), `${docTitle.trim() || 'dokumen'}.md`);
+  };
+  const printDocumentPdf = () => {
+    const frame = document.createElement('iframe');
+    frame.title = 'Pratinjau cetak dokumen'; frame.style.position = 'fixed'; frame.style.width = '0'; frame.style.height = '0'; frame.style.border = '0';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    if (!doc) { frame.remove(); setNotice('Pratinjau PDF tidak dapat dibuka.'); return; }
+    doc.open(); doc.write(`<!doctype html><html><head><title>${docTitle.replace(/[&<>"']/g, '')}</title><style>@page{size:A4;margin:20mm}body{font:12pt Arial,sans-serif;line-height:1.6;color:#111}h1,h2,h3{break-after:avoid}</style></head><body>${safeDocumentHtml(editorRef.current?.innerHTML ?? docHtml)}</body></html>`); doc.close();
+    window.setTimeout(() => { frame.contentWindow?.focus(); frame.contentWindow?.print(); frame.contentWindow?.addEventListener('afterprint', () => frame.remove(), { once: true }); setNotice('Pada dialog cetak, pilih “Simpan sebagai PDF”.'); }, 100);
+  };
 
   useEffect(() => {
     if (tab === 'docs' && editorRef.current && editorRef.current.dataset.ready !== 'true') {
@@ -438,7 +522,19 @@ export function OfficeSuiteTool() {
               <label title="Warna teks" className="flex size-8 cursor-pointer items-center justify-center rounded text-gray-600 hover:bg-blue-50"><span className="text-sm font-bold">A</span><input type="color" aria-label="Warna teks" className="absolute h-0 w-0 opacity-0" onChange={(event) => applyDocCommand('foreColor', event.target.value)} /></label>
             </div>
             <button type="button" disabled={Boolean(busyAction)} onClick={() => void exportDocx()} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:opacity-50">{busyAction ? <LoaderCircle size={14} className="animate-spin"/> : <Download size={14}/>}{busyAction || 'Unduh DOCX'}</button>
+            <button type="button" onClick={() => setTemplatesOpen((open) => !open)} aria-expanded={templatesOpen} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"><BookOpen size={14}/>{en ? 'Template Library' : 'Pustaka Template'}</button>
           </div>
+          {templatesOpen && <section className="space-y-4 border-b border-gray-200 bg-white p-4" aria-label={en ? 'Document Template Library' : 'Pustaka Template Dokumen'}>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="min-w-60 flex-1 text-xs font-semibold text-gray-600">{en ? 'Choose a template' : 'Pilih contoh atau template tersimpan'}<select aria-label={en ? 'Choose template' : 'Pilih template'} value={templateId} onChange={(event) => loadTemplate(event.target.value)} className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">{allTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>
+              <label className="min-w-48 flex-1 text-xs font-semibold text-gray-600">{en ? 'Template name' : 'Nama template'}<input aria-label={en ? 'Template name' : 'Nama template'} value={templateName} onChange={(event) => setTemplateName(event.target.value)} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"/></label>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div><h2 className="mb-2 text-sm font-semibold text-gray-900">{en ? 'Fill in the fields' : 'Isi variabel'}</h2><div className="grid gap-2 sm:grid-cols-2">{templateFields(templateBody).map((field) => <label key={field} className="text-xs text-gray-600">{field.replace(/[_-]/g, ' ')}<textarea aria-label={field.replace(/[_-]/g, ' ')} value={templateValues[field] ?? ''} onChange={(event) => setTemplateValues((current) => ({ ...current, [field]: event.target.value }))} rows={2} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" placeholder={`${en ? 'Enter' : 'Isi'} ${field.replace(/[_-]/g, ' ')}…`}/></label>)}</div><p className="mt-2 text-xs text-amber-800">{en ? 'Fill every field before creating the document.' : 'Kolom yang belum diisi akan diminta sebelum template dibuat.'}</p></div>
+              <label className="text-xs font-semibold text-gray-600">{en ? 'Edit template body · placeholders look like {{name}}' : <>Sunting isi template · placeholder ditulis seperti {'{{nama}}'}</>}<textarea aria-label={en ? 'Template body' : 'Isi template'} value={templateBody} onChange={(event) => setTemplateBody(event.target.value)} rows={12} className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs text-gray-900"/></label>
+            </div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={fillTemplateExample} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700">{en ? 'Try with an example' : 'Coba dengan contoh'}</button><button type="button" onClick={useTemplate} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">{en ? 'Create document' : 'Gunakan template'}</button><button type="button" onClick={saveUserTemplate} disabled={!templateName.trim() || !templateBody.trim()} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 disabled:opacity-50"><Save size={14}/>{en ? 'Save my version' : 'Simpan sebagai versi saya'}</button><button type="button" onClick={exportMarkdown} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700"><FileDown size={14}/>{en ? 'Download Markdown' : 'Unduh Markdown'}</button><button type="button" onClick={printDocumentPdf} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700"><FileDown size={14}/>{en ? 'Print / Save PDF' : 'Cetak / Simpan PDF'}</button><button type="button" onClick={exportTemplateLibrary} className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700">{en ? 'Export template JSON' : 'Ekspor template JSON'}</button><label className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700">{en ? 'Import template JSON' : 'Impor template JSON'}<input type="file" accept=".json,application/json" className="sr-only" onChange={(event) => { void importTemplateLibrary(event.target.files?.[0]); event.currentTarget.value = ''; }}/></label></div>
+          </section>}
           <div className="grid gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_360px] lg:p-5">
             <div className="max-h-[78vh] min-w-0 overflow-auto px-1 py-1 sm:px-2">
               <div ref={editorRef} contentEditable suppressContentEditableWarning onInput={() => { setDocHtml(safeDocumentHtml(editorRef.current?.innerHTML ?? '')); setDocText(editorRef.current?.innerText ?? ''); setNotice('Tersimpan otomatis.'); }} className="mx-auto min-h-[720px] max-w-[820px] rounded-sm bg-white px-6 py-8 text-[12pt] leading-7 text-gray-800 shadow-md outline-none sm:px-16 sm:py-12" style={{ fontFamily: 'Arial' }} />
