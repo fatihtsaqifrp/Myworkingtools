@@ -249,7 +249,9 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       return `${tool.title} ${tool.description} ${tool.group} ${english?.title ?? ''} ${english?.description ?? ''} ${groupEnglish?.name ?? ''}`.toLocaleLowerCase(language === 'id' ? 'id' : 'en').includes(query);
     });
   }, [query, language]);
-  const visibleTools = query ? filteredTools : filteredTools.filter((tool) => tool.group === activeGroup);
+  const visibleTools = query ? filteredTools : activeGroup === 'favorites'
+    ? filteredTools.filter((tool) => favorites.includes(tool.id))
+    : filteredTools.filter((tool) => tool.group === activeGroup);
   const paletteResults = useMemo(() => TOOLS.map((tool) => {
     const english = toolCatalogEN[tool.id];
     const score = rankToolMatch(`${tool.title} ${english?.title ?? ''}`, `${tool.description} ${english?.description ?? ''}`, `${tool.group} ${groupCatalogEN[tool.group]?.name ?? ''}`, paletteQuery);
@@ -375,7 +377,10 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
         <>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-500">{language === 'en' ? 'Quick search: Ctrl/⌘ + K' : 'Pencarian cepat: Ctrl/⌘ + K'}</p>
-          <button type="button" onClick={() => setProfessionSettings((open) => !open)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{profession ? (language === 'en' ? 'Change profession' : 'Ganti profesi') : (language === 'en' ? 'Set profession' : 'Atur profesi')}</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => onActiveGroupChange('favorites')} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Star size={15} className="text-amber-600"/>{t.favorites} ({favorites.length})</button>
+            <button type="button" onClick={() => setProfessionSettings((open) => !open)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{profession ? (language === 'en' ? 'Change profession' : 'Ganti profesi') : (language === 'en' ? 'Set profession' : 'Atur profesi')}</button>
+          </div>
         </div>
         {professionSettings && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4" aria-label={language === 'en' ? 'Profession settings' : 'Pengaturan profesi'}>
           <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium text-slate-700">{language === 'en' ? 'Choose a profession for suggestions' : 'Pilih profesi untuk saran alat'}<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 sm:min-w-72" value={profession} onChange={(event) => { const next = event.target.value; setProfession(next); if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next)); else localStorage.removeItem('fwt.profession.v1'); }}>
@@ -427,8 +432,8 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           {!query && activeGroup && (
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">{language === 'en' ? groupCatalogEN[activeGroup]?.name ?? activeGroup : activeGroup}</h2>
-                <p className="text-sm text-slate-500">{t.chooseTool}</p>
+                <h2 className="text-lg font-semibold text-slate-900">{activeGroup === 'favorites' ? t.favorites : language === 'en' ? groupCatalogEN[activeGroup]?.name ?? activeGroup : activeGroup}</h2>
+                <p className="text-sm text-slate-500">{activeGroup === 'favorites' ? t.favoritesIntro : t.chooseTool}</p>
               </div>
               <button type="button" onClick={() => onActiveGroupChange(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-blue-700">
                 <ArrowLeft size={16} /> {t.allCategories}
@@ -441,11 +446,11 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 const isChristmas = seasonalTheme === 'christmas';
                 const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
                 return (
-                <div key={tool.id} className="relative">
+                <div key={tool.id} className="relative h-full">
                 <button
                   type="button"
                   onClick={() => rememberTool(tool.id)}
-                  className={`tool-card group relative isolate min-h-32 rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
+                  className={`tool-card group relative isolate h-full min-h-32 w-full rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
                   {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
                   {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
@@ -460,7 +465,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
               })}
             </div>
           ) : (
-            <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{t.notFound}</p>
+            <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{activeGroup === 'favorites' ? t.favoriteEmpty : t.notFound}</p>
           )}
         </>
       )}

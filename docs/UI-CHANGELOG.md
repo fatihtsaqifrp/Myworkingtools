@@ -204,3 +204,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Nama sumber kutipan di beranda mengikuti bahasa yang dipilih.
 - Tidak mengubah layout, warna, tipografi, atau menu kategori dan kartu alat.
 
+# 2026-12-08 — Menu Favorit & kartu subkategori
+
+- Tambah tombol Menu Favorit di dashboard, termasuk jumlah alat dan petunjuk saat daftar masih kosong. Bintang pada kartu mengisi/menghapus daftar ini.
+- Kartu subkategori sekarang mengisi kolom grid sepenuhnya dan merentang setinggi baris agar bintang tetap sejajar dengan kartu.
+- Memakai kelas dan warna kartu yang sudah ada; tidak mengubah CSS global atau tema.
+

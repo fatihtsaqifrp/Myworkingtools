@@ -151,7 +151,7 @@ npm run github:roadmap
 | **33. Timer & Stopwatch** | Jalankan hitung mundur atau stopwatch lokal yang akurat saat tab berada di latar. |
 | **34. Kalkulator Tanggal & Hari Kerja** | Hitung selisih tanggal atau tambah hari kerja dengan akhir pekan dan hari libur kustom. |
 | **35. Konversi Satuan Laboratorium** | Ubah satuan glukosa, kreatinin, kolesterol, hemoglobin, dan HbA1c di submenu Fungsi Organ & Lab. Konversi lokal, tanpa menyimpan hasil pasien. |
-| **36. Personalisasi Dashboard** | Tandai favorit, buka 8 alat terakhir, urutkan saran menurut profesi tanpa menyembunyikan alat, dan cari alat lewat Ctrl/Cmd+K atau kolom pencarian di perangkat sentuh. Pengaturan ikut backup lokal. |
+| **36. Personalisasi Dashboard** | Tandai favorit dan buka menu Favorit khusus, buka 8 alat terakhir, urutkan saran menurut profesi tanpa menyembunyikan alat, dan cari alat lewat Ctrl/Cmd+K atau kolom pencarian di perangkat sentuh. Kartu subkategori memakai lebar dan tinggi yang konsisten. Pengaturan ikut backup lokal. |
 | **37. Pengacak Kelompok & Undian** | Tempel nama atau impor CSV/Excel, bagi secara seimbang berdasarkan jumlah kelompok atau ukuran, ulangi dengan seed, dan ekspor CSV/JSON. Semua berjalan lokal. |
 | **38. Invoice & Kwitansi** | Buat invoice atau kwitansi dengan item, diskon, tarif pajak pilihanmu, pembulatan transparan, draf lokal, logo/TTD opsional, dan PDF A4. |
 | **39. Lihat & Hapus Metadata PDF** | Periksa Info/XMP umum lalu simpan salinan tanpa metadata tersebut; proses lokal dan hasil dibaca ulang. |
