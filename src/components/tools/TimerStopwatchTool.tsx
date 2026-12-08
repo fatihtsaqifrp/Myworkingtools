@@ -28,16 +28,17 @@ export function TimerStopwatchTool() {
   const start = () => {
     ensureAudio(); setNotice('');
     if (mode === 'timer') {
-      if (timerStarted && remaining > 0) { finishedRef.current = false; setDeadline(Date.now() + remaining); setRunning(true); return; }
+      const current = Date.now(); setNow(current);
+      if (timerStarted && remaining > 0) { finishedRef.current = false; setDeadline(current + remaining); setRunning(true); return; }
       const mins = Number(minutes); const secs = Number(seconds);
       if (!validateDuration(mins, secs)) { setNotice(text.invalid); return; }
-      const duration = mins * 60_000 + secs * 1000; finishedRef.current = false; setRemaining(duration); setDeadline(Date.now() + duration); setRunning(true);
+      const duration = mins * 60_000 + secs * 1000; finishedRef.current = false; setTimerStarted(true); setRemaining(duration); setDeadline(current + duration); setRunning(true);
     } else {
-      const startAt = Date.now(); setStopwatchStart(startAt); if (stopwatchValue === 0) setStopwatchPaused(0); setRunning(true);
+      const startAt = Date.now(); setNow(startAt); setStopwatchStart(startAt); if (stopwatchValue === 0) setStopwatchPaused(0); setRunning(true);
     }
   };
-  const pause = () => { const current = Date.now(); if (mode === 'timer' && deadline !== null) { const next = remainingMs(deadline, current); setRemaining(next); setDeadline(null); } else if (mode === 'stopwatch' && stopwatchStart !== null) { const elapsed = elapsedMs(stopwatchStart, stopwatchPaused, current); setStopwatchValue(elapsed); setStopwatchPaused(elapsed); setStopwatchStart(null); } setRunning(false); }
-  const reset = () => { setRunning(false); setDeadline(null); setTimerStarted(false); setRemaining(0); setStopwatchStart(null); setStopwatchPaused(0); setStopwatchValue(0); finishedRef.current = false; setNotice(''); };
+  const pause = () => { const current = Date.now(); setNow(current); if (mode === 'timer' && deadline !== null) { const next = remainingMs(deadline, current); setRemaining(next); setDeadline(null); } else if (mode === 'stopwatch' && stopwatchStart !== null) { const elapsed = elapsedMs(stopwatchStart, stopwatchPaused, current); setStopwatchValue(elapsed); setStopwatchPaused(elapsed); setStopwatchStart(null); } setRunning(false); }
+  const reset = () => { setNow(Date.now()); setRunning(false); setDeadline(null); setTimerStarted(false); setRemaining(0); setStopwatchStart(null); setStopwatchPaused(0); setStopwatchValue(0); finishedRef.current = false; setNotice(''); };
   const requestPermission = async () => { if (typeof Notification === 'undefined') { setPermission('unsupported'); return; } const result = await Notification.requestPermission(); setPermission(result); };
   const display = mode === 'timer' ? formatDuration(running && deadline !== null ? remainingMs(deadline, now) : remaining) : formatDuration(running && stopwatchStart !== null ? elapsedMs(stopwatchStart, stopwatchPaused, now) : stopwatchValue);
   const stateLabel = running ? text.running : mode === 'timer' && finishedRef.current ? text.finished : timerStarted || mode === 'stopwatch' && stopwatchStart === null && stopwatchValue > 0 ? text.paused : text.idle;
