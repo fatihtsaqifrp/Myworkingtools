@@ -8,6 +8,8 @@ export type SiteBackupSnapshot = {
   };
 };
 
+import { validateTodoData } from './todo-habits.mjs';
+
 type ResearchPage = { file: string; page: number; text: string };
 type ResearchDocument = { id: string; name: string; pages: ResearchPage[] };
 
@@ -22,6 +24,7 @@ const STORAGE_KEYS = [
   'fwt-friendship-tracker-v1',
   'office.docs.similarity.latest',
   'office.docs.similarity.mode',
+  'fwt.todo-habits.v1',
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
   'office.docs.title',
@@ -121,6 +124,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (STRING_STORAGE_KEYS.has(key) && typeof parsed !== 'string') throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (ARRAY_STORAGE_KEYS.has(key) && !Array.isArray(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'office.docs.similarity.latest' && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
+    if (key === 'fwt.todo-habits.v1' && !validateTodoData(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
   }
   if (data.finance !== null && data.finance !== undefined) {
     if (typeof data.finance !== 'object' || Array.isArray(data.finance)) throw new Error('Data keuangan dalam backup tidak valid.');

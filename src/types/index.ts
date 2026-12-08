@@ -54,7 +54,8 @@ export type ToolId =
   | 'age-calculator'
   | 'terbilang'
   | 'dev-utilities'
-  | 'world-clock';
+  | 'world-clock'
+  | 'todo-habits';
 
 export interface ToolMetadata {
   id: ToolId;

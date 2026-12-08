@@ -50,3 +50,12 @@ test('accepts valid finance data and rejects invalid finance records', () => {
   valid.data.finance.value.entries = [{ id: 'e1', amount: 25 }];
   assert.throws(() => validateSiteBackupSnapshot(valid), /Transaksi keuangan/);
 });
+
+
+test('includes and validates the versioned To-do and Habit Tracker key in site backups', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.todo-habits.v1'] = JSON.stringify({ version: 1, tasks: [{ id: 't1', title: 'Tugas', dueDate: '', priority: 'medium', tag: '', done: false }], habits: [{ id: 'h1', name: 'Baca', dates: ['2026-12-08'] }] });
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.todo-habits.v1'] = JSON.stringify({ version: 1, tasks: [], habits: [{ id: 'h1', name: '', dates: [] }] });
+  assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.todo-habits\.v1/);
+});

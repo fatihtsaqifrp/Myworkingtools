@@ -57,6 +57,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   terbilang: { title: 'Number to Words', description: 'Convert numbers to Indonesian words, including currency and decimals.' },
   'dev-utilities': { title: 'Timestamp, UUID, and Cron', description: 'Convert timestamps, generate UUIDs, and explain cron schedules locally.' },
   'world-clock': { title: 'World Clock and Time Zones', description: 'Compare city clocks and convert meeting times across time zones.' },
+  'todo-habits': { title: 'To-do & Habit Tracker', description: 'Track tasks and daily habits locally, see streaks, and export your data.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

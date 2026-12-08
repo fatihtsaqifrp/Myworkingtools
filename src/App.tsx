@@ -48,6 +48,8 @@ const AgeCalculatorTool = lazy(() => import('./components/tools/AgeCalculatorToo
 const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then((module) => ({ default: module.TerbilangTool })));
 const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
 const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').then((module) => ({ default: module.WorldClockTool })));
+const TodoHabitsTool = lazy(() => import('./components/tools/TodoHabitsTool').then((module) => ({ default: module.TodoHabitsTool })));
+
 
 
 
@@ -245,6 +247,7 @@ function AppContent() {
               {activeTool === 'terbilang' && <TerbilangTool />}
               {activeTool === 'dev-utilities' && <DevUtilitiesTool />}
               {activeTool === 'world-clock' && <WorldClockTool />}
+              {activeTool === 'todo-habits' && <TodoHabitsTool />}
               </div>
             </Suspense>
           </div>

@@ -62,6 +62,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   terbilang: { label: 'LOCAL', color: 'text' },
   'dev-utilities': { label: 'LOCAL', color: 'text' },
   'world-clock': { label: 'LOCAL', color: 'text' },
+  'todo-habits': { label: 'JSON / CSV', color: 'spreadsheet' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

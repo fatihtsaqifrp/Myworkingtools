@@ -146,3 +146,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan kartu Jam Dunia & Zona Waktu di Lainnya dan layar baru untuk membandingkan kota, menambah zona IANA, dan mengubah waktu rapat.
 - Layar baru memakai kelas Tailwind dan komponen kontrol yang sudah ada; tidak mengubah CSS/token/tema bersama.
+
+# 2026-12-08 — To-do & Habit Tracker
+
+- Menambahkan kartu baru di Lainnya dan layar lokal untuk tugas, kebiasaan harian, streak, serta ekspor.
+- Registri backup lokal mengizinkan hanya kunci `fwt.todo-habits.v1` setelah memvalidasi skema.
+- Tidak mengubah CSS/token/tema atau komponen dashboard bersama.
