@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `5135e82` · `v1.0.49.0` — Tambah filter PDF per rekening dan analisis dinamis
 - 2026-12-08 · `a2e807f` · `v1.0.48.0` — Tambah Kartu Belajar, Kuis, dan Spin Wheel
 - 2026-12-08 · `7a6651e` · `v1.0.47.0` — Perjelas navigasi dan panduan Engineering
 - 2026-12-08 · `a972956` · `v1.0.46.0` — Tambah catatan harian menstruasi
