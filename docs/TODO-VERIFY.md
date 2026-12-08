@@ -1,0 +1,4 @@
+# Data yang menunggu verifikasi
+
+- **Hari libur nasional dan cuti bersama Indonesia 2026–2027:** sumber resmi SKB ditemukan, tetapi daftar tanggal belum ditranskripsi dan dicek satu per satu. `src/data/holidays-id.json` sengaja tidak berisi tanggal sampai verifikasi selesai. Pengguna memasukkan tanggal kustom sementara. Sumber resmi: [JDIH PANRB, SKB 2026](https://jdih.menpan.go.id/dokumen-hukum/keputusan-bersama-menteri-agama-menteri-ketenagakerjaan-dan-menteri-pendayagunaan-aparatur-negara-2045) dan [Kemenag, SKB 2027](https://aceh.kemenag.go.id/baca/skb-tiga-menteri-tentang-hari-libur-nasional-dan-cuti-bersama-tahun-2027).
+- **Kalkulator tanggal:** dataset sengaja kosong, sehingga tidak memuat tanggal asumsi. Tahun tanpa data menampilkan peringatan dan kalkulator menerima hari libur kustom. Setelah tanggal resmi disalin dari SKB, verifikasi setiap tanggal/hari dalam minggu serta tandai cuti bersama terpisah sebelum mengisi `src/data/holidays-id.json`.

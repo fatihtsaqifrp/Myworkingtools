@@ -51,6 +51,8 @@ const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').th
 const TodoHabitsTool = lazy(() => import('./components/tools/TodoHabitsTool').then((module) => ({ default: module.TodoHabitsTool })));
 const QuickNotesTool = lazy(() => import('./components/tools/QuickNotesTool').then((module) => ({ default: module.QuickNotesTool })));
 const TimerStopwatchTool = lazy(() => import('./components/tools/TimerStopwatchTool').then((module) => ({ default: module.TimerStopwatchTool })));
+const DateWorkdayTool = lazy(() => import('./components/tools/DateWorkdayTool').then((module) => ({ default: module.DateWorkdayTool })));
+
 
 
 
@@ -254,6 +256,7 @@ function AppContent() {
               {activeTool === 'todo-habits' && <TodoHabitsTool />}
               {activeTool === 'quick-notes' && <QuickNotesTool />}
               {activeTool === 'timer-stopwatch' && <TimerStopwatchTool />}
+              {activeTool === 'date-workday' && <DateWorkdayTool />}
               </div>
             </Suspense>
           </div>

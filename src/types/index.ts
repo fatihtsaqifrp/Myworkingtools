@@ -57,7 +57,8 @@ export type ToolId =
   | 'world-clock'
   | 'todo-habits'
   | 'quick-notes'
-  | 'timer-stopwatch';
+  | 'timer-stopwatch'
+  | 'date-workday';
 
 export interface ToolMetadata {
   id: ToolId;

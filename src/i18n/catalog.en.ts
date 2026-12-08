@@ -60,6 +60,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'todo-habits': { title: 'To-do & Habit Tracker', description: 'Track tasks and daily habits locally, see streaks, and export your data.' },
   'quick-notes': { title: 'Quick Notes', description: 'Write, search, tag, pin, and export local Markdown notes.' },
   'timer-stopwatch': { title: 'Timer & Stopwatch', description: 'Run a countdown timer or local stopwatch that stays accurate in background tabs.' },
+  'date-workday': { title: 'Date & Working Day Calculator', description: 'Find date differences and add workdays with your weekend and holiday rules.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

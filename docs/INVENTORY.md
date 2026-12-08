@@ -78,3 +78,5 @@ Catatan: Tool menu mencantumkan 25 alat inti sesuai README. `ToolId` tambahan (`
 | To-do & Habit Tracker | `TodoHabitsTool.tsx`, `src/utils/todo-habits.mjs` | Penyimpanan lokal berversi untuk tugas/kebiasaan, ikut backup, ekspor JSON/CSV |
 | Catatan Cepat | `QuickNotesTool.tsx`, `src/utils/quick-notes.mjs` | Catatan Markdown lokal dengan pencarian, tag, sematan, ekspor MD/TXT, ikut backup |
 | Timer & Stopwatch | `TimerStopwatchTool.tsx`, `src/utils/timer-stopwatch.mjs` | Countdown berbasis deadline, stopwatch akumulatif, bunyi WebAudio, notifikasi setelah klik izin |
+| Kalkulator Tanggal & Hari Kerja | `DateWorkdayTool.tsx`, `src/utils/date-workday.mjs` | Selisih tanggal, hari kerja, akhir pekan/hari libur yang dapat diatur; dataset resmi masih kosong menunggu verifikasi |
+| Referensi hari libur Indonesia | `src/data/holidays-id.json` | Sumber resmi dicatat, dataset tahun kosong sampai tanggal ditranskripsi dan diverifikasi |

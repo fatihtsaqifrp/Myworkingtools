@@ -164,3 +164,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan kartu di Lainnya dan layar timer/stopwatch dengan tombol jeda, lanjutkan, reset, bunyi lokal, serta izin notifikasi browser opsional.
 - Hitungan berdasarkan timestamp; pembaruan tampilan berkala tidak menjadi sumber waktu.
 - Tidak mengubah CSS/token/tema bersama.
+
+# 2026-12-08 — Kalkulator Tanggal & Hari Kerja
+
+- Menambahkan kartu di Lainnya dan layar kalkulator selisih/hari kerja dengan akhir pekan serta hari libur kustom.
+- Peringatan ditampilkan untuk tahun yang belum memiliki daftar hari libur terverifikasi; tidak ada tanggal perkiraan yang dimuat.
+- Tidak mengubah CSS/token/tema bersama.

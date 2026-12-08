@@ -149,6 +149,7 @@ npm run github:roadmap
 | **31. To-do & Habit Tracker** | Atur daftar tugas, centang kebiasaan harian, lihat streak, dan ekspor data lokal ke JSON/CSV. |
 | **32. Catatan Cepat** | Tulis dan cari catatan Markdown lokal, kelola tag/sematan, lalu ekspor MD/TXT. |
 | **33. Timer & Stopwatch** | Jalankan hitung mundur atau stopwatch lokal yang akurat saat tab berada di latar. |
+| **34. Kalkulator Tanggal & Hari Kerja** | Hitung selisih tanggal atau tambah hari kerja dengan akhir pekan dan hari libur kustom. |
 
 ### Suite dan modul tambahan
 
