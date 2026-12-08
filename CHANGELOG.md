@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `9be79cc` · `v1.0.44.0` — Tambahkan menu Favorit dan samakan kartu alat
 - 2026-12-08 · `ea751b0` · `v1.0.43.2` — Perbaiki label navigasi bahasa Inggris
 - 2026-12-08 · `a17fb8c` · `v1.0.43.0` — Tambahkan pemeriksa dan pembersih metadata PDF
 - 2026-12-08 · `5ddcc9f` · `v1.0.42.0` — Tambahkan fitur invoice dan kwitansi PDF
