@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `1a12163` · `v1.0.41.0` — Tambah pengacak kelompok untuk Pendidikan
 - 2026-12-08 · `c51d69d` · `v1.0.40.0` — Tambah pustaka template dokumen lokal
 - 2026-12-08 · `2b9f288` · `v1.0.39.0` — Tambah favorit, mode profesi, dan pencarian cepat
 - 2026-12-08 · `90d7664` · `v1.0.38.0` — Tambahkan konversi satuan laboratorium
