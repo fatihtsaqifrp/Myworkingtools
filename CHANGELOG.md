@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `0d674a1` · `v1.0.45.0` — Selaraskan panel favorit dengan tema Natal
 - 2026-12-08 · `9be79cc` · `v1.0.44.0` — Tambahkan menu Favorit dan samakan kartu alat
 - 2026-12-08 · `ea751b0` · `v1.0.43.2` — Perbaiki label navigasi bahasa Inggris
 - 2026-12-08 · `a17fb8c` · `v1.0.43.0` — Tambahkan pemeriksa dan pembersih metadata PDF
