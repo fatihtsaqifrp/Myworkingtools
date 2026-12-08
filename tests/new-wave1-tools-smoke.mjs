@@ -128,6 +128,6 @@ try {
   await page.setViewportSize({ width: 360, height: 820 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, [], errors.join('; ')); assert.deepEqual(external, [], external.join('; '));
-  console.log('Wave 1 local tools production smoke passed: Terbilang, timestamp/UUID/cron, world clock, To-do/Habits persistence/export, Quick Notes safe Markdown/persistence/export, ID/EN, 360/1280px, local-only.');
+  console.log('Wave 1 local tools production smoke passed: Terbilang, timestamp/UUID/cron, world clock, To-do/Habits persistence/export, Quick Notes safe Markdown/persistence/export, Timer/Stopwatch background timing and explicit notification permission, ID/EN, 360/1280px, local-only.');
   await context.close();
 } finally { await browser.close(); }

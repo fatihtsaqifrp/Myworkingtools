@@ -64,6 +64,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'world-clock': { label: 'LOCAL', color: 'text' },
   'todo-habits': { label: 'JSON / CSV', color: 'spreadsheet' },
   'quick-notes': { label: 'MD / TXT', color: 'text' },
+  'timer-stopwatch': { label: 'TIMER', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

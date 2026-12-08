@@ -59,6 +59,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'world-clock': { title: 'World Clock and Time Zones', description: 'Compare city clocks and convert meeting times across time zones.' },
   'todo-habits': { title: 'To-do & Habit Tracker', description: 'Track tasks and daily habits locally, see streaks, and export your data.' },
   'quick-notes': { title: 'Quick Notes', description: 'Write, search, tag, pin, and export local Markdown notes.' },
+  'timer-stopwatch': { title: 'Timer & Stopwatch', description: 'Run a countdown timer or local stopwatch that stays accurate in background tabs.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

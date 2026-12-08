@@ -148,6 +148,7 @@ npm run github:roadmap
 | **30. Jam Dunia & Zona Waktu** | Bandingkan jam kota dan konversi jadwal rapat lintas zona dengan aturan DST browser. |
 | **31. To-do & Habit Tracker** | Atur daftar tugas, centang kebiasaan harian, lihat streak, dan ekspor data lokal ke JSON/CSV. |
 | **32. Catatan Cepat** | Tulis dan cari catatan Markdown lokal, kelola tag/sematan, lalu ekspor MD/TXT. |
+| **33. Timer & Stopwatch** | Jalankan hitung mundur atau stopwatch lokal yang akurat saat tab berada di latar. |
 
 ### Suite dan modul tambahan
 

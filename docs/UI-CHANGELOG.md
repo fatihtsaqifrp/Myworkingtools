@@ -158,3 +158,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan kartu di Lainnya dan layar baru untuk catatan lokal, pencarian, tag, sematan, pratinjau Markdown, dan ekspor MD/TXT.
 - Pratinjau mengabaikan HTML mentah; link mengikuti pembatasan URL aman `react-markdown`.
 - Kunci `fwt.quick-notes.v1` ditambahkan ke backup lokal dengan validasi skema. Tidak ada perubahan CSS/token/tema bersama.
+
+# 2026-12-08 — Timer & Stopwatch
+
+- Menambahkan kartu di Lainnya dan layar timer/stopwatch dengan tombol jeda, lanjutkan, reset, bunyi lokal, serta izin notifikasi browser opsional.
+- Hitungan berdasarkan timestamp; pembaruan tampilan berkala tidak menjadi sumber waktu.
+- Tidak mengubah CSS/token/tema bersama.
