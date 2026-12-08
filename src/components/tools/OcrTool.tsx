@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Camera, RotateCcw, X } from 'lucide-react';
 import { DropZone } from '../common/DropZone';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
 import { takePendingToolFile } from '../../utils/pending-tool-files';
@@ -24,8 +25,39 @@ export function OcrTool() {
   const [elapsedSeconds, setElapsedSeconds] = useState<number | null>(null);
   const [apiProcessingMs, setApiProcessingMs] = useState<number | null>(null);
   const [consentToSend, setConsentToSend] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState('');
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+    let stream: MediaStream | null = null;
+    setCameraError('');
+    const openCamera = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error(language === 'id' ? 'Browser tidak menyediakan kamera. Buka situs melalui HTTPS atau pilih foto dari perangkat.' : 'This browser does not provide camera access. Open the site over HTTPS or choose a photo from your device.');
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: cameraFacing } }, audio: false });
+      if (cancelled) { stream.getTracks().forEach((track) => track.stop()); return; }
+      if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play().catch(() => undefined); }
+    };
+    void openCamera().catch((cause: unknown) => {
+      if (cancelled) return;
+      const errorName = cause instanceof DOMException ? cause.name : '';
+      const message = errorName === 'NotAllowedError' || errorName === 'SecurityError'
+        ? (language === 'id' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan situs, lalu coba lagi.' : 'Camera permission was denied. Allow camera access in site settings, then try again.')
+        : errorName === 'NotFoundError'
+          ? (language === 'id' ? 'Kamera tidak ditemukan di perangkat ini. Kamu masih bisa memilih gambar.' : 'No camera was found on this device. You can still choose an image.')
+          : (language === 'id' ? 'Kamera tidak bisa dibuka. Pastikan tidak sedang dipakai aplikasi lain dan situs memakai HTTPS.' : 'Could not open the camera. Check that another app is not using it and that this site uses HTTPS.');
+      setCameraError(message);
+    });
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((track) => track.stop());
+    };
+  }, [cameraOpen, cameraFacing, language]);
 
   const loadExample = async () => {
     const canvas = document.createElement('canvas');
@@ -142,6 +174,35 @@ export function OcrTool() {
     }
   };
 
+  const captureFromCamera = async () => {
+    const video = videoRef.current;
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) {
+      setCameraError(language === 'id' ? 'Kamera sedang menyiapkan gambar. Coba lagi sebentar.' : 'The camera is still preparing the image. Try again in a moment.');
+      return;
+    }
+    try {
+      const scale = Math.min(1, 1800 / video.videoWidth, 1800 / video.videoHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error(language === 'id' ? 'Tidak bisa menyiapkan gambar kamera.' : 'Could not prepare the camera image.');
+      let quality = 0.9; let blob: Blob | null = null;
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob && blob.size <= MAX_FILE_SIZE) break;
+        if (quality > 0.6) quality -= 0.1;
+        else { canvas.width = Math.round(canvas.width * 0.82); canvas.height = Math.round(canvas.height * 0.82); quality = 0.8; }
+      }
+      canvas.width = 0; canvas.height = 0;
+      if (!blob || blob.size > MAX_FILE_SIZE) throw new Error(language === 'id' ? 'Ukuran hasil kamera masih lebih dari 1 MB. Coba ambil gambar lebih dekat atau gunakan pencahayaan yang baik.' : 'The camera image is still larger than 1 MB. Move closer or improve the lighting and try again.');
+      const capturedFile = new File([blob], `kamera-ocr-${new Date().toISOString().replace(/[:.]/g, '-')}.jpg`, { type: 'image/jpeg' });
+      setFile(capturedFile); setConsentToSend(false); setExtractedText(''); setError(null); setCameraOpen(false); setCameraError('');
+    } catch (cause) {
+      setCameraError(cause instanceof Error ? cause.message : (language === 'id' ? 'Gagal mengambil gambar. Coba lagi.' : 'Could not capture the image. Try again.'));
+    }
+  };
+
   const handleCancel = () => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
@@ -185,22 +246,30 @@ export function OcrTool() {
       </div>
 
       {!file && (
-        <DropZone
-          multiple={false}
-          allowFolder={false}
-          accept={ACCEPTED_FILES}
-          fileSizeLabel="1 MB (PDF maks. 3 halaman)"
-          onFilesSelected={(files) => {
-            if (files[0]) {
-              setFile(files[0]);
-              setConsentToSend(false);
-              setExtractedText('');
-              setError(null);
-            }
-          }}
-          title="Pilih PDF atau gambar untuk OCR"
-          subtitle="Seret file ke sini, atau tempel screenshot dari clipboard (Cmd/Ctrl+V)"
-        />
+        <>
+          <DropZone
+            multiple={false}
+            allowFolder={false}
+            accept={ACCEPTED_FILES}
+            fileSizeLabel="1 MB (PDF maks. 3 halaman)"
+            onFilesSelected={(files) => {
+              if (files[0]) {
+                setFile(files[0]);
+                setConsentToSend(false);
+                setExtractedText('');
+                setError(null);
+              }
+            }}
+            title="Pilih PDF atau gambar untuk OCR"
+            subtitle="Seret file ke sini, atau tempel screenshot dari clipboard (Cmd/Ctrl+V)"
+          />
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-gray-300 bg-white p-4 text-center sm:flex-row sm:justify-center sm:gap-4">
+            <span className="text-xs text-gray-600">{language === 'id' ? 'Tidak punya foto? Ambil gambar dokumen sekarang.' : 'No photo ready? Take a picture of the document now.'}</span>
+            <button type="button" onClick={() => { setCameraError(''); setCameraOpen(true); }} className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100">
+              <Camera size={15}/>{language === 'id' ? 'Buka kamera' : 'Open camera'}
+            </button>
+          </div>
+        </>
       )}
 
       {file && !isProcessing && !extractedText && (
@@ -315,6 +384,28 @@ export function OcrTool() {
       {error && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
           Gagal: {error}
+        </div>
+      )}
+
+      {cameraOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setCameraOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="ocr-camera-title" className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-5">
+              <div><h3 id="ocr-camera-title" className="text-sm font-bold text-gray-900">{language === 'id' ? 'Foto dokumen untuk OCR' : 'Photograph a document for OCR'}</h3><p className="mt-0.5 text-[11px] text-gray-500">{language === 'id' ? 'Arahkan kamera ke teks dan pastikan halaman cukup terang.' : 'Point the camera at the text and make sure the page is well lit.'}</p></div>
+              <button type="button" onClick={() => setCameraOpen(false)} aria-label={language === 'id' ? 'Tutup kamera' : 'Close camera'} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><X size={18}/></button>
+            </div>
+            <div className="bg-black">
+              <video ref={videoRef} autoPlay playsInline muted className="max-h-[65vh] min-h-48 w-full object-contain" />
+            </div>
+            <div className="space-y-3 p-4 sm:p-5">
+              {cameraError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs leading-5 text-rose-800">{cameraError}</p>}
+              <p className="text-[11px] leading-5 text-gray-500">{language === 'id' ? 'Gambar diambil di perangkat ini dan dikecilkan agar memenuhi batas OCR 1 MB. File baru dikirim ke OCR.space setelah kamu menyetujui langkah berikutnya.' : 'The image is captured on this device and resized to fit the 1 MB OCR limit. It is only sent to OCR.space after you agree on the next step.'}</p>
+              <div className="flex flex-wrap justify-between gap-2">
+                <button type="button" onClick={() => setCameraFacing((current) => current === 'environment' ? 'user' : 'environment')} className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"><RotateCcw size={14}/>{language === 'id' ? 'Balik kamera' : 'Switch camera'}</button>
+                <button type="button" onClick={() => void captureFromCamera()} disabled={Boolean(cameraError)} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Camera size={15}/>{language === 'id' ? 'Ambil gambar' : 'Take picture'}</button>
+              </div>
+            </div>
+          </section>
         </div>
       )}
     </div>
