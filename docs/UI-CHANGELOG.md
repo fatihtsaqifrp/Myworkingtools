@@ -183,3 +183,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Memilih template memperlihatkan form placeholder dan editor teks template. Label fitur tersedia dalam ID/EN; template contoh berbahasa Indonesia. Pengguna dapat mengisi contoh, simpan versi lokal, impor/ekspor JSON, membuat dokumen, unduh Markdown, ekspor DOCX lewat tombol editor, atau buka dialog cetak untuk memilih Simpan sebagai PDF.
 - Tidak mengubah gaya bersama, warna, font, tema, atau layout alat lain. Uji cetak PDF masih perlu dilakukan manual karena tergantung dialog browser.
 
+# 2026-12-08 — Pengacak Kelompok & kategori Pendidikan
+
+- Tambah kategori Pendidikan memakai pola kartu dan ikon yang sudah ada, plus satu kartu Pengacak Kelompok & Undian. Dibanding screenshot baseline 360 px: hanya kartu kategori baru ditambahkan di akhir; kartu lama, warna, font, dan jaraknya tetap sama. Screenshot di `test-artifacts/education-groups-dashboard-mobile.png`.
+- Layar alat memakai pola header, field, kartu hasil, dan tombol yang sudah dipakai. Tidak mengubah stylesheet bersama, warna, font, atau tema.
+

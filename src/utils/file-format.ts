@@ -66,6 +66,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'quick-notes': { label: 'MD / TXT', color: 'text' },
   'timer-stopwatch': { label: 'TIMER', color: 'text' },
   'date-workday': { label: 'DATE', color: 'text' },
+  'education-groups': { label: 'CSV / JSON', color: 'spreadsheet' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

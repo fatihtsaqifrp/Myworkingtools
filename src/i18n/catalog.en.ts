@@ -61,6 +61,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'quick-notes': { title: 'Quick Notes', description: 'Write, search, tag, pin, and export local Markdown notes.' },
   'timer-stopwatch': { title: 'Timer & Stopwatch', description: 'Run a countdown timer or local stopwatch that stays accurate in background tabs.' },
   'date-workday': { title: 'Date & Working Day Calculator', description: 'Find date differences and add workdays with your weekend and holiday rules.' },
+  'education-groups': { title: 'Group Randomizer', description: 'Shuffle participants into balanced groups; repeat a draw with a seed.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {
@@ -73,4 +74,5 @@ export const groupCatalogEN: Record<string, { name: string; description: string 
   Engineering: { name: 'Engineering', description: 'Explore practical calculators and visual tools.' },
   Kesehatan: { name: 'Health', description: 'Clinical and midwifery calculators for health professionals.' },
   Keuangan: { name: 'Finance', description: 'Choose personal or business books with separate records.' },
+  Pendidikan: { name: 'Education', description: 'Tools for teaching, learning, and classroom activities.' },
 };

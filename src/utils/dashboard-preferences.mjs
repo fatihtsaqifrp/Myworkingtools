@@ -28,7 +28,7 @@ export function rankToolMatch(title, description, group, query) {
 
 export function toolMatchesProfession(tool, profession) {
   const groups = {
-    teacher: ['Dokumen', 'Office Suite', 'Lainnya'], student: ['Dokumen', 'Office Suite', 'Engineering', 'Lainnya'],
+    teacher: ['Pendidikan', 'Dokumen', 'Office Suite', 'Lainnya'], student: ['Pendidikan', 'Dokumen', 'Office Suite', 'Engineering', 'Lainnya'],
     health: ['Kesehatan', 'Dokumen', 'Lainnya'], 'business-it': ['Engineering', 'Dokumen', 'Office Suite'],
     'admin-hr': ['Dokumen', 'Office Suite', 'Keuangan'], 'finance-sme': ['Keuangan', 'Dokumen'],
     creator: ['Gambar', 'Media', 'Dokumen'], engineer: ['Engineering', 'Dokumen'], other: [],

@@ -58,7 +58,8 @@ export type ToolId =
   | 'todo-habits'
   | 'quick-notes'
   | 'timer-stopwatch'
-  | 'date-workday';
+  | 'date-workday'
+  | 'education-groups';
 
 export interface ToolMetadata {
   id: ToolId;
