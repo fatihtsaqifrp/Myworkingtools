@@ -152,3 +152,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan kartu baru di Lainnya dan layar lokal untuk tugas, kebiasaan harian, streak, serta ekspor.
 - Registri backup lokal mengizinkan hanya kunci `fwt.todo-habits.v1` setelah memvalidasi skema.
 - Tidak mengubah CSS/token/tema atau komponen dashboard bersama.
+
+# 2026-12-08 — Catatan Cepat
+
+- Menambahkan kartu di Lainnya dan layar baru untuk catatan lokal, pencarian, tag, sematan, pratinjau Markdown, dan ekspor MD/TXT.
+- Pratinjau mengabaikan HTML mentah; link mengikuti pembatasan URL aman `react-markdown`.
+- Kunci `fwt.quick-notes.v1` ditambahkan ke backup lokal dengan validasi skema. Tidak ada perubahan CSS/token/tema bersama.

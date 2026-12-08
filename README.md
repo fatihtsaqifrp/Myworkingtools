@@ -147,6 +147,7 @@ npm run github:roadmap
 | **29. Timestamp, UUID & Cron** | Konversi epoch, buat UUID v4, dan jelaskan jadwal cron lima kolom. |
 | **30. Jam Dunia & Zona Waktu** | Bandingkan jam kota dan konversi jadwal rapat lintas zona dengan aturan DST browser. |
 | **31. To-do & Habit Tracker** | Atur daftar tugas, centang kebiasaan harian, lihat streak, dan ekspor data lokal ke JSON/CSV. |
+| **32. Catatan Cepat** | Tulis dan cari catatan Markdown lokal, kelola tag/sematan, lalu ekspor MD/TXT. |
 
 ### Suite dan modul tambahan
 

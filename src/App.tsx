@@ -49,6 +49,8 @@ const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then
 const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
 const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').then((module) => ({ default: module.WorldClockTool })));
 const TodoHabitsTool = lazy(() => import('./components/tools/TodoHabitsTool').then((module) => ({ default: module.TodoHabitsTool })));
+const QuickNotesTool = lazy(() => import('./components/tools/QuickNotesTool').then((module) => ({ default: module.QuickNotesTool })));
+
 
 
 
@@ -248,6 +250,7 @@ function AppContent() {
               {activeTool === 'dev-utilities' && <DevUtilitiesTool />}
               {activeTool === 'world-clock' && <WorldClockTool />}
               {activeTool === 'todo-habits' && <TodoHabitsTool />}
+              {activeTool === 'quick-notes' && <QuickNotesTool />}
               </div>
             </Suspense>
           </div>

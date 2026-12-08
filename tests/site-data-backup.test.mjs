@@ -59,3 +59,11 @@ test('includes and validates the versioned To-do and Habit Tracker key in site b
   valid.data.localStorage['fwt.todo-habits.v1'] = JSON.stringify({ version: 1, tasks: [], habits: [{ id: 'h1', name: '', dates: [] }] });
   assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.todo-habits\.v1/);
 });
+
+test('includes and validates versioned Quick Notes data in site backups', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.quick-notes.v1'] = JSON.stringify({ version: 1, notes: [{ id: 'n1', title: 'Rapat', body: '# Agenda', tags: ['kerja'], pinned: true, updatedAt: '2026-12-08T10:00:00.000Z' }] });
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.quick-notes.v1'] = JSON.stringify({ version: 1, notes: [{ id: 'n1', title: '', body: '', tags: [], pinned: false, updatedAt: '2026-12-08T10:00:00.000Z' }] });
+  assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.quick-notes\.v1/);
+});

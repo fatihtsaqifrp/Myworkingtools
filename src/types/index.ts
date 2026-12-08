@@ -55,7 +55,8 @@ export type ToolId =
   | 'terbilang'
   | 'dev-utilities'
   | 'world-clock'
-  | 'todo-habits';
+  | 'todo-habits'
+  | 'quick-notes';
 
 export interface ToolMetadata {
   id: ToolId;

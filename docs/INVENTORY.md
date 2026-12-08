@@ -76,3 +76,4 @@ Catatan: Tool menu mencantumkan 25 alat inti sesuai README. `ToolId` tambahan (`
 | Utilitas Timestamp/UUID/Cron | `DevUtilitiesTool.tsx`, `src/utils/dev-utilities.mjs` | Konversi waktu, UUID v4, dan jadwal cron lima kolom, lokal |
 | Jam Dunia & Zona Waktu | `WorldClockTool.tsx`, `src/utils/world-clock.mjs` | Membandingkan jam beberapa zona IANA dan mengonversi waktu rapat lokal dengan aturan DST |
 | To-do & Habit Tracker | `TodoHabitsTool.tsx`, `src/utils/todo-habits.mjs` | Penyimpanan lokal berversi untuk tugas/kebiasaan, ikut backup, ekspor JSON/CSV |
+| Catatan Cepat | `QuickNotesTool.tsx`, `src/utils/quick-notes.mjs` | Catatan Markdown lokal dengan pencarian, tag, sematan, ekspor MD/TXT, ikut backup |
