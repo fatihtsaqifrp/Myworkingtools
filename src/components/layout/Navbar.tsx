@@ -49,7 +49,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
         <button
           type="button"
           onClick={() => onSelectTool(null)}
-          aria-label="fatihworkingtools - kembali ke semua alat"
+          aria-label={language === 'id' ? 'fatihworkingtools - kembali ke semua alat' : 'fatihworkingtools - back to all tools'}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           {seasonalTheme === 'default' ? <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">

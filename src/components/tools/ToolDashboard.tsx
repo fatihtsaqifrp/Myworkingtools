@@ -134,6 +134,19 @@ const seasonalHeroScenes: Partial<Record<SeasonalTheme, [string, string]>> = {
   eid: ['🏮', '🕌'], christian: ['✝', '🌷'], labour: ['⚙', '✊'], buddhist: ['☸', '🪷'], national: ['🇮🇩', '⭐'],
 };
 
+function getQuoteSource(source: string, language: 'id' | 'en') {
+  if (language === 'id') return source;
+  const translations: Record<string, string> = {
+    'Amsal': 'Proverbs', 'Pengkhotbah': 'Ecclesiastes', 'Galatia': 'Galatians', 'Kolose': 'Colossians',
+    'Wahyu': 'Revelation', 'Ratapan': 'Lamentations', 'Lukas': 'Luke', 'Yohanes': 'John',
+    'Yesaya': 'Isaiah', 'Roma': 'Romans', 'Kisah Para Rasul': 'Acts', 'Korintus': 'Corinthians',
+  };
+  let result = source.replace(/Kisah Para Rasul|Pengkhotbah|Galatia|Kolose|Wahyu|Ratapan|Lukas|Yohanes|Yesaya|Amsal|Roma|Korintus/g, (book) => translations[book]);
+  result = result.replace(/^QS\.\s*/, 'Qur’an, Surah ').replace('Al-Insyirah', 'Ash-Sharh');
+  result = result.replace(/^UUD 1945/, '1945 Constitution of Indonesia').replace(/\bPasal\b/g, 'Article').replace(/\bayat\b/g, 'paragraph').replace(/\bdisahkan\b/g, 'ratified').replace(/\bamendemen\b/g, 'amended').replace(/\bPembukaan\b/g, 'Preamble').replace(/\bterjemahan\b/g, 'translated by').replace(/\bpidato\b/g, 'speech').replace(/\bdikutip dalam\b/g, 'quoted in');
+  return result;
+}
+
 const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: string; title: string; accent: string; message: string }>> = {
   christmas: { name: 'Christmas', eyebrow: 'SEASON OF GIVING · WINTER MAGIC', title: 'Merry Christmas,', accent: 'make file work feel warm.', message: 'May every document be tidy and every moment feel a little more special.' },
   newyear: { name: 'New Year 2027', eyebrow: '✦ A FRESH START · A BRIGHTER YEAR ✦', title: 'Hello,', accent: '2027!', message: 'Start the new year with fresh ideas and more organized work.' },
@@ -326,7 +339,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <figure aria-label={t.quoteLabel} className="theme-quote mx-auto mt-8 max-w-3xl">
             <span className="theme-quote-mark" aria-hidden="true">“</span>
             <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
-            <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{quote.source}</figcaption>
+            <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
           </figure>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">{language === 'id' ? 'Cari alat' : 'Search tools'}</span>

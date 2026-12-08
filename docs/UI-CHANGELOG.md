@@ -198,3 +198,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Tambah tab Lihat & Hapus Metadata pada alat Sensor atau buka PDF; alur redaksi dan buka proteksi yang sudah ada tetap tersedia.
 - Hasil diperiksa ulang di panel yang sama. Tidak mengubah stylesheet global, komponen bersama, tema, atau kartu dashboard.
 
+# 2026-12-08 — Label navigasi Bahasa Inggris
+
+- Mengganti teks placeholder `[menu]` dengan label `Menu` dan menerjemahkan nama aksesibilitas tombol logo saat bahasa Inggris aktif.
+- Nama sumber kutipan di beranda mengikuti bahasa yang dipilih.
+- Tidak mengubah layout, warna, tipografi, atau menu kategori dan kartu alat.
+
