@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `7a6651e` · `v1.0.47.0` — Perjelas navigasi dan panduan Engineering
 - 2026-12-08 · `a972956` · `v1.0.46.0` — Tambah catatan harian menstruasi
 - 2026-12-08 · `0d674a1` · `v1.0.45.0` — Selaraskan panel favorit dengan tema Natal
 - 2026-12-08 · `9be79cc` · `v1.0.44.0` — Tambahkan menu Favorit dan samakan kartu alat
