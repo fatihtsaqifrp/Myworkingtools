@@ -150,6 +150,7 @@ npm run github:roadmap
 | **32. Catatan Cepat** | Tulis dan cari catatan Markdown lokal, kelola tag/sematan, lalu ekspor MD/TXT. |
 | **33. Timer & Stopwatch** | Jalankan hitung mundur atau stopwatch lokal yang akurat saat tab berada di latar. |
 | **34. Kalkulator Tanggal & Hari Kerja** | Hitung selisih tanggal atau tambah hari kerja dengan akhir pekan dan hari libur kustom. |
+| **35. Konversi Satuan Laboratorium** | Ubah satuan glukosa, kreatinin, kolesterol, hemoglobin, dan HbA1c di submenu Fungsi Organ & Lab. Konversi lokal, tanpa menyimpan hasil pasien. |
 
 ### Suite dan modul tambahan
 
@@ -163,7 +164,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 | **Engineering Suite** | Menu khusus untuk Grafik Data, Grafik & Rumus, Konversi Satuan, Kode & Data, Diagram, Model 3D/CAD, Oli & Pelumas, Aliran & Hidrolik, Panas & Pendingin, Balok & Roda Gigi, Motor & Listrik, Sensor & Elektronika, serta Beton & Besi. |
 | **Kalkulator Hidrolik** | Hitung silinder, tekanan/ketebalan pipa, kapasitas akumulator, dan kebutuhan mesin press. Hasilnya merupakan perkiraan rekayasa dan perlu diverifikasi terhadap standar desain yang berlaku. |
 | **Buka Excel & Buat Grafik** | Baca workbook banyak-sheet, tampilkan data dan rumus, gambar tertanam, lalu pilih kolom untuk membuat grafik lokal. |
-| **Alat Bantu Klinis** | Enam kategori: Cairan & Diare, Obstetri, Emergency, Status Gizi, Dosis & Farmakologi, dan Fungsi Organ & Lab. Mencakup balance dan rumatan cairan, rehidrasi diare, tetesan infus, siklus/HPL, taksiran berat janin, APGAR, GCS, qSOFA, NEWS2, Parkland, Alvarado, IMT/BBI Broca, BMR/TDEE, syringe pump, BSA, Cockcroft–Gault, eGFR CKD-EPI 2021, koreksi lab, MAP, dan interpretasi awal AGD. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
+| **Alat Bantu Klinis** | Enam kategori: Cairan & Diare, Obstetri, Emergency, Status Gizi, Dosis & Farmakologi, dan Fungsi Organ & Lab. Mencakup balance dan rumatan cairan, rehidrasi diare, tetesan infus, siklus/HPL, taksiran berat janin, APGAR, GCS, qSOFA, NEWS2, Parkland, Alvarado, IMT/BBI Broca, BMR/TDEE, syringe pump, BSA, Cockcroft–Gault, eGFR CKD-EPI 2021, konversi satuan lab, koreksi lab, MAP, dan interpretasi awal AGD. Perhitungan berlangsung di browser; bukan pengganti penilaian klinis. |
 | **Document Scanner** | Pindai melalui kamera atau foto, atur empat sudut crop perspektif, filter tiap halaman, susun halaman, dan ekspor PDF/ZIP lokal. Halaman hanya dikirim ke OCR.space setelah pengguna memilih OCR dan menyetujui konfirmasi. |
 | **Pelacak Siklus Menstruasi Personal (.ics)** | Simpan catatan siklus di `localStorage`, tampilkan kalender dan analisis pola, serta impor/ekspor iCalendar (`.ics`) langsung di browser. Tidak ada API atau database. |
 | **Keuangan Pribadi** | Menu sendiri dengan halaman Ringkasan, Transaksi (termasuk impor CSV), Rekening, Investasi, Utang & Cicilan, Analisis, dan Laporan PDF. |

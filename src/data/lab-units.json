@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-08",
+  "note": "Faktor adalah konversi satuan, bukan rentang rujukan klinis. Verifikasi ke sumber resmi/laboratorium setempat.",
+  "analytes": [
+    {"id":"glucose","name":"Glukosa","units":[{"id":"mgdl","label":"mg/dL","toBase":1,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"},{"id":"mmoll","label":"mmol/L","toBase":18.0182,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"}]},
+    {"id":"creatinine","name":"Kreatinin","units":[{"id":"mgdl","label":"mg/dL","toBase":1,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"},{"id":"umoll","label":"µmol/L","toBase":0.0113122,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"}]},
+    {"id":"cholesterol","name":"Kolesterol total","units":[{"id":"mgdl","label":"mg/dL","toBase":1,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"},{"id":"mmoll","label":"mmol/L","toBase":38.67,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"}]},
+    {"id":"hemoglobin","name":"Hemoglobin","units":[{"id":"gdl","label":"g/dL","toBase":1,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"},{"id":"gl","label":"g/L","toBase":0.1,"source":"NIST SI conversion: https://www.nist.gov/pml/special-publication-811"}]},
+    {"id":"hba1c","name":"HbA1c (NGSP ⇄ IFCC)","units":[{"id":"ngsp","label":"% NGSP","toBase":1,"source":"NGSP/IFCC master equation: https://ngsp.org/ifcc.asp"},{"id":"ifcc","label":"mmol/mol IFCC","toBase":1,"source":"NGSP/IFCC master equation: https://ngsp.org/ifcc.asp"}],"conversion":"hba1c"}
+  ]
+}

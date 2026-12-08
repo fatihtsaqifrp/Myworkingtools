@@ -19,6 +19,8 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 
 ## Fitur baru
 
+- Konversi Satuan Laboratorium: tersedia di Kesehatan → Fungsi Organ & Lab. Mendukung glukosa, kreatinin, kolesterol total, hemoglobin, dan HbA1c; rumus serta sumber tampil, data tidak disimpan. Unit test angka acuan 2/2 dan build lulus; production browser smoke awal diuji ID/mobile serta contoh glukosa dan HbA1c. Cek bersih kedua dan perbandingan dashboard masih belum dilakukan.
+
 - Gelombang 1: Pembuat Password dan Kalkulator Usia sudah tersedia di menu Lainnya. Pembuat Password memakai Web Crypto; Kalkulator Usia menghitung usia kalender, total hari, dan ulang tahun berikutnya secara lokal.
 - Kalkulator Usia: spec dibuat sebelum kode; `npm ci` bersih, unit test, production UI smoke ID/EN, clipboard/unduhan/reset, layout 360/1280 px, dan build lulus. Screenshot alat baru diinspeksi; tidak ada baseline lama untuk dibandingkan.
 
