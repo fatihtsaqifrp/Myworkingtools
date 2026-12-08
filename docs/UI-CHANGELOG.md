@@ -141,3 +141,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 
 - Menambahkan dua kartu alat di dashboard: Terbilang pada Lainnya dan Timestamp/UUID/Cron pada Engineering.
 - Layar baru memakai komponen dan kelas Tailwind yang telah dipakai produk; tidak mengubah stylesheet, tema, atau token bersama.
+
+# 2026-12-08 — Jam Dunia & Zona Waktu
+
+- Menambahkan kartu Jam Dunia & Zona Waktu di Lainnya dan layar baru untuk membandingkan kota, menambah zona IANA, dan mengubah waktu rapat.
+- Layar baru memakai kelas Tailwind dan komponen kontrol yang sudah ada; tidak mengubah CSS/token/tema bersama.

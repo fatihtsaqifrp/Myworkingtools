@@ -47,6 +47,8 @@ const PasswordGeneratorTool = lazy(() => import('./components/tools/PasswordGene
 const AgeCalculatorTool = lazy(() => import('./components/tools/AgeCalculatorTool').then((module) => ({ default: module.AgeCalculatorTool })));
 const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then((module) => ({ default: module.TerbilangTool })));
 const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
+const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').then((module) => ({ default: module.WorldClockTool })));
+
 
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
@@ -242,6 +244,7 @@ function AppContent() {
               {activeTool === 'age-calculator' && <AgeCalculatorTool />}
               {activeTool === 'terbilang' && <TerbilangTool />}
               {activeTool === 'dev-utilities' && <DevUtilitiesTool />}
+              {activeTool === 'world-clock' && <WorldClockTool />}
               </div>
             </Suspense>
           </div>

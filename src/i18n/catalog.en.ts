@@ -56,6 +56,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'age-calculator': { title: 'Age Calculator', description: 'Calculate calendar age, total days, and the next birthday locally.' },
   terbilang: { title: 'Number to Words', description: 'Convert numbers to Indonesian words, including currency and decimals.' },
   'dev-utilities': { title: 'Timestamp, UUID, and Cron', description: 'Convert timestamps, generate UUIDs, and explain cron schedules locally.' },
+  'world-clock': { title: 'World Clock and Time Zones', description: 'Compare city clocks and convert meeting times across time zones.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

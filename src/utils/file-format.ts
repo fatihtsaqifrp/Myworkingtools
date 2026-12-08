@@ -61,6 +61,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'age-calculator': { label: 'LOCAL', color: 'text' },
   terbilang: { label: 'LOCAL', color: 'text' },
   'dev-utilities': { label: 'LOCAL', color: 'text' },
+  'world-clock': { label: 'LOCAL', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

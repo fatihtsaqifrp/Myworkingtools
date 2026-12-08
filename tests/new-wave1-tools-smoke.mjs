@@ -45,8 +45,22 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: `${artifactDir}/dev-utilities-desktop.png`, fullPage: true });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.getByRole('button', { name: /fatihworkingtools/ }).click();
+  await search.fill('World Clock and Time Zones');
+  await page.getByRole('button', { name: /World Clock and Time Zones/ }).click();
+  await page.getByLabel('Meeting date and time').fill('2026-01-15T09:00');
+  await page.getByLabel('Meeting time zone').fill('Europe/London');
+  await page.getByRole('button', { name: 'Convert meeting time' }).click();
+  await page.locator('pre').getByText(/Europe\/London:.*9:00:00 AM GMT\+0/).waitFor();
+  await page.locator('pre').getByText(/Asia\/Jakarta:.*4:00:00 PM GMT\+7/).waitFor();
+  await page.getByRole('button', { name: 'Copy times' }).click();
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Europe\/London/);
+  await page.setViewportSize({ width: 360, height: 820 });
+  await page.screenshot({ path: `${artifactDir}/world-clock-mobile.png`, fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: `${artifactDir}/world-clock-desktop.png`, fullPage: true });
   await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
-  await page.getByRole('heading', { name: 'Timestamp, UUID, dan Cron' }).waitFor();
+  await page.getByRole('heading', { name: 'Jam Dunia & Zona Waktu' }).waitFor();
   await page.getByRole('button', { name: /fatihworkingtools/ }).click();
   await search.fill('Terbilang');
   await page.getByRole('button', { name: /Terbilang/ }).click();
@@ -54,6 +68,6 @@ try {
   await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
   await page.getByText('dua miliar lima ratus juta dua ratus lima puluh', { exact: true }).waitFor();
   assert.deepEqual(errors, [], errors.join('; ')); assert.deepEqual(external, [], external.join('; '));
-  console.log('Wave 1 utilities production smoke passed: number-to-words and timestamp/UUID/cron, ID/EN, clipboard, 360/1280px, local-only.');
+  console.log('Wave 1 utilities production smoke passed: number-to-words, timestamp/UUID/cron, world clock, ID/EN, clipboard, 360/1280px, local-only.');
   await context.close();
 } finally { await browser.close(); }

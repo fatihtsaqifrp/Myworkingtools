@@ -145,6 +145,7 @@ npm run github:roadmap
 | **27. Kalkulator Usia** | Hitung usia tahun/bulan/hari, total hari, dan ulang tahun berikutnya dari tanggal kalender secara lokal. |
 | **28. Terbilang** | Ubah angka menjadi kata Bahasa Indonesia, termasuk desimal dan akhiran rupiah. |
 | **29. Timestamp, UUID & Cron** | Konversi epoch, buat UUID v4, dan jelaskan jadwal cron lima kolom. |
+| **30. Jam Dunia & Zona Waktu** | Bandingkan jam kota dan konversi jadwal rapat lintas zona dengan aturan DST browser. |
 
 ### Suite dan modul tambahan
 

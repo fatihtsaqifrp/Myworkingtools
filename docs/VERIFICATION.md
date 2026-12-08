@@ -67,3 +67,4 @@ Mock tidak menggantikan uji provider sungguhan. Tanpa key aktif provider, kode a
 
 Gate Fase 2: **belum lulus**. Sisa daftar di atas dan P1 pada `docs/AUDIT.md` harus ditutup atau memiliki alasan teknis tertulis sebelum masuk Fase 2.
 | Terbilang | `node --test tests/terbilang.test.mjs`; production smoke | ⚠️ Unit lulus; smoke UI cek 2 dan screenshot belum dijalankan. |
+| Jam Dunia & Zona Waktu | `node --test tests/world-clock.test.mjs`; `SMOKE_URL=http://127.0.0.1:10000/ node tests/new-wave1-tools-smoke.mjs`; `npm run build` | ✅ Cek 1 dan 2: `npm ci` bersih (733 paket, 0 kerentanan), build, unit 44/44, smoke production dari konteks browser baru. Menguji konversi DST, waktu hilang/berulang, validasi tanggal/zona, rapat London→Jakarta, salin, ID/EN, 360/1280 px, tanpa request eksternal. Dashboard dibanding baseline; screenshot UI baru diinspeksi dan disimpan lokal. |

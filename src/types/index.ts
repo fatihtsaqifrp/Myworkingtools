@@ -53,7 +53,8 @@ export type ToolId =
   | 'password-generator'
   | 'age-calculator'
   | 'terbilang'
-  | 'dev-utilities';
+  | 'dev-utilities'
+  | 'world-clock';
 
 export interface ToolMetadata {
   id: ToolId;
