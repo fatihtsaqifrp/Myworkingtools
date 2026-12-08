@@ -119,3 +119,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan tab menu **Impor CSV** yang terpisah dan mudah ditemukan untuk buku personal dan perusahaan. File diproses lokal; pratinjau memisahkan baris valid dan bermasalah, transaksi duplikat dilewati, dan hanya pemasukan/pengeluaran yang diimpor.
 - Menyediakan template CSV, batas 5 MB/500 baris, pengaitan ke rekening kas/bank yang ada, dan tombol konfirmasi sebelum data ditulis ke IndexedDB.
 - Tidak mengubah stylesheet, token desain, atau layout bersama.
+
+# 2026-12-08 — Pembuat Password
+
+- Menambahkan alat mandiri di kategori Lainnya dengan panjang 4–128, pemilihan huruf/angka/simbol, opsi hindari karakter serupa, salin, dan unduh teks.
+- Password dibuat hanya setelah klik, memakai `crypto.getRandomValues`; aplikasi tidak memakai API, storage, atau logging untuk password. UI memperingatkan file teks unduhan tidak dienkripsi.
+- Mengikuti kelas Tailwind dan pola tombol/form yang telah ada. Tidak mengubah stylesheet, token, tema, atau komponen bersama.

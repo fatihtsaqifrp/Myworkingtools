@@ -1,6 +1,13 @@
 # Progres Audit dan Perluasan
 
-Terakhir diperbarui: 2026-12-06 (Asia/Jakarta)
+Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
+
+## Gelombang 1: Pembuat Password
+
+- Spesifikasi dibuat di `docs/specs/password-generator.md` sebelum implementasi.
+- Alat lokal terdaftar pada dashboard, pencarian ID/EN, lazy-load, dan format metadata. Password memakai Web Crypto + rejection sampling, tidak pernah disimpan atau dikirim, dapat disalin/diunduh, dan reset menghapus state.
+- Unit tests lulus 5/5; keseluruhan 32/32. Production UI smoke lulus pada profil browser baru di lebar 360 px, termasuk clipboard, isi unduhan, reset dan pencarian ID/EN. Build produksi lulus.
+- Perubahan UI hanya menambah layar alat; tidak ada stylesheet/token/layout bersama berubah. Cek kedua `npm ci`, build ulang, unit 32/32, smoke pada profil fresh, serta lebar 360/1280 px selesai. Baseline dashboard desktop/mobile dibandingkan: pola tampilannya sama dan jumlah kartu kategori Lainnya bertambah satu (yang diharapkan). Layar alat baru tidak punya baseline lama; screenshot desktop/mobile sudah diinspeksi dan tersimpan lokal di `test-artifacts/password-generator-check/`.
 
 ## Infrastruktur Gemini 6 lane
 

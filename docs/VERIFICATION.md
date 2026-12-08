@@ -17,6 +17,7 @@ Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis
 | API AI, error dan job | `node tests/server-ai-smoke.mjs` | ✅ key kosong, invalid, kuota, fallback, poll job, redaksi key, dan theme admin mock |
 | Infrastruktur Gemini bernama | `node tests/server-ai-smoke.mjs` | ✅ enam status lane di health; key invalid; key primary kosong; failover 503/429; cooldown primary/fallback; 429 + `retryAfter` bila keduanya habis; tidak ada panggilan Google nyata |
 | API umum | Node fetch terhadap `npm start` | ✅ health, buat/ikuti short link, job tidak dikenal 404, iLogbook nonaktif memberi 503 |
+| Pembuat Password | Cek 1: `node --test tests/password-generator.test.mjs`, `node tests/password-generator-smoke.mjs`, `npm run build`. Cek 2: `npm ci`, build ulang, unit test 32/32, smoke Playwright dengan profil browser baru. | ✅ Pembuatan dan pilihan karakter, hindari karakter serupa, clipboard + baca balik, isi unduhan `.txt`, reset, pencarian ID/EN, lebar 360 px dan 1280 px tanpa overflow, tanpa page error/request eksternal. Screenshot dashboard desktop/mobile cocok polanya dengan baseline; hitungan kategori Lainnya bertambah satu kartu seperti diharapkan. Layar alat baru tidak memiliki baseline lama; screenshot desktop/mobile diinspeksi dan disimpan lokal. File unduhan tidak dienkripsi dan diberi peringatan. |
 
 ## Smoke alur inti pada build produksi
 

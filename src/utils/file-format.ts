@@ -57,6 +57,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'split-bill': { label: 'IDR / PDF', color: 'spreadsheet' },
   'friendship-tracker': { label: 'PERSONAL', color: 'text' },
   'site-backup': { label: 'DRIVE', color: 'text' },
+  'password-generator': { label: 'LOCAL', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

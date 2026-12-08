@@ -27,6 +27,7 @@ Inventaris ini diambil dari README, `src/types/index.ts`, `src/components/tools/
 | Mini Games | `PlayGamesTool.tsx`, `src/utils/mini-games.ts` | Sudoku, 2048, Zip, Patches, Queens |
 | Photobox | `PhotoboxTool.tsx`, `src/workers/photobox-video.worker.ts` | Foto, kolase, video |
 | Pemendek Link | `LinkShortenerTool.tsx`, `server/short-links.mjs`, `/api/short-links` | Link sementara di memori server |
+| Pembuat Password | `PasswordGeneratorTool.tsx`, `src/utils/password-generator.mjs` | Password acak lokal memakai Web Crypto; output sementara tidak disimpan |
 | Konversi Dokumen | `DocumentConverterTool.tsx`, `/api/convert-cloud` | PDF/Word/Excel/PowerPoint/gambar; lokal atau CloudConvert |
 | Office Suite | `OfficeSuiteTool.tsx` | Editor dokumen, spreadsheet, presentasi |
 | AI Research Studio | `office/ResearchStudioTool.tsx`, `/api/ai/research`, `/api/ai/jobs/:id` | Analisis dokumen dengan persetujuan |
