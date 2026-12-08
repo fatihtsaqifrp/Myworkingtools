@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
-  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt,
+  PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 import { themeQuotes } from '../../data/theme-quotes';
+import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { groupCatalogEN, toolCatalogEN } from '../../i18n/catalog.en';
 import {
@@ -213,6 +214,15 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   const quote = quotes[quoteIndex % quotes.length];
   const copyFor = (theme: Exclude<SeasonalTheme, 'default'>) => language === 'en' ? { ...seasonalCopy[theme], ...seasonalCopyEN[theme] } : seasonalCopy[theme];
   const [search, setSearch] = useState('');
+  const validToolIds = useMemo(() => TOOLS.map((tool) => tool.id), []);
+  const [favorites, setFavorites] = useState<string[]>(() => readToolIds(localStorage.getItem('fwt.favorites.v1'), validToolIds));
+  const [recent, setRecent] = useState<string[]>(() => readToolIds(localStorage.getItem('fwt.recent.v1'), validToolIds, 8));
+  const [profession, setProfession] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('fwt.profession.v1') ?? 'null'); return PROFESSION_OPTIONS.includes(saved) ? saved : ''; } catch { return ''; } });
+  const [professionSettings, setProfessionSettings] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const paletteInput = useRef<HTMLInputElement>(null);
   const groupsRef = useRef<HTMLElement>(null);
   const query = search.trim().toLocaleLowerCase(language === 'id' ? 'id' : 'en');
   const filteredTools = useMemo(() => {
@@ -224,6 +234,39 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
     });
   }, [query, language]);
   const visibleTools = query ? filteredTools : filteredTools.filter((tool) => tool.group === activeGroup);
+  const paletteResults = useMemo(() => TOOLS.map((tool) => {
+    const english = toolCatalogEN[tool.id];
+    const score = rankToolMatch(`${tool.title} ${english?.title ?? ''}`, `${tool.description} ${english?.description ?? ''}`, `${tool.group} ${groupCatalogEN[tool.group]?.name ?? ''}`, paletteQuery);
+    return { tool, score };
+  }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score || (recent.indexOf(a.tool.id) < 0 ? Infinity : recent.indexOf(a.tool.id)) - (recent.indexOf(b.tool.id) < 0 ? Infinity : recent.indexOf(b.tool.id))).map((entry) => entry.tool), [paletteQuery, recent]);
+  const suggestedTools = profession ? TOOLS.filter((tool) => toolMatchesProfession(tool, profession)) : [];
+  const rememberTool = (id: ToolId) => {
+    const next = [id, ...recent.filter((item) => item !== id)].slice(0, 8);
+    setRecent(next); localStorage.setItem('fwt.recent.v1', JSON.stringify(next)); onSelectTool(id);
+  };
+  const toggleFavorite = (id: ToolId) => {
+    const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [id, ...favorites];
+    setFavorites(next); localStorage.setItem('fwt.favorites.v1', JSON.stringify(next));
+  };
+  const openPalette = (value = '') => { setPaletteQuery(value); setPaletteIndex(0); setPaletteOpen(true); };
+  useEffect(() => {
+    if (!paletteOpen) return;
+    paletteInput.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setPaletteOpen(false); }
+      else if (event.key === 'ArrowDown') { event.preventDefault(); setPaletteIndex((index) => Math.min(index + 1, Math.max(0, paletteResults.length - 1))); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); setPaletteIndex((index) => Math.max(index - 1, 0)); }
+      else if (event.key === 'Enter' && paletteResults[paletteIndex]) { event.preventDefault(); rememberTool(paletteResults[paletteIndex].id); setPaletteOpen(false); setSearch(''); }
+      else if (event.key === 'Tab') { event.preventDefault(); paletteInput.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paletteOpen, paletteIndex, paletteResults]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); } };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
@@ -289,6 +332,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
               value={search}
               placeholder={t.search}
               onChange={(event) => setSearch(event.target.value)}
+              onClick={() => { if (window.matchMedia('(pointer: coarse)').matches && !paletteOpen) openPalette(search); }}
               className="w-full rounded-2xl border border-slate-200 bg-white/95 px-5 py-4 text-base text-slate-900 shadow-lg shadow-blue-900/5 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
             />
           </label>
@@ -297,7 +341,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
               {([
                 [t.quickCompressPdf, 'compress'], [t.quickMergePdf, 'merge'], [t.quickCompressImage, 'image-optimizer'],
               ] as const).map(([label, id]) => (
-                <button key={id} type="button" onClick={() => onSelectTool(id)} className="rounded-full border border-blue-100 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700 hover:shadow-md">
+                <button key={id} type="button" onClick={() => rememberTool(id)} className="rounded-full border border-blue-100 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700 hover:shadow-md">
                   {label}<ArrowRight size={14} className="ml-1.5 inline-block" />
                 </button>
               ))}
@@ -312,6 +356,22 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       </header>
 
       {!query && !activeGroup ? (
+        <>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">{language === 'en' ? 'Quick search: Ctrl/⌘ + K' : 'Pencarian cepat: Ctrl/⌘ + K'}</p>
+          <button type="button" onClick={() => setProfessionSettings((open) => !open)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{profession ? (language === 'en' ? 'Change profession' : 'Ganti profesi') : (language === 'en' ? 'Set profession' : 'Atur profesi')}</button>
+        </div>
+        {professionSettings && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4" aria-label={language === 'en' ? 'Profession settings' : 'Pengaturan profesi'}>
+          <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium text-slate-700">{language === 'en' ? 'Choose a profession for suggestions' : 'Pilih profesi untuk saran alat'}<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 sm:min-w-72" value={profession} onChange={(event) => { const next = event.target.value; setProfession(next); if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next)); else localStorage.removeItem('fwt.profession.v1'); }}>
+            <option value="">{language === 'en' ? 'Choose…' : 'Pilih…'}</option>
+            {PROFESSION_OPTIONS.map((option) => <option key={option} value={option}>{({ teacher: language === 'en' ? 'Teacher / lecturer' : 'Guru / dosen', student: language === 'en' ? 'Student' : 'Mahasiswa', health: language === 'en' ? 'Healthcare worker' : 'Tenaga kesehatan', 'business-it': language === 'en' ? 'Business / IT analyst' : 'Analis bisnis / IT', 'admin-hr': language === 'en' ? 'Administration / HR' : 'Administrasi / HR', 'finance-sme': language === 'en' ? 'Finance / small business' : 'Keuangan / UMKM', creator: language === 'en' ? 'Creator' : 'Kreator', engineer: language === 'en' ? 'Technician / engineer' : 'Teknisi / engineer', other: language === 'en' ? 'Other' : 'Lainnya' } as Record<string, string>)[option]}</option>)}
+          </select></label>
+          {profession && <button type="button" onClick={() => { setProfession(''); localStorage.removeItem('fwt.profession.v1'); }} className="rounded-lg px-3 py-2 text-sm text-slate-600 underline">{language === 'en' ? 'Clear selection' : 'Hapus pilihan'}</button>}</div>
+          <p className="mt-2 text-xs text-slate-500">{language === 'en' ? 'Suggestions only reorder and label tools; no tools are hidden.' : 'Profesi hanya mengurutkan dan memberi label saran; semua alat tetap tersedia.'}</p>
+        </section>}
+        {suggestedTools.length > 0 && <section className="mb-6 rounded-2xl border border-blue-100 bg-blue-50/50 p-4"><h2 className="font-semibold text-slate-900">{language === 'en' ? 'For your profession' : 'Untuk profesimu'}</h2><div className="mt-3 flex flex-wrap gap-2">{suggestedTools.slice(0, 8).map((tool) => <button key={tool.id} type="button" onClick={() => rememberTool(tool.id)} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-blue-300">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</button>)}</div><p className="mt-2 text-xs text-slate-500">{language === 'en' ? 'All other tools remain available in their categories.' : 'Semua alat lain tetap tersedia di kategorinya.'}</p></section>}
+        {favorites.length > 0 && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-semibold text-slate-900">{language === 'en' ? 'Favorites' : 'Favorit'}</h2><div className="mt-3 flex flex-wrap gap-2">{favorites.map((id) => TOOLS.find((tool) => tool.id === id)).filter((tool): tool is ToolItem => Boolean(tool)).map((tool) => <button key={tool.id} type="button" onClick={() => rememberTool(tool.id)} className="rounded-full border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">★ {language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</button>)}</div></section>}
+        {recent.length > 0 && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4"><h2 className="font-semibold text-slate-900">{language === 'en' ? 'Recently used' : 'Terakhir dipakai'}</h2><div className="mt-3 flex flex-wrap gap-2">{recent.map((id) => TOOLS.find((tool) => tool.id === id)).filter((tool): tool is ToolItem => Boolean(tool)).map((tool) => <button key={tool.id} type="button" onClick={() => rememberTool(tool.id)} className="rounded-full border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</button>)}</div></section>}
         <section ref={groupsRef} className="scroll-mt-8">
         <div className="mb-5">
           <h2 className="text-xl font-semibold tracking-tight text-slate-900">{t.categories}</h2>
@@ -345,6 +405,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           })}
         </div>
         </section>
+        </>
       ) : (
         <>
           {!query && activeGroup && (
@@ -364,19 +425,21 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 const isChristmas = seasonalTheme === 'christmas';
                 const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
                 return (
+                <div key={tool.id} className="relative">
                 <button
-                  key={tool.id}
                   type="button"
-                  onClick={() => onSelectTool(tool.id)}
+                  onClick={() => rememberTool(tool.id)}
                   className={`tool-card group relative isolate min-h-32 rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
                   {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
                   {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
                   <ToolIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={70} strokeWidth={1.2} aria-hidden="true" />
                   <span className="relative z-10 text-xs font-medium text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span>
-                  <span className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
+                  <span id={`tool-title-${tool.id}`} className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
                   <span className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{language === 'en' ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
                 </button>
+                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="absolute right-3 top-3 z-20 rounded-full border border-slate-200 bg-white p-2 text-amber-600 shadow-sm hover:bg-amber-50"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
+                </div>
                 );
               })}
             </div>
@@ -385,6 +448,13 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           )}
         </>
       )}
+      {paletteOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setSearch(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
+          <ul id="tool-palette-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">{paletteResults.slice(0, 12).map((tool, index) => <li key={tool.id} id={`palette-${tool.id}`} role="option" aria-selected={index === paletteIndex}><button type="button" onMouseEnter={() => setPaletteIndex(index)} onClick={() => { rememberTool(tool.id); setPaletteOpen(false); setSearch(''); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left ${index === paletteIndex ? 'bg-blue-50 text-blue-900' : 'text-slate-700 hover:bg-slate-50'}`}><span><span className="block text-sm font-medium">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span><span className="mt-0.5 block text-xs text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span></span>{recent.includes(tool.id) && <span className="text-xs text-slate-500">{language === 'en' ? 'Recent' : 'Terakhir dipakai'}</span>}</button></li>)}{paletteResults.length === 0 && <li className="p-4 text-sm text-slate-500">{t.notFound}</li>}</ul>
+          <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">↑ ↓ {language === 'en' ? 'to move' : 'untuk memilih'} · Enter {language === 'en' ? 'to open' : 'untuk membuka'} · Esc {language === 'en' ? 'to close' : 'untuk menutup'}</p>
+        </section>
+      </div>}
     </div>
   );
 }

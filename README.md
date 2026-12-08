@@ -151,6 +151,7 @@ npm run github:roadmap
 | **33. Timer & Stopwatch** | Jalankan hitung mundur atau stopwatch lokal yang akurat saat tab berada di latar. |
 | **34. Kalkulator Tanggal & Hari Kerja** | Hitung selisih tanggal atau tambah hari kerja dengan akhir pekan dan hari libur kustom. |
 | **35. Konversi Satuan Laboratorium** | Ubah satuan glukosa, kreatinin, kolesterol, hemoglobin, dan HbA1c di submenu Fungsi Organ & Lab. Konversi lokal, tanpa menyimpan hasil pasien. |
+| **36. Personalisasi Dashboard** | Tandai favorit, buka 8 alat terakhir, urutkan saran menurut profesi tanpa menyembunyikan alat, dan cari alat lewat Ctrl/Cmd+K atau kolom pencarian di perangkat sentuh. Pengaturan ikut backup lokal. |
 
 ### Suite dan modul tambahan
 

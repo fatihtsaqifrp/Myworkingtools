@@ -19,6 +19,7 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 
 ## Fitur baru
 
+- Dashboard discovery: favorit, maksimal 8 alat terakhir, saran Mode Profesi yang tidak menyembunyikan alat, dan command palette fuzzy ID/EN (Ctrl/Cmd+K; kolom pencarian membuka palette di perangkat sentuh). Preferensi lokal tervalidasi dan ikut backup. Clean install 733 paket/0 advisori, build, 64/64 unit, smoke Wave 1, browser keyboard/touch, ID/EN dan lebar 360/1280 lulus. Screenshot dashboard bersih dibanding baseline; hanya baris personalisasi baru muncul, kategori dan gaya lama tetap sama.
 - Konversi Satuan Laboratorium: tersedia di Kesehatan → Fungsi Organ & Lab. Mendukung glukosa, kreatinin, kolesterol total, hemoglobin, dan HbA1c; rumus serta sumber tampil, data tidak disimpan. Unit test angka acuan 2/2 dan build lulus; production browser smoke awal diuji ID/mobile serta contoh glukosa dan HbA1c. Cek bersih kedua dan perbandingan dashboard masih belum dilakukan.
 
 - Gelombang 1: Pembuat Password dan Kalkulator Usia sudah tersedia di menu Lainnya. Pembuat Password memakai Web Crypto; Kalkulator Usia menghitung usia kalender, total hari, dan ulang tahun berikutnya secara lokal.

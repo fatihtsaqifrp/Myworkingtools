@@ -67,3 +67,13 @@ test('includes and validates versioned Quick Notes data in site backups', () => 
   valid.data.localStorage['fwt.quick-notes.v1'] = JSON.stringify({ version: 1, notes: [{ id: 'n1', title: '', body: '', tags: [], pinned: false, updatedAt: '2026-12-08T10:00:00.000Z' }] });
   assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.quick-notes\.v1/);
 });
+
+test('backs up dashboard favorites, recents, and profession with validation', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.favorites.v1'] = JSON.stringify(['merge']);
+  valid.data.localStorage['fwt.recent.v1'] = JSON.stringify(['crop']);
+  valid.data.localStorage['fwt.profession.v1'] = JSON.stringify('teacher');
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.recent.v1'] = JSON.stringify(Array.from({ length: 9 }, (_, i) => `tool-${i}`));
+  assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.recent\.v1/);
+});

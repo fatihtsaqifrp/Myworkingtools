@@ -170,3 +170,10 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan kartu di Lainnya dan layar kalkulator selisih/hari kerja dengan akhir pekan serta hari libur kustom.
 - Peringatan ditampilkan untuk tahun yang belum memiliki daftar hari libur terverifikasi; tidak ada tanggal perkiraan yang dimuat.
 - Tidak mengubah CSS/token/tema bersama.
+# 2026-12-08 — Dashboard discovery
+
+- Tambah satu baris petunjuk pintasan dan kontrol profesi di bawah hero dashboard. Bagian saran profesi/favorit/terakhir dipakai baru muncul sesudah pengguna mengaturnya atau membuka alat.
+- Kartu alat di daftar kategori sekarang memiliki tombol bintang; tombol buka kartu tetap menjalankan alat. Di perangkat sentuh, kolom pencarian membuka command palette; keyboard Ctrl/Cmd+K membuka palette di semua ukuran.
+- Screenshot dashboard bersih ID terang 360 px dibanding baseline. Hero, kategori, kartu, warna, tipografi, dan jarak yang sudah ada tetap sama; penambahan baris membuat kategori turun sedikit. Screenshot detail ada di `test-artifacts/dashboard-discovery-default-mobile.png` dan `test-artifacts/dashboard-discovery-default-desktop.png`.
+- Tidak mengubah stylesheet global, konfigurasi Tailwind, tema, atau komponen bersama.
+

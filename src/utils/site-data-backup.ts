@@ -27,6 +27,9 @@ const STORAGE_KEYS = [
   'office.docs.similarity.mode',
   'fwt.todo-habits.v1',
   'fwt.quick-notes.v1',
+  'fwt.favorites.v1',
+  'fwt.recent.v1',
+  'fwt.profession.v1',
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
   'office.docs.title',
@@ -34,12 +37,15 @@ const STRING_STORAGE_KEYS = new Set([
   'office.slides.theme',
   'office.slides.font',
   'office.docs.similarity.mode',
+  'fwt.profession.v1',
 ]);
 const ARRAY_STORAGE_KEYS = new Set([
   'office.sheets.rows',
   'office.slides.items',
   'fatihworkingtools:menstrual-tracker:v1',
   'fwt-friendship-tracker-v1',
+  'fwt.favorites.v1',
+  'fwt.recent.v1',
 ]);
 const MAX_BACKUP_BYTES = 100 * 1024 * 1024;
 
@@ -128,6 +134,8 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (key === 'office.docs.similarity.latest' && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.todo-habits.v1' && !validateTodoData(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.quick-notes.v1' && !validateQuickNotes(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
+    if ((key === 'fwt.favorites.v1' || key === 'fwt.recent.v1') && (!Array.isArray(parsed) || parsed.some((id) => typeof id !== 'string') || (key === 'fwt.recent.v1' && parsed.length > 8))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
+    if (key === 'fwt.profession.v1' && !['teacher', 'student', 'health', 'business-it', 'admin-hr', 'finance-sme', 'creator', 'engineer', 'other'].includes(String(parsed))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
   }
   if (data.finance !== null && data.finance !== undefined) {
     if (typeof data.finance !== 'object' || Array.isArray(data.finance)) throw new Error('Data keuangan dalam backup tidak valid.');
