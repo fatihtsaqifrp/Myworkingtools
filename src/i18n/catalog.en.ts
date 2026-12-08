@@ -53,6 +53,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'split-bill': { title: 'Split a Bill', description: 'Split items, calculate tax and tip, then share each person’s total.' },
   'friendship-tracker': { title: 'Relationship Journal', description: 'Reflect on relationships and keep private notes on your device.' },
   'password-generator': { title: 'Password Generator', description: 'Create a secure random password locally and copy or download it.' },
+  'age-calculator': { title: 'Age Calculator', description: 'Calculate calendar age, total days, and the next birthday locally.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

@@ -50,7 +50,8 @@ export type ToolId =
   | 'split-bill'
   | 'friendship-tracker'
   | 'site-backup'
-  | 'password-generator';
+  | 'password-generator'
+  | 'age-calculator';
 
 export interface ToolMetadata {
   id: ToolId;

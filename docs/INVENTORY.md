@@ -28,6 +28,7 @@ Inventaris ini diambil dari README, `src/types/index.ts`, `src/components/tools/
 | Photobox | `PhotoboxTool.tsx`, `src/workers/photobox-video.worker.ts` | Foto, kolase, video |
 | Pemendek Link | `LinkShortenerTool.tsx`, `server/short-links.mjs`, `/api/short-links` | Link sementara di memori server |
 | Pembuat Password | `PasswordGeneratorTool.tsx`, `src/utils/password-generator.mjs` | Password acak lokal memakai Web Crypto; output sementara tidak disimpan |
+| Kalkulator Usia | `AgeCalculatorTool.tsx`, `src/utils/age-calculator.mjs` | Hitung umur kalender dan ulang tahun; seluruh data hanya di memori browser |
 | Konversi Dokumen | `DocumentConverterTool.tsx`, `/api/convert-cloud` | PDF/Word/Excel/PowerPoint/gambar; lokal atau CloudConvert |
 | Office Suite | `OfficeSuiteTool.tsx` | Editor dokumen, spreadsheet, presentasi |
 | AI Research Studio | `office/ResearchStudioTool.tsx`, `/api/ai/research`, `/api/ai/jobs/:id` | Analisis dokumen dengan persetujuan |

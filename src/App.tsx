@@ -44,6 +44,7 @@ const FriendshipTrackerTool = lazy(() => import('./components/tools/FriendshipTr
 const PhotoboxTool = lazy(() => import('./components/tools/PhotoboxTool').then((module) => ({ default: module.PhotoboxTool })));
 const LinkShortenerTool = lazy(() => import('./components/tools/LinkShortenerTool').then((module) => ({ default: module.LinkShortenerTool })));
 const PasswordGeneratorTool = lazy(() => import('./components/tools/PasswordGeneratorTool').then((module) => ({ default: module.PasswordGeneratorTool })));
+const AgeCalculatorTool = lazy(() => import('./components/tools/AgeCalculatorTool').then((module) => ({ default: module.AgeCalculatorTool })));
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -235,6 +236,7 @@ function AppContent() {
               {activeTool === 'link-shortener' && <LinkShortenerTool />}
               {activeTool === 'site-backup' && <SiteDataBackupTool />}
               {activeTool === 'password-generator' && <PasswordGeneratorTool />}
+              {activeTool === 'age-calculator' && <AgeCalculatorTool />}
               </div>
             </Suspense>
           </div>

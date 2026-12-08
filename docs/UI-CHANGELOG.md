@@ -125,3 +125,9 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Menambahkan alat mandiri di kategori Lainnya dengan panjang 4–128, pemilihan huruf/angka/simbol, opsi hindari karakter serupa, salin, dan unduh teks.
 - Password dibuat hanya setelah klik, memakai `crypto.getRandomValues`; aplikasi tidak memakai API, storage, atau logging untuk password. UI memperingatkan file teks unduhan tidak dienkripsi.
 - Mengikuti kelas Tailwind dan pola tombol/form yang telah ada. Tidak mengubah stylesheet, token, tema, atau komponen bersama.
+
+# 2026-12-08 — Kalkulator Usia
+
+- Menambahkan alat lokal untuk menghitung usia tahun/bulan/hari, total hari, dan ulang tahun berikutnya; pengguna dapat memasukkan tanggal acuan historis.
+- Menyediakan contoh, validasi tanggal lahir di masa depan, salin, unduh TXT, dan reset dalam ID/EN. Tahun kabisat menggunakan 28 Februari sebagai ulang tahun di tahun nonkabisat.
+- Menggunakan kelas dan pola UI yang sudah ada; tidak mengubah stylesheet, token, tema, atau komponen bersama.

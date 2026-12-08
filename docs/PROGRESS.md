@@ -17,8 +17,12 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 - `render.yaml`, `.env.example`, README, serta docs deployment/API/key usage mencantumkan nama key dan aturan penyimpanan.
 - Verifikasi mock otomatis mencakup key invalid, lane tanpa key, failover 503 dan 429, fallback habis, cooldown, `retryAfter`, serta health redacted. Provider Gemini nyata belum dites dengan secret produksi; setelah key dipasang, cek status dan akses/kuota Render tanpa mengirim data pribadi.
 
-## Selesai
+## Fitur baru
 
+- Gelombang 1: Pembuat Password dan Kalkulator Usia sudah tersedia di menu Lainnya. Pembuat Password memakai Web Crypto; Kalkulator Usia menghitung usia kalender, total hari, dan ulang tahun berikutnya secara lokal.
+- Kalkulator Usia: spec dibuat sebelum kode; `npm ci` bersih, unit test, production UI smoke ID/EN, clipboard/unduhan/reset, layout 360/1280 px, dan build lulus. Screenshot alat baru diinspeksi; tidak ada baseline lama untuk dibandingkan.
+
+## Selesai
 - Fase 0: fetch berhasil; baseline branch/commit ditetapkan; tidak ada perubahan lokal yang belum di-push; 200 screenshot disimpan lokal dan artefak di-ignore.
 - Capture baseline diulang dari build v1.0.2.22 dengan seed kutipan deterministik.
 - `npm ci` dan baseline `npm run build` selesai dengan kode keluar 0.
@@ -85,6 +89,7 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 
 ## Belum dikerjakan
 
+- Fitur Gelombang 1 lainnya, Gelombang 2, dan Gelombang 3 dari spesifikasi belum diimplementasikan.
 - Screenshot perubahan awal sejumlah alat PDF dan batch delapan panduan sudah dibandingkan; screenshot seluruh temuan yang tersisa belum selesai.
 - Perbaikan temuan dan gerbang Fase 2.
 - Gelombang 1, Gelombang 2, Gelombang 3.
@@ -95,5 +100,3 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 1. Tambahkan langkah dan contoh pada alat P1 yang masih tercatat di `docs/AUDIT.md`.
 2. Lengkapi uji batas/error/cancel, bahasa, mobile, storage/restore, kamera/format khusus, job expiry, dan screenshot pascaperbaikan.
 3. Lengkapi/perbaiki temuan P0/P1 satu per satu, jalankan semua tes ulang, lalu nilai gerbang Fase 2. Tidak ada fitur Gelombang dimulai sebelum gate.
-
-Belum ada fitur baru yang dimulai. Perbaikan produk menunggu penyelesaian audit Fase 1.

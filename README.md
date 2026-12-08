@@ -142,6 +142,7 @@ npm run github:roadmap
 | **24. Pemendek Link** | Buat link singkat dengan akhiran acak atau custom. Pemetaan disimpan sementara di memori server dan hilang saat server restart/deploy. |
 | **25. Photobox** | Ambil Live Photo, pilih template grid termasuk empat desain baru, tambahkan efek flash putih opsional, lalu unduh hasil sebagai grid JPEG atau MP4. |
 | **26. Pembuat Password** | Buat password acak secara lokal dengan Web Crypto, pilih panjang dan jenis karakter, lalu salin atau unduh sebagai teks. |
+| **27. Kalkulator Usia** | Hitung usia tahun/bulan/hari, total hari, dan ulang tahun berikutnya dari tanggal kalender secara lokal. |
 
 ### Suite dan modul tambahan
 

@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}), args: ['--no-sandbox'] });
+try {
+  const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 360, height: 820 } });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('fwt-language', 'en'));
+  const pageErrors = []; const externalRequests = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('request', (request) => { if (!new URL(request.url()).host.startsWith('127.0.0.1')) externalRequests.push(request.url()); });
+  await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/', { waitUntil: 'networkidle' });
+  await page.locator('input[type="search"]').fill('age calculator');
+  await page.getByRole('button', { name: /Age Calculator/ }).click();
+  await page.getByText('Enter a birth date to see the result.').waitFor({ state: 'visible' });
+  await page.getByLabel('Date of birth').fill('2000-06-15');
+  await page.getByLabel('Calculate age on').fill('2026-06-15');
+  await page.getByRole('button', { name: 'Calculate age' }).click();
+  await page.getByText('26 years, 0 months, 0 days').waitFor({ state: 'visible' });
+  await page.getByText('9,496', { exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no mobile overflow');
+  await page.getByRole('button', { name: 'Copy result' }).click();
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(clipboard, /26 years, 0 months, 0 days/);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download TXT' }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), 'hasil-kalkulator-usia.txt');
+  assert.equal(await readFile(await download.path(), 'utf8'), clipboard);
+
+  await page.getByLabel('Date of birth').fill('2027-01-01');
+  await page.getByRole('button', { name: 'Calculate age' }).click();
+  await page.getByRole('status').filter({ hasText: 'Date of birth cannot be after the reference date.' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Try with example' }).click();
+  await page.getByRole('heading', { name: 'Age Calculator', level: 1 }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
+  await page.getByRole('button', { name: /Semua Alat/ }).click();
+  await page.locator('input[type="search"]').fill('Kalkulator Usia');
+  await page.getByRole('button', { name: /Kalkulator Usia/ }).click();
+  await page.getByRole('heading', { name: 'Kalkulator Usia', level: 1 }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no desktop overflow');
+  assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join('; ')}`);
+  assert.deepEqual(externalRequests, [], `external requests: ${externalRequests.join('; ')}`);
+  console.log('Age calculator production smoke passed: ID/EN, age/date, future-date validation, clipboard, download, reset, and 360/1280px layout.');
+  await context.close();
+} finally { await browser.close(); }

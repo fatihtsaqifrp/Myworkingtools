@@ -1,6 +1,6 @@
 # Catatan Verifikasi
 
-Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis. Layanan eksternal hanya dites melalui mock lokal; tidak ada API key atau file pribadi sungguhan.
+Tanggal pembaruan: 2026-12-08 (Asia/Jakarta). Semua tes memakai fixture sintetis. Layanan eksternal hanya dites melalui mock lokal; tidak ada API key atau file pribadi sungguhan.
 
 ## Regresi lintas aplikasi
 
@@ -18,6 +18,7 @@ Tanggal pembaruan: 2026-12-06 (Asia/Jakarta). Semua tes memakai fixture sintetis
 | Infrastruktur Gemini bernama | `node tests/server-ai-smoke.mjs` | ✅ enam status lane di health; key invalid; key primary kosong; failover 503/429; cooldown primary/fallback; 429 + `retryAfter` bila keduanya habis; tidak ada panggilan Google nyata |
 | API umum | Node fetch terhadap `npm start` | ✅ health, buat/ikuti short link, job tidak dikenal 404, iLogbook nonaktif memberi 503 |
 | Pembuat Password | Cek 1: `node --test tests/password-generator.test.mjs`, `node tests/password-generator-smoke.mjs`, `npm run build`. Cek 2: `npm ci`, build ulang, unit test 32/32, smoke Playwright dengan profil browser baru. | ✅ Pembuatan dan pilihan karakter, hindari karakter serupa, clipboard + baca balik, isi unduhan `.txt`, reset, pencarian ID/EN, lebar 360 px dan 1280 px tanpa overflow, tanpa page error/request eksternal. Screenshot dashboard desktop/mobile cocok polanya dengan baseline; hitungan kategori Lainnya bertambah satu kartu seperti diharapkan. Layar alat baru tidak memiliki baseline lama; screenshot desktop/mobile diinspeksi dan disimpan lokal. File unduhan tidak dienkripsi dan diberi peringatan. |
+| Kalkulator Usia | `node --test tests/age-calculator.test.mjs`; `node tests/age-calculator-smoke.mjs` pada production build | ✅ Install bersih, build, unit 3/3, dan production smoke: acuan tanggal tetap dan tepi bulan/kabisat, validasi masa depan, clipboard + baca balik, isi unduhan TXT, reset, pencarian ID/EN, lebar 360/1280 px, tanpa page error/request eksternal. Screenshot alat baru diinspeksi; tidak ada baseline lama. |
 
 ## Smoke alur inti pada build produksi
 
