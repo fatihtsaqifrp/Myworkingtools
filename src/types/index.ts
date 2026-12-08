@@ -60,6 +60,8 @@ export type ToolId =
   | 'timer-stopwatch'
   | 'date-workday'
   | 'education-groups'
+  | 'study-cards'
+  | 'spin-wheel'
   | 'invoice-receipt';
 
 export interface ToolMetadata {

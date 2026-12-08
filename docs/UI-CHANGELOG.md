@@ -225,3 +225,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Tambahkan pencarian pada daftar 13 alat dalam suite Engineering dan pesan jelas saat tidak ada hasil. Daftar tetap bisa digulir di layar kecil.
 - Setiap alat kini menjelaskan kegunaan, langkah penggunaan, bentuk hasil, dan catatan asumsi/perkiraan. Perubahan terbatas di halaman suite; kategori dashboard dan gaya bersama tidak diubah.
 
+# 2026-12-08 — Kartu Belajar dan Spin Wheel
+
+- Tambahkan dua kartu alat di kategori Pendidikan. Kartu Belajar punya dek tanya-jawab, mode belajar/kuis dan contoh; Spin Wheel memperlihatkan pilihan pada irisan warna dan hasil setelah animasi.
+- Tidak mengubah navigasi kategori atau gaya kartu yang sudah ada. Data kartu belajar tetap lokal dan dapat dicadangkan; daftar roda tidak disimpan.
+

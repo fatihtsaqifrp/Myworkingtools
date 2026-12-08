@@ -155,6 +155,8 @@ npm run github:roadmap
 | **37. Pengacak Kelompok & Undian** | Tempel nama atau impor CSV/Excel, bagi secara seimbang berdasarkan jumlah kelompok atau ukuran, ulangi dengan seed, dan ekspor CSV/JSON. Semua berjalan lokal. |
 | **38. Invoice & Kwitansi** | Buat invoice atau kwitansi dengan item, diskon, tarif pajak pilihanmu, pembulatan transparan, draf lokal, logo/TTD opsional, dan PDF A4. |
 | **39. Lihat & Hapus Metadata PDF** | Periksa Info/XMP umum lalu simpan salinan tanpa metadata tersebut; proses lokal dan hasil dibaca ulang. |
+| **40. Kartu Belajar & Kuis** | Buat kartu pertanyaan-jawaban, tambah banyak sekaligus, belajar dengan kartu balik, dan uji ingatan lewat kuis. Data tersimpan lokal, ikut backup, dan dapat diimpor/ekspor sebagai JSON. |
+| **41. Spin Wheel · Roda Pilihan** | Tulis 2–16 pilihan lalu putar roda untuk menentukan nama, menu, atau giliran secara acak. Berjalan lokal tanpa menyimpan daftar. |
 
 ### Suite dan modul tambahan
 

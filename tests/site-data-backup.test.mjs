@@ -103,3 +103,11 @@ test('backs up and validates versioned daily menstrual logs', () => {
   malformed.data.localStorage['fwt.menstrual-daily.v1'] = JSON.stringify([{ date: '2026-02-30', flow: 'Sedang', symptoms: [], note: '' }]);
   assert.throws(() => validateSiteBackupSnapshot(malformed), /Tanggal catatan harian/);
 });
+
+test('backs up and validates versioned study cards', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.study-cards.v1'] = JSON.stringify([{ id: 'card-1', front: 'Pertanyaan', back: 'Jawaban' }]);
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  valid.data.localStorage['fwt.study-cards.v1'] = JSON.stringify([{ id: 'card-1', front: '', back: 'Jawaban' }]);
+  assert.throws(() => validateSiteBackupSnapshot(valid), /Pertanyaan dan jawaban wajib diisi/);
+});

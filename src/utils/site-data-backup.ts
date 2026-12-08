@@ -13,6 +13,7 @@ import { validateQuickNotes } from './quick-notes.mjs';
 import { validateTemplateLibrary } from './document-templates.mjs';
 import { validateInvoiceDraft } from './invoice.mjs';
 import { validateMenstrualDailyLogs } from './menstrual-daily.mjs';
+import { validateStudyCards } from './study-cards.mjs';
 
 type ResearchPage = { file: string; page: number; text: string };
 type ResearchDocument = { id: string; name: string; pages: ResearchPage[] };
@@ -37,6 +38,7 @@ const STORAGE_KEYS = [
   'fwt.document-templates.v1',
   'fwt.invoice.v1',
   'fwt.invoice-sequence.v1',
+  'fwt.study-cards.v1',
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
   'office.docs.title',
@@ -51,6 +53,7 @@ const ARRAY_STORAGE_KEYS = new Set([
   'office.slides.items',
   'fatihworkingtools:menstrual-tracker:v1',
   'fwt.menstrual-daily.v1',
+  'fwt.study-cards.v1',
   'fwt-friendship-tracker-v1',
   'fwt.favorites.v1',
   'fwt.recent.v1',
@@ -147,6 +150,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (key === 'fwt.document-templates.v1' && !validateTemplateLibrary(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.invoice.v1' && !validateInvoiceDraft(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.menstrual-daily.v1') validateMenstrualDailyLogs(parsed);
+    if (key === 'fwt.study-cards.v1') validateStudyCards(parsed);
     if (key === 'fwt.invoice-sequence.v1') { const counter = parsed as { version?: unknown; year?: unknown; sequence?: unknown } | null; if (!counter || counter.version !== 1 || !Number.isInteger(counter.year) || !Number.isInteger(counter.sequence) || Number(counter.sequence) < 0) throw new Error(`Nilai ${key} dalam backup tidak valid.`); }
   }
   if (data.finance !== null && data.finance !== undefined) {
