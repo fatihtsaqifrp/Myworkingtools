@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `a17fb8c` · `v1.0.43.0` — Tambahkan pemeriksa dan pembersih metadata PDF
 - 2026-12-08 · `5ddcc9f` · `v1.0.42.0` — Tambahkan fitur invoice dan kwitansi PDF
 - 2026-12-08 · `1a12163` · `v1.0.41.0` — Tambah pengacak kelompok untuk Pendidikan
 - 2026-12-08 · `c51d69d` · `v1.0.40.0` — Tambah pustaka template dokumen lokal
