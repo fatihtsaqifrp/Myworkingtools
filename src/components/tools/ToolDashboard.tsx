@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive,
+  ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt,
   type LucideIcon,
@@ -69,6 +69,8 @@ const TOOLS: ToolItem[] = [
   { id: 'site-backup', title: 'Backup lokal', description: 'Unduh dan pulihkan data situs melalui file backup di perangkatmu.', group: 'Lainnya' },
   { id: 'password-generator', title: 'Pembuat Password', description: 'Buat password acak yang aman langsung di perangkatmu.', group: 'Lainnya' },
   { id: 'age-calculator', title: 'Kalkulator Usia', description: 'Hitung usia, jumlah hari, dan ulang tahun berikutnya.', group: 'Lainnya' },
+  { id: 'terbilang', title: 'Terbilang', description: 'Ubah angka menjadi kata Bahasa Indonesia, termasuk nominal dan desimal.', group: 'Lainnya' },
+  { id: 'dev-utilities', title: 'Timestamp, UUID & Cron', description: 'Ubah waktu, buat UUID, dan pahami jadwal cron.', group: 'Engineering' },
   { id: 'engineering-data', title: 'Grafik Data', description: 'Ubah file tabel jadi grafik yang mudah dibaca.', group: 'Engineering' },
   { id: 'engineering-math', title: 'Kalkulator Rumus', description: 'Hitung grafik dan persamaan dengan contoh siap pakai.', group: 'Engineering' },
   { id: 'engineering-units', title: 'Konversi Satuan', description: 'Samakan satuan suhu, energi, tekanan, dan lainnya.', group: 'Engineering' },
@@ -195,7 +197,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   finance: Wallet,
   'finance-personal': Wallet,
   'finance-business': Wallet,
-  'split-bill': Receipt, photobox: Camera, 'link-shortener': Link2, 'site-backup': HardDrive, 'password-generator': KeyRound, 'age-calculator': CalendarDays,
+  'split-bill': Receipt, photobox: Camera, 'link-shortener': Link2, 'site-backup': HardDrive, 'password-generator': KeyRound, 'age-calculator': CalendarDays, terbilang: Hash, 'dev-utilities': Clock3,
 };
 
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {

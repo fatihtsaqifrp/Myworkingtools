@@ -59,6 +59,8 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'site-backup': { label: 'DRIVE', color: 'text' },
   'password-generator': { label: 'LOCAL', color: 'text' },
   'age-calculator': { label: 'LOCAL', color: 'text' },
+  terbilang: { label: 'LOCAL', color: 'text' },
+  'dev-utilities': { label: 'LOCAL', color: 'text' },
 };
 
 export function getToolFileFormat(toolId: ToolId): ToolFileFormat {

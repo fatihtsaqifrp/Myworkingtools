@@ -45,6 +45,9 @@ const PhotoboxTool = lazy(() => import('./components/tools/PhotoboxTool').then((
 const LinkShortenerTool = lazy(() => import('./components/tools/LinkShortenerTool').then((module) => ({ default: module.LinkShortenerTool })));
 const PasswordGeneratorTool = lazy(() => import('./components/tools/PasswordGeneratorTool').then((module) => ({ default: module.PasswordGeneratorTool })));
 const AgeCalculatorTool = lazy(() => import('./components/tools/AgeCalculatorTool').then((module) => ({ default: module.AgeCalculatorTool })));
+const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then((module) => ({ default: module.TerbilangTool })));
+const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
+
 
 const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-data': 0,
@@ -237,6 +240,8 @@ function AppContent() {
               {activeTool === 'site-backup' && <SiteDataBackupTool />}
               {activeTool === 'password-generator' && <PasswordGeneratorTool />}
               {activeTool === 'age-calculator' && <AgeCalculatorTool />}
+              {activeTool === 'terbilang' && <TerbilangTool />}
+              {activeTool === 'dev-utilities' && <DevUtilitiesTool />}
               </div>
             </Suspense>
           </div>

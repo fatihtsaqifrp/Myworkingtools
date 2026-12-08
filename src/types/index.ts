@@ -51,7 +51,9 @@ export type ToolId =
   | 'friendship-tracker'
   | 'site-backup'
   | 'password-generator'
-  | 'age-calculator';
+  | 'age-calculator'
+  | 'terbilang'
+  | 'dev-utilities';
 
 export interface ToolMetadata {
   id: ToolId;

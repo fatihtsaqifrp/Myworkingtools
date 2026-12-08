@@ -66,3 +66,4 @@ Mock tidak menggantikan uji provider sungguhan. Tanpa key aktif provider, kode a
 - Screenshot Research Studio setelah consent dibandingkan pada empat variasi ukuran/tema. Tinggi berubah akibat teks peringatan dan checkbox yang memang ditambahkan. Tidak ada file stylesheet, design token, atau gaya bersama diubah. Perubahan alur dicatat di `docs/UI-CHANGELOG.md`.
 
 Gate Fase 2: **belum lulus**. Sisa daftar di atas dan P1 pada `docs/AUDIT.md` harus ditutup atau memiliki alasan teknis tertulis sebelum masuk Fase 2.
+| Terbilang | `node --test tests/terbilang.test.mjs`; production smoke | ⚠️ Unit lulus; smoke UI cek 2 dan screenshot belum dijalankan. |

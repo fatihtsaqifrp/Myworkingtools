@@ -100,3 +100,4 @@ Terakhir diperbarui: 2026-12-08 (Asia/Jakarta)
 1. Tambahkan langkah dan contoh pada alat P1 yang masih tercatat di `docs/AUDIT.md`.
 2. Lengkapi uji batas/error/cancel, bahasa, mobile, storage/restore, kamera/format khusus, job expiry, dan screenshot pascaperbaikan.
 3. Lengkapi/perbaiki temuan P0/P1 satu per satu, jalankan semua tes ulang, lalu nilai gerbang Fase 2. Tidak ada fitur Gelombang dimulai sebelum gate.
+- Terbilang dan Timestamp/UUID/Cron Gelombang 1: spesifikasi ditulis sebelum kode; unit 6/6, production smoke, dan build lulus. Menu ID/EN sudah tersedia. Cek kedua selesai dari `npm ci` bersih dan konteks browser baru; dashboard dibanding baseline, screenshot alat baru diinspeksi. Cron tetap tidak mendukung nama bulan/hari dan makro khusus.

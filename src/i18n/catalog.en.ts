@@ -54,6 +54,8 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'friendship-tracker': { title: 'Relationship Journal', description: 'Reflect on relationships and keep private notes on your device.' },
   'password-generator': { title: 'Password Generator', description: 'Create a secure random password locally and copy or download it.' },
   'age-calculator': { title: 'Age Calculator', description: 'Calculate calendar age, total days, and the next birthday locally.' },
+  terbilang: { title: 'Number to Words', description: 'Convert numbers to Indonesian words, including currency and decimals.' },
+  'dev-utilities': { title: 'Timestamp, UUID, and Cron', description: 'Convert timestamps, generate UUIDs, and explain cron schedules locally.' },
 };
 
 export const groupCatalogEN: Record<string, { name: string; description: string }> = {

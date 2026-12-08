@@ -72,3 +72,5 @@ Catatan: Tool menu mencantumkan 25 alat inti sesuai README. `ToolId` tambahan (`
 ## Environment variable yang dibaca server
 
 `PORT`, `ILOGBOOK_PORT`, `THEME_ADMIN_KEY`, `WITHOUTBG_API_KEY`, `OCR_SPACE_API_KEY`, `GEMINI_API_KEY`, `GEMINI_RESEARCH_API_KEY`, `GEMINI_SIMILARITY_API_KEY`, `GEMINI_TOOLS_API_KEY`, `GEMINI_MEDIA_API_KEY`, `GEMINI_FALLBACK_API_KEY`, `GEMINI_MODEL`, `GEMINI_MODEL_<LANE>`, `CLOUDCONVERT_API_KEY`, `RENDER_GIT_COMMIT`, `ENABLE_ILOGBOOK_AUTOMATION`. Server child process juga meneruskan URL lokal `AI_FINANCE_URL` dan variabel koneksi otomasi sesuai konfigurasi di `server/index.mjs`.
+| Terbilang | `TerbilangTool.tsx`, `src/utils/terbilang.mjs` | Mengubah angka ke kata Bahasa Indonesia, lokal tanpa penyimpanan |
+| Utilitas Timestamp/UUID/Cron | `DevUtilitiesTool.tsx`, `src/utils/dev-utilities.mjs` | Konversi waktu, UUID v4, dan jadwal cron lima kolom, lokal |

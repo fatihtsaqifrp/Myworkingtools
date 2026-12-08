@@ -143,6 +143,8 @@ npm run github:roadmap
 | **25. Photobox** | Ambil Live Photo, pilih template grid termasuk empat desain baru, tambahkan efek flash putih opsional, lalu unduh hasil sebagai grid JPEG atau MP4. |
 | **26. Pembuat Password** | Buat password acak secara lokal dengan Web Crypto, pilih panjang dan jenis karakter, lalu salin atau unduh sebagai teks. |
 | **27. Kalkulator Usia** | Hitung usia tahun/bulan/hari, total hari, dan ulang tahun berikutnya dari tanggal kalender secara lokal. |
+| **28. Terbilang** | Ubah angka menjadi kata Bahasa Indonesia, termasuk desimal dan akhiran rupiah. |
+| **29. Timestamp, UUID & Cron** | Konversi epoch, buat UUID v4, dan jelaskan jadwal cron lima kolom. |
 
 ### Suite dan modul tambahan
 
