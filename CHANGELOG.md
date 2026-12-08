@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-08
 
+- 2026-12-08 · `2b9f288` · `v1.0.39.0` — Tambah favorit, mode profesi, dan pencarian cepat
 - 2026-12-08 · `90d7664` · `v1.0.38.0` — Tambahkan konversi satuan laboratorium
 - 2026-12-08 · `f438577` · `v1.0.37.0` — Tambahkan kalkulator tanggal dan hari kerja
 - 2026-12-08 · `37b3afb` · `v1.0.36.0` — Perbaiki resume timer setelah dijeda
