@@ -56,11 +56,12 @@ worker.onmessage = async ({ data }: MessageEvent<Request>) => {
     cover.drawRectangle({ x: margin, y: 300, width: W - 2 * margin, height: 160, color: white, borderColor: line, borderWidth: 0.8 });
     drawText(cover, 'TREN PEMASUKAN DAN PENGELUARAN', margin + 14, 439, 9, true);
     const maxTrend = Math.max(1, ...report.trend.flatMap((item) => [item.income, item.expense]));
+    const trendGroupWidth = report.trend.length ? (W - margin * 2 - 34) / report.trend.length : 0;
     report.trend.forEach((item, index) => {
-      const x = margin + 23 + index * 80; const barW = 17;
+      const barW = Math.max(2, Math.min(12, trendGroupWidth * 0.28)); const x = margin + 17 + index * trendGroupWidth + trendGroupWidth * 0.18;
       cover.drawRectangle({ x, y: 332, width: barW, height: Math.max(1, item.income / maxTrend * 78), color: blue });
-      cover.drawRectangle({ x: x + 22, y: 332, width: barW, height: Math.max(1, item.expense / maxTrend * 78), color: rose });
-      drawText(cover, item.label, x - 3, 318, 6.5, false, muted, 50);
+      cover.drawRectangle({ x: x + barW + 2, y: 332, width: barW, height: Math.max(1, item.expense / maxTrend * 78), color: rose });
+      if (report.trend.length <= 8 || index % Math.ceil(report.trend.length / 8) === 0 || index === report.trend.length - 1) drawText(cover, item.label, x - 4, 318, 5.4, false, muted, Math.max(18, trendGroupWidth));
     });
     cover.drawRectangle({ x: margin, y: 62, width: W - 2 * margin, height: 218, color: white, borderColor: line, borderWidth: 0.8 });
     drawText(cover, 'KATEGORI PENGELUARAN TERATAS', margin + 14, 258, 9, true);
