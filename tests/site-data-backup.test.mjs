@@ -94,3 +94,12 @@ test('backs up and validates local invoice drafts and number sequence', () => {
   valid.data.localStorage['fwt.invoice.v1'] = JSON.stringify({ version: 1, mode: 'invoice', logo: 'data:text/html;base64,AAAA' });
   assert.throws(() => validateSiteBackupSnapshot(valid), /fwt\.invoice\.v1/);
 });
+
+test('backs up and validates versioned daily menstrual logs', () => {
+  const valid = snapshot();
+  valid.data.localStorage['fwt.menstrual-daily.v1'] = JSON.stringify([{ date: '2026-12-08', flow: 'Sedang', symptoms: ['Kram'], note: '' }]);
+  assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
+  const malformed = snapshot();
+  malformed.data.localStorage['fwt.menstrual-daily.v1'] = JSON.stringify([{ date: '2026-02-30', flow: 'Sedang', symptoms: [], note: '' }]);
+  assert.throws(() => validateSiteBackupSnapshot(malformed), /Tanggal catatan harian/);
+});

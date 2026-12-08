@@ -215,3 +215,8 @@ Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode
 - Kelompokkan panel dalam dua kolom seimbang di desktop dan susun satu kolom di layar kecil.
 - Pada tema Natal, gunakan latar frosted krem-hijau, garis kartu hangat, ornamen salju yang sama dengan kartu kategori, serta aksen bintang/jam. Tema lain tetap memakai kartu netral yang ada.
 
+# 2026-12-08 — Catatan harian menstruasi
+
+- Kalender membuka form catatan satu tanggal: perdarahan, gejala, dan catatan pribadi; intensitas harian dibedakan pada kalender. Rentang siklus lama tetap tersedia untuk analisis pola.
+- Catatan harian disimpan lokal, masuk backup, dan ikut ekspor/impor `.ics`. Tidak ada perubahan tema atau stylesheet bersama.
+
