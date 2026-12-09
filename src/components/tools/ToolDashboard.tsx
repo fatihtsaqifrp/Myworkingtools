@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import SeasonalAsciiBackdrop from '../layout/SeasonalAsciiBackdrop';
 import { themeQuotes } from '../../data/theme-quotes';
 import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -129,11 +130,6 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   labour: { name: 'Hari Buruh', eyebrow: '1 MEI · HARI BURUH INTERNASIONAL', title: 'Rayakan karya,', accent: 'hargai setiap upaya.', message: 'Untuk semua tangan yang bekerja dan ide yang membuat perubahan.', stickers: ['✊', '⚙️', '🛠️', '✦', '📣', '⭐'] },
   buddhist: { name: 'Waisak 2571 BE', eyebrow: 'DAMAI · WELAS ASIH · KEBIJAKSANAAN', title: 'Selamat Hari Waisak,', accent: 'semoga damai menyertai.', message: 'Semoga cinta kasih dan kebijaksanaan tumbuh dalam keseharian.', stickers: ['🪷', '☸️', '🕯️', '✨', '🌼', '☀️'] },
   national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
-};
-
-const seasonalHeroScenes: Partial<Record<SeasonalTheme, [string, string]>> = {
-  islamic: ['☾', '🕌'], ramadan: ['🏮', '☾'], imlek: ['🐉', '🏮'], nyepi: ['🛕', '🪷'],
-  eid: ['🏮', '🕌'], christian: ['✝', '🌷'], labour: ['⚙', '✊'], buddhist: ['☸', '🪷'], national: ['🇮🇩', '⭐'],
 };
 
 function getQuoteSource(source: string, language: 'id' | 'en') {
@@ -290,52 +286,13 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
-      <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme}` : ''}`}>
-        {seasonalTheme === 'christmas' && <div className="seasonal-hero-decor seasonal-hero-decor-christmas" aria-hidden="true">
-          <div className="seasonal-garland">{Array.from({ length: 11 }, (_, index) => <span key={index} />)}</div>
-          <svg className="christmas-hero-forest" viewBox="0 0 520 300" fill="none" preserveAspectRatio="xMidYMax meet">
-            <g fill="#17633C">
-              <path d="m57 285 37-62H75l31-49H89l35-53 35 53h-17l31 49h-19l37 62H57Z" />
-              <path d="m171 288 47-80h-24l39-62h-20l43-65 43 65h-20l39 62h-24l47 80H171Z" />
-              <path d="m330 291 36-60h-18l30-48h-15l34-52 34 52h-15l30 48h-18l36 60H330Z" />
-              <path d="m0 293 27-45H14l23-38H25l27-42 27 42H67l23 38H77l27 45H0Z" />
-              <path d="m420 294 31-52h-15l25-40h-13l29-45 29 45h-13l25 40h-15l31 52h-114Z" />
-            </g>
-            <g fill="#8B5A35"><path d="M111 285h11v15h-11zM252 285h13v15h-13zM384 287h10v13h-10zM45 290h8v10h-8zM478 290h9v10h-9z" /></g>
-            <g fill="#D5B65D" opacity=".8"><circle cx="105" cy="194" r="3"/><circle cx="239" cy="166" r="3"/><circle cx="390" cy="203" r="3"/><circle cx="52" cy="245" r="2.5"/><circle cx="476" cy="246" r="2.5"/></g>
-          </svg>
-          <svg className="christmas-hero-tree" viewBox="0 0 240 380" fill="none" preserveAspectRatio="xMidYMax meet">
-            <path d="M120 10 98 58h14L76 109h20L54 159h24L34 215h57l-16 42h34l-13 37h48l-13-37h34l-16-42h57l-44-56h24l-42-50h20l-36-51h14L120 10Z" fill="#17633C" />
-            <path d="M108 294h24v53h-24z" fill="#8B5A35" />
-            <path d="M79 111c22 19 59 22 84 3M59 161c30 25 91 29 122 4M40 216c38 28 121 33 160 2" stroke="#D5B65D" strokeOpacity=".76" strokeWidth="4" strokeLinecap="round" />
-            <path d="m120 0 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1 5-12Z" fill="#C59B27" />
-            <circle cx="102" cy="91" r="7" fill="#9B262D" />
-            <circle cx="143" cy="137" r="7" fill="#C59B27" />
-            <circle cx="89" cy="184" r="8" fill="#C59B27" />
-            <circle cx="154" cy="207" r="8" fill="#9B262D" />
-            <circle cx="111" cy="246" r="7" fill="#9B262D" />
-            <circle cx="146" cy="267" r="7" fill="#C59B27" />
-          </svg>
-          <span className="christmas-hero-ornament christmas-hero-ornament-left" />
-          <span className="christmas-hero-ornament christmas-hero-ornament-right" />
-          <span className="christmas-hero-star christmas-hero-star-left" />
-          <span className="christmas-hero-star christmas-hero-star-right" />
-        </div>}
-        {seasonalTheme === 'newyear' && <div className="seasonal-hero-decor seasonal-hero-decor-newyear" aria-hidden="true"><span className="newyear-year">2027</span><span className="newyear-firework newyear-firework-one">✦</span><span className="newyear-firework newyear-firework-two">✺</span><span className="newyear-firework newyear-firework-three">✧</span><span className="newyear-confetti">✦　·　✧　✦　·　✧　✦</span><span className="newyear-side-star newyear-side-star-left">✷</span><span className="newyear-side-star newyear-side-star-right">✷</span></div>}
-        {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' && <div className={`seasonal-hero-decor seasonal-hero-decor-${seasonalTheme}`} aria-hidden="true">
-          <div className={`seasonal-hero-lights seasonal-hero-lights-${seasonalTheme}`}>{Array.from({ length: 13 }, (_, index) => <span key={index} />)}</div>
-          <span className="seasonal-hero-landscape seasonal-hero-landscape-left">{seasonalHeroScenes[seasonalTheme]?.[0]}</span>
-          <span className="seasonal-hero-landscape seasonal-hero-landscape-right">{seasonalHeroScenes[seasonalTheme]?.[1]}</span>
-          <span className="seasonal-hero-emblem">{seasonalCopy[seasonalTheme].stickers[0]}</span>
-          <span className="seasonal-hero-motif seasonal-hero-motif-one">{seasonalCopy[seasonalTheme].stickers[1]}</span>
-          <span className="seasonal-hero-motif seasonal-hero-motif-two">{seasonalCopy[seasonalTheme].stickers[2]}</span>
-          <span className="seasonal-hero-motif seasonal-hero-motif-three">{seasonalCopy[seasonalTheme].stickers[3]}</span>
-          <span className="seasonal-hero-ribbon">{copyFor(seasonalTheme).name}</span>
-        </div>}
-        <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
-        <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
-        <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
-        <div className="relative z-10 mx-auto max-w-3xl">
+      <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme} dashboard-hero-seasonal` : ''}`}>
+        {seasonalTheme === 'default' ? <>
+          <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
+          <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
+          <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
+        </> : <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+        <div className={`relative z-10 mx-auto max-w-3xl ${seasonalTheme !== 'default' ? 'seasonal-hero-content' : ''}`}>
           {seasonalTheme !== 'default' && <div className={`seasonal-edition-badge seasonal-edition-badge-${seasonalTheme}`}><span aria-hidden="true">✦</span>{language === 'id' ? `EDISI KHUSUS · ${seasonalCopy[seasonalTheme].name}` : `SPECIAL EDITION · ${copyFor(seasonalTheme).name}`}<span aria-hidden="true">✦</span></div>}
           {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
           <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></>}</h1>
