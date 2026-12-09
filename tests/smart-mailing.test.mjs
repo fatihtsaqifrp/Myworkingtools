@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as XLSX from 'xlsx';
-import { PDFDocument, PDFDict, PDFName } from 'pdf-lib';
+import { PDFDocument, PDFDict, PDFName, PDFRawStream } from 'pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { parseWorkbook } from '../src/utils/smart-mailing/workbook.ts';
-import { addressKey, binding, freshState, newAddress } from '../src/utils/smart-mailing/model.ts';
+import { addressKey, binding, freshState, newAddress, verticalLogoTemplate } from '../src/utils/smart-mailing/model.ts';
 import { bindLine, buildLayout, MM_TO_PT } from '../src/utils/smart-mailing/layout.ts';
 import { generatePdf } from '../src/utils/smart-mailing/pdf.ts';
 import { importAddresses, loadMailing, MAILING_KEY, migrateMailingState, updateMailing } from '../src/utils/smart-mailing/storage.ts';
 import { exportAssets, importAssets } from '../src/utils/smart-mailing/asset-transfer.ts';
+import { exportTemplateFile, importTemplateFile } from '../src/utils/smart-mailing/template-file.ts';
 import { validateSiteBackupSnapshot } from '../src/utils/site-data-backup.ts';
 import { groundedAddresses, searchPublicAddresses, validatePublicAddressQuery } from '../server/address-search.mjs';
 
@@ -259,4 +260,40 @@ test('validates public AI query consent, grounded address spans and provider err
     return Response.json(payload);
   });
   assert.equal(found.body.results.length, 1);
+});
+
+
+test('vertical template prints recipient above sender and allows an empty logo slot', async () => {
+  const template = verticalLogoTemplate();
+  const layout = buildLayout(job('paired', undefined, { template }));
+  assert.deepEqual(layout.errors, []);
+  assert.equal(layout.pages.length, 1);
+  assert.equal(layout.boxes, 6);
+  assert.equal(layout.pages[0].elements.some(({ element }) => element.kind === 'logo'), false);
+  const [recipient, sender] = layout.pages[0].elements;
+  assert.equal(recipient.element.kind, 'recipient');
+  assert.equal(sender.element.kind, 'sender');
+  assert.ok(recipient.y + recipient.element.height < sender.y);
+  assert.deepEqual((await generatePdf(job('paired', undefined, { template }))).errors, []);
+});
+
+test('template JSON round-trips the linked logo and references a new ID', async () => {
+  const template = verticalLogoTemplate();
+  template.elements.find(({ kind }) => kind === 'logo').assetId = 'local-logo';
+  const bytes = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64'));
+  const logo = { metadata: { id: 'local-logo', name: 'qa.png', format: 'png' }, bytes: bytes.buffer };
+  assert.throws(() => exportTemplateFile(template), /logo or font is unavailable/);
+  const packed = exportTemplateFile(template, { 'local-logo': logo, 'other-logo': { ...logo } });
+  assert.equal(packed.assets.length, 1);
+  const imported = importTemplateFile(JSON.parse(JSON.stringify(packed)));
+  const logoId = imported.template.elements.find(({ kind }) => kind === 'logo').assetId;
+  assert.notEqual(logoId, 'local-logo');
+  assert.deepEqual(new Uint8Array(imported.assets[logoId].bytes), bytes);
+  const legacy = importTemplateFile({ version: 1, template });
+  assert.equal(legacy.template.elements.find(({ kind }) => kind === 'logo').assetId, 'local-logo');
+  const output = await generatePdf(job('paired', undefined, { template: imported.template }), imported.assets);
+  assert.deepEqual(output.errors, []);
+  const pdf = await PDFDocument.load(output.bytes);
+  assert.ok(pdf.context.enumerateIndirectObjects().some(([, item]) =>
+    item instanceof PDFRawStream && item.dict.get(PDFName.of('Subtype')) === PDFName.of('Image')));
 });

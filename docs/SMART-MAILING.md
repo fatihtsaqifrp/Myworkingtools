@@ -23,7 +23,8 @@ Bagikan seed melalui saluran internal yang sesuai. Pengguna berwenang membuka **
 - Pada PDF, Arial dan keluarga sans-serif sejenis menggunakan Helvetica. Keluarga serif dan monospace tersedia dengan padanan PDF. Jika perlu, Noto Sans regular disematkan sebagai fallback Unicode. Untuk gaya dan cakupan karakter lain, unggah varian TTF/OTF yang mengizinkan penyematan. Pratinjau PDF menunjukkan font aktual.
 - PDF menyimpan ukuran fisik dan teks yang dapat dipilih. Pilih **Actual Size / 100%** di driver/penampil PDF. Jika dialog cetak tidak muncul otomatis, pilih **Cetak** dari tab penampil PDF yang terbuka. Kalibrasi printer melalui lembar PDF di **Pengaturan**.
 - Untuk duplex, pilih long-edge atau short-edge yang sama pada aplikasi dan printer. Pada duplex manual, uji satu lembar sebelum mencetak sisi depan, memasukkan ulang tumpukan, dan mencetak sisi belakang.
-- Ekspor template JSON memuat konfigurasi. Gunakan **Backup Lokal** untuk memindahkan template bersama font dan logo. File ekspor, seed, dan backup memuat data privat dalam format yang dapat dibaca.
+- Di **Editor template**, pilih **Atas Bawah + Logo** untuk membuat template dengan Kepada Yth. di atas Dari. Pilih **Unggah logo (PNG/JPG)** untuk mengisi tempat logo, lalu **Gunakan untuk cetak**. Slot logo boleh dibiarkan kosong.
+- **Ekspor template** menyertakan logo dan font yang dipakai dalam JSON hingga 20 MB. Di browser lain, muat file lewat **Editor template → Impor template JSON**. Gunakan **Backup Lokal** untuk memindahkan seluruh workspace. File ekspor, seed, dan backup memuat data privat dalam format yang dapat dibaca.
 
 ## Penyimpanan, API dan pengujian
 

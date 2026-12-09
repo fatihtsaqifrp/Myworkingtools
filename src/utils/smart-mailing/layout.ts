@@ -71,7 +71,7 @@ export function buildLayout(snapshot: JobSnapshot): Layout {
     errors.add('invalid-start');
     return finish();
   }
-  const elements = template.elements.filter((element) => element.visible).sort((a, b) => a.zIndex - b.zIndex);
+  const elements = template.elements.filter((element) => element.visible && (element.kind !== 'logo' || element.assetId)).sort((a, b) => a.zIndex - b.zIndex);
   const recipient = elements.filter((element) => element.kind === 'recipient');
   const sender = elements.filter((element) => element.kind === 'sender');
   const shared = elements.filter((element) => element.kind !== 'recipient' && element.kind !== 'sender');

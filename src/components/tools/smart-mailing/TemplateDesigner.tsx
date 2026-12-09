@@ -1,11 +1,31 @@
-import { useRef, useState } from 'react';
-import { ELEMENT_KINDS, binding, element, id, presets, ADDRESS_FIELDS, type AssetMetadata, type Binding, type ElementKind, type LabelElement, type MailingState, type Template } from '../../../utils/smart-mailing/model';
+import { useState } from 'react';
+import { ELEMENT_KINDS, binding, element, id, presets, verticalLogoTemplate, ADDRESS_FIELDS, type AssetMetadata, type Binding, type ElementKind, type LabelElement, type MailingState, type Template } from '../../../utils/smart-mailing/model';
 import { validTemplate } from '../../../utils/smart-mailing/storage';
-import { storeAsset } from '../../../utils/smart-mailing/assets';
+import { readAssets, removeAssets, storeAssets, type AssetStore } from '../../../utils/smart-mailing/assets';
+import { exportTemplateFile, importTemplateFile, MAX_TEMPLATE_FILE_BYTES, referencedTemplateAssets } from '../../../utils/smart-mailing/template-file';
 import { downloadFile } from '../../../utils/smart-mailing/download';
 import { Button, Field, NumberField, Toggle, fieldName, modes, useMailingText, type ReportError, type Update } from './controls';
 import TypographyPanel from './TypographyPanel';
 import TemplateCanvas from './TemplateCanvas';
+
+async function checkAssets(assets: AssetStore) {
+  if (!Object.keys(assets).length) return;
+  const { PDFDocument } = await import('pdf-lib');
+  const doc = await PDFDocument.create();
+  let fontkitRegistered = false;
+  for (const { metadata, bytes } of Object.values(assets)) {
+    if (metadata.format === 'png') await doc.embedPng(bytes);
+    else if (metadata.format === 'jpg') await doc.embedJpg(bytes);
+    else {
+      if (!fontkitRegistered) {
+        doc.registerFontkit((await import('@pdf-lib/fontkit')).default);
+        fontkitRegistered = true;
+      }
+      const font = await doc.embedFont(bytes);
+      if (!font.getCharacterSet().length) throw new Error('The font has no characters.');
+    }
+  }
+}
 
 function Bindings({ selected, template, assets, onChange }: {
   selected: LabelElement; template: Template; assets: AssetMetadata[]; onChange: (bindings: Binding[]) => void;
@@ -75,8 +95,8 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
   const [kind, setKind] = useState<ElementKind>('recipient');
   const [past, setPast] = useState<Template[]>([]);
   const [future, setFuture] = useState<Template[]>([]);
-  const upload = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [transferring, setTransferring] = useState(false);
   const active = template?.elements.find((entry) => entry.id === selected.at(-1));
   const labels = [
     t('Kotak penerima', 'Recipient box'), t('Kotak pengirim', 'Sender box'), t('Teks kustom', 'Custom text'),
@@ -92,8 +112,36 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
     if (save(next)) { setPast([...past.slice(-39), template]); setFuture([]); }
   }
   function choose(key: string) { setTemplateId(key); setSelected([]); setPast([]); setFuture([]); }
-  function add(next: Template) {
-    if (update((current) => ({ ...current, templates: [...current.templates, next] }))) choose(next.id);
+  function add(next: Template, assets: AssetStore = {}) {
+    const files = Object.values(assets).map(({ metadata }) => metadata);
+    if (!update((current) => ({ ...current, templates: [...current.templates, next], assets: [...current.assets, ...files] }))) return false;
+    choose(next.id);
+    const logo = next.elements.find((item) => item.kind === 'logo');
+    if (logo) setSelected([logo.id]);
+    return true;
+  }
+  async function exportTemplate(next: Template) {
+    setTransferring(true);
+    try {
+      const { fonts, logos } = referencedTemplateAssets(next);
+      const file = exportTemplateFile(next, fonts.size || logos.size ? await readAssets() : {});
+      const json = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+      if (json.size > MAX_TEMPLATE_FILE_BYTES) throw new Error(t('File template melebihi 20 MB.', 'The template file exceeds 20 MB.'));
+      downloadFile('smart-mailing-template.json', json, 'application/json');
+    } catch (cause) { error(cause instanceof Error ? cause.message : String(cause)); }
+    finally { setTransferring(false); }
+  }
+  async function importTemplate(file: File) {
+    setTransferring(true);
+    try {
+      if (file.size > MAX_TEMPLATE_FILE_BYTES) throw new Error(t('File template melebihi 20 MB.', 'The template file exceeds 20 MB.'));
+      const { template, assets } = importTemplateFile(JSON.parse(await file.text()));
+      const keys = Object.keys(assets);
+      await checkAssets(assets);
+      if (keys.length) await storeAssets(assets);
+      if (!add(template, assets) && keys.length) await removeAssets(keys);
+    } catch (cause) { error(cause instanceof Error ? cause.message : String(cause)); }
+    finally { setTransferring(false); }
   }
   const patchElement = (value: Partial<LabelElement>) => {
     if (template && active) commit({ ...template, elements: template.elements.map((entry) => entry.id === active.id ? { ...entry, ...value } : entry) });
@@ -106,19 +154,19 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
       if (!extension || file.size > 10 * 1024 * 1024) throw new Error(t('Pilih TTF, OTF, PNG, atau JPG hingga 10 MB.', 'Choose TTF, OTF, PNG, or JPG up to 10 MB.'));
       const format = (extension === 'jpeg' ? 'jpg' : extension) as AssetMetadata['format'];
       const bytes = await file.arrayBuffer();
-      const { PDFDocument } = await import('pdf-lib');
-      const doc = await PDFDocument.create();
-      if (format === 'ttf' || format === 'otf') {
-        doc.registerFontkit((await import('@pdf-lib/fontkit')).default);
-        const font = await doc.embedFont(bytes);
-        if (!font.getCharacterSet().length) throw new Error(t('Font tidak berisi karakter.', 'The font has no characters.'));
-      } else if (format === 'png') await doc.embedPng(bytes);
-      else await doc.embedJpg(bytes);
       const metadata = { id: id(), name: file.name.slice(0, 300), format };
-      await storeAsset({ metadata, bytes });
-      if (update((current) => ({ ...current, assets: [...current.assets, metadata] })) && active?.kind === 'logo' && (format === 'png' || format === 'jpg')) {
-        patchElement({ assetId: metadata.id });
-      }
+      const assets = { [metadata.id]: { metadata, bytes } };
+      await checkAssets(assets);
+      await storeAssets(assets);
+      const linkLogo = template && active?.kind === 'logo' && (format === 'png' || format === 'jpg');
+      const linked = (entry: Template) => ({
+        ...entry, elements: entry.elements.map((part) => part.id === active?.id ? { ...part, assetId: metadata.id } : part),
+      });
+      if (!update((current) => ({
+        ...current, assets: [...current.assets, metadata],
+        templates: linkLogo ? current.templates.map((entry) => entry.id === template.id ? linked(entry) : entry) : current.templates,
+      }))) await removeAssets([metadata.id]);
+      else if (linkLogo) { setPast([...past.slice(-39), template]); setFuture([]); }
     } catch (cause) { error(cause instanceof Error ? cause.message : String(cause)); }
     finally { setUploading(false); }
   }
@@ -134,23 +182,18 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
           const blank = presets().find((entry) => entry.id === 'blank')!;
           add({ ...blank, id: id(), name: t('Template baru', 'New template') });
         }}>{t('Template baru', 'New template')}</Button>
+        <Button onClick={() => add({ ...verticalLogoTemplate(t('Atas Bawah + Logo', 'Vertical with Logo')), id: id() })}>{t('Atas Bawah + Logo', 'Vertical with Logo')}</Button>
         <Button disabled={!template} onClick={() => template && add({ ...structuredClone(template), id: id(), name: `${template.name.slice(0, 470)} (${t('salinan', 'copy')})` })}>{t('Duplikat template', 'Duplicate template')}</Button>
         <Button disabled={!template} onClick={() => template && update((current) => ({
           ...current, settings: { ...current.settings, defaultTemplateId: template.id, templateId: template.id, mode: template.mode },
         }))}>{t('Jadikan default', 'Set as default')}</Button>
       </div>
       <div className="smail-row">
-        <Button disabled={!template} onClick={() => template && downloadFile('smart-mailing-template.json', JSON.stringify({ version: 1, template }, null, 2), 'application/json')}>{t('Ekspor template', 'Export template')}</Button>
-        <Field label={t('Impor template JSON', 'Import JSON template')}><input type="file" accept=".json" onChange={async (event) => {
+        <Button disabled={!template || transferring || uploading} onClick={() => template && void exportTemplate(template)}>{t('Ekspor template', 'Export template')}</Button>
+        <Field label={t('Impor template JSON', 'Import JSON template')}><input type="file" accept=".json" disabled={transferring || uploading} onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
-          if (!file) return;
-          try {
-            if (file.size > 2_000_000) throw new Error(t('File template terlalu besar.', 'Template file is too large.'));
-            const value = JSON.parse(await file.text());
-            if (value?.version !== 1 || !validTemplate(value.template)) throw new Error(t('Format template tidak valid.', 'Invalid template format.'));
-            add({ ...value.template, id: id() });
-          } catch (cause) { error(cause instanceof Error ? cause.message : String(cause)); }
+          if (file) void importTemplate(file);
         }}/></Field>
         <Button className="smail-danger" disabled={!template} onClick={() => {
           if (!template || !window.confirm(t('Hapus template ini?', 'Delete this template?'))) return;
@@ -277,10 +320,15 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
               commit({ ...template, elements: template.elements.filter((entry) => !selected.includes(entry.id)) }); setSelected([]);
             }}>{t('Hapus pilihan', 'Delete selection')}</Button>
           </div>
-          {active.kind === 'logo' ? <Field label={t('Aset logo', 'Logo asset')}><select value={active.assetId ?? ''} onChange={(event) => patchElement({ assetId: event.target.value || undefined })}>
-            <option value="">{t('Pilih logo', 'Choose logo')}</option>
-            {state.assets.filter((entry) => entry.format === 'png' || entry.format === 'jpg').map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-          </select></Field> : !['line', 'cut', 'rectangle'].includes(active.kind) && <>
+          {active.kind === 'logo' ? <div className="smail-stack">
+            <Field label={t('Unggah logo (PNG/JPG)', 'Upload logo (PNG/JPG)')}><input type="file" accept=".png,.jpg,.jpeg" disabled={uploading || transferring} onChange={(event) => {
+              const file = event.target.files?.[0]; event.target.value = ''; if (file) void attach(file);
+            }}/></Field>
+            <Field label={t('Aset logo', 'Logo asset')}><select value={active.assetId ?? ''} onChange={(event) => patchElement({ assetId: event.target.value || undefined })}>
+              <option value="">{t('Pilih logo', 'Choose logo')}</option>
+              {state.assets.filter((entry) => entry.format === 'png' || entry.format === 'jpg').map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select></Field>
+          </div> : !['line', 'cut', 'rectangle'].includes(active.kind) && <>
             <details><summary>{t('Tipografi elemen', 'Element typography')}</summary><div className="smail-details">
               <TypographyPanel assets={state.assets} style={active.style} inherited={template.style} onChange={(style) => patchElement({ style })}/>
             </div></details>
@@ -292,11 +340,11 @@ export default function TemplateDesigner({ state, update, error }: { state: Mail
         <section className="smail-panel smail-stack">
           <h2>{t('Font dan logo', 'Fonts and logos')}</h2>
           <Field label={t('Unggah TTF, OTF, PNG, atau JPG', 'Upload TTF, OTF, PNG, or JPG')}>
-            <input ref={upload} type="file" accept=".ttf,.otf,.png,.jpg,.jpeg" disabled={uploading} onChange={(event) => {
+            <input type="file" accept=".ttf,.otf,.png,.jpg,.jpeg" disabled={uploading || transferring} onChange={(event) => {
               const file = event.target.files?.[0]; event.target.value = ''; if (file) void attach(file);
             }}/>
           </Field>
-          <small>{t('Gunakan font yang lisensinya mengizinkan penyematan PDF. Font dan logo ikut Backup Lokal.', 'Use fonts whose license permits PDF embedding. Fonts and logos are included in Local Backup.')}</small>
+          <small>{t('Gunakan font yang lisensinya mengizinkan penyematan PDF. Font dan logo yang digunakan ikut ekspor template.', 'Use fonts whose license permits PDF embedding. Linked fonts and logos are included in template exports.')}</small>
         </section>
       </div>
     </div>}

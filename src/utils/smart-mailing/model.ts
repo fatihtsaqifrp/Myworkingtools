@@ -158,6 +158,18 @@ export function presets(): Template[] {
   ];
 }
 
+export function verticalLogoTemplate(name = 'Atas Bawah + Logo'): Template {
+  return {
+    id: 'vertical-logo', name, width: 92, height: 130, mode: 'paired',
+    style: { ...DEFAULT_STYLE }, overflow: 'shrink', minimumSize: 7,
+    elements: [
+      { ...element('logo', 63, 0, 'logo'), width: 29, height: 12, padding: [0, 0, 0, 0] },
+      element('recipient', 0, 14, 'recipient'),
+      element('sender', 0, 74, 'sender'),
+    ],
+  };
+}
+
 export function freshState(): MailingState {
   return {
     version: 1, addresses: [], groups: [], templates: presets(),
