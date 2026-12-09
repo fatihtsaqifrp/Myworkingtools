@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-09
+
+- 2026-12-09 · `e73fb4a` · `v1.0.52.0` — Tambah pendamping AI dan pelacak ganti pembalut
+
 ## 2026-12-08
 
 - 2026-12-08 · `72f956b` · `v1.0.51.0` — Rapikan Spin Wheel dan pindahkan ke Tools lainnya
