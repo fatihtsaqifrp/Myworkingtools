@@ -28,3 +28,7 @@ test-artifacts/
 *.njsproj
 *.sln
 *.sw?
+
+# Private Smart Mailing sources and seed exports
+REKAPAN ALAMAT.xlsx
+smart-mailing-private*.json

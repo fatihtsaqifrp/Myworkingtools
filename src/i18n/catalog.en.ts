@@ -58,6 +58,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'dev-utilities': { title: 'Timestamp, UUID, and Cron', description: 'Convert timestamps, generate UUIDs, and explain cron schedules locally.' },
   'world-clock': { title: 'World Clock and Time Zones', description: 'Compare city clocks and convert meeting times across time zones.' },
   'todo-habits': { title: 'To-do & Habit Tracker', description: 'Track tasks and daily habits locally, see streaks, and export your data.' },
+  'smart-mailing': { title: 'Smart Mailing — Address & Envelope Printing', description: 'Manage senders and recipients, design envelope or label templates, and print a batch in one PDF.' },
   'quick-notes': { title: 'Quick Notes', description: 'Write, search, tag, pin, and export local Markdown notes.' },
   'timer-stopwatch': { title: 'Timer & Stopwatch', description: 'Run a countdown timer or local stopwatch that stays accurate in background tabs.' },
   'date-workday': { title: 'Date & Working Day Calculator', description: 'Find date differences and add workdays with your weekend and holiday rules.' },

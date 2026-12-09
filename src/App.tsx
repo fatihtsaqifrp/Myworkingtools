@@ -53,6 +53,7 @@ const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then
 const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
 const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').then((module) => ({ default: module.WorldClockTool })));
 const TodoHabitsTool = lazy(() => import('./components/tools/TodoHabitsTool').then((module) => ({ default: module.TodoHabitsTool })));
+const SmartMailingTool = lazy(() => import('./components/tools/smart-mailing/SmartMailingTool'));
 const QuickNotesTool = lazy(() => import('./components/tools/QuickNotesTool').then((module) => ({ default: module.QuickNotesTool })));
 const TimerStopwatchTool = lazy(() => import('./components/tools/TimerStopwatchTool').then((module) => ({ default: module.TimerStopwatchTool })));
 const DateWorkdayTool = lazy(() => import('./components/tools/DateWorkdayTool').then((module) => ({ default: module.DateWorkdayTool })));
@@ -198,7 +199,7 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -262,6 +263,7 @@ function AppContent() {
               {activeTool === 'dev-utilities' && <DevUtilitiesTool />}
               {activeTool === 'world-clock' && <WorldClockTool />}
               {activeTool === 'todo-habits' && <TodoHabitsTool />}
+              {activeTool === 'smart-mailing' && <SmartMailingTool />}
               {activeTool === 'quick-notes' && <QuickNotesTool />}
               {activeTool === 'timer-stopwatch' && <TimerStopwatchTool />}
               {activeTool === 'date-workday' && <DateWorkdayTool />}

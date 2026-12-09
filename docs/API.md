@@ -43,3 +43,13 @@ API ini dipakai aplikasi fatihworkingtools sendiri dan bukan kontrak publik yang
 | `503` | Provider/key belum diatur, layanan sementara tidak tersedia, atau kapasitas sementara penuh |
 
 Gunakan `npm start` setelah `npm run build` untuk mencoba server dan frontend production lokal. Smoke test integrasi memakai fixture sintetis dan mock; ia tidak menguji kredensial provider sungguhan.
+
+## POST /api/ai/address-search
+
+Smart Mailing mengirim JSON `{ "query": "nama organisasi, cabang, atau kota", "consent": true }`. Endpoint menerima kueri satu baris sepanjang 3–250 karakter dari origin aplikasi. Data buku alamat dan dokumen tidak dikirim. Respons memakai `Cache-Control: no-store`.
+
+Endpoint memakai lane `tools` dengan konfigurasi dan fallback Gemini yang sudah ada. Server memakai Google Search Grounding dan memvalidasi setiap objek keluaran. Hanya hasil dengan referensi grounding yang mendukung bagian alamat dikembalikan. Tautan berasal dari metadata grounding.
+
+Respons HTTP 200 berisi `results` dan `searchQueries`. Setiap hasil memiliki `companyName`, `branch`, `address`, `city`, `province`, `postalCode`, `phone`, `sources` (maksimal lima entri `url` dan `title`), `searchedAt` dan `verification: "grounded"`. Informasi opsional yang belum ditemukan menjadi `null`. Status grounding menandai bukti pencarian dan pengguna tetap meninjau hasil sebelum menyimpan. Hasil kosong dikirim sebagai `results: []`.
+
+HTTP 400 berarti kueri atau persetujuan tidak valid, 403 berarti origin ditolak, 429 berarti batas permintaan atau kuota tercapai, 503 berarti layanan belum tersedia, dan 504 berarti pencarian melewati batas waktu.

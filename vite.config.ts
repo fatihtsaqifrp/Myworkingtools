@@ -40,6 +40,15 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
         runtimeCaching: [
           {
+            urlPattern: /\/fonts\/smart-mailing\/NotoSans-Regular\.ttf$|\/assets\/(?:smart-mailing-(?:import|pdf)\.worker-[^/]+\.js|pdf\.worker\.min-[^/]+\.mjs)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'smart-mailing-worker-assets',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
             urlPattern: /\/assets\/(?:[^/]*worker-[^/]*\.(?:js|mjs)|ffmpeg-core-[^/]*\.js)$/,
             handler: 'NetworkOnly',
           },

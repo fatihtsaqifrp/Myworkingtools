@@ -35,3 +35,13 @@ Integrasi provider dilakukan server-side agar kunci API tidak masuk bundle brows
 | `docs/` | Audit, verifikasi, arsitektur, API, dan deploy |
 
 Lihat [inventaris alat](INVENTORY.md), [kontrak API](API.md), dan [panduan deploy](DEPLOYMENT.md).
+
+## Smart Mailing
+
+- `src/components/tools/smart-mailing/` memuat workspace, buku alamat, editor template, pratinjau PDF, riwayat, serta impor dan ekspor. Dashboard memuatnya secara lazy.
+- `src/utils/smart-mailing/` memvalidasi workspace, memindai templat data Excel dan data tabular, menyusun slot dalam mm, melakukan binding field, dan menghasilkan PDF vektor. Worker Excel dan PDF menjalankan pekerjaan batch di luar thread UI. PDF.js merender PDF yang sama untuk pratinjau.
+- `smart-mailing:v1:workspace` memuat data dan ledger seed. IndexedDB `smart-mailing-assets` memuat aset biner. Backup Lokal memvalidasi keduanya dan mencoba rollback apabila pemulihan gagal.
+- PWA menyimpan aset pekerja Smart Mailing dan PDF.js sesuai permintaan. Seed, alamat, dan PDF hasil cetak tidak menjadi aset service worker.
+- `server/address-search.mjs` memvalidasi hasil pencarian publik dari Gemini Google Search Grounding pada lane `tools`. Buku alamat tidak dibutuhkan oleh server.
+
+Lihat [Smart Mailing](SMART-MAILING.md) untuk alur pengguna, proses seed privat, dan pengujian.

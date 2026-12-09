@@ -1,3 +1,4 @@
+import { searchPublicAddresses, validatePublicAddressQuery } from './address-search.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -25,7 +26,7 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.map': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.tif': 'image/tiff', '.tiff': 'image/tiff',
-  '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json',
   '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 const recentRequests = new Map();
@@ -366,6 +367,33 @@ function pruneAiJobs() {
   }
 }
 
+async function runAddressSearch(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Method not supported.' });
+  if (!isSameOrigin(request)) return json(response, 403, { error: 'Cross-origin request rejected.' });
+  if (isRateLimited(getClientIp(request), 5)) return json(response, 429, { error: 'Address search request limit reached.' });
+  let raw = '';
+  for await (const chunk of request) {
+    raw += chunk.toString();
+    if (raw.length > 2048) return json(response, 413, { error: 'Address search query is too long.' });
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { return json(response, 400, { error: 'Invalid JSON.' }); }
+  if (!validatePublicAddressQuery(body)) return json(response, 400, { error: 'A public address query and explicit consent are required.' });
+  const controller = new AbortController();
+  const disconnect = () => { if (!response.writableEnded) controller.abort(); };
+  response.once('close', disconnect);
+  try {
+    const result = await runGeminiLane('tools', (key, model) => searchPublicAddresses(body.query.trim(), key, model, controller.signal));
+    if (!controller.signal.aborted && !response.destroyed) return json(response, result.status, result.body);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    if (error?.status === 429) return json(response, 429, { error: 'Address search is busy. Try again shortly.', retryAfter: error.retryAfter });
+    throw error;
+  } finally {
+    response.off('close', disconnect);
+  }
+}
+
 async function runGeminiAssistant(request, response, menstrual = false) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
@@ -626,6 +654,7 @@ const server = createServer(async (request, response) => {
     if (pathname === '/api/split-bill/parse') return await runSplitBillParse(request, response);
     const aiJobRoute = pathname.match(/^\/api\/ai\/jobs\/([0-9a-f-]+)(\/cancel)?$/i);
     if (aiJobRoute) return readAiJob(request, response, aiJobRoute[1], Boolean(aiJobRoute[2]));
+    if (pathname === '/api/ai/address-search') return await runAddressSearch(request, response);
     if (pathname === '/api/ai/research') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/menstrual') return await runGeminiAssistant(request, response, true);

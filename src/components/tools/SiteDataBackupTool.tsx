@@ -57,7 +57,7 @@ export function SiteDataBackupTool() {
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
         <AlertTriangle size={18} className="mt-0.5 shrink-0"/>
-        <p>File mencakup catatan keuangan dan bon, dokumen Office, notebook riset (teks hasil ekstraksi), data pelacak siklus dan hubungan, serta hasil dan pengaturan pemeriksa kemiripan. File asli PDF yang tidak disimpan aplikasi, cache, API key, dan link pendek sementara yang hanya tersimpan di server tidak disertakan. Batas ukuran file backup 100 MB.</p>
+        <p>File mencakup catatan keuangan dan bon, dokumen Office, notebook riset (teks hasil ekstraksi), data pelacak siklus dan hubungan, buku alamat dan aset Smart Mailing, serta hasil dan pengaturan pemeriksa kemiripan. File asli PDF yang tidak disimpan aplikasi, cache, API key, dan link pendek sementara yang hanya tersimpan di server tidak disertakan. Batas ukuran file backup 100 MB.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">

@@ -63,6 +63,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'dev-utilities': { label: 'LOCAL', color: 'text' },
   'world-clock': { label: 'LOCAL', color: 'text' },
   'todo-habits': { label: 'JSON / CSV', color: 'spreadsheet' },
+  'smart-mailing': { label: 'PDF / XLSX / CSV / JSON', color: 'document' },
   'quick-notes': { label: 'MD / TXT', color: 'text' },
   'timer-stopwatch': { label: 'TIMER', color: 'text' },
   'date-workday': { label: 'DATE', color: 'text' },

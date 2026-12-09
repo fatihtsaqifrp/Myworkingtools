@@ -19,3 +19,7 @@ Engineering Suite meliputi grafik, rumus, konversi satuan, kode/data, diagram, m
 Photobox, Mini Games, pemendek link, tema musiman, i18n Indonesia/Inggris, dan PWA.
 
 Untuk batas data, storage, worker, dan layanan API, lihat [arsitektur](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ARCHITECTURE.md) dan [API](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/API.md).
+
+## Smart Mailing — Cetak Alamat Surat
+
+Tersedia pada **Lainnya**. Pilih pengirim dan beberapa penerima, tentukan jumlah salinan, lalu pratinjau, unduh, atau cetak satu PDF. Buku alamat, template dan riwayat tersimpan di browser. Pengguna yang menerima seed resmi dapat memuatnya sekali melalui Impor & ekspor. Backup Lokal menyertakan font dan logo.

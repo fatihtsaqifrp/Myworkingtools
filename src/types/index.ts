@@ -57,6 +57,7 @@ export type ToolId =
   | 'world-clock'
   | 'todo-habits'
   | 'quick-notes'
+  | 'smart-mailing'
   | 'timer-stopwatch'
   | 'date-workday'
   | 'education-groups'

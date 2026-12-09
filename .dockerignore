@@ -6,3 +6,5 @@ coverage
 Auto-ilogbook/ilogbook-auto/node_modules
 Auto-ilogbook/ilogbook-auto/output
 **/__pycache__
+**/REKAPAN ALAMAT.xlsx
+**/smart-mailing-private*.json

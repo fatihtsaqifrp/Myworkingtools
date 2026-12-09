@@ -5,6 +5,7 @@ export type SiteBackupSnapshot = {
     localStorage: Record<string, string>;
     finance: Record<string, unknown> | null;
     research: ResearchDocument[] | null;
+    smartMailingAssets?: ExportedAsset[];
   };
 };
 
@@ -14,6 +15,8 @@ import { validateTemplateLibrary } from './document-templates.mjs';
 import { validateInvoiceDraft } from './invoice.mjs';
 import { validateMenstrualDailyLogs } from './menstrual-daily.mjs';
 import { validateStudyCards } from './study-cards.mjs';
+import { MAILING_KEY, migrateMailingState } from './smart-mailing/storage.ts';
+import { exportAssets, importAssets, validateExportedAssets, type ExportedAsset } from './smart-mailing/asset-transfer.ts';
 
 type ResearchPage = { file: string; page: number; text: string };
 type ResearchDocument = { id: string; name: string; pages: ResearchPage[] };
@@ -39,6 +42,7 @@ const STORAGE_KEYS = [
   'fwt.invoice.v1',
   'fwt.invoice-sequence.v1',
   'fwt.study-cards.v1',
+  MAILING_KEY,
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
   'office.docs.title',
@@ -107,7 +111,7 @@ async function writeDatabaseValue(name: string, storeName: string, key: IDBValid
   });
 }
 
-export async function readSiteBackupSnapshot(): Promise<SiteBackupSnapshot> {
+export async function readSiteBackupSnapshot(forRollback = false): Promise<SiteBackupSnapshot> {
   const localStorageData: Record<string, string> = {};
   for (const key of STORAGE_KEYS) {
     const value = localStorage.getItem(key);
@@ -117,6 +121,15 @@ export async function readSiteBackupSnapshot(): Promise<SiteBackupSnapshot> {
     readDatabaseValue('fatih-finance-ledger-v1', 'app-state', 'main'),
     readDatabaseValue('fwt-research-studio', 'notebooks', 'current'),
   ]);
+  const mailing = localStorageData[MAILING_KEY];
+  let metadata: ReturnType<typeof migrateMailingState>['assets'] = [];
+  try { if (mailing) metadata = migrateMailingState(JSON.parse(mailing)).assets; }
+  catch (error) { if (!forRollback) throw error; }
+  const assetLibrary = metadata.length || (forRollback && mailing)
+    ? await (await import('./smart-mailing/assets.ts')).readAssets() : {};
+  if (!forRollback && metadata.some(({ id }) => !Object.hasOwn(assetLibrary, id))) throw new Error('Aset Smart Mailing tidak lengkap.');
+  const selectedAssets = forRollback ? Object.keys(assetLibrary) : metadata.map(({ id }) => id);
+  const smartMailingAssets = selectedAssets.length ? exportAssets(Object.fromEntries(selectedAssets.map((id) => [id, assetLibrary[id]]))) : undefined;
   if (finance !== null && (typeof finance !== 'object' || Array.isArray(finance))) throw new Error('Format data keuangan lokal tidak dikenali.');
   if (research !== null && !Array.isArray(research)) throw new Error('Format notebook lokal tidak dikenali.');
   return {
@@ -126,6 +139,7 @@ export async function readSiteBackupSnapshot(): Promise<SiteBackupSnapshot> {
       localStorage: localStorageData,
       finance: finance as Record<string, unknown> | null,
       research: research as ResearchDocument[] | null,
+      ...(smartMailingAssets ? { smartMailingAssets } : {}),
     },
   };
 }
@@ -143,6 +157,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (STRING_STORAGE_KEYS.has(key) && typeof parsed !== 'string') throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (ARRAY_STORAGE_KEYS.has(key) && !Array.isArray(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'office.docs.similarity.latest' && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
+    if (key === MAILING_KEY) migrateMailingState(parsed);
     if (key === 'fwt.todo-habits.v1' && !validateTodoData(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.quick-notes.v1' && !validateQuickNotes(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if ((key === 'fwt.favorites.v1' || key === 'fwt.recent.v1') && (!Array.isArray(parsed) || parsed.some((id) => typeof id !== 'string') || (key === 'fwt.recent.v1' && parsed.length > 8))) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
@@ -170,6 +185,14 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
       if ((document as ResearchDocument).pages.some((page) => !page || typeof page.file !== 'string' || !Number.isFinite(page.page) || typeof page.text !== 'string')) throw new Error('Halaman notebook dalam backup tidak valid.');
     }
   }
+  const smartMailingAssets = data.smartMailingAssets === undefined ? undefined : validateExportedAssets(data.smartMailingAssets);
+  const workspace = data.localStorage[MAILING_KEY];
+  const metadata = workspace ? migrateMailingState(JSON.parse(workspace)).assets : [];
+  const files = new Map(smartMailingAssets?.map((asset) => [asset.metadata.id, asset.metadata]));
+  if (metadata.length !== files.size || metadata.some((asset) => {
+    const file = files.get(asset.id);
+    return !file || file.name !== asset.name || file.format !== asset.format;
+  })) throw new Error('Aset biner Smart Mailing tidak cocok dengan metadata backup.');
   return {
     version: 1,
     createdAt: typeof snapshot.createdAt === 'string' ? snapshot.createdAt : new Date().toISOString(),
@@ -177,27 +200,34 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
       localStorage: data.localStorage,
       finance: data.finance ?? null,
       research: data.research ?? null,
+      ...(smartMailingAssets ? { smartMailingAssets } : {}),
     },
   };
 }
 
-async function writeSiteBackupSnapshot(snapshot: SiteBackupSnapshot) {
+async function writeSiteBackupSnapshot(snapshot: SiteBackupSnapshot, restoreMailingAssets: boolean) {
   for (const key of STORAGE_KEYS) localStorage.removeItem(key);
   for (const [key, item] of Object.entries(snapshot.data.localStorage)) localStorage.setItem(key, item);
-  await Promise.all([
+  // Settle every write before rollback so no earlier write can finish after it.
+  const writes = await Promise.allSettled([
+    ...(restoreMailingAssets ? [import('./smart-mailing/assets.ts').then(({ writeAssets }) =>
+      writeAssets(importAssets(snapshot.data.smartMailingAssets ?? [])))] : []),
     writeDatabaseValue('fatih-finance-ledger-v1', 'app-state', 'main', snapshot.data.finance),
     writeDatabaseValue('fwt-research-studio', 'notebooks', 'current', snapshot.data.research),
   ]);
+  const failed = writes.find((result) => result.status === 'rejected');
+  if (failed?.status === 'rejected') throw failed.reason;
 }
 
 export async function applySiteBackupSnapshot(value: unknown) {
   const snapshot = validateSiteBackupSnapshot(value);
-  const previous = await readSiteBackupSnapshot();
+  const previous = await readSiteBackupSnapshot(true);
+  const restoreMailingAssets = Boolean(previous.data.smartMailingAssets || snapshot.data.smartMailingAssets);
   try {
-    await writeSiteBackupSnapshot(snapshot);
+    await writeSiteBackupSnapshot(snapshot, restoreMailingAssets);
   } catch (error) {
     try {
-      await writeSiteBackupSnapshot(previous);
+      await writeSiteBackupSnapshot(previous, restoreMailingAssets);
     } catch (rollbackError) {
       const cause = rollbackError instanceof Error ? rollbackError.message : 'penyimpanan tidak diketahui';
       throw new Error(`Pemulihan gagal dan data sebelumnya tidak dapat dipulihkan otomatis: ${cause}`);

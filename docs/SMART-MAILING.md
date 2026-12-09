@@ -1,0 +1,40 @@
+# Smart Mailing
+
+Buka **Lainnya → Smart Mailing — Cetak Alamat Surat**. Pada **Cetak cepat**, pilih pengirim, centang beberapa penerima, tentukan salinan per penerima, dan pilih template serta kertas. Gunakan pratinjau PDF untuk memeriksa halaman. Mode berpasangan menghasilkan satu kotak penerima dan satu kotak pengirim untuk setiap surat. Catatan pekerjaan membedakan PDF dibuat, pencetakan diminta, dan cetak dikonfirmasi pengguna.
+
+## Seed privat
+
+`REKAPAN ALAMAT.xlsx` tidak dikirim bersama aplikasi publik. Pengelola data yang berwenang dapat menjalankan perintah berikut dengan Node.js 22.18 atau lebih baru.
+
+```bash
+node scripts/generate-address-seed.mjs \
+  "/lokasi/privat/REKAPAN ALAMAT.xlsx" \
+  "/lokasi/privat/smart-mailing-private.seed.json"
+```
+
+Skrip menolak output di dalam repo dan membuat file baru dengan izin baca/tulis pemilik. Hash konten workbook menentukan versi seed. Pada workbook awal, parser menemukan dan memproses 960 blok, mengenali 478 duplikat, menyimpan 482 alamat unik, dan melaporkan 4 bagian tanpa penanda untuk ditinjau. Teks sumber, sheet, dan referensi sel disertakan. Workbook dengan header tabular `companyName` dan `address` atau `Nama perusahaan` dan `Alamat` juga dapat diproses.
+
+Bagikan seed melalui saluran internal yang sesuai. Pengguna berwenang membuka **Impor & ekspor**, memilih file JSON, memeriksa laporan, lalu memilih **Terapkan impor** sekali per profil browser. Versi yang sama diabaikan. Identitas dari versi sebelumnya tetap dicatat setelah alamat diubah atau dihapus, sehingga data lama tidak muncul kembali ketika seed baru dimuat.
+
+## Template dan cetak
+
+- Banking Standard menjadi preset awal. Setiap pasangan menempati satu slot, dengan posisi dan ukuran masing-masing elemen dalam mm. Untuk amplop DL, coba preset Envelope Layout pada kertas DL landscape dengan margin 10 mm.
+- **Editor template** menyimpan perubahan secara lokal. Gunakan **Jadikan default** untuk menerapkan template baru. Pilih elemen dan buka pengaturan baris dinamis untuk menambah variabel, mengubah urutan, atau mewarisi gaya tipografi.
+- Pada PDF, Arial dan keluarga sans-serif sejenis menggunakan Helvetica. Keluarga serif dan monospace tersedia dengan padanan PDF. Jika perlu, Noto Sans regular disematkan sebagai fallback Unicode. Untuk gaya dan cakupan karakter lain, unggah varian TTF/OTF yang mengizinkan penyematan. Pratinjau PDF menunjukkan font aktual.
+- PDF menyimpan ukuran fisik dan teks yang dapat dipilih. Pilih **Actual Size / 100%** di driver/penampil PDF. Jika dialog cetak tidak muncul otomatis, pilih **Cetak** dari tab penampil PDF yang terbuka. Kalibrasi printer melalui lembar PDF di **Pengaturan**.
+- Untuk duplex, pilih long-edge atau short-edge yang sama pada aplikasi dan printer. Pada duplex manual, uji satu lembar sebelum mencetak sisi depan, memasukkan ulang tumpukan, dan mencetak sisi belakang.
+- Ekspor template JSON memuat konfigurasi. Gunakan **Backup Lokal** untuk memindahkan template bersama font dan logo. File ekspor, seed, dan backup memuat data privat dalam format yang dapat dibaca.
+
+## Penyimpanan, API dan pengujian
+
+Workspace versi 1 disimpan atomik di `smart-mailing:v1:workspace`. Font dan logo disimpan di IndexedDB. **Backup Lokal** menyertakan workspace, metadata aset, dan binary. Pemrosesan Excel, layout PDF, dan pencetakan berjalan di browser. Aset fitur dan pekerja Smart Mailing dimuat saat digunakan dan dapat dipakai offline setelah masuk cache PWA.
+
+**Cari alamat publik dengan AI** mengirim kueri yang disetujui pengguna melalui endpoint `POST /api/ai/address-search`. Alamat hasil pencarian harus ditinjau sebelum disimpan. Detail konfigurasi tersedia di [API](API.md) dan [Deployment](DEPLOYMENT.md). Dokumentasi vendor untuk sumber hasil pencarian tersedia di [Gemini Google Search Grounding](https://ai.google.dev/gemini-api/docs/google-search).
+
+```bash
+npm run test:smart-mailing
+npm run build
+npm start
+```
+
+Dengan server berjalan, jalankan `npm run test:smart-mailing:browser` untuk menguji alur impor, template, PDF, mock AI, backup dan pemakaian offline. Screenshot uji berada di `test-artifacts/smart-mailing/` dan dibuat dengan data uji. Atur `SMOKE_URL` jika server menggunakan port lain.
