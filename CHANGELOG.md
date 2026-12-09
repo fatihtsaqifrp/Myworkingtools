@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-10
+
+- 2026-12-10 · `05aca0c` · `v1.0.53.6` — Tambahkan template atas bawah dan impor logo Smart Mailing
+
 ## Smart Mailing · v1.0.53.0
 
 - Tambah buku alamat lokal, seed Excel privat, cetak label berpasangan, editor template, PDF vektor, riwayat, pencarian alamat publik Gemini, dan integrasi Backup Lokal.
