@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
-import SeasonalAsciiBackdrop from '../layout/SeasonalAsciiBackdrop';
+import SeasonalAsciiBackdrop, { ChristmasHeroBackdrop } from '../layout/SeasonalAsciiBackdrop';
 import { themeQuotes } from '../../data/theme-quotes';
 import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -292,10 +292,10 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
-        </> : <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+        </> : seasonalTheme !== 'christmas' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
         <div className={`relative z-10 mx-auto max-w-3xl ${seasonalTheme !== 'default' ? 'seasonal-hero-content' : ''}`}>
           {seasonalTheme !== 'default' && <div className={`seasonal-edition-badge seasonal-edition-badge-${seasonalTheme}`}><span aria-hidden="true">✦</span>{language === 'id' ? `EDISI KHUSUS · ${seasonalCopy[seasonalTheme].name}` : `SPECIAL EDITION · ${copyFor(seasonalTheme).name}`}<span aria-hidden="true">✦</span></div>}
-          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
+          {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : seasonalTheme !== 'christmas' && <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
           <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></>}</h1>
           <p className={`mx-auto mt-4 max-w-xl text-base leading-7 ${seasonalTheme === 'default' ? 'text-slate-600' : 'seasonal-hero-copy'}`}>{seasonalTheme === 'default' ? t.heroBody : copyFor(seasonalTheme).message}</p>
           <figure aria-label={t.quoteLabel} className="theme-quote mx-auto mt-8 max-w-3xl">
@@ -315,22 +315,23 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
             />
           </label>
           {!search && (
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <div className="dashboard-hero-shortcuts mt-5 flex flex-wrap items-center justify-center gap-2">
               {([
                 [t.quickCompressPdf, 'compress'], [t.quickMergePdf, 'merge'], [t.quickCompressImage, 'image-optimizer'],
               ] as const).map(([label, id]) => (
-                <button key={id} type="button" onClick={() => rememberTool(id)} className="rounded-full border border-blue-100 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-700 hover:shadow-md">
+                <button key={id} type="button" onClick={() => rememberTool(id)} className={`rounded-full border px-4 py-2 text-sm font-medium transition hover:-translate-y-0.5 hover:shadow-md ${seasonalTheme === 'christmas' ? '' : 'border-blue-100 bg-white/80 text-slate-700 hover:border-blue-300 hover:text-blue-700'}`}>
                   {label}<ArrowRight size={14} className="ml-1.5 inline-block" />
                 </button>
               ))}
             </div>
           )}
           {!search && !activeGroup && (
-            <button type="button" onClick={() => groupsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:gap-3">
+            <button type="button" onClick={() => groupsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`dashboard-hero-see-all mt-8 inline-flex items-center gap-2 text-sm font-semibold transition hover:gap-3 ${seasonalTheme === 'christmas' ? '' : 'text-blue-700'}`}>
               {t.seeAll} <ArrowDown size={16} />
             </button>
           )}
         </div>
+        {seasonalTheme === 'christmas' && <ChristmasHeroBackdrop />}
       </header>
 
       {!query && !activeGroup ? (

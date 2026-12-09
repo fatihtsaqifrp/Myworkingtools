@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play, Snowflake } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { makeSeasonalAsciiScene, type AsciiPoint, type SpecialTheme } from './seasonalAsciiScenes';
 
@@ -10,6 +10,7 @@ const cellHeight = 9;
 const width = columns * cellWidth;
 const height = rows * cellHeight;
 const animationSeconds = 4.7;
+const fadeSeconds = 1.25;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 function drawScene(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof makeSeasonalAsciiScene>) {
@@ -100,7 +101,6 @@ function drawScene(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof makeS
 }
 
 export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }) {
-  const { language } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playbackRef = useRef({ theme, elapsed: 0 });
   const [paused, setPaused] = useState(false);
@@ -120,8 +120,7 @@ export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }
 
     const draw = drawScene(ctx, makeSeasonalAsciiScene(theme));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const loopSeconds = theme === 'christmas' ? 10 : 8;
-    const fadeSeconds = 1.25;
+    const loopSeconds = 8;
     if (playbackRef.current.theme !== theme) playbackRef.current = { theme, elapsed: 0 };
     const playback = playbackRef.current;
     let frame = 0;
@@ -170,24 +169,50 @@ export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }
     };
   }, [theme, paused]);
 
-  const label = language === 'id'
-    ? (paused ? 'Lanjutkan animasi latar' : 'Jeda animasi latar')
-    : (paused ? 'Resume background animation' : 'Pause background animation');
-
   return (
     <>
       <div className="seasonal-ascii-backdrop" aria-hidden="true">
         <canvas ref={canvasRef} width={width} height={height} />
       </div>
-      <button
-        type="button"
-        className="seasonal-ascii-playback"
-        aria-label={label}
-        title={label}
-        onClick={() => setPaused((value) => !value)}
-      >
-        {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-      </button>
+      <BackdropPlaybackButton paused={paused} onToggle={() => setPaused((value) => !value)} />
     </>
+  );
+}
+
+export function ChristmasHeroBackdrop() {
+  const [paused, setPaused] = useState(false);
+
+  return (
+    <>
+      <div className="christmas-hero-art" aria-hidden="true" data-paused={paused}>
+        <span className="christmas-hero-ornament christmas-hero-ornament-near"><Snowflake size={22} strokeWidth={1.25} /></span>
+        <span className="christmas-hero-ornament christmas-hero-ornament-far"><Snowflake size={16} strokeWidth={1.3} /></span>
+        <div className="christmas-hero-glints">
+          <span /><span /><span /><span /><span />
+        </div>
+        <img
+          className="christmas-hero-tree"
+          src="/seasonal/christmas-hero-tree.webp"
+          alt=""
+          width={960}
+          height={960}
+          fetchPriority="high"
+        />
+      </div>
+      <BackdropPlaybackButton paused={paused} onToggle={() => setPaused((value) => !value)} />
+    </>
+  );
+}
+
+function BackdropPlaybackButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
+  const { language } = useLanguage();
+  const label = language === 'id'
+    ? (paused ? 'Lanjutkan animasi latar' : 'Jeda animasi latar')
+    : (paused ? 'Resume background animation' : 'Pause background animation');
+
+  return (
+    <button type="button" className="seasonal-backdrop-playback" aria-label={label} title={label} onClick={onToggle}>
+      {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+    </button>
   );
 }

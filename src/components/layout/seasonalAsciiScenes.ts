@@ -1,6 +1,6 @@
 import type { SeasonalTheme } from './SeasonalEffects';
 
-export type SpecialTheme = Exclude<SeasonalTheme, 'default'>;
+export type SpecialTheme = Exclude<SeasonalTheme, 'default' | 'christmas'>;
 type Position = [x: number, y: number, z: number];
 type Ink = 0 | 1 | 2 | 3;
 type Entrance = 'drop' | 'grow' | 'trace';
@@ -21,7 +21,6 @@ const glyphs = ':-+=x*#%@';
 const gold = '#936315';
 
 const palettes: Record<SpecialTheme, [string, string, string, string]> = {
-  christmas: ['#176343', '#9b2b39', gold, '#426b6d'],
   newyear: ['#f7cc6a', '#ff9ac1', '#9adbf6', '#ccd7f5'],
   islamic: ['#146349', '#387d71', gold, '#5c7785'],
   ramadan: ['#137759', gold, '#475e91', '#56757c'],
@@ -152,44 +151,6 @@ export function makeSeasonalAsciiScene(theme: SpecialTheme) {
   }
 
   switch (theme) {
-    case 'christmas': {
-      stage(0);
-      box(0, -2.15, 0, .56, .66, .56, 3);
-      const tiers = [[-1.63, 1.91, .12], [-1.06, 1.58, .63], [-.47, 1.25, 1.15], [.12, .92, 1.72], [.69, .63, 2.18]];
-      tiers.forEach(([bottom, radius, top], index) => {
-        stage(.21 + index * .27);
-        revolve(0, 0, [[bottom - .13, radius * .78], [bottom, radius], [top, .025]], 0);
-      });
-      stage(1.68, 'trace');
-      for (let i = 0; i <= 250; i++) {
-        const t = i / 250;
-        const angle = t * tau * 3.45 + .8;
-        const radius = 1.85 * (1 - t) + .07;
-        dot(Math.cos(angle) * radius, -1.48 + 3.46 * t, Math.sin(angle) * radius, 2, i % 6 === 0 ? '*' : '~', t * 1.12);
-      }
-      stage(2.48, 'grow');
-      for (const [x, z, size] of [[-1.52, .88, .59], [.97, 1.28, .51], [1.65, .64, .76]]) {
-        box(x, -2.17, z, size, size * .76, size, 1);
-        line([x, -2.13, z + size / 2 + .02], [x, -2.17 + size * .77, z + size / 2 + .02], 2, '+');
-        line([x - size / 2, -2.16 + size * .76, z], [x + size / 2, -2.16 + size * .76, z], 2, '+');
-      }
-      stage(3.1, 'trace');
-      for (let i = 0; i < 39; i++) {
-        const angle = i * 2.39996;
-        const [bottom, radius, top] = tiers[i % tiers.length];
-        const t = .12 + (i % 7) * .075;
-        const y = bottom + (top - bottom) * t;
-        const outside = tiers.reduce((outer, [base, edge, tip]) => (
-          y >= base && y <= tip ? Math.max(outer, edge * (tip - y) / (tip - base)) : outer
-        ), radius * (1 - t));
-        const r = outside + .1;
-        dot(Math.cos(angle) * r, y, Math.sin(angle) * r, i % 2 ? 2 : 1, i % 3 ? 'o' : '*', (i % 6) * .14, true);
-      }
-      stage(3.54, 'grow');
-      star(0, 2.49, .13, .37, 2);
-      dot(0, 2.49, .16, 2, '@', 0, true);
-      break;
-    }
     case 'newyear': {
       const bursts: [Position, number, Ink][] = [
         [[-.72, .92, .25], 1.52, 0], [[1.45, .22, .46], 1.17, 1], [[-1.72, -.92, .02], .83, 2],
