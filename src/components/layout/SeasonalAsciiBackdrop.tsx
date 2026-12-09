@@ -179,6 +179,15 @@ export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }
   );
 }
 
+// Bulb centers in the 960 × 960 Christmas tree illustration.
+const christmasTreeBulbs = [
+  [510, 168, -1.7], [471, 200, -3.4], [547, 198, -.2],
+  [408, 306, -4.2], [433, 322, -1.1], [426, 403, -2.8], [630, 450, -1.8],
+  [325, 484, -.6], [321, 524, -4.1], [441, 520, -2.2], [492, 532, -3.9],
+  [533, 556, -.9], [690, 530, -3.1], [265, 606, -1.5], [576, 643, -2.7],
+  [639, 634, -.4], [350, 707, -3.5], [409, 698, -1.9], [730, 720, -4.4],
+] as const;
+
 export function ChristmasHeroBackdrop() {
   const [paused, setPaused] = useState(false);
 
@@ -190,14 +199,16 @@ export function ChristmasHeroBackdrop() {
         <div className="christmas-hero-glints">
           <span /><span /><span /><span /><span />
         </div>
-        <img
-          className="christmas-hero-tree"
-          src="/seasonal/christmas-hero-tree.webp"
-          alt=""
-          width={960}
-          height={960}
-          fetchPriority="high"
-        />
+        <div className="christmas-hero-tree">
+          <img src="/seasonal/christmas-hero-tree.webp" alt="" width={960} height={960} fetchPriority="high" />
+          {christmasTreeBulbs.map(([x, y, delay]) => (
+            <span
+              key={`${x}-${y}`}
+              className="christmas-tree-bulb"
+              style={{ left: `${x / 9.6}%`, top: `${y / 9.6}%`, animationDelay: `${delay}s` }}
+            />
+          ))}
+        </div>
       </div>
       <BackdropPlaybackButton paused={paused} onToggle={() => setPaused((value) => !value)} />
     </>
