@@ -119,6 +119,22 @@ try {
   await stopServer(receiptLaneServer);
 }
 
+const menstrualServer = await startServer('success');
+try {
+  const path = '/api/ai/menstrual';
+  const summary = { flow: 'Ringan', pain: 4, symptoms: ['Kram'] };
+  assert.equal((await startLaneJob(menstrualServer.baseUrl, path, summary)).status, 400);
+  assert.equal((await startLaneJob(menstrualServer.baseUrl, path, { ...summary, consent: true, flow: 'Deras' })).status, 400);
+  assert.equal((await startLaneJob(menstrualServer.baseUrl, path, { ...summary, consent: true, symptoms: ['Teks bebas'] })).status, 400);
+  const response = await startLaneJob(menstrualServer.baseUrl, path, { ...summary, consent: true });
+  assert.equal(response.status, 202);
+  const job = await pollJob(menstrualServer.baseUrl, (await response.json()).jobId);
+  assert.equal(job.status, 'done');
+  assert.equal(job.text, 'mock success after request 1');
+} finally {
+  await stopServer(menstrualServer);
+}
+
 const similarityLaneServer = await startServer('success', false, { GEMINI_SIMILARITY_API_KEY: fakeKey });
 try {
   const response = await startLaneJob(similarityLaneServer.baseUrl, '/api/ai/similarity', { action: 'paraphrase', sentence: 'Kalimat sintetis untuk pengujian lane.' });

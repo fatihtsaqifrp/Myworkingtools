@@ -46,7 +46,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'engineering-suite': { title: 'Engineering Suite', description: 'Explore engineering calculators, reference tools, and visual workbooks.' },
   'clinical-calculator': { title: 'Clinical and Midwifery Calculator', description: 'Calculate basic clinical and midwifery parameters locally.' },
   'ilogbook-health': { title: 'iLogbook Draft Assistant', description: 'Read a workbook and draft a logbook with AI assistance.' },
-  'menstrual-tracker': { title: 'Menstrual Cycle Tracker', description: 'Track cycle patterns, view a calendar, and export to .ics.' },
+  'menstrual-tracker': { title: 'Menstrual Cycle Tracker', description: 'Track symptoms and pad changes, view your cycle calendar, and get AI support.' },
   'finance-personal': { title: 'Personal Finance', description: 'Manage accounts, spending, investments, debt, and personal reports.' },
   'finance-business': { title: 'Business Finance', description: 'Track income, expenses, assets, debt, journals, and business reports.' },
   finance: { title: 'Finance', description: 'Manage personal or business finances, transactions, and reports.' },

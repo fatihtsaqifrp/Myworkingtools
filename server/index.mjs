@@ -11,6 +11,7 @@ import { analyzeWebSimilarity, paraphraseSimilaritySentence } from './similarity
 import { getScheduledSeasonalTheme, seasonalThemeIds } from '../src/utils/seasonal-schedule.mjs';
 import { generateShortSlug, normalizeDestination, normalizeShortSlug } from './short-links.mjs';
 import { getGeminiHealth, runGeminiLane } from './gemini-keys.mjs';
+import { isPainScore, MENSTRUAL_DAILY_FLOW, MENSTRUAL_SYMPTOMS } from '../src/utils/menstrual-daily.mjs';
 
 const PORT = Number(process.env.PORT) || 10000;
 const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
@@ -365,19 +366,32 @@ function pruneAiJobs() {
   }
 }
 
-async function runGeminiAssistant(request, response) {
+async function runGeminiAssistant(request, response, menstrual = false) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request), 12)) return json(response, 429, { error: 'Batas permintaan AI tercapai. Coba lagi sebentar.' });
   let raw = '';
   for await (const chunk of request) {
     raw += chunk.toString();
-    if (raw.length > 700_000) return json(response, 413, { error: 'Konteks terlalu panjang. Pilih lebih sedikit sumber atau bagian dokumen.' });
+    if (raw.length > (menstrual ? 2048 : 700_000)) return json(response, 413, { error: 'Konteks terlalu panjang. Pilih lebih sedikit sumber atau bagian dokumen.' });
   }
   let body;
   try { body = JSON.parse(raw); } catch { return json(response, 400, { error: 'Format permintaan AI tidak valid.' }); }
-  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 12_000) : '';
-  const context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
+  let prompt;
+  let context;
+  if (menstrual) {
+    const { consent, flow, pain, symptoms } = body ?? {};
+    if (consent !== true || !MENSTRUAL_DAILY_FLOW.includes(flow) || !(pain === null || isPainScore(pain))
+      || pain >= 7 || flow === 'Deras' || !Array.isArray(symptoms) || symptoms.length > MENSTRUAL_SYMPTOMS.length
+      || symptoms.some((item) => !MENSTRUAL_SYMPTOMS.includes(item))) {
+      return json(response, 400, { error: 'Persetujuan dan ringkasan kondisi yang valid diperlukan untuk pesan pendamping.' });
+    }
+    prompt = 'Tulis pesan dukungan singkat (maksimal 3 kalimat) dalam Bahasa Indonesia yang hangat dan tidak menghakimi untuk seseorang yang mencatat kondisi menstruasinya. Akui hanya gejala yang dilaporkan, skala nyeri null berarti belum diisi, dan bila cocok tawarkan satu langkah nyaman dari daftar ini saja: istirahat sejenak, kompres hangat yang dibungkus kain, atau gerak ringan bila terasa nyaman. Jangan menilai kondisi aman atau normal, membuat diagnosis, menentukan urgensi, menyarankan obat atau dosis, atau mengganti panduan kesehatan lain. Keluarkan teks biasa tanpa tautan atau Markdown.';
+    context = JSON.stringify({ aliran: flow, skalaNyeri: pain, gejala: symptoms });
+  } else {
+    prompt = typeof body?.prompt === 'string' ? body.prompt.trim().slice(0, 12_000) : '';
+    context = typeof body?.context === 'string' ? body.context.slice(0, 600_000) : '';
+  }
   if (!prompt || !context) return json(response, 400, { error: 'Pilih sumber dan berikan instruksi sebelum meminta analisis.' });
   pruneAiJobs();
   if ([...aiJobs.values()].filter((job) => job.status === 'processing').length >= 4) {
@@ -614,6 +628,7 @@ const server = createServer(async (request, response) => {
     if (aiJobRoute) return readAiJob(request, response, aiJobRoute[1], Boolean(aiJobRoute[2]));
     if (pathname === '/api/ai/research') return await runGeminiAssistant(request, response);
     if (pathname === '/api/ai/finance') return await runGeminiAssistant(request, response);
+    if (pathname === '/api/ai/menstrual') return await runGeminiAssistant(request, response, true);
     if (pathname === '/api/ai/relationship') return await runRelationshipAnalysis(request, response);
     if (pathname === '/api/ai/similarity') return await runSimilarityCheck(request, response);
     if (pathname === '/api/convert-cloud') return await convertWithCloudConvert(request, response);

@@ -98,7 +98,7 @@ const TOOLS: ToolItem[] = [
   { id: 'engineering-workbook', title: 'Buka Excel & Buat Grafik', description: 'Baca semua sheet dan buat grafik dari file Excel.', group: 'Engineering' },
   { id: 'clinical-calculator', title: 'Kalkulator Klinis & Kebidanan', description: 'Hitung parameter klinis dasar dan kebidanan secara lokal.', group: 'Kesehatan' },
   { id: 'ilogbook-health', title: 'Draft Logbook iLogbook', description: 'Baca workbook dan susun draft logbook dengan bantuan AI.', group: 'Kesehatan' },
-  { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat pola haid, lihat kalender, dan ekspor ke .ics.', group: 'Kesehatan' },
+  { id: 'menstrual-tracker', title: 'Pelacak Siklus Menstruasi', description: 'Catat gejala dan ganti pembalut, lihat kalender siklus, dan dapatkan dukungan AI.', group: 'Kesehatan' },
   { id: 'finance-personal', title: 'Keuangan Pribadi', description: 'Atur rekening, pengeluaran, investasi, utang, dan laporan pribadi.', group: 'Keuangan' },
   { id: 'finance-business', title: 'Keuangan Perusahaan', description: 'Catat pemasukan, biaya, aset, utang, jurnal, dan laporan usaha.', group: 'Keuangan' },
   { id: 'split-bill', title: 'Bagi Tagihan', description: 'Bagi bon per item, hitung pajak dan tip, lalu bagikan rincian tiap orang.', group: 'Keuangan' },
