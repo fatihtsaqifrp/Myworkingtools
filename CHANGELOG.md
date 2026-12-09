@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-09
 
+- 2026-12-09 · `27cd22d` · `v1.0.52.2` — Tambahkan animasi ASCII 3D untuk hero tema spesial
 - 2026-12-09 · `e73fb4a` · `v1.0.52.0` — Tambah pendamping AI dan pelacak ganti pembalut
 
 ## 2026-12-08
