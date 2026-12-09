@@ -15,9 +15,18 @@ export function ImageOptimizerTool() {
 
   const optimize = () => {
     if (!files.length) return;
+    const settings = { files, maxDimension, quality, watermarkText, watermarkLogo };
     run(
       () => new Worker(new URL('../../../workers/image-optimizer.worker.ts', import.meta.url), { type: 'module' }),
-      { files, maxDimension, quality, watermarkText, watermarkLogo }
+      settings,
+      [],
+      {
+        manualDownload: window.matchMedia('(any-pointer: coarse)').matches,
+        fallback: async (progress, signal) => {
+          const { optimizeImages } = await import('../../../utils/optimize-images');
+          return optimizeImages(settings, progress, signal);
+        },
+      },
     );
   };
 
@@ -51,6 +60,7 @@ export function ImageOptimizerTool() {
       status={status}
       onSubmit={optimize}
       onCancel={stop}
+      imageResults
     >
       <div className="space-y-1 text-xs text-gray-600">
         <p>{language === 'id' ? 'Cara pakai: 1. Pilih gambar atau coba contoh. 2. Atur ukuran dan kualitas; watermark opsional. 3. Kompres, lalu unduh setiap hasil.' : 'How to use: 1. Choose images or try the example. 2. Set size and quality; watermark is optional. 3. Optimize, then download each result.'}</p>
@@ -59,7 +69,7 @@ export function ImageOptimizerTool() {
       </div>
       <label className="block space-y-2 text-sm font-medium text-gray-700">
         Pilih gambar
-        <input required={!files.length} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+        <input required={!files.length} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} className="block w-full min-w-0 rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
         <span className="text-xs font-normal text-gray-400">{files.length ? `${files.length} gambar dipilih` : 'Mendukung JPG, PNG, dan WebP. Format hasil mengikuti ekstensi file.'}</span>
       </label>
 

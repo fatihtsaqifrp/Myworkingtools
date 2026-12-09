@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 import { makeSeasonalAsciiScene, type AsciiPoint, type SpecialTheme } from './seasonalAsciiScenes';
 
 const columns = 72;
@@ -8,14 +10,15 @@ const cellHeight = 9;
 const width = columns * cellWidth;
 const height = rows * cellHeight;
 const animationSeconds = 4.7;
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 function drawScene(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof makeSeasonalAsciiScene>) {
   const nearest = new Float32Array(columns * rows);
   const opacity = new Float32Array(nearest.length);
   const visible: (AsciiPoint | undefined)[] = new Array(nearest.length);
-  const clamp = (value: number) => Math.min(1, Math.max(0, value));
+  const pixelScale = ctx.getTransform().a;
 
-  return (elapsed: number) => {
+  return (elapsed: number, fadeOut: number, twinkle: boolean) => {
     ctx.clearRect(0, 0, width, height);
     nearest.fill(-Infinity);
     visible.fill(undefined);
@@ -55,30 +58,59 @@ function drawScene(ctx: CanvasRenderingContext2D, scene: ReturnType<typeof makeS
         visible[cell] = point;
         const shade = clamp(.67 + depth * .14 - x * .065);
         const fade = clamp((time - point.delay) / .27);
-        opacity[cell] = fade * (index === 0 ? .43 : .44 + .56 * shade);
+        opacity[cell] = fade * (index === 0 ? .43 : fadeOut * (.44 + .56 * shade));
       }
     }
 
     for (let cell = 0; cell < visible.length; cell++) {
       const point = visible[cell];
       if (!point) continue;
+      const x = (cell % columns + .5) * cellWidth;
+      const y = (Math.floor(cell / columns) + .54) * cellHeight;
       ctx.fillStyle = scene.palette[point.ink];
       ctx.globalAlpha = opacity[cell];
-      ctx.fillText(point.glyph, (cell % columns + .5) * cellWidth, (Math.floor(cell / columns) + .54) * cellHeight);
+      ctx.fillText(point.glyph, x, y);
+      if (twinkle && point.sparkle) {
+        const pulse = Math.max(0, Math.cos(elapsed * 2.8 + point.x * 9 + point.y * 13)) ** 6;
+        if (pulse < .16) continue;
+        ctx.globalAlpha = opacity[cell] * pulse;
+        ctx.fillStyle = '#ffec9c';
+        ctx.strokeStyle = '#d99728';
+        ctx.shadowColor = '#ffbc43';
+        ctx.shadowBlur = 12 * pulse * pixelScale;
+        ctx.lineWidth = .7;
+        const size = 3 + 6 * pulse;
+        ctx.beginPath();
+        ctx.moveTo(x, y - size);
+        ctx.lineTo(x + size * .36, y - size * .22);
+        ctx.lineTo(x + size * .82, y);
+        ctx.lineTo(x + size * .36, y + size * .22);
+        ctx.lineTo(x, y + size);
+        ctx.lineTo(x - size * .36, y + size * .22);
+        ctx.lineTo(x - size * .82, y);
+        ctx.lineTo(x - size * .36, y - size * .22);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
     }
     ctx.globalAlpha = 1;
   };
 }
 
 export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }) {
+  const { language } = useLanguage();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const playbackRef = useRef({ theme, elapsed: 0 });
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
-    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const density = Math.min(Math.max(window.devicePixelRatio, 2), 3);
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
     ctx.scale(canvas.width / width, canvas.height / height);
@@ -88,43 +120,74 @@ export default function SeasonalAsciiBackdrop({ theme }: { theme: SpecialTheme }
 
     const draw = drawScene(ctx, makeSeasonalAsciiScene(theme));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const loopSeconds = theme === 'christmas' ? 10 : 8;
+    const fadeSeconds = 1.25;
+    if (playbackRef.current.theme !== theme) playbackRef.current = { theme, elapsed: 0 };
+    const playback = playbackRef.current;
     let frame = 0;
-    let start: number | undefined;
-    let lastDraw = -Infinity;
+    let lastDraw: number | undefined;
+    let inView = false;
+
+    const drawFrame = () => {
+      const { elapsed } = playback;
+      draw(elapsed, clamp((loopSeconds - elapsed) / fadeSeconds), true);
+    };
 
     const animate = (now: number) => {
-      start ??= now;
-      const elapsed = (now - start) / 1000;
-      if (elapsed >= animationSeconds) {
-        draw(animationSeconds);
-        return;
-      }
+      lastDraw ??= now;
       if (now - lastDraw >= 1000 / 30) {
-        draw(elapsed);
+        playback.elapsed = (playback.elapsed + (now - lastDraw) / 1000) % loopSeconds;
+        drawFrame();
         lastDraw = now;
       }
       frame = requestAnimationFrame(animate);
     };
 
-    const settle = () => {
-      if (!reducedMotion.matches) return;
+    const syncPlayback = () => {
       cancelAnimationFrame(frame);
-      draw(animationSeconds);
+      lastDraw = undefined;
+      if (reducedMotion.matches) {
+        draw(animationSeconds, 1, false);
+      } else {
+        drawFrame();
+        if (!paused && inView && !document.hidden) frame = requestAnimationFrame(animate);
+      }
     };
 
-    if (reducedMotion.matches) settle();
-    else frame = requestAnimationFrame(animate);
-
-    reducedMotion.addEventListener('change', settle);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    });
+    observer.observe(canvas);
+    syncPlayback();
+    reducedMotion.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
     return () => {
       cancelAnimationFrame(frame);
-      reducedMotion.removeEventListener('change', settle);
+      observer.disconnect();
+      reducedMotion.removeEventListener('change', syncPlayback);
+      document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [theme]);
+  }, [theme, paused]);
+
+  const label = language === 'id'
+    ? (paused ? 'Lanjutkan animasi latar' : 'Jeda animasi latar')
+    : (paused ? 'Resume background animation' : 'Pause background animation');
 
   return (
-    <div className="seasonal-ascii-backdrop" aria-hidden="true">
-      <canvas ref={canvasRef} width={width} height={height} />
-    </div>
+    <>
+      <div className="seasonal-ascii-backdrop" aria-hidden="true">
+        <canvas ref={canvasRef} width={width} height={height} />
+      </div>
+      <button
+        type="button"
+        className="seasonal-ascii-playback"
+        aria-label={label}
+        title={label}
+        onClick={() => setPaused((value) => !value)}
+      >
+        {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+      </button>
+    </>
   );
 }

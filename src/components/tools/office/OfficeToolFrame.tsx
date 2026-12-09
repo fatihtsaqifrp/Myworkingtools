@@ -11,6 +11,7 @@ interface OfficeToolFrameProps {
   onSubmit: () => void;
   onCancel: () => void;
   children: ReactNode;
+  imageResults?: boolean;
 }
 
 export function OfficeToolFrame({
@@ -21,6 +22,7 @@ export function OfficeToolFrame({
   onSubmit,
   onCancel,
   children,
+  imageResults,
 }: OfficeToolFrameProps) {
   const progress = status.total > 0 ? Math.min(100, Math.round((status.current / status.total) * 100)) : 0;
 
@@ -38,7 +40,7 @@ export function OfficeToolFrame({
       </header>
 
       <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <fieldset disabled={status.busy} className="space-y-4 disabled:opacity-70">
+        <fieldset disabled={status.busy} className="min-w-0 space-y-4 disabled:opacity-70">
           {children}
           <button
             type="submit"
@@ -71,14 +73,23 @@ export function OfficeToolFrame({
           <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
             <p>
               Selesai dalam <strong>{formatDuration(status.elapsedSeconds)}</strong>.{' '}
-              {status.outputCount === 1
+              {status.automaticDownload
                 ? 'Unduhan dimulai otomatis.'
-                : `${status.outputCount} file siap diunduh satu per satu.`}
+                : status.outputCount === 1
+                  ? 'File siap disimpan.'
+                  : `${status.outputCount} file siap diunduh satu per satu.`}
             </p>
             {status.downloads.map((download) => (
-              <a key={download.url} href={download.url} download={download.name} className="block font-semibold underline underline-offset-2">
-                Unduh {download.name}
-              </a>
+              <div key={download.url}>
+                <a href={download.url} download={download.name} className="block break-all font-semibold underline underline-offset-2">
+                  Unduh {download.name}
+                </a>
+                {imageResults && (
+                  <a href={download.url} target="_blank" rel="noopener" className="inline-block py-2 text-xs font-semibold underline underline-offset-2">
+                    Buka gambar untuk disimpan
+                  </a>
+                )}
+              </div>
             ))}
           </div>
         )}

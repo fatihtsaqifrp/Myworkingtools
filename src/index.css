@@ -1750,85 +1750,94 @@ html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="lis
 .app-shell[data-theme="newyear"] .theme-quote figcaption { color: #cbd5e1 !important; }
 
 .dashboard-hero-seasonal {
+  --seasonal-ascii-veil: color-mix(in srgb, var(--seasonal-wash) 60%, white);
   isolation: isolate;
-  padding: 1rem clamp(1rem, 4vw, 3rem) 2.5rem;
+  display: grid;
+  align-items: center;
+  min-height: 34rem;
+  padding: clamp(2.75rem, 6vw, 4.5rem) clamp(1rem, 4vw, 3rem);
 }
 .seasonal-ascii-backdrop {
-  display: grid;
-  width: min(100%, 17rem);
-  margin: 0 auto .35rem;
-  place-items: center;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--seasonal-glow) 17%, transparent), transparent 68%);
+  background: radial-gradient(ellipse at 64% 50%, color-mix(in srgb, var(--seasonal-glow) 24%, transparent), transparent 65%);
 }
 .seasonal-ascii-backdrop canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 6 / 5;
+  position: absolute;
+  top: 50%;
+  left: 64%;
+  width: min(135%, 58rem);
+  height: 108%;
+  object-fit: contain;
+  opacity: .8;
+  transform: translate(-50%, -50%);
+}
+.seasonal-ascii-backdrop::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(ellipse 62% 70% at 46% 48%, color-mix(in srgb, var(--seasonal-ascii-veil) 83%, transparent), color-mix(in srgb, var(--seasonal-ascii-veil) 55%, transparent) 46%, transparent 88%);
+}
+.seasonal-hero-content h1 {
+  font-size: clamp(2.1rem, 5.35vw, 4.25rem);
+  text-wrap: balance;
+}
+.seasonal-hero-content .seasonal-edition-badge {
+  margin-inline: .25rem;
+}
+.seasonal-ascii-playback {
+  position: absolute;
+  z-index: 20;
+  right: .8rem;
+  bottom: .8rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 50%;
+  background: var(--seasonal-ascii-veil);
+  color: var(--seasonal-deep);
+  cursor: pointer;
+}
+.seasonal-ascii-playback:hover {
+  border-color: currentColor;
+}
+.seasonal-ascii-playback:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.dashboard-hero-newyear {
+  --seasonal-ascii-veil: #202b48;
+}
+.dashboard-hero-newyear .seasonal-ascii-playback,
+.theme-dark .seasonal-ascii-playback {
+  color: #f4f4f5;
+}
+.theme-dark .dashboard-hero-seasonal {
+  --seasonal-ascii-veil: #18181b;
 }
 .theme-dark .seasonal-ascii-backdrop canvas {
   filter: brightness(1.8) saturate(.76);
-}
-.dashboard-hero-newyear .seasonal-ascii-backdrop {
-  background: radial-gradient(ellipse at center, rgb(252 211 77 / 13%), transparent 68%);
 }
 .theme-dark .dashboard-hero-newyear .seasonal-ascii-backdrop canvas {
   filter: none;
 }
 
 @media (max-width: 639px) {
-  .seasonal-ascii-backdrop {
-    width: min(100%, 14rem);
-  }
-  .seasonal-hero-content h1 {
-    font-size: clamp(1.9rem, 8vw, 2.25rem);
+  .seasonal-ascii-backdrop canvas {
+    top: 43%;
+    left: 54%;
+    width: max(135%, 26rem);
   }
   .seasonal-hero-content .theme-quote {
     margin-top: 1.25rem;
   }
 }
 
-@media (min-width: 900px) {
-  .dashboard-hero-seasonal {
-    display: grid;
-    align-items: center;
-    min-height: 29rem;
-    padding: 3.5rem clamp(2rem, 5vw, 4.5rem);
-    text-align: left;
-  }
-  .seasonal-ascii-backdrop {
-    position: absolute;
-    inset: 0 1% 0 auto;
-    width: 44%;
-    margin: 0;
-  }
-  .seasonal-ascii-backdrop canvas {
-    max-width: 31rem;
-  }
-  .seasonal-hero-content {
-    width: 56%;
-    margin-inline: 0;
-  }
-  .seasonal-hero-content h1 {
-    font-size: clamp(2.4rem, 4.1vw, 3rem);
-    text-wrap: balance;
-  }
-  .seasonal-hero-content .theme-quote {
-    justify-items: start;
-    padding-inline: 0;
-  }
-  .seasonal-hero-content .theme-quote blockquote {
-    text-wrap: pretty;
-  }
-  .seasonal-hero-content .seasonal-edition-badge {
-    margin-right: .5rem;
-  }
-  .seasonal-hero-content > .flex {
-    justify-content: start;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dashboard-hero-seasonal { animation: none; }
+  .seasonal-ascii-playback { display: none; }
 }

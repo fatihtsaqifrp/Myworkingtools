@@ -17,6 +17,13 @@ interface OfficeWorkerMessage {
   columns?: string[];
 }
 
+type Download = { name: string; url: string };
+type Progress = (current: number, total: number | undefined, detail: string) => void;
+type RunOptions = {
+  manualDownload?: boolean;
+  fallback?: (progress: Progress, signal: AbortSignal) => Promise<OfficeOutput[]>;
+};
+
 export interface OfficeJobStatus {
   busy: boolean;
   current: number;
@@ -29,7 +36,8 @@ export interface OfficeJobStatus {
   outputBytes: number;
   outputCount: number;
   columns: string[];
-  downloads: { name: string; url: string }[];
+  downloads: Download[];
+  automaticDownload: boolean;
 }
 
 const initialStatus: OfficeJobStatus = {
@@ -45,150 +53,147 @@ const initialStatus: OfficeJobStatus = {
   outputCount: 0,
   columns: [],
   downloads: [],
+  automaticDownload: false,
 };
 
-function downloadOutput(output: OfficeOutput, triggerDownload: boolean): { name: string; url: string } {
+function downloadOutput(output: OfficeOutput, triggerDownload: boolean): Download {
   const blob = new Blob([output.buffer], { type: output.mimeType });
   const url = URL.createObjectURL(blob);
   if (triggerDownload) {
     const link = document.createElement('a');
     link.href = url;
     link.download = output.name;
+    document.body.append(link);
     link.click();
+    link.remove();
   }
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return { name: output.name, url };
 }
 
 export function useOfficeWorker() {
   const workerRef = useRef<Worker | null>(null);
+  const jobRef = useRef<AbortController | null>(null);
   const startTimeRef = useRef(0);
   const downloadURLsRef = useRef<string[]>([]);
   const [status, setStatus] = useState<OfficeJobStatus>(initialStatus);
 
   const stop = useCallback(() => {
+    jobRef.current?.abort();
     workerRef.current?.terminate();
     workerRef.current = null;
     setStatus((current) => ({ ...current, busy: false, detail: 'Proses dibatalkan.' }));
   }, []);
 
   const run = useCallback(
-    (createWorker: () => Worker, message: unknown, transfer: Transferable[] = []) => {
+    (createWorker: () => Worker, message: unknown, transfer: Transferable[] = [], options: RunOptions = {}) => {
+      jobRef.current?.abort();
+      const job = new AbortController();
+      jobRef.current = job;
       workerRef.current?.terminate();
+      workerRef.current = null;
       downloadURLsRef.current.forEach((url) => URL.revokeObjectURL(url));
       downloadURLsRef.current = [];
       startTimeRef.current = performance.now();
       setStatus({ ...initialStatus, busy: true, detail: 'Menyiapkan proses...' });
 
-      let worker: Worker;
-      try {
-        worker = createWorker();
-        workerRef.current = worker;
-      } catch (error) {
+      const elapsed = () => (performance.now() - startTimeRef.current) / 1000;
+      const reportProgress: Progress = (current, total, detail) => {
+        if (job.signal.aborted) return;
+        const elapsedSeconds = elapsed();
         setStatus((previous) => ({
           ...previous,
-          busy: false,
-          error: error instanceof Error ? error.message : 'Tidak dapat memulai worker.',
+          current,
+          total: total ?? previous.total,
+          detail,
+          rate: elapsedSeconds > 0 ? current / elapsedSeconds : 0,
+          elapsedSeconds,
         }));
-        return;
-      }
+      };
 
+      const complete = (outputs: OfficeOutput[], total: number) => {
+        if (job.signal.aborted) return;
+        const elapsedSeconds = elapsed();
+        const automaticDownload = outputs.length === 1 && !options.manualDownload;
+        const downloads = outputs.map((output) => downloadOutput(output, automaticDownload));
+        downloadURLsRef.current = downloads.map((download) => download.url);
+        setStatus({
+          ...initialStatus,
+          current: total,
+          total,
+          detail: automaticDownload ? 'Selesai. Unduhan dimulai otomatis.' : 'Selesai. File siap diunduh.',
+          rate: elapsedSeconds > 0 ? total / elapsedSeconds : 0,
+          elapsedSeconds,
+          finished: true,
+          outputBytes: outputs.reduce((bytes, output) => bytes + output.buffer.byteLength, 0),
+          outputCount: outputs.length,
+          downloads,
+          automaticDownload,
+        });
+      };
+
+      const fail = (error: string) => {
+        if (job.signal.aborted) return;
+        setStatus((previous) => ({ ...previous, busy: false, elapsedSeconds: elapsed(), error }));
+      };
+
+      let worker: Worker | undefined;
       const finish = () => {
-        worker.terminate();
+        worker?.terminate();
         if (workerRef.current === worker) workerRef.current = null;
       };
 
-      worker.onmessage = (event: MessageEvent<OfficeWorkerMessage>) => {
-        const result = event.data;
-        const elapsedSeconds = (performance.now() - startTimeRef.current) / 1000;
-
-        if (result.type === 'progress') {
-          const current = result.current ?? 0;
-          setStatus((previous) => ({
-            ...previous,
-            current,
-            total: result.total ?? previous.total,
-            detail: result.detail ?? 'Sedang memproses...',
-            rate: elapsedSeconds > 0 ? current / elapsedSeconds : 0,
-            elapsedSeconds,
-          }));
-          return;
-        }
-
-        if (result.type === 'inspect') {
-          finish();
-          setStatus((previous) => ({
-            ...previous,
-            busy: false,
-            detail: result.detail ?? 'Kolom siap dipilih.',
-            columns: result.columns ?? [],
-          }));
-          return;
-        }
-
-        if (result.type === 'error') {
-          finish();
-          setStatus((previous) => ({
-            ...previous,
-            busy: false,
-            elapsedSeconds,
-            error: result.error || 'Proses gagal. Periksa file lalu coba kembali.',
-          }));
-          return;
-        }
-
-        if (result.type === 'done') {
-          finish();
-          const outputs = result.outputs ?? [];
-          let outputBytes = 0;
-          const downloads: { name: string; url: string }[] = [];
-          for (const output of outputs) {
-            outputBytes += output.buffer.byteLength;
-            downloads.push(downloadOutput(output, outputs.length === 1));
-          }
-          downloadURLsRef.current = downloads.map((download) => download.url);
-          setStatus({
-            busy: false,
-            current: result.total ?? result.current ?? 1,
-            total: result.total ?? result.current ?? 1,
-            detail: outputs.length === 1 ? 'Selesai. Unduhan dimulai otomatis.' : 'Selesai. File siap diunduh.',
-            rate: elapsedSeconds > 0 ? (result.total ?? 1) / elapsedSeconds : 0,
-            elapsedSeconds,
-            finished: true,
-            error: null,
-            outputBytes,
-            outputCount: outputs.length,
-            columns: [],
-            downloads,
-          });
-        }
-      };
-
-      worker.onerror = (event) => {
+      const recover = (error: string) => {
         finish();
-        setStatus((previous) => ({
-          ...previous,
-          busy: false,
-          elapsedSeconds: (performance.now() - startTimeRef.current) / 1000,
-          error: event.message || 'Worker gagal dijalankan. Muat ulang halaman dan coba kembali.',
-        }));
+        if (job.signal.aborted) return;
+        if (!options.fallback) {
+          fail(error);
+          return;
+        }
+        reportProgress(0, 0, 'Menyiapkan mode kompatibilitas...');
+        void options.fallback(reportProgress, job.signal).then(
+          (outputs) => complete(outputs, outputs.length),
+          (reason) => fail(reason instanceof Error ? reason.message : error),
+        );
       };
 
       try {
+        worker = createWorker();
+        workerRef.current = worker;
+        worker.onmessage = (event: MessageEvent<OfficeWorkerMessage>) => {
+          if (job.signal.aborted) return;
+          const result = event.data;
+          if (result.type === 'progress') {
+            reportProgress(result.current ?? 0, result.total, result.detail ?? 'Sedang memproses...');
+          } else if (result.type === 'inspect') {
+            finish();
+            setStatus((previous) => ({
+              ...previous,
+              busy: false,
+              detail: result.detail ?? 'Kolom siap dipilih.',
+              columns: result.columns ?? [],
+            }));
+          } else if (result.type === 'error') {
+            recover(result.error || 'Proses gagal. Periksa file lalu coba kembali.');
+          } else if (result.type === 'done') {
+            finish();
+            complete(result.outputs ?? [], result.total ?? result.current ?? 1);
+          }
+        };
+        worker.onerror = (event) => {
+          event.preventDefault();
+          recover(event.message || 'Worker gagal dijalankan. Muat ulang halaman dan coba kembali.');
+        };
+        worker.onmessageerror = () => recover('Hasil worker tidak dapat dibaca.');
         worker.postMessage(message, transfer);
       } catch (error) {
-        finish();
-        setStatus((previous) => ({
-          ...previous,
-          busy: false,
-          error: error instanceof Error ? error.message : 'Tidak dapat memulai proses.',
-        }));
+        recover(error instanceof Error ? error.message : 'Tidak dapat memulai proses.');
       }
     },
     []
   );
 
   useEffect(() => () => {
+    jobRef.current?.abort();
     workerRef.current?.terminate();
     workerRef.current = null;
     downloadURLsRef.current.forEach((url) => URL.revokeObjectURL(url));

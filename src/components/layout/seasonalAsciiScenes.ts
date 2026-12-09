@@ -11,6 +11,7 @@ export type AsciiPoint = {
   ink: Ink;
   glyph: string;
   delay: number;
+  sparkle?: boolean;
 };
 export type AsciiLayer = { start: number; entrance: Entrance; origin?: Position; points: AsciiPoint[] };
 type Profile = [y: number, radius: number][];
@@ -42,8 +43,8 @@ export function makeSeasonalAsciiScene(theme: SpecialTheme) {
     layers.push(layer);
   }
 
-  function dot(x: number, y: number, z: number, ink: Ink, glyph?: string, delay = 0) {
-    layer.points.push({ x, y, z, ink, glyph: glyph ?? glyphs[(layer.points.length * 13) % glyphs.length], delay });
+  function dot(x: number, y: number, z: number, ink: Ink, glyph?: string, delay = 0, sparkle?: boolean) {
+    layer.points.push({ x, y, z, ink, glyph: glyph ?? glyphs[(layer.points.length * 13) % glyphs.length], delay, sparkle });
   }
 
   function line(from: Position, to: Position, ink: Ink, glyph?: string) {
@@ -177,11 +178,16 @@ export function makeSeasonalAsciiScene(theme: SpecialTheme) {
         const angle = i * 2.39996;
         const [bottom, radius, top] = tiers[i % tiers.length];
         const t = .12 + (i % 7) * .075;
-        const r = radius * (1 - t) + .12;
-        dot(Math.cos(angle) * r, bottom + (top - bottom) * t, Math.sin(angle) * r, i % 2 ? 2 : 1, i % 3 ? 'o' : '*', (i % 6) * .14);
+        const y = bottom + (top - bottom) * t;
+        const outside = tiers.reduce((outer, [base, edge, tip]) => (
+          y >= base && y <= tip ? Math.max(outer, edge * (tip - y) / (tip - base)) : outer
+        ), radius * (1 - t));
+        const r = outside + .1;
+        dot(Math.cos(angle) * r, y, Math.sin(angle) * r, i % 2 ? 2 : 1, i % 3 ? 'o' : '*', (i % 6) * .14, true);
       }
       stage(3.54, 'grow');
       star(0, 2.49, .13, .37, 2);
+      dot(0, 2.49, .16, 2, '@', 0, true);
       break;
     }
     case 'newyear': {
