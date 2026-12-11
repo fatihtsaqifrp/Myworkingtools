@@ -25,6 +25,11 @@ try {
     });
   });
 
+  const threadedGames = new Map([
+    ['tales-of-the-dying-forest', '8665602'],
+    ['escaperun', '8618483'],
+    ['pawker', '15579490'],
+  ]);
   const isolatedHeaders = {
     'Cross-Origin-Embedder-Policy': 'require-corp',
     'Cross-Origin-Resource-Policy': 'cross-origin',
@@ -32,20 +37,21 @@ try {
   await context.route('https://itch.io/embed-upload/**', async route => {
     const requestUrl = route.request().url();
     requests.push(requestUrl);
-    if (requestUrl.endsWith('/15579490')) {
+    const uploadId = new URL(requestUrl).pathname.split('/').at(-1);
+    if ([...threadedGames.values()].includes(uploadId)) {
       await route.fulfill({
         contentType: 'text/html',
         headers: isolatedHeaders,
-        body: '<iframe src="https://html.itch.zone/html/15579490/index.html" allow="cross-origin-isolated"></iframe>',
+        body: '<iframe src="https://html.itch.zone/html/' + uploadId + '/index.html" allow="cross-origin-isolated"></iframe>',
       });
     } else {
       await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io embed fixture</h1>' });
     }
   });
-  await context.route('https://html.itch.zone/html/15579490/index.html', route => route.fulfill({
+  await context.route('https://html.itch.zone/html/*/index.html', route => route.fulfill({
     contentType: 'text/html',
     headers: isolatedHeaders,
-    body: '<h1>Pawker game fixture</h1>',
+    body: '<h1>Threaded game fixture</h1>',
   }));
 
   await context.route(/^https:\/\/itch\.io\/embed\/\d+$/, async route => {
@@ -144,7 +150,7 @@ try {
   for (const [id, title, source, embed, platform] of putuGames) {
     const requestCount = requests.length;
     const card = page.locator('[data-arcade-game="' + id + '"]');
-    const threaded = id === 'pawker';
+    const threaded = threadedGames.has(id);
     if (threaded) {
       const [response] = await Promise.all([page.waitForNavigation(), card.click()]);
       assert.equal(response.headers()['cross-origin-embedder-policy'], 'require-corp');
@@ -155,7 +161,7 @@ try {
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     assert.equal(await frame.count(), 1);
-    assert.equal(page.url(), url.href + (threaded ? '?godot=pawker' : ''));
+    assert.equal(page.url(), url.href + (threaded ? '?godot=' + id : ''));
     assert.equal(await page.getByRole('link', { name: 'I Putu Wedana Kartikaputra (Cruxx)', exact: true }).getAttribute('href'), 'https://putuw.itch.io/');
     assert.ok(await page.getByRole('link').evaluateAll((links, url) => links.some(link => link.href === url), source));
     if (id === 'chaos-as-team') await page.getByText(/Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso/).waitFor();
@@ -167,7 +173,7 @@ try {
       assert.equal(await fullscreen.count(), 0);
     } else if (threaded) {
       assert.equal(await frame.getAttribute('allow'), 'fullscreen; cross-origin-isolated');
-      const game = frame.contentFrame().frameLocator('iframe').getByRole('heading', { name: 'Pawker game fixture' });
+      const game = frame.contentFrame().frameLocator('iframe').getByRole('heading', { name: 'Threaded game fixture' });
       await game.waitFor();
       assert.deepEqual(await game.evaluate(() => [crossOriginIsolated, typeof SharedArrayBuffer]), [true, 'function']);
     } else {
