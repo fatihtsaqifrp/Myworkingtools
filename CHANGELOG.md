@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-12
 
+- 2026-12-12 · `2fa544b` · `v1.0.58.22` — Pertahankan label navigasi kembali ke alat
 - 2026-12-12 · `37f5d05` · `v1.0.58.20` — Rapikan navigasi dan layout alat untuk layar ponsel
 - 2026-12-12 · `a7ca807` · `v1.0.58.18` — Add first Codemagic iOS workflows
 - 2026-12-12 · `dc04963` · `v1.0.58.16` — Pertahankan nama file ekspor Android dari alat web
