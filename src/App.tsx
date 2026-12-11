@@ -1,6 +1,6 @@
 import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
-import { ArrowLeft, FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
+import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
@@ -248,10 +248,9 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => selectTool(null)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg pe-3 text-sm font-semibold text-blue-700 hover:underline sm:min-h-0 sm:p-0 sm:text-xs"
+                className="inline-flex min-h-11 items-center rounded-lg pe-3 text-sm font-semibold text-blue-700 hover:underline sm:min-h-0 sm:p-0 sm:text-xs"
               >
-                <ArrowLeft size={17} className="sm:size-3.5" aria-hidden="true" />
-                {t.navBack}
+                {t.backToTools}
               </button>
             </div>
 
