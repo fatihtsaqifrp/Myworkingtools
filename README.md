@@ -74,6 +74,10 @@ Push ke `main` memicu auto-deploy Render sesuai `render.yaml`. Pastikan build be
 
 Riwayat commit lengkap tersedia di [`CHANGELOG.md`](CHANGELOG.md). Dokumen teknis terstruktur: [arsitektur](docs/ARCHITECTURE.md), [deploy Render](docs/DEPLOYMENT.md), dan [API server](docs/API.md).
 
+### Aplikasi Android dan iOS
+
+Lihat [panduan build dan unduh aplikasi](mobile/README.md). Aplikasi mengikuti versi web yang sudah dideploy dari `main`.
+
 ### Sinkronisasi GitHub Wiki dan roadmap Issues
 
 Gunakan `gh auth login` satu kali. GitHub baru membuat repository Wiki setelah halaman awal dibuat dari tab **Wiki** di GitHub; buat halaman `Home` pertama kali, lalu jalankan dari root repo:

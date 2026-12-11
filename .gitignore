@@ -32,3 +32,15 @@ test-artifacts/
 # Private Smart Mailing sources and seed exports
 REKAPAN ALAMAT.xlsx
 smart-mailing-private*.json
+
+# Native build output and signing files
+mobile/artifacts/
+mobile/android/.gradle/
+mobile/android/**/build/
+mobile/android/local.properties
+mobile/ios/DerivedData/
+mobile/ios/**/xcuserdata/
+mobile/**/*.jks
+mobile/**/*.keystore
+mobile/**/*.p12
+mobile/**/*.mobileprovision
