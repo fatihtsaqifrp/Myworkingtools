@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-11
 
+- 2026-12-11 · `4ee434c` · `v1.0.58.0` — Satukan menu permainan dan tampilkan sematan langsung
 - 2026-12-11 · `b9e1385` · `v1.0.57.0` — Lengkapi sematan semua game Putu dari itch.io
 - 2026-12-11 · `1219257` · `v1.0.56.0` — Tambahkan game Putu dan rapikan kategori Koleksi Game Web
 - 2026-12-11 · `f67d11f` · `v1.0.55.0` — Tambahkan katalog koleksi embed games di Mini Games
