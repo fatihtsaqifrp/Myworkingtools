@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Printer, ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
+  Clipboard, Printer, ArrowDown, ArrowLeft, ArrowRight, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
@@ -66,6 +66,8 @@ const TOOLS: ToolItem[] = [
   { id: 'media', title: 'Kompres audio atau video', description: 'Kompres, potong, atau ekstrak audio dari video.', group: 'Media' },
   { id: 'calculator', title: 'Kalkulator ilmiah', description: 'Hitung dengan fungsi ilmiah dan riwayat.', group: 'Lainnya' },
   { id: 'games', title: 'Permainan', description: 'Mainkan Sudoku, 2048, dan Zip.', group: 'Lainnya' },
+  { id: 'multiplayer-games', title: 'Mini Games Multiplayer', description: 'Mainkan tujuh game real-time dengan 2–8 pemain.', group: 'Lainnya' },
+  { id: 'live-clipboard', title: 'Universal Clipboard & Live Drop', description: 'Kirim teks dan gambar terenkripsi antarperangkat.', group: 'Lainnya' },
   { id: 'photobox', title: 'Photobox', description: 'Ambil foto, pilih grid retro, dan unduh kolase.', group: 'Lainnya' },
   { id: 'link-shortener', title: 'Pemendek Link', description: 'Buat link ringkas dengan akhiran yang bisa kamu pilih.', group: 'Lainnya' },
   { id: 'site-backup', title: 'Backup lokal', description: 'Unduh dan pulihkan data situs melalui file backup di perangkatmu.', group: 'Lainnya' },
@@ -202,7 +204,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   organize: PanelsTopLeft, crop: Crop, compress: Minimize2, sign: FileSignature,
   img2pdf: Images, pdf2img: FileImage, 'convert-documents': Files, ocr: FileSearch,
   watermark: Sparkles, protect: Shield, 'image-optimizer': Image, spreadsheet: Table2,
-  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'engineering-suite': Wrench,
+  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'multiplayer-games': Gamepad2, 'live-clipboard': Clipboard, 'engineering-suite': Wrench,
   'office-suite': PanelsTopLeft,
   'ai-research-studio': Sparkles,
   'document-scanner': ScanLine,

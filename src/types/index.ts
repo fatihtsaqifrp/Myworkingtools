@@ -19,6 +19,8 @@ export type ToolId =
   | 'bulk-ocr'
   | 'calculator'
   | 'games'
+  | 'multiplayer-games'
+  | 'live-clipboard'
   | 'photobox'
   | 'link-shortener'
   | 'convert-documents'

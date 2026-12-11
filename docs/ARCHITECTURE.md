@@ -45,3 +45,11 @@ Lihat [inventaris alat](INVENTORY.md), [kontrak API](API.md), dan [panduan deplo
 - `server/address-search.mjs` memvalidasi hasil pencarian publik dari Gemini Google Search Grounding pada lane `tools`. Buku alamat tidak dibutuhkan oleh server.
 
 Lihat [Smart Mailing](SMART-MAILING.md) untuk alur pengguna, proses seed privat, dan pengujian.
+
+
+## Universal Clipboard dan Mini Games Multiplayer
+
+- `server/live-rooms.mjs` menyimpan metadata room dan koneksi SSE di `Map` pada satu proses Node. Server meneruskan event JSON melalui HTTP POST dan SSE. Relay membatasi request, ukuran body per pesan (512 KiB), koneksi per room (8), room (100), pembacaan body bersamaan, dan antrean output untuk klien lambat agar sesuai dengan layanan Render Free 512 MB. Pembersihan berjalan tiap menit dan room kosong dihapus langsung. Room Clipboard kedaluwarsa setelah 10 menit tanpa aktivitas dan game setelah 30 menit.
+- Clipboard mengimpor kunci acak 256-bit dari `#key=` sebagai kunci AES-GCM non-ekstraktabel dengan IV baru per pesan dan kode room sebagai data terautentikasi. Server menerima verifier pairing satu arah serta ciphertext. Riwayat plaintext maksimal 15 entri, pratinjau gambar, dan kompresi canvas ada di memori tab. Menutup room memberi tahu anggota lalu menghapus metadata relay.
+- Browser host menjalankan logika permainan dan menyiarkan snapshot ke browser peserta. Saat peran host berpindah, host berikutnya memakai snapshot terbaru yang diterimanya. Armada Kapal Perang masing-masing tetap lokal dan pemain menjawab apakah satu tembakan mengenai kapalnya. Permainan dirancang untuk room privat yang saling percaya. Latensi, tab yang dijeda browser, atau aksi yang masih dalam perjalanan saat host berubah dapat memengaruhi ronde.
+- URL undangan mengarahkan app shell ke modul lazy-loaded. Request relay membutuhkan koneksi ke origin aplikasi. Restart, deploy, atau tidur pada Render dapat menghentikan room yang sedang berjalan.

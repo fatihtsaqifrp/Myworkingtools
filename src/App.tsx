@@ -28,6 +28,8 @@ const MediaTool = lazy(() => import('./components/tools/office/MediaTool').then(
 const AIStudioTool = lazy(() => import('./components/tools/office/AIStudioTool').then((module) => ({ default: module.AIStudioTool })));
 const DocumentConverterTool = lazy(() => import('./components/tools/DocumentConverterTool').then((module) => ({ default: module.DocumentConverterTool })));
 const ScientificCalculatorTool = lazy(() => import('./components/tools/ScientificCalculatorTool').then((module) => ({ default: module.ScientificCalculatorTool })));
+const LiveClipboardTool = lazy(() => import('./components/tools/LiveClipboardTool'));
+const MultiplayerGameTool = lazy(() => import('./components/tools/MultiplayerGameTool'));
 const PlayGamesTool = lazy(() => import('./components/tools/PlayGamesTool').then((module) => ({ default: module.PlayGamesTool })));
 const EducationGroupDrawTool = lazy(() => import('./components/tools/EducationGroupDrawTool').then((module) => ({ default: module.EducationGroupDrawTool })));
 const StudyCardsTool = lazy(() => import('./components/tools/StudyCardsTool').then((module) => ({ default: module.StudyCardsTool })));
@@ -110,7 +112,12 @@ const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
 
 function AppContent() {
   const { language, t } = useLanguage();
-  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+  const [activeTool, setActiveTool] = useState<ToolId | null>(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has('liveClipboard')) return 'live-clipboard';
+    if (params.has('liveGame')) return 'multiplayer-games';
+    return null;
+  });
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
@@ -170,6 +177,20 @@ function AppContent() {
   }
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
+  function selectTool(tool: ToolId | null) {
+    const url = new URL(location.href);
+    if (tool !== 'live-clipboard' && (url.searchParams.has('liveClipboard') || url.hash.startsWith('#key='))) {
+      url.searchParams.delete('liveClipboard');
+      if (url.hash.startsWith('#key=')) url.hash = '';
+      history.replaceState(history.state, '', url);
+    }
+    if (tool !== 'multiplayer-games' && url.searchParams.has('liveGame')) {
+      url.searchParams.delete('liveGame');
+      history.replaceState(history.state, '', url);
+    }
+    setActiveTool(tool);
+  }
+
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
@@ -191,7 +212,7 @@ function AppContent() {
       {/* Top Navigation */}
       <Navbar
         activeTool={activeTool}
-        onSelectTool={setActiveTool}
+        onSelectTool={selectTool}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode((darkMode) => !darkMode)}
         seasonalTheme={seasonalTheme}
@@ -206,7 +227,7 @@ function AppContent() {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setActiveTool(null)}
+                onClick={() => selectTool(null)}
                 className="text-xs font-medium text-blue-600 hover:underline"
               >
                 {t.backToTools}
@@ -235,7 +256,9 @@ function AppContent() {
               {activeTool === 'bulk-ocr' && <AIStudioTool initialMode="ocr" />}
               {activeTool === 'convert-documents' && <DocumentConverterTool />}
               {activeTool === 'calculator' && <ScientificCalculatorTool />}
-              {activeTool === 'games' && <PlayGamesTool />}
+              {activeTool === 'games' && <PlayGamesTool onMultiplayer={() => selectTool('multiplayer-games')} />}
+              {activeTool === 'multiplayer-games' && <MultiplayerGameTool />}
+              {activeTool === 'live-clipboard' && <LiveClipboardTool />}
               {activeTool === 'education-groups' && <EducationGroupDrawTool />}
               {activeTool === 'study-cards' && <StudyCardsTool />}
               {activeTool === 'spin-wheel' && <SpinWheelTool />}
@@ -246,7 +269,7 @@ function AppContent() {
               {activeTool === 'engineering-workbook' && <EngineeringWorkbookTool />}
               {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
               {activeTool === 'ilogbook-health' && <IlogbookHealthTool />}
-              {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={setActiveTool} />}
+              {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={selectTool} />}
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
               {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" />}
               {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" />}
@@ -271,7 +294,7 @@ function AppContent() {
             </Suspense>
           </div>
         ) : (
-          <ToolDashboard onSelectTool={setActiveTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
+          <ToolDashboard onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
         )}
       </main>
 

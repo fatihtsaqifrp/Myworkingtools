@@ -1,4 +1,5 @@
 import { searchPublicAddresses, validatePublicAddressQuery } from './address-search.mjs';
+import { handleLiveRooms } from './live-rooms.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -643,6 +644,7 @@ const server = createServer(async (request, response) => {
       return response.end();
     }
     const pathname = new URL(request.url, 'http://localhost').pathname;
+    if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
     if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/short-links') return await createShortLink(request, response);

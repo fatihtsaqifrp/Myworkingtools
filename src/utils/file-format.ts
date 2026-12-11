@@ -26,6 +26,8 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'bulk-ocr': { label: 'TXT', color: 'text' },
   calculator: { label: 'CALC', color: 'text' },
   games: { label: 'PLAY', color: 'media' },
+  'multiplayer-games': { label: 'PNG', color: 'image' },
+  'live-clipboard': { label: 'TXT / JPG', color: 'text' },
   photobox: { label: 'JPG', color: 'image' },
   'link-shortener': { label: 'LINK', color: 'text' },
   'convert-documents': { label: 'PDF / DOCX / XLSX', color: 'document' },

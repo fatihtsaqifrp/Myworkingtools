@@ -9,6 +9,12 @@ API ini dipakai aplikasi fatihworkingtools sendiri dan bukan kontrak publik yang
 | `GET` | `/api/health` | Health check, identitas release, `ai: ok|degraded`, dan status enam lane Gemini tanpa nilai key |
 | `GET`, `POST` | `/api/theme` | Baca atau ubah tema. POST memerlukan tema valid, admin key server, origin yang sama, serta batas percobaan |
 | `POST` | `/api/short-links` | Buat slug pendek dari URL dan slug opsional; redirect dilakukan melalui `/{slug}` |
+| `POST` | `/api/live/rooms` | Buat room sementara dan terima kredensial anggota |
+| `POST` | `/api/live/rooms/:code/join` | Bergabung ke room berdasarkan tipe dan kode |
+| `GET` | `/api/live/rooms/:code/stream` | Buka stream SSE terautentikasi |
+| `POST` | `/api/live/rooms/:code/events` | Relay satu objek JSON ke anggota room lain |
+| `POST` | `/api/live/rooms/:code/leave` | Keluarkan anggota dan pindahkan host bila perlu |
+| `POST` | `/api/live/rooms/:code/close` | Anggota Clipboard menutup sesi untuk semua perangkat |
 | `POST` | `/api/ocr` | OCR file multipart melalui OCR.space; dibatasi ukuran dan request per IP |
 | `POST` | `/api/remove-background-cloud` | Kirim gambar ke withoutBG; batas body 20 MB |
 | `GET` | `/api/withoutbg/credits` | Ambil kredit withoutBG |
@@ -53,3 +59,14 @@ Endpoint memakai lane `tools` dengan konfigurasi dan fallback Gemini yang sudah 
 Respons HTTP 200 berisi `results` dan `searchQueries`. Setiap hasil memiliki `companyName`, `branch`, `address`, `city`, `province`, `postalCode`, `phone`, `sources` (maksimal lima entri `url` dan `title`), `searchedAt` dan `verification: "grounded"`. Informasi opsional yang belum ditemukan menjadi `null`. Status grounding menandai bukti pencarian dan pengguna tetap meninjau hasil sebelum menyimpan. Hasil kosong dikirim sebagai `results: []`.
 
 HTTP 400 berarti kueri atau persetujuan tidak valid, 403 berarti origin ditolak, 429 berarti batas permintaan atau kuota tercapai, 503 berarti layanan belum tersedia, dan 504 berarti pencarian melewati batas waktu.
+
+
+## Live rooms
+
+Buat atau gabung dengan JSON yang berisi `type` (`clipboard` atau `multiplayer-game`). Room game menerima `name` (wajib) dan `avatar`. Clipboard menerima `proof`, yaitu SHA-256 dengan awalan domain dari kunci undangan, dalam Base64URL. Browser memegang kunci sebagai fragmen undangan dan mengirim verifier serta ciphertext ke relay. Respons buat/gabung memuat `roomCode`, `playerId`, dan `token`. Gunakan `Authorization: Bearer <token>` untuk membuka SSE, mengirim relay, keluar, atau menutup sesi. Kode room panjangnya enam karakter dengan alfabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`.
+
+Stream SSE mengirim `presence` (host, anggota, waktu server dan kedaluwarsa), `relay` (`from`, `at`, `expiresAt`, `payload`), dan `closed`. Komentar keepalive dikirim setiap 15 detik. POST relay yang berhasil mengembalikan `expiresAt`. Server mengirim pesan ke anggota lain yang sedang terhubung. Histori dan replay berada di luar kontrak API. Anggota punya 15 detik untuk membuka stream pertama kali dan 12 detik untuk menyambung kembali sebelum dikeluarkan. Saat host keluar, relay memilih anggota terhubung berikutnya. Room kosong langsung dihapus.
+
+Satu proses menerima hingga 100 room, masing-masing 8 anggota. TTL diperpanjang saat anggota bergabung, membuka stream, atau mengirim pesan. TTL Clipboard 10 menit dan game 30 menit. Buat dan gabung masing-masing dibatasi 30 permintaan per menit per IP. Relay dibatasi 512 KiB per body JSON, 40 event dan 1 MiB per anggota per detik. Server juga membatasi body yang dibaca bersamaan serta antrean output bagi penerima lambat.
+
+Kode respons khusus meliputi 401 untuk token anggota yang salah, 403 untuk origin atau verifier yang salah, 404 untuk room yang hilang, 409 untuk room penuh atau stream belum aktif, 413 untuk body terlalu besar, 429 untuk pembatasan laju, dan 503 saat kapasitas room penuh.

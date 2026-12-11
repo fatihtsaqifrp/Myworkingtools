@@ -1,0 +1,48 @@
+.live-panel {
+  --live-ink: #17243a;
+  --live-border: #cbd5e1;
+  --live-surface: #fff;
+  --live-soft: #f3f6fa;
+  --live-accent: var(--seasonal-deep, #1e40af);
+  color: var(--live-ink);
+  background: var(--live-surface);
+  border: 1px solid var(--live-border);
+  border-radius: 1.5rem;
+  overflow: hidden;
+}
+.theme-dark .live-panel {
+  --live-ink: #f1f5f9;
+  --live-border: #475569;
+  --live-surface: #171b24;
+  --live-soft: #222936;
+}
+.live-header {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  color: white;
+  background: linear-gradient(125deg, var(--live-accent), color-mix(in srgb, var(--live-accent) 75%, #111827));
+}
+.live-box {
+  background: var(--live-soft);
+  border: 1px solid var(--live-border);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.live-input, .live-button {
+  border: 1px solid var(--live-border);
+  border-radius: .65rem;
+  padding: .55rem .75rem;
+  background: var(--live-surface);
+  color: var(--live-ink);
+}
+.live-input { width: 100%; }
+.live-button { font-weight: 650; cursor: pointer; }
+.live-button.primary, .live-button[aria-pressed="true"] {
+  color: white;
+  background: var(--live-accent);
+  border-color: var(--live-accent);
+}
+.live-button:disabled { opacity: .55; cursor: default; }
+.live-panel :focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.live-spark { animation: live-spark .34s ease-out; }
+@keyframes live-spark { from { transform: scale(1.4); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .live-spark { animation: none; } }
