@@ -40,6 +40,7 @@ try {
   assert.equal(dashboard.headers()['cross-origin-embedder-policy'], 'require-corp');
   await page.evaluate(() => localStorage.setItem('fwt.favorites.v1', JSON.stringify(['embed-arcade', 'multiplayer-games'])));
   await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.getByRole('searchbox').fill('games');
   const card = page.locator('.tool-card').filter({ hasText: 'Local games, multiplayer, and the web game collection' });
   await card.waitFor();
@@ -58,7 +59,7 @@ try {
   await menu.getByRole('button', { name: 'Web Games', exact: true }).click();
   assert.equal(page.url(), url.href);
   assert.equal(await page.evaluate(() => window.gameDocumentId), documentId);
-  await page.getByText('253 results').waitFor();
+  await page.getByText('252 results').waitFor();
   await page.getByRole('button', { name: 'Show more games' }).click();
   assert.equal(await page.getByRole('button', { name: /^Favorite · / }).count(), 60);
 
@@ -110,7 +111,6 @@ try {
   assert.equal(await page.locator('iframe').count(), 0);
   const putuGames = [
     ['the-true-waves', 'The True Waves', 'https://putuw.itch.io/the-true-waves', 'embed-upload/17265479?color=000000'],
-    ['the-waves', 'The Waves', 'https://putuw.itch.io/the-waves', 'embed-upload/14743453'],
     ['the-clicking-coop', 'The Clicking Coop', 'https://putuw.itch.io/the-clicking-coop', 'embed-upload/14766531'],
     ['tales-of-the-dying-forest', 'Tales of The Dying Forest', 'https://putuw.itch.io/tales-of-the-dying-forest', 'embed-upload/8665602'],
     ['escaperun', 'EscapeRun!', 'https://putuw.itch.io/escaperun', 'embed-upload/8618483'],
@@ -122,7 +122,7 @@ try {
     ['dissonance', 'Dissonance', 'https://stillco.itch.io/dissonance', 'embed/2755754', 'Android'],
   ];
   await search.fill('Putu Cruxx');
-  await page.getByText('11 results').waitFor();
+  await page.getByText('10 results').waitFor();
   for (const [id, title, source, embed, platform] of putuGames) {
     const requestCount = requests.length;
     await page.locator('[data-arcade-game="' + id + '"]').click();
@@ -146,6 +146,12 @@ try {
     assert.equal(requests.length, requestCount + 1);
     await page.getByRole('button', { name: 'Back to collection' }).click();
   }
+  await page.evaluate(() => localStorage.setItem('fwt_embed_game_favorites', JSON.stringify(['the-waves'])));
+  await page.reload();
+  await page.getByRole('heading', { name: 'Favorites', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Favorite · The True Waves', exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-arcade-game="the-waves"]').count(), 0);
+
   await search.fill('Dissonance');
   await page.getByText('1 result', { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Pick a random game' }).isDisabled(), true);

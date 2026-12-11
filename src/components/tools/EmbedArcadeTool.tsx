@@ -34,7 +34,9 @@ function normalized(value: string) {
 function readFavorites() {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
-    return new Set(Array.isArray(saved) ? embedGamesCatalog.filter(game => saved.includes(game.id)).map(game => game.id) : []);
+    const ids = new Set(Array.isArray(saved) ? saved : []);
+    if (ids.delete('the-waves')) ids.add('the-true-waves');
+    return new Set(embedGamesCatalog.filter(game => ids.has(game.id)).map(game => game.id));
   } catch {
     return new Set<string>();
   }

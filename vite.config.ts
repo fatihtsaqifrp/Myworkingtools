@@ -37,7 +37,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 70 * 1024 * 1024,
         globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'assets/index-*.js', 'assets/PhotoboxTool-*.js'],
-        navigateFallbackDenylist: [/^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
+        navigateFallbackDenylist: [/^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
         runtimeCaching: [
           {
             urlPattern: /\/fonts\/smart-mailing\/NotoSans-Regular\.ttf$|\/assets\/(?:smart-mailing-(?:import|pdf)\.worker-[^/]+\.js|pdf\.worker\.min-[^/]+\.mjs)$/,
