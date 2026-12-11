@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-12
+
+- 2026-12-12 · `ff19bba` · `v1.0.58.14` — Tambahkan aplikasi Android dan iOS yang mengikuti deployment web
+
 ## 2026-12-11
 
 - 2026-12-11 · `af6d094` · `v1.0.58.12` — Sediakan tautan langsung untuk unduhan video Photobox
