@@ -1,27 +1,31 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Brain, Dices, Gamepad2, Joystick, Layers, Maximize, Search, Shuffle, Star, Trophy, Users, WandSparkles } from 'lucide-react';
-import { embedGamesCatalog, lifeSimPage, type EmbedGameCategory, type EmbedGameItem } from '../../data/embedGamesCatalog';
+import { ArrowLeft, ArrowUpRight, Brain, Gamepad2, Joystick, Maximize, Search, Shuffle, Star, Users } from 'lucide-react';
+import { embedGamesCatalog, originalGamePage, PUTU_PROFILE, type EmbedGameCategory, type EmbedGameItem } from '../../data/embedGamesCatalog';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const FAVORITES_KEY = 'fwt_embed_game_favorites';
 const PAGE_SIZE = 30;
-const categories = {
-  puzzle: ['Puzzle', 'Puzzle', Brain],
-  card: ['Kartu', 'Cards', Layers],
-  arcade: ['Arkade', 'Arcade', Joystick],
-  casual: ['Santai', 'Casual', Gamepad2],
-  word: ['Kata & Matematika', 'Word & Math', BookOpen],
-  quiz: ['Kuis', 'Quizzes', Brain],
-  'two-player': ['2 Pemain', '2 Players', Users],
-  sports: ['Olahraga', 'Sports', Trophy],
-  party: ['Pesta & Kartu Pertanyaan', 'Party & Question Cards', Dices],
-  simulator: ['Simulator', 'Simulators', Gamepad2],
-  generator: ['Generator', 'Generators', WandSparkles],
+const groups = {
+  strategy: { id: 'Puzzle & Strategi', en: 'Puzzles & Strategy', icon: Brain },
+  action: { id: 'Aksi & Olahraga', en: 'Action & Sports', icon: Joystick },
+  social: { id: 'Mabar, Pesta & Kuis', en: 'Multiplayer, Party & Quizzes', icon: Users },
+  casual: { id: 'Santai & Simulasi', en: 'Casual & Simulation', icon: Gamepad2 },
 } as const;
 
-const filterOrder = [
-  'two-player', 'puzzle', 'arcade', 'card', 'casual', 'party', 'quiz', 'simulator', 'word', 'sports', 'generator',
-] as const satisfies readonly EmbedGameCategory[];
+type GameGroup = keyof typeof groups;
+const categoryGroup: Record<EmbedGameCategory, GameGroup> = {
+  puzzle: 'strategy', card: 'strategy', word: 'strategy',
+  arcade: 'action', sports: 'action',
+  'two-player': 'social', party: 'social', quiz: 'social',
+  casual: 'casual', simulator: 'casual', generator: 'casual',
+};
+const categoryKeywords: Record<EmbedGameCategory, string> = {
+  puzzle: 'puzzle logika logic', card: 'kartu cards', word: 'kata matematika word math',
+  arcade: 'arkade arcade', sports: 'olahraga sports',
+  'two-player': '2 pemain 2 players co-op', party: 'pesta party kartu pertanyaan question cards', quiz: 'kuis quiz quizzes',
+  casual: 'santai casual', simulator: 'simulator simulators', generator: 'generator generators',
+};
+const filters = ['all', 'strategy', 'action', 'social', 'casual'] as const satisfies readonly (GameGroup | 'all')[];
 
 function normalized(value: string) {
   return value.toLowerCase().normalize('NFKD').replace(/\p{Diacritic}/gu, '').replace(/[^\p{Letter}\p{Number}]+/gu, ' ').trim();
@@ -40,8 +44,13 @@ type Lang = 'id' | 'en';
 const gameTitle = (game: EmbedGameItem, lang: Lang) => lang === 'id' ? game.titleId : game.titleEn;
 const gameDescription = (game: EmbedGameItem, lang: Lang) => lang === 'id' ? game.descriptionId : game.descriptionEn;
 const searchIndex = embedGamesCatalog.map(game => {
-  const [id, en] = categories[game.category];
-  return { game, text: normalized([game.id, game.titleId, game.titleEn, game.descriptionId, game.descriptionEn, id, en].join(' ')) };
+  const group = categoryGroup[game.category];
+  const credits = game.provider === 'itch.io' ? 'Putu Cruxx ' + game.creator + ' ' + (game.collaborators ?? '') : 'LifeSim';
+  const text = normalized([
+    game.id, game.titleId, game.titleEn, game.descriptionId, game.descriptionEn,
+    categoryKeywords[game.category], groups[group].id, groups[group].en, credits,
+  ].join(' '));
+  return { game, group, text };
 });
 
 function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; language: Lang; onBack: () => void }) {
@@ -50,7 +59,8 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
   const heading = useRef<HTMLHeadingElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const isId = language === 'id';
-  const source = lifeSimPage(game.id, language);
+  const source = originalGamePage(game, language);
+  const provider = game.provider === 'itch.io' ? 'itch.io' : 'LifeSim';
   const title = gameTitle(game, language);
 
   useEffect(() => { heading.current?.focus(); }, []);
@@ -61,11 +71,11 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
     <div className="arcade-notice space-y-3 p-4">
       <p>
         {isId
-          ? 'Game ini dimuat dari lifesim.com dan memerlukan koneksi internet. Saat kamu memuat game, browser menghubungi LifeSim dan interaksi di dalam game diproses oleh LifeSim.'
-          : 'This game is hosted by lifesim.com and needs an internet connection. When you load it, your browser connects to LifeSim and LifeSim handles your interactions inside the game.'}
+          ? 'Game ini memerlukan internet. Saat kamu memuat game, browser menghubungi ' + provider + ' dan interaksi di dalam game diproses oleh penyedia tersebut.'
+          : 'This game needs an internet connection. When you load it, your browser connects to ' + provider + ', which handles your interactions inside the game.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        {!showFrame && <button type="button" className="arcade-button primary" onClick={() => setShowFrame(true)}>{isId ? 'Muat game dari LifeSim' : 'Load game from LifeSim'}</button>}
+        {!showFrame && <button type="button" className="arcade-button primary" onClick={() => setShowFrame(true)}>{(isId ? 'Muat game dari ' : 'Load game from ') + provider}</button>}
         {showFrame && <button type="button" className="arcade-button" onClick={async () => {
           try {
             await screen.current!.requestFullscreen();
@@ -85,25 +95,40 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
       </div>
       <p className="arcade-muted text-sm">{isId ? 'Jika layar kosong atau game terblokir, pilih Buka di tab baru.' : 'If the screen stays blank or the game is blocked, choose Open in a new tab.'}</p>
     </>}
-    <p className="arcade-muted text-sm">
+    {game.provider === 'itch.io' ? <div className="arcade-muted space-y-1 text-sm">
+      <p>
+        {isId ? 'Kredit pengembang ' : 'Developer credit '}
+        <a className="font-semibold underline underline-offset-2" href={PUTU_PROFILE} rel="noopener noreferrer" target="_blank">
+          I Putu Wedana Kartikaputra (Cruxx)
+        </a>
+        {game.collaborators && ' · ' + game.collaborators}
+      </p>
+      <p>
+        <a className="font-semibold underline underline-offset-2" href={source} rel="noopener noreferrer" target="_blank">
+          {game.creator} {isId ? 'di itch.io' : 'on itch.io'}
+        </a>
+      </p>
+    </div> : <p className="arcade-muted text-sm">
       {isId ? 'Game oleh ' : 'Game by '}
       <a className="font-semibold underline underline-offset-2" href={source} rel="noopener noreferrer" target="_blank">LifeSim</a>.
-    </p>
+    </p>}
   </article>;
 }
 
 function GameCard({ game, language, favorite, onFavorite, onPlay }: {
   game: EmbedGameItem; language: Lang; favorite: boolean; onFavorite: () => void; onPlay: (button: HTMLButtonElement) => void;
 }) {
-  const [id, en, CategoryIcon] = categories[game.category];
+  const group = groups[categoryGroup[game.category]];
+  const CategoryIcon = group.icon;
   const title = gameTitle(game, language);
   const label = language === 'id' ? 'Favorit' : 'Favorite';
   return <li className="arcade-card grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1 p-1.5">
     <button onClick={event => onPlay(event.currentTarget)} data-arcade-game={game.id} type="button" className="min-w-0 rounded-lg p-2.5 text-left">
       <span className="arcade-muted mb-2 flex items-center gap-1.5 text-xs font-semibold">
-        <CategoryIcon size={15} aria-hidden="true" />{language === 'id' ? id : en}
+        <CategoryIcon size={15} aria-hidden="true" />{group[language]}
       </span>
       <span className="block break-words font-bold">{title}</span>
+      {game.provider === 'itch.io' && <span className="arcade-muted mt-1 block text-xs">Putu (Cruxx){game.collaborators && ' · ' + game.creator}</span>}
       <span className="arcade-muted mt-1 block text-sm leading-5">{gameDescription(game, language)}</span>
     </button>
     <button className="arcade-favorite arcade-button p-2" type="button" aria-pressed={favorite} aria-label={label + ' · ' + title} onClick={onFavorite}>
@@ -116,7 +141,7 @@ export default function EmbedArcadeTool() {
   const { language } = useLanguage();
   const isId = language === 'id';
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<EmbedGameCategory | 'all'>('all');
+  const [filter, setFilter] = useState<GameGroup | 'all'>('all');
   const [favorites, setFavorites] = useState(readFavorites);
   const [rememberError, setRememberError] = useState(false);
   const [active, setActive] = useState<EmbedGameItem | null>(null);
@@ -127,7 +152,7 @@ export default function EmbedArcadeTool() {
 
   const results = useMemo(() => {
     const terms = normalized(query).split(' ').filter(Boolean);
-    const matching = searchIndex.filter(({ game, text }) => (filter === 'all' || game.category === filter) && terms.every(term => text.includes(term)));
+    const matching = searchIndex.filter(({ group, text }) => (filter === 'all' || group === filter) && terms.every(term => text.includes(term)));
     return [...matching.filter(({ game }) => favorites.has(game.id)), ...matching.filter(({ game }) => !favorites.has(game.id))]
       .map(({ game }) => game);
   }, [query, filter, favorites]);
@@ -178,7 +203,7 @@ export default function EmbedArcadeTool() {
     <header className="arcade-hero flex flex-wrap items-center justify-between gap-4 p-5 sm:p-8">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{isId ? 'Koleksi Game Web' : 'Web Game Collection'}</h1>
-        <p className="mt-1 text-sm">{isId ? 'Game dari LifeSim yang bisa dimainkan saat online.' : 'Games from LifeSim to play when you’re online.'}</p>
+        <p className="mt-1 text-sm">{isId ? 'Mainkan koleksi dari LifeSim dan karya Putu di itch.io.' : 'Play games from LifeSim and Putu’s releases on itch.io.'}</p>
       </div>
       {!active && <button className="arcade-button" data-arcade-random type="button" disabled={!results.length} onClick={event => random(event.currentTarget)}>
         <Shuffle size={17} aria-hidden="true" />{isId ? 'Pilih game acak' : 'Pick a random game'}
@@ -191,10 +216,10 @@ export default function EmbedArcadeTool() {
         <input value={query} type="search" aria-label={isId ? 'Cari game' : 'Search games'} placeholder={isId ? 'Cari nama atau deskripsi game…' : 'Search game names or descriptions…'}
           onChange={event => { setQuery(event.target.value); setLimit(PAGE_SIZE); }} className="w-full bg-transparent py-2.5" />
       </label>
-      <div role="group" aria-label={isId ? 'Filter kategori' : 'Filter by category'} className="flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap">
-        {(['all', ...filterOrder] as const).map(category => <button key={category} type="button" className="arcade-pill shrink-0 whitespace-nowrap" aria-pressed={category === filter}
+      <div role="group" aria-label={isId ? 'Filter kategori' : 'Filter by category'} className="flex flex-wrap gap-2 px-1 py-1">
+        {filters.map(category => <button key={category} type="button" className="arcade-pill shrink-0 whitespace-nowrap" aria-pressed={category === filter}
           onClick={() => { setFilter(category); setLimit(PAGE_SIZE); }}>
-          {category === 'all' ? (isId ? 'Semua' : 'All') : categories[category][isId ? 0 : 1]}
+          {category === 'all' ? (isId ? 'Semua' : 'All') : groups[category][language]}
         </button>)}
       </div>
       <p role="status" className="arcade-muted text-sm">{isId ? results.length + ' hasil' : results.length + (results.length === 1 ? ' result' : ' results')}</p>

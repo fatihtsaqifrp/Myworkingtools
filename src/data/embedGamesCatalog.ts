@@ -1,4 +1,5 @@
 const LIFE_SIM = 'https://lifesim.com';
+export const PUTU_PROFILE = 'https://putuw.itch.io/';
 
 export const embedGameCategories = ['puzzle', 'card', 'arcade', 'casual', 'word', 'quiz', 'two-player', 'sports', 'party', 'simulator', 'generator'] as const;
 export type EmbedGameCategory = typeof embedGameCategories[number];
@@ -12,7 +13,10 @@ export type EmbedGameItem = {
   descriptionEn: string;
   embedUrl: string;
   defaultHeight: number;
-};
+} & (
+  | { provider: 'lifesim' }
+  | { provider: 'itch.io'; pageUrl: string; creator: string; collaborators?: string }
+);
 
 type CatalogRow = [id: string, titleId: string, titleEn: string, descriptionId: string, descriptionEn: string];
 
@@ -291,14 +295,49 @@ const pagePaths: Record<string, string> = {
   'funny-riddles': 'riddles/funny',
 };
 
-export const embedGamesCatalog: readonly EmbedGameItem[] = embedGameCategories.flatMap(category =>
-  entries[category].map(([id, titleId, titleEn, descriptionId, descriptionEn]) => ({
-    id, titleId, titleEn, category, descriptionId, descriptionEn,
-    embedUrl: LIFE_SIM + '/embed/' + id,
-    defaultHeight: ['puzzle', 'card', 'two-player', 'simulator', 'sports'].includes(category) ? 700 : 600,
-  })),
-);
+const itchGames: EmbedGameItem[] = [
+  {
+    id: 'the-true-waves',
+    titleId: 'The True Waves',
+    titleEn: 'The True Waves',
+    category: 'arcade',
+    descriptionId: 'Mainkan game Godot karya Putu langsung di browser.',
+    descriptionEn: 'Play Putu’s Godot game directly in the browser.',
+    provider: 'itch.io',
+    embedUrl: 'https://itch.io/embed-upload/17265479?color=000000',
+    pageUrl: 'https://putuw.itch.io/the-true-waves',
+    creator: 'Cruxx',
+    defaultHeight: 668,
+  },
+  {
+    id: 'chaos-as-team',
+    titleId: 'C.A.T: Chaos As Team',
+    titleEn: 'C.A.T: Chaos As Team',
+    category: 'two-player',
+    descriptionId: 'Kendalikan kapal luar angkasa, hadapi gelombang musuh, dan tingkatkan kemampuan bersama teman di satu perangkat.',
+    descriptionEn: 'Pilot a spaceship, face waves of enemies, and upgrade your abilities with a friend on the same device.',
+    provider: 'itch.io',
+    embedUrl: 'https://itch.io/embed-upload/14558305?color=16141c',
+    pageUrl: 'https://pixelotstudio.itch.io/chaos-as-team',
+    creator: 'Pixelot Studio · BuBaDiBaKo Team',
+    collaborators: 'Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso',
+    defaultHeight: 668,
+  },
+];
 
-export function lifeSimPage(id: string, language: 'en' | 'id') {
-  return LIFE_SIM + (language === 'id' ? '/id/' : '/') + (pagePaths[id] ?? id);
+export const embedGamesCatalog: readonly EmbedGameItem[] = [
+  ...itchGames,
+  ...embedGameCategories.flatMap(category =>
+    entries[category].map(([id, titleId, titleEn, descriptionId, descriptionEn]) => ({
+      id, titleId, titleEn, category, descriptionId, descriptionEn,
+      provider: 'lifesim' as const,
+      embedUrl: LIFE_SIM + '/embed/' + id,
+      defaultHeight: ['puzzle', 'card', 'two-player', 'simulator', 'sports'].includes(category) ? 700 : 600,
+    })),
+  ),
+];
+
+export function originalGamePage(game: EmbedGameItem, language: 'en' | 'id') {
+  if (game.provider === 'itch.io') return game.pageUrl;
+  return LIFE_SIM + (language === 'id' ? '/id/' : '/') + (pagePaths[game.id] ?? game.id);
 }

@@ -56,7 +56,7 @@ function setHeaders(response, webArcade = false) {
   response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   response.setHeader('Cross-Origin-Embedder-Policy', webArcade ? 'unsafe-none' : 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (webArcade ? '; frame-src https://lifesim.com/embed/' : ''));
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (webArcade ? '; frame-src https://lifesim.com/embed/ https://itch.io/embed-upload/' : ''));
 }
 
 function json(response, status, body) {
@@ -646,7 +646,7 @@ const server = createServer(async (request, response) => {
     }
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === WEB_ARCADE_PATH || pathname === WEB_ARCADE_PATH + '/')) {
-      // LifeSim's frame is served without COEP. Scope its policy and CSP to the arcade document.
+      // Scope the embed policy and CSP to the arcade document.
       setHeaders(response, true);
       return await serveStatic(request, response);
     }

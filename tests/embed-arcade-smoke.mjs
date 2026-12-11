@@ -24,6 +24,11 @@ try {
     });
   });
 
+  await context.route('https://itch.io/embed-upload/**', async route => {
+    requests.push(route.request().url());
+    await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io embed fixture</h1>' });
+  });
+
   const dashboard = await page.goto(base);
   assert.equal(dashboard.headers()['cross-origin-embedder-policy'], 'require-corp');
   await page.getByRole('searchbox').fill('Games');
@@ -36,15 +41,20 @@ try {
   ]);
   assert.equal(page.url(), url.href);
   assert.equal(arcade.headers()['cross-origin-embedder-policy'], 'unsafe-none');
-  assert.match(arcade.headers()['content-security-policy'], /frame-src https:\/\/lifesim\.com\/embed\//);
+  assert.match(arcade.headers()['content-security-policy'], /frame-src https:\/\/lifesim\.com\/embed\/ https:\/\/itch\.io\/embed-upload\//);
+  assert.doesNotMatch(dashboard.headers()['content-security-policy'], /itch\.io/);
   assert.equal(await page.evaluate(() => crossOriginIsolated), false);
-  await page.getByText('242 results').waitFor();
+  await page.getByText('244 results').waitFor();
   await page.getByRole('button', { name: 'Show more games' }).click();
   assert.equal(await page.getByRole('button', { name: /^Favorite · / }).count(), 60);
 
   const filters = page.getByRole('group', { name: 'Filter by category' });
-  await filters.getByRole('button', { name: '2 Players', exact: true }).click();
-  await page.getByText('13 results').waitFor();
+  assert.deepEqual(await filters.getByRole('button').allTextContents(), [
+    'All', 'Puzzles & Strategy', 'Action & Sports', 'Multiplayer, Party & Quizzes', 'Casual & Simulation',
+  ]);
+  await filters.getByRole('button', { name: 'Multiplayer, Party & Quizzes', exact: true }).click();
+  await page.getByRole('button', { name: 'Favorite · C.A.T: Chaos As Team', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Favorite · The True Waves', exact: true }).count(), 0);
   const search = page.getByRole('searchbox', { name: 'Search games' });
   await search.fill('skakmat');
   await page.getByText('1 result', { exact: true }).waitFor();
@@ -84,6 +94,24 @@ try {
   await page.getByRole('button', { name: 'Back to collection' }).click();
   assert.equal(await search.inputValue(), 'kecepatan mengetik');
   assert.equal(await page.locator('iframe').count(), 0);
+  const putuGames = [
+    { search: 'Putu', title: 'The True Waves', page: 'https://putuw.itch.io/the-true-waves', embed: 'https://itch.io/embed-upload/17265479?color=000000' },
+    { search: 'BuBaDiBaKo', title: 'C.A.T: Chaos As Team', page: 'https://pixelotstudio.itch.io/chaos-as-team', embed: 'https://itch.io/embed-upload/14558305?color=16141c' },
+  ];
+  for (const game of putuGames) {
+    await search.fill(game.search);
+    await page.getByRole('button', { name: new RegExp(game.title.replaceAll('.', '\\.')) }).filter({ hasText: game.title }).click();
+    await page.getByRole('heading', { name: game.title, exact: true }).waitFor();
+    assert.equal(await page.locator('iframe').count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'I Putu Wedana Kartikaputra (Cruxx)', exact: true }).getAttribute('href'), 'https://putuw.itch.io/');
+    assert.equal(await newTab.getAttribute('href'), game.page);
+    if (game.search === 'BuBaDiBaKo') await page.getByText(/Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso/).waitFor();
+    await page.getByRole('button', { name: 'Load game from itch.io' }).click();
+    await frame.contentFrame().getByRole('heading', { name: 'itch.io embed fixture' }).waitFor();
+    assert.equal(requests.at(-1), game.embed);
+    await page.getByRole('button', { name: 'Back to collection' }).click();
+  }
+
   await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   await page.getByRole('heading', { name: 'Koleksi Game Web', exact: true }).waitFor();
   await page.getByRole('searchbox', { name: 'Cari game' }).fill('length of typed sentence no result');
