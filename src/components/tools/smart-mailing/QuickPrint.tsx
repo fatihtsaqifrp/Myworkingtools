@@ -201,7 +201,7 @@ export default function QuickPrint({ state, update, queue, setQueue, draft, goAd
           </div>
           {!results.length && <div className="smail-row">
             <Button onClick={() => goAddresses('recipient', query)}>{t('Tambah atau kelola alamat', 'Add or manage addresses')}</Button>
-            {query.trim().length >= 3 && <Button onClick={() => goAddresses('recipient', query, true)}>{t('Cari alamat publik dengan AI', 'Find public address with AI')}</Button>}
+            {query.trim().length >= 3 && <Button onClick={() => goAddresses('recipient', query, true)}>{t('Cari alamat publik dengan Gemini', 'Find public address with Gemini')}</Button>}
           </div>}
         </>}
       </section>

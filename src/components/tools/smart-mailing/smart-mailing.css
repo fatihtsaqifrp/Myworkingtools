@@ -27,6 +27,7 @@
 }
 .smail h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.9rem); font-weight: 760; line-height: 1.2; }
 .smail h2 { margin: 0; font-size: 1.02rem; font-weight: 730; }
+.smail-address-heading { scroll-margin-block: .75rem; }
 .smail p { margin: 0; }
 .smail p, .smail small, .smail summary { overflow-wrap: anywhere; }
 .smail small, .smail-muted { color: var(--smail-muted); font-size: .8rem; }

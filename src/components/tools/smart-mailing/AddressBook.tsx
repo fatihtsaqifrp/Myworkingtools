@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { Star } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Sparkles, Star } from 'lucide-react';
 import {
   ADDRESS_FIELDS, addressKey, addressName, id, newAddress,
   type Address, type AddressField, type MailingState, type Role,
@@ -14,6 +14,11 @@ export function AddressEditor({ address, onSave, onCancel }: { address: Address;
   const { en, t } = useMailingText();
   const [draft, setDraft] = useState(address);
   const [error, setError] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   const modify = (key: AddressField, value: string) => setDraft((current) => ({
     ...current, fields: { ...current.fields, [key]: value }, embeddedFields: current.embeddedFields?.filter((field) => field !== key),
   }));
@@ -25,7 +30,7 @@ export function AddressEditor({ address, onSave, onCancel }: { address: Address;
     }
     onSave({ ...draft, updatedAt: new Date().toISOString() });
   }}>
-    <h2>{t('Detail alamat', 'Address details')}</h2>
+    <h2 ref={heading} tabIndex={-1} className="smail-address-heading">{t('Detail alamat', 'Address details')}</h2>
     <div className="smail-row">
       {(['recipient', 'sender'] as const).map((role) => <Toggle key={role} label={role === 'sender' ? t('Pengirim', 'Sender') : t('Penerima', 'Recipient')}
         value={draft.roles.includes(role)} onChange={(value) => setDraft({ ...draft, roles: value ? [...draft.roles, role] : draft.roles.filter((item) => item !== role) })}/>)}
@@ -143,8 +148,14 @@ export default function AddressBook({ state, update, initialQuery = '', initialR
           {(['recipient', 'sender'] as const).map((item) => <Button aria-pressed={role === item} className={role === item ? 'smail-active' : ''} key={item}
             onClick={() => { setRole(item); setSelected([]); setPage(0); }}>{item === 'sender' ? t('Pengirim', 'Senders') : t('Penerima', 'Recipients')}</Button>)}
         </div>
-        <Button className="smail-primary" onClick={() => { setFinder(false); setEditor(newAddress(role)); }}>{t('Tambah alamat', 'Add address')}</Button>
+        <div className="smail-row">
+          <Button onClick={() => setFinder(true)}><Sparkles size={15} aria-hidden="true"/>{t('Cari alamat publik dengan Gemini', 'Find public address with Gemini')}</Button>
+          <Button className="smail-primary" onClick={() => { setFinder(false); setEditor(newAddress(role)); }}>{t('Tambah alamat', 'Add address')}</Button>
+        </div>
       </div>
+      {finder && <Suspense fallback={<p>{t('Memuat…', 'Loading…')}</p>}><AddressFinder query={query} role={role} index={indexed}
+        onReview={(address) => { setFinder(false); setEditor(address); }} onCancel={() => setFinder(false)}/></Suspense>}
+      {editor && <AddressEditor key={editor.id} address={editor} onSave={save} onCancel={() => setEditor(null)}/>}
       <div className="smail-fields">
         <Field label={t('Cari alamat', 'Search addresses')}><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }}/></Field>
         <Field label={t('Filter', 'Filter')}><select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(0); }}>
@@ -166,7 +177,6 @@ export default function AddressBook({ state, update, initialQuery = '', initialR
         <Button disabled={!matches.length} onClick={() => setSelected([...new Set([...selected, ...matches.map((entry) => entry.id)])])}>{t('Pilih semua hasil', 'Select all matches')} ({matches.length})</Button>
         {selected.length > 0 && <><Button onClick={() => setSelected([])}>{t('Kosongkan pilihan', 'Clear selection')}</Button>
           <Button className="smail-danger" onClick={() => remove(selected)}>{t('Hapus pilihan', 'Delete selected')} ({selected.length})</Button></>}
-        {!!query.trim() && !matches.length && <Button onClick={() => { setFinder(true); setEditor(null); }}>{t('Cari alamat publik dengan AI', 'Find public address with AI')}</Button>}
       </div>
       {selected.length > 0 && <details>
         <summary>{t('Edit massal dan simpan grup', 'Bulk edit and save group')}</summary>
@@ -226,8 +236,5 @@ export default function AddressBook({ state, update, initialQuery = '', initialR
       </div>}
       {message && <p role="status">{message}</p>}
     </section>
-    {finder && <Suspense fallback={<p>{t('Memuat…', 'Loading…')}</p>}><AddressFinder query={query} role={role} index={indexed}
-      onReview={(address) => { setFinder(false); setEditor(address); }} onCancel={() => setFinder(false)}/></Suspense>}
-    {editor && <AddressEditor key={editor.id} address={editor} onSave={save} onCancel={() => setEditor(null)}/>}
   </div>;
 }

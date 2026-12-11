@@ -25,7 +25,12 @@ export default function AddressFinder({ query, role, index, onReview, onCancel }
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'nearest' });
+    return () => active.current?.abort();
+  }, []);
   async function search() {
     const value = text.trim();
     if (!consent || value.length < 3 || busy) return;
@@ -60,14 +65,14 @@ export default function AddressFinder({ query, role, index, onReview, onCancel }
     }
   }
   return <section className="smail-panel smail-stack">
-    <div className="smail-row smail-split"><h2>{t('Pencarian alamat publik', 'Find a public address')}</h2><Button onClick={onCancel}>{t('Tutup', 'Close')}</Button></div>
+    <div className="smail-row smail-split"><h2 ref={heading} tabIndex={-1} className="smail-address-heading">{t('Pencarian alamat publik dengan Gemini', 'Find a public address with Gemini')}</h2><Button onClick={onCancel}>{t('Tutup', 'Close')}</Button></div>
     <Field label={t('Nama perusahaan, cabang, kota, atau situs resmi', 'Company name, branch, city, or official website')}>
       <input value={text} maxLength={250} onChange={(event) => { setText(event.target.value); setConsent(false); }} disabled={busy}/>
     </Field>
     <Toggle label={t('Saya menyetujui pengiriman kueri alamat publik ini ke Gemini. Saya sudah memeriksa bahwa kueri bebas data pribadi dan rahasia.', 'I approve sending this public-address query to Gemini. I checked it contains no personal or confidential data.')}
       value={consent} onChange={setConsent}/>
     <div className="smail-row">
-      <Button className="smail-primary" disabled={!consent || text.trim().length < 3 || busy} onClick={() => void search()}>{busy ? t('Mencari…', 'Searching…') : t('Cari dengan AI', 'Search with AI')}</Button>
+      <Button className="smail-primary" disabled={!consent || text.trim().length < 3 || busy} onClick={() => void search()}>{busy ? t('Mencari…', 'Searching…') : t('Cari dengan Gemini', 'Search with Gemini')}</Button>
       {busy && <Button onClick={() => active.current?.abort()}>{t('Batalkan pencarian', 'Cancel search')}</Button>}
     </div>
     {message && <p role="status">{message}</p>}

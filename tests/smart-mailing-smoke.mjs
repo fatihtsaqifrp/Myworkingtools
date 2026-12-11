@@ -139,17 +139,28 @@ try {
   } finally { await historyDocument.destroy(); }
 
   await button('Address Book').click();
-  await panel.getByLabel('Search addresses', { exact: true }).fill('QA Public Office');
-  await button('Find public address with AI').click();
+  await button('Add address').click();
+  const addressHeading = panel.getByRole('heading', { name: 'Address details' });
+  const localSearch = panel.getByLabel('Search addresses', { exact: true });
+  assert.ok((await addressHeading.boundingBox()).y < (await localSearch.boundingBox()).y);
+  await panel.getByLabel('Company name', { exact: true }).fill('QA Manual Draft');
+  await button('Find public address with Gemini').click();
+  const finderHeading = panel.getByRole('heading', { name: 'Find a public address with Gemini' });
+  assert.ok((await finderHeading.boundingBox()).y < (await localSearch.boundingBox()).y);
+  await button('Close').click();
+  assert.equal(await panel.getByLabel('Company name', { exact: true }).inputValue(), 'QA Manual Draft');
+  await button('Cancel').click();
+  await button('Find public address with Gemini').click();
+  await panel.getByLabel('Company name, branch, city, or official website').fill('QA Public Office');
   await page.route('**/api/ai/address-search', async (route) => {
     assert.deepEqual(route.request().postDataJSON(), { query: 'QA Public Office', consent: true });
     await route.fulfill({ json: { results: [{ companyName: 'QA Public Office', branch: 'Bogor', address: 'Jl. Nuri 9', city: 'Bogor', province: null,
       postalCode: null, phone: null, sources: [{ url: 'https://example.com/office', title: 'Official listing' }],
       searchedAt: new Date().toISOString(), verification: 'grounded' }] } });
   });
-  assert.equal(await button('Search with AI').isDisabled(), true);
+  assert.equal(await button('Search with Gemini').isDisabled(), true);
   await panel.getByRole('checkbox', { name: /I approve sending/ }).check();
-  await button('Search with AI').click();
+  await button('Search with Gemini').click();
   await button('Review and edit').click();
   await button('Save address').click();
   assert.equal((await state()).addresses.find((item) => item.fields.companyName === 'QA Public Office').verification, 'review');
