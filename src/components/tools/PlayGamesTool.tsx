@@ -21,7 +21,7 @@ function formatTime(seconds: number): string {
   return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
-export function PlayGamesTool({ onMultiplayer }: { onMultiplayer: () => void }) {
+export function PlayGamesTool() {
   const { language } = useLanguage();
   const [game, setGame] = useState<GameMode>('sudoku');
   const [difficulty, setDifficulty] = useState<SudokuDifficulty>('Mudah');
@@ -169,10 +169,7 @@ export function PlayGamesTool({ onMultiplayer }: { onMultiplayer: () => void }) 
     <section className="mx-auto max-w-4xl space-y-5">
       <header>
         <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Mini Games</h1>
-        <p className="mt-1 text-sm leading-6 text-gray-500">Main sebentar, langsung di browser. Progres game berjalan di perangkat ini.</p>
-        <button type="button" onClick={onMultiplayer} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">
-          {language === 'id' ? 'Main multiplayer' : 'Play multiplayer'}
-        </button>
+        <p className="mt-1 text-sm leading-6 text-gray-500">{language === 'id' ? 'Main sebentar, langsung di browser. Progres game berjalan di perangkat ini.' : 'Play in your browser. Game progress stays on this device.'}</p>
       </header>
 
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-white p-1">

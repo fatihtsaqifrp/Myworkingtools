@@ -1,0 +1,78 @@
+.arcade-menu, .arcade-panel {
+  --arcade-bg: #fff;
+  --arcade-ink: #17243a;
+  --arcade-muted: #52627a;
+  --arcade-border: #cbd5e1;
+  --arcade-soft: #f3f6fa;
+  --arcade-primary: var(--seasonal-deep, #2147a0);
+  --arcade-glow: var(--seasonal-glow, #77c9ff);
+  color: var(--arcade-ink);
+}
+.theme-dark :is(.arcade-menu, .arcade-panel) {
+  --arcade-bg: #191d28;
+  --arcade-ink: #eff4fa;
+  --arcade-muted: #b0bed1;
+  --arcade-border: #4d5b72;
+  --arcade-soft: #232b3a;
+}
+.arcade-menu button, .arcade-button, .arcade-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 1px solid var(--arcade-border);
+  border-radius: .7rem;
+  background: var(--arcade-bg);
+  color: var(--arcade-ink);
+  padding: .5rem .75rem;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.arcade-menu button[aria-current="page"], .arcade-button.primary, .arcade-pill[aria-pressed="true"] {
+  border-color: var(--arcade-primary);
+  background: var(--arcade-primary);
+  color: white;
+}
+.arcade-menu button:not([aria-current="page"]):hover, .arcade-button:not(.primary):hover, .arcade-pill:not([aria-pressed="true"]):hover {
+  background: var(--arcade-soft);
+}
+.arcade-panel :focus-visible, .arcade-menu :focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+.arcade-panel {
+  border: 1px solid var(--arcade-border);
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background: var(--arcade-bg);
+}
+.arcade-hero {
+  background:
+    radial-gradient(circle at 94% 20%, color-mix(in srgb, var(--arcade-glow) 25%, transparent), transparent 35%),
+    linear-gradient(120deg, var(--arcade-primary), color-mix(in srgb, var(--arcade-primary) 70%, #0f172a));
+  color: white;
+}
+.arcade-search, .arcade-notice, .arcade-card {
+  border: 1px solid var(--arcade-border);
+  border-radius: .85rem;
+  background: var(--arcade-soft);
+}
+.arcade-search:focus-within {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+.arcade-search input:focus-visible { outline: 0; }
+.arcade-muted { color: var(--arcade-muted); }
+.arcade-card { background: var(--arcade-bg); }
+.arcade-card:hover { border-color: var(--arcade-primary); }
+.arcade-favorite[aria-pressed="true"] { color: #9a570b; }
+.theme-dark .arcade-favorite[aria-pressed="true"] { color: #f6c85b; }
+.arcade-screen iframe {
+  width: 100%;
+  height: clamp(440px, 78dvh, var(--arcade-height));
+  display: block;
+  border: 0;
+  background: white;
+}
+.arcade-screen:fullscreen iframe { height: 100%; }
+.arcade-button:disabled { opacity: .6; }

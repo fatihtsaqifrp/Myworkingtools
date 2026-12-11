@@ -1,3 +1,4 @@
+import { GameMenu, WEB_ARCADE_PATH } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
@@ -29,6 +30,7 @@ const AIStudioTool = lazy(() => import('./components/tools/office/AIStudioTool')
 const DocumentConverterTool = lazy(() => import('./components/tools/DocumentConverterTool').then((module) => ({ default: module.DocumentConverterTool })));
 const ScientificCalculatorTool = lazy(() => import('./components/tools/ScientificCalculatorTool').then((module) => ({ default: module.ScientificCalculatorTool })));
 const LiveClipboardTool = lazy(() => import('./components/tools/LiveClipboardTool'));
+const EmbedArcadeTool = lazy(() => import('./components/tools/EmbedArcadeTool'));
 const MultiplayerGameTool = lazy(() => import('./components/tools/MultiplayerGameTool'));
 const PlayGamesTool = lazy(() => import('./components/tools/PlayGamesTool').then((module) => ({ default: module.PlayGamesTool })));
 const EducationGroupDrawTool = lazy(() => import('./components/tools/EducationGroupDrawTool').then((module) => ({ default: module.EducationGroupDrawTool })));
@@ -112,10 +114,13 @@ const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
 
 function AppContent() {
   const { language, t } = useLanguage();
+  const arcadePage = location.pathname.replace(/\/$/, '') === WEB_ARCADE_PATH;
   const [activeTool, setActiveTool] = useState<ToolId | null>(() => {
+    if (arcadePage) return 'embed-arcade';
     const params = new URLSearchParams(location.search);
     if (params.has('liveClipboard')) return 'live-clipboard';
-    if (params.has('liveGame')) return 'multiplayer-games';
+    if (params.has('liveGame') || params.get('miniGames') === 'multiplayer') return 'multiplayer-games';
+    if (params.get('miniGames') === 'local') return 'games';
     return null;
   });
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
@@ -178,7 +183,19 @@ function AppContent() {
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   function selectTool(tool: ToolId | null) {
+    if (tool === 'embed-arcade' && !arcadePage) {
+      location.assign(WEB_ARCADE_PATH);
+      return;
+    }
+    if (arcadePage && tool !== 'embed-arcade') {
+      location.assign(tool === 'games' ? '/?miniGames=local' : tool === 'multiplayer-games' ? '/?miniGames=multiplayer' : '/');
+      return;
+    }
     const url = new URL(location.href);
+    if (url.searchParams.has('miniGames')) {
+      url.searchParams.delete('miniGames');
+      history.replaceState(history.state, '', url);
+    }
     if (tool !== 'live-clipboard' && (url.searchParams.has('liveClipboard') || url.hash.startsWith('#key='))) {
       url.searchParams.delete('liveClipboard');
       if (url.hash.startsWith('#key=')) url.hash = '';
@@ -234,6 +251,9 @@ function AppContent() {
               </button>
             </div>
 
+            {(activeTool === 'games' || activeTool === 'multiplayer-games' || activeTool === 'embed-arcade') &&
+              <GameMenu active={activeTool} onSelect={selectTool} />}
+
             {/* Active Tool View */}
             <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
               <div className="mt-2">
@@ -256,8 +276,9 @@ function AppContent() {
               {activeTool === 'bulk-ocr' && <AIStudioTool initialMode="ocr" />}
               {activeTool === 'convert-documents' && <DocumentConverterTool />}
               {activeTool === 'calculator' && <ScientificCalculatorTool />}
-              {activeTool === 'games' && <PlayGamesTool onMultiplayer={() => selectTool('multiplayer-games')} />}
+              {activeTool === 'games' && <PlayGamesTool />}
               {activeTool === 'multiplayer-games' && <MultiplayerGameTool />}
+              {activeTool === 'embed-arcade' && <EmbedArcadeTool />}
               {activeTool === 'live-clipboard' && <LiveClipboardTool />}
               {activeTool === 'education-groups' && <EducationGroupDrawTool />}
               {activeTool === 'study-cards' && <StudyCardsTool />}

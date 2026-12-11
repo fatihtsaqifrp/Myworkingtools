@@ -20,6 +20,7 @@ export type ToolId =
   | 'calculator'
   | 'games'
   | 'multiplayer-games'
+  | 'embed-arcade'
   | 'live-clipboard'
   | 'photobox'
   | 'link-shortener'

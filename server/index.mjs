@@ -18,6 +18,7 @@ import { isPainScore, MENSTRUAL_DAILY_FLOW, MENSTRUAL_SYMPTOMS } from '../src/ut
 const PORT = Number(process.env.PORT) || 10000;
 const ILOGBOOK_PORT = Number(process.env.ILOGBOOK_PORT) || 3011;
 const DIST_DIR = resolve('dist');
+const WEB_ARCADE_PATH = '/web-arcade';
 const MAX_BG_BYTES = 20 * 1024 * 1024;
 const MAX_OCR_BYTES = 1024 * 1024;
 const MAX_CONVERT_BYTES = 50 * 1024 * 1024;
@@ -48,14 +49,14 @@ function getActiveTheme() {
   return activeTheme;
 }
 
-function setHeaders(response) {
+function setHeaders(response, webArcade = false) {
   response.setHeader('X-Frame-Options', 'DENY');
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'");
+  response.setHeader('Cross-Origin-Embedder-Policy', webArcade ? 'unsafe-none' : 'require-corp');
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (webArcade ? '; frame-src https://lifesim.com/embed/' : ''));
 }
 
 function json(response, status, body) {
@@ -94,7 +95,7 @@ async function createShortLink(request, response) {
     return json(response, 400, { error: error instanceof Error ? error.message : 'Data link tidak valid.' });
   }
   const slug = customSlug || generateShortSlug(shortLinks);
-  if (shortLinks.has(slug)) return json(response, 409, { error: 'Akhiran link sudah dipakai. Pilih nama lain.' });
+  if ('/' + slug === WEB_ARCADE_PATH || shortLinks.has(slug)) return json(response, 409, { error: 'Akhiran link sudah dipakai. Pilih nama lain.' });
   if (shortLinks.size >= MAX_SHORT_LINKS) return json(response, 503, { error: 'Penyimpanan sementara penuh. Coba lagi setelah server dimulai ulang.' });
   shortLinks.set(slug, destination);
   return json(response, 201, { slug, path: `/${slug}` });
@@ -644,6 +645,11 @@ const server = createServer(async (request, response) => {
       return response.end();
     }
     const pathname = new URL(request.url, 'http://localhost').pathname;
+    if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === WEB_ARCADE_PATH || pathname === WEB_ARCADE_PATH + '/')) {
+      // LifeSim's frame is served without COEP. Scope its policy and CSP to the arcade document.
+      setHeaders(response, true);
+      return await serveStatic(request, response);
+    }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
     if (pathname === '/api/theme') return await updateTheme(request, response);

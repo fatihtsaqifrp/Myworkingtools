@@ -24,6 +24,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'ai-research-studio': { title: 'AI Research Studio', description: 'Find cited answers, summarize, and create flashcards, mind maps, and slide drafts from PDFs.' },
   media: { title: 'Compress Audio or Video', description: 'Compress, trim, or extract audio from video.' },
   calculator: { title: 'Scientific Calculator', description: 'Calculate with scientific functions and history.' },
+  'embed-arcade': { title: 'Web Game Collection', description: 'Browse and play free games hosted by LifeSim.' },
   'multiplayer-games': { title: 'Multiplayer Mini Games', description: 'Play seven real-time games with 2–8 players.' },
   'live-clipboard': { title: 'Universal Clipboard & Live Drop', description: 'Send encrypted text and images across devices.' },
   games: { title: 'Games', description: 'Play Sudoku, 2048, and Zip.' },
