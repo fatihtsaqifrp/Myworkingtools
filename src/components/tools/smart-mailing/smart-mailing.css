@@ -67,7 +67,7 @@
 .smail input[type="checkbox"] { width: 1rem; height: 1rem; flex: none; accent-color: var(--smail-accent); }
 .smail-toggle { display: flex; align-items: center; gap: .4rem; min-height: 32px; font-size: .84rem; cursor: pointer; }
 .smail-details { padding-top: .45rem; }
-.smail-quick-grid, .smail-designer-grid { display: grid; gap: .8rem; align-items: start; }
+.smail-quick-grid, .smail-designer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: start; }
 .smail-list { display: grid; gap: .2rem; }
 .smail-list-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; border-bottom: 1px solid var(--smail-border); padding: .35rem .15rem; min-width: 0; }
 .smail-list-content { min-width: min(130px, 100%); flex: 1; display: grid; overflow-wrap: anywhere; }
@@ -119,12 +119,16 @@
   .smail-quick-grid > div:last-child { align-self: stretch; }
 }
 @media (max-width: 600px) {
+  .smail-header { align-items: flex-start; gap: .65rem; }
+  .smail-header > div:last-child { min-width: 0; }
+  .smail-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    padding: 0;
+  }
+  .smail-tabs > .smail-button { min-width: 0; min-height: 48px; padding-inline: .2rem; overflow-wrap: anywhere; }
   .smail-actions-bar { position: static; }
   .smail-button, .smail input:not([type="checkbox"]), .smail select, .smail textarea { min-height: 42px; }
   .smail input:not([type="checkbox"]), .smail select, .smail textarea { font-size: 16px; }
-}
-
-@media (max-width: 440px) {
-  .app-shell:has(.smail) { overflow-x: clip; }
-  .app-shell:has(.smail) .seasonal-navbar .format-chip { display: none; }
 }

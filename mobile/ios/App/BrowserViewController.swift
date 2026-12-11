@@ -27,27 +27,32 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
         super.viewDidLoad()
         title = "Fatih Working Tools"
         view.backgroundColor = .systemBackground
+        var actions = [
+            UIAction(title: "Muat ulang", image: UIImage(systemName: "arrow.clockwise")) { [weak self] _ in
+                guard let self else { return }
+                if self.web.url == nil { self.openHome() }
+                else { self.web.reloadFromOrigin() }
+            },
+            UIAction(title: "Bagikan", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+                guard let self, let url = self.web.url, Self.isSite(url) else { return }
+                self.share(url)
+            },
+        ]
         if popup {
             navigationItem.leftBarButtonItem = button("xmark", "Tutup") { [weak self] in
                 self?.dismiss(animated: true)
             }
         } else {
-            navigationItem.leftBarButtonItems = [
-                button("chevron.backward", "Kembali") { [weak self] in self?.web.goBack() },
-                button("house", "Beranda") { [weak self] in self?.openHome() },
-            ]
+            navigationItem.leftBarButtonItem = button("chevron.backward", "Kembali") { [weak self] in
+                self?.web.goBack()
+            }
+            actions.insert(UIAction(title: "Beranda", image: UIImage(systemName: "house")) { [weak self] _ in
+                self?.openHome()
+            }, at: 0)
         }
-        navigationItem.rightBarButtonItems = [
-            button("arrow.clockwise", "Muat ulang") { [weak self] in
-                guard let self else { return }
-                if self.web.url == nil { self.openHome() }
-                else { self.web.reloadFromOrigin() }
-            },
-            button("square.and.arrow.up", "Bagikan") { [weak self] in
-                guard let self, let url = self.web.url, Self.isSite(url) else { return }
-                self.share(url)
-            },
-        ]
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: actions))
+        more.accessibilityLabel = "Tindakan lainnya"
+        navigationItem.rightBarButtonItem = more
 
         error.text = "Halaman belum bisa dimuat. Periksa koneksi, lalu pilih Muat ulang."
         error.numberOfLines = 0

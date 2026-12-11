@@ -247,6 +247,8 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   const [paletteIndex, setPaletteIndex] = useState(0);
   const paletteInput = useRef<HTMLInputElement>(null);
   const groupsRef = useRef<HTMLElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const paletteRef = useRef<HTMLDivElement>(null);
   const query = search.trim().toLocaleLowerCase(language === 'id' ? 'id' : 'en');
   const filteredTools = useMemo(() => {
     if (!query) return TOOLS;
@@ -293,6 +295,31 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const overlay = paletteRef.current;
+    if (!paletteOpen || !viewport || !overlay || !window.matchMedia('(pointer: coarse)').matches) return;
+
+    const fitToViewport = () => {
+      overlay.style.top = `${viewport.offsetTop}px`;
+      overlay.style.height = `${viewport.height}px`;
+    };
+    fitToViewport();
+    viewport.addEventListener('resize', fitToViewport);
+    viewport.addEventListener('scroll', fitToViewport);
+    return () => {
+      viewport.removeEventListener('resize', fitToViewport);
+      viewport.removeEventListener('scroll', fitToViewport);
+    };
+  }, [paletteOpen]);
+
+  function showGroup(group: string | null) {
+    onActiveGroupChange(group);
+    if (window.matchMedia('(width < 640px)').matches) {
+      requestAnimationFrame(() => (group ? resultsRef : groupsRef).current?.scrollIntoView({ block: 'start' }));
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme} dashboard-hero-seasonal` : ''}`}>
@@ -301,7 +328,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
         </> : seasonalTheme !== 'christmas' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
-        <div className={`relative z-10 mx-auto max-w-3xl ${seasonalTheme !== 'default' ? 'seasonal-hero-content' : ''}`}>
+        <div className={`dashboard-hero-content relative z-10 mx-auto max-w-3xl ${seasonalTheme !== 'default' ? 'seasonal-hero-content' : ''}`}>
           {seasonalTheme !== 'default' && <div className={`seasonal-edition-badge seasonal-edition-badge-${seasonalTheme}`}><span aria-hidden="true">✦</span>{language === 'id' ? `EDISI KHUSUS · ${seasonalCopy[seasonalTheme].name}` : `SPECIAL EDITION · ${copyFor(seasonalTheme).name}`}<span aria-hidden="true">✦</span></div>}
           {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : seasonalTheme !== 'christmas' && <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
           <h1 className={`mt-3 text-4xl font-bold tracking-tight sm:text-5xl ${seasonalTheme === 'default' ? 'text-slate-950' : 'seasonal-hero-title'}`}>{seasonalTheme === 'default' ? <>{t.heroTitle} <span className="text-blue-600">{t.heroAccent}</span></> : <>{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></>}</h1>
@@ -311,7 +338,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
             <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
             <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
           </figure>
-          <label className="mx-auto mt-7 block max-w-2xl text-left">
+          <label className="dashboard-hero-search mx-auto mt-7 block w-full max-w-2xl text-left">
             <span className="sr-only">{language === 'id' ? 'Cari alat' : 'Search tools'}</span>
             <input
               type="search"
@@ -344,11 +371,11 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
 
       {!query && !activeGroup ? (
         <>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">{language === 'en' ? 'Quick search: Ctrl/⌘ + K' : 'Pencarian cepat: Ctrl/⌘ + K'}</p>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+          <p className="hidden text-xs text-slate-500 sm:block">{language === 'en' ? 'Quick search: Ctrl/⌘ + K' : 'Pencarian cepat: Ctrl/⌘ + K'}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onActiveGroupChange('favorites')} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Star size={15} className="text-amber-600"/>{t.favorites} ({favorites.length})</button>
-            <button type="button" onClick={() => setProfessionSettings((open) => !open)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{profession ? (language === 'en' ? 'Change profession' : 'Ganti profesi') : (language === 'en' ? 'Set profession' : 'Atur profesi')}</button>
+            <button type="button" onClick={() => showGroup('favorites')} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"><Star size={15} className="text-amber-600"/>{t.favorites} ({favorites.length})</button>
+            <button type="button" onClick={() => setProfessionSettings((open) => !open)} className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0">{profession ? (language === 'en' ? 'Change profession' : 'Ganti profesi') : (language === 'en' ? 'Set profession' : 'Atur profesi')}</button>
           </div>
         </div>
         {professionSettings && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4" aria-label={language === 'en' ? 'Profession settings' : 'Pengaturan profesi'}>
@@ -386,16 +413,16 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
               <button
                 key={group.name}
                 type="button"
-                onClick={() => onActiveGroupChange(group.name)}
-                className={`tool-card group relative isolate flex min-h-36 flex-col items-start rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
+                onClick={() => showGroup(group.name)}
+                className={`dashboard-category-card tool-card group relative isolate flex min-h-36 flex-col items-start rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
               >
                 {isChristmas && <ChristmasCardDecor category={group.name} index={index} />}
                 {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>}
                 <GroupIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={76} strokeWidth={1.2} aria-hidden="true" />
-                <span className={`relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? groupCatalogEN[group.name]?.name ?? group.name : group.name}</span>
-                <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{language === 'en' ? groupCatalogEN[group.name]?.description ?? group.description : group.description}</span>
-                <span className={`relative z-10 mt-auto flex w-full items-center justify-between pt-4 text-xs font-medium ${isChristmas ? 'text-[#8B1E24]/80' : 'text-slate-500'}`}>
-                  <span>{count} {t.toolCount}</span>
+                <span className={`dashboard-category-title relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? groupCatalogEN[group.name]?.name ?? group.name : group.name}</span>
+                <span className="dashboard-category-description relative z-10 mt-2 text-sm leading-5 text-slate-600">{language === 'en' ? groupCatalogEN[group.name]?.description ?? group.description : group.description}</span>
+                <span className={`dashboard-category-meta relative z-10 mt-auto flex w-full items-center justify-between pt-4 text-xs font-medium ${isChristmas ? 'text-[#8B1E24]/80' : 'text-slate-500'}`}>
+                  <span className="dashboard-category-count">{count} {t.toolCount}</span>
                   <span className={isChristmas ? 'grid h-8 w-8 place-items-center rounded-full border border-[#F5D0D0] bg-[#FDF2F2] transition-colors group-hover:border-[#8B1E24] group-hover:bg-[#8B1E24]' : ''}>
                     <ArrowRight size={15} className={`${isChristmas ? 'text-[#8B1E24] group-hover:text-white' : 'text-blue-600'} transition-transform group-hover:translate-x-1`} />
                   </span>
@@ -409,12 +436,12 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
       ) : (
         <>
           {!query && activeGroup && (
-            <div className="mb-4 flex items-center justify-between">
-              <div>
+            <div ref={resultsRef} className="mb-4 flex scroll-mt-4 items-center justify-between gap-2">
+              <div className="min-w-0">
                 <h2 className="text-lg font-semibold text-slate-900">{activeGroup === 'favorites' ? t.favorites : language === 'en' ? groupCatalogEN[activeGroup]?.name ?? activeGroup : activeGroup}</h2>
                 <p className="text-sm text-slate-500">{activeGroup === 'favorites' ? t.favoritesIntro : t.chooseTool}</p>
               </div>
-              <button type="button" onClick={() => onActiveGroupChange(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-blue-700">
+              <button type="button" onClick={() => showGroup(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-blue-700">
                 <ArrowLeft size={16} /> {t.allCategories}
               </button>
             </div>
@@ -429,7 +456,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 <button
                   type="button"
                   onClick={() => rememberTool(tool.id)}
-                  className={`tool-card group relative isolate h-full min-h-32 w-full rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
+                  className={`dashboard-tool-card tool-card group relative isolate h-full min-h-32 w-full rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
                   {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
                   {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
@@ -438,7 +465,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                   <span id={`tool-title-${tool.id}`} className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
                   <span className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{language === 'en' ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
                 </button>
-                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="absolute right-3 top-3 z-20 rounded-full border border-slate-200 bg-white p-2 text-amber-600 shadow-sm hover:bg-amber-50"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
+                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="absolute end-2 top-2 z-20 grid size-11 place-items-center rounded-full border border-slate-200 bg-white p-2 sm:end-3 sm:top-3 sm:size-auto text-amber-600 shadow-sm hover:bg-amber-50"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
                 </div>
                 );
               })}
@@ -448,11 +475,11 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           )}
         </>
       )}
-      {paletteOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
-        <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setSearch(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
-          <ul id="tool-palette-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">{paletteResults.slice(0, 12).map((tool, index) => <li key={tool.id} id={`palette-${tool.id}`} role="option" aria-selected={index === paletteIndex}><button type="button" onMouseEnter={() => setPaletteIndex(index)} onClick={() => { rememberTool(tool.id); setPaletteOpen(false); setSearch(''); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left ${index === paletteIndex ? 'bg-blue-50 text-blue-900' : 'text-slate-700 hover:bg-slate-50'}`}><span><span className="block text-sm font-medium">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span><span className="mt-0.5 block text-xs text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span></span>{recent.includes(tool.id) && <span className="text-xs text-slate-500">{language === 'en' ? 'Recent' : 'Terakhir dipakai'}</span>}</button></li>)}{paletteResults.length === 0 && <li className="p-4 text-sm text-slate-500">{t.notFound}</li>}</ul>
-          <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">↑ ↓ {language === 'en' ? 'to move' : 'untuk memilih'} · Enter {language === 'en' ? 'to open' : 'untuk membuka'} · Esc {language === 'en' ? 'to close' : 'untuk menutup'}</p>
+      {paletteOpen && <div ref={paletteRef} className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 py-3 sm:pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setSearch(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
+          <ul id="tool-palette-results" role="listbox" className="min-h-0 overflow-y-auto overscroll-contain p-2 sm:max-h-[60vh]">{paletteResults.slice(0, 12).map((tool, index) => <li key={tool.id} id={`palette-${tool.id}`} role="option" aria-selected={index === paletteIndex}><button type="button" onMouseEnter={() => setPaletteIndex(index)} onClick={() => { rememberTool(tool.id); setPaletteOpen(false); setSearch(''); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left ${index === paletteIndex ? 'bg-blue-50 text-blue-900' : 'text-slate-700 hover:bg-slate-50'}`}><span><span className="block text-sm font-medium">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span><span className="mt-0.5 block text-xs text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span></span>{recent.includes(tool.id) && <span className="text-xs text-slate-500">{language === 'en' ? 'Recent' : 'Terakhir dipakai'}</span>}</button></li>)}{paletteResults.length === 0 && <li className="p-4 text-sm text-slate-500">{t.notFound}</li>}</ul>
+          <p className="hidden border-t border-slate-100 px-4 py-2 text-xs text-slate-500 sm:block">↑ ↓ {language === 'en' ? 'to move' : 'untuk memilih'} · Enter {language === 'en' ? 'to open' : 'untuk membuka'} · Esc {language === 'en' ? 'to close' : 'untuk menutup'}</p>
         </section>
       </div>}
     </div>

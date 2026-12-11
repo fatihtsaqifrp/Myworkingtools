@@ -1,6 +1,6 @@
 import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
-import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
@@ -208,6 +208,7 @@ function AppContent() {
     if (tool !== 'multiplayer-games') url.searchParams.delete('liveGame');
     if (url.href !== location.href) history.replaceState(history.state, '', url);
     setActiveTool(tool);
+    if (tool && window.matchMedia('(width < 640px)').matches) window.scrollTo(0, 0);
   }
 
   return (
@@ -239,7 +240,7 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+        <main data-active-tool={activeTool ?? undefined} className={`relative z-10 mx-auto w-full min-w-0 flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
           <div className="space-y-4">
             {/* Back Button */}
@@ -247,9 +248,10 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => selectTool(null)}
-                className="text-xs font-medium text-blue-600 hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg pe-3 text-sm font-semibold text-blue-700 hover:underline sm:min-h-0 sm:p-0 sm:text-xs"
               >
-                {t.backToTools}
+                <ArrowLeft size={17} className="sm:size-3.5" aria-hidden="true" />
+                {t.navBack}
               </button>
             </div>
 

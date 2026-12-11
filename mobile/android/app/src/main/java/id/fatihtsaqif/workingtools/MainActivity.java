@@ -9,12 +9,16 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Message;
+import android.text.TextUtils;
 import android.util.Base64;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -30,7 +34,9 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -88,20 +94,12 @@ public final class MainActivity extends Activity {
             });
             if (Build.VERSION.SDK_INT < 35) getWindow().setDecorFitsSystemWindows(false);
         }
-        LinearLayout bar = new LinearLayout(this);
-        Button home = new Button(this);
-        home.setText("Beranda");
-        home.setOnClickListener(view -> web.loadUrl(SITE));
-        Button reload = new Button(this);
-        reload.setText("Muat ulang");
-        reload.setOnClickListener(view -> web.reload());
-        bar.addView(home);
-        bar.addView(reload);
-        layout.addView(bar);
+        layout.addView(createToolbar());
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         layout.addView(progress);
         error = new TextView(this);
-        error.setText("Halaman belum bisa dimuat. Periksa koneksi, lalu pilih Muat ulang.");
+        error.setText(R.string.load_error);
+        error.setPadding(dp(16), dp(8), dp(16), dp(8));
         error.setVisibility(View.GONE);
         layout.addView(error);
         web = new WebView(this);
@@ -109,6 +107,47 @@ public final class MainActivity extends Activity {
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(layout);
         if (savedState == null || web.restoreState(savedState) == null) web.loadUrl(SITE);
+    }
+
+    private LinearLayout createToolbar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), 0, dp(4), 0);
+        bar.setMinimumHeight(dp(48));
+
+        TextView title = new TextView(this);
+        title.setText(R.string.app_name);
+        title.setTextSize(16);
+        title.setTextColor(Color.rgb(30, 41, 59));
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setSingleLine();
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        ImageButton more = new ImageButton(this);
+        more.setImageResource(R.drawable.ic_more);
+        more.setContentDescription(getString(R.string.more_actions));
+        TypedValue background = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, background, true);
+        more.setBackgroundResource(background.resourceId);
+        more.setOnClickListener(view -> {
+            PopupMenu menu = new PopupMenu(this, more);
+            menu.getMenu().add(R.string.home).setOnMenuItemClickListener(item -> {
+                web.loadUrl(SITE);
+                return true;
+            });
+            menu.getMenu().add(R.string.reload).setOnMenuItemClickListener(item -> {
+                web.reload();
+                return true;
+            });
+            menu.show();
+        });
+        bar.addView(more, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        return bar;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private static boolean isSite(Uri url) {
