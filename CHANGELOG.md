@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-11
 
+- 2026-12-11 · `1219257` · `v1.0.56.0` — Tambahkan game Putu dan rapikan kategori Koleksi Game Web
 - 2026-12-11 · `f67d11f` · `v1.0.55.0` — Tambahkan katalog koleksi embed games di Mini Games
 - 2026-12-11 · `904f208` · `v1.0.54.0` — Tambahkan Universal Clipboard E2E dan 7 Multiplayer Mini Games
 
