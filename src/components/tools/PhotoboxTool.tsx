@@ -5,7 +5,10 @@ import type { SeasonalTheme } from '../layout/SeasonalEffects';
 type Layout = { id: string; name: string; count: number; columns: number; aspect: string; previewAspect?: string; note: string };
 type PhotoSlot = { x: number; y: number; width: number; height: number; aboveTemplate?: boolean };
 type FrameStyle = { id: string; name: string; paper: string; trim: string; mark: string; season: 'christmas' | 'newyear' | 'classic'; overlay?: string; template?: string; templateAspect?: string; layoutId?: string; slots?: PhotoSlot[]; hint?: string };
-type ShotRecording = { recorder: MediaRecorder; stop: () => void; cancel: () => void };
+type ShotRecording = { stop: () => void; cancel: () => void };
+type SharedCapture = { photo: string; clip: Blob | null };
+type SharedRole = 'host' | 'guest';
+type SharedShot = { id: string; count: number; previousPhotoCount: number; captures: Partial<Record<SharedRole, SharedCapture>>; timeout: number };
 const LAYOUTS: Layout[] = [
   { id: 'sylvanian3', name: 'Sylvanian 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '1 / 3', note: 'Three square storybook moments' },
   { id: 'guest1', name: 'Sylvanian peach · 1 × 3', count: 3, columns: 1, aspect: '1 / 1', previewAspect: '1 / 3', note: 'Three square storybook windows' },
@@ -100,12 +103,9 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const rtcRef = useRef<RTCPeerConnection | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
   const remoteStreamRef = useRef<MediaStream | null>(null);
-  const pendingSharedShotsRef = useRef(new Map<string, { host?: string; guest?: string }>());
-  const completedSharedShotsRef = useRef(new Set<string>());
-  const activeShotRef = useRef<string | null>(null);
-  const activeCountdownRef = useRef<string | null>(null);
+  const sharedShotRef = useRef<SharedShot | null>(null);
+  const sharedActionsRef = useRef<{ begin: () => void; countdown: (seconds: number, shotId: string, reset: boolean) => void } | null>(null);
   const roomConnectingRef = useRef(false);
-  const photosRef = useRef<string[]>([]);
   const previewRenderVersionRef = useRef(0);
   const retryTimerRef = useRef<number | null>(null);
   const sequenceTimerRef = useRef<number | null>(null);
@@ -120,7 +120,6 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const [delay, setDelay] = useState(3);
   const [photos, setPhotos] = useState<string[]>([]);
   const [liveClips, setLiveClips] = useState<Array<Blob | null>>([]);
-  const [liveClipUrls, setLiveClipUrls] = useState<string[]>([]);
   const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
@@ -197,15 +196,14 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }, [seasonalTheme]);
 
   useEffect(() => {
-    const urls = liveClips.map((clip) => clip ? URL.createObjectURL(clip) : '');
-    setLiveClipUrls(urls);
-    return () => urls.forEach((url) => { if (url) URL.revokeObjectURL(url); });
-  }, [liveClips]);
-  useEffect(() => { photosRef.current = photos; }, [photos]);
+    sharedActionsRef.current = { begin: beginSharedSequence, countdown: runSharedCountdown };
+  });
   useEffect(() => () => { if (renderedVideoPreviewUrl) URL.revokeObjectURL(renderedVideoPreviewUrl); }, [renderedVideoPreviewUrl]);
   useEffect(() => { setRenderedVideoPreviewUrl(''); }, [photos, liveClips]);
 
   useEffect(() => () => {
+    window.clearTimeout(sharedShotRef.current?.timeout);
+    sharedShotRef.current = null;
     if (retryTimerRef.current) window.clearTimeout(retryTimerRef.current);
     if (sequenceTimerRef.current !== null) window.clearInterval(sequenceTimerRef.current);
     mediaRecorderRef.current?.cancel();
@@ -237,8 +235,8 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       if (sequenceTimerRef.current !== null) window.clearInterval(sequenceTimerRef.current);
       sequenceTimerRef.current = null;
       setCountdown(null);
-      activeShotRef.current = null;
-      activeCountdownRef.current = null;
+      window.clearTimeout(sharedShotRef.current?.timeout);
+      sharedShotRef.current = null;
       mediaRecorderRef.current?.cancel();
       mediaRecorderRef.current = null;
       setIsRecording(false);
@@ -267,7 +265,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     context.restore();
     return canvas.toDataURL('image/jpeg', .88);
   }
-  function startShotRecording(index: number) {
+  function startShotRecording(index: number, onClip: (clip: Blob | null) => void, sharedRecording = false) {
     if (!streamRef.current) {
       setError('Nyalakan kamera sebelum merekam Live Photo.');
       return null;
@@ -277,45 +275,43 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       return null;
     }
     try {
-      const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
-        .find((type) => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(streamRef.current, mimeType ? { mimeType } : undefined);
+      const webmTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+      const types = sharedRecording ? ['video/mp4;codecs=avc1.42E01E', 'video/mp4', ...webmTypes] : [...webmTypes, 'video/mp4'];
+      const mimeType = types.find((type) => MediaRecorder.isTypeSupported(type));
+      const options: MediaRecorderOptions = { mimeType };
+      if (sharedRecording) options.videoBitsPerSecond = 1_500_000;
+      const recorder = new MediaRecorder(streamRef.current, options);
       const chunks: Blob[] = [];
       let discarded = false;
+      let failed = false;
       const active: ShotRecording = {
-        recorder,
         stop: () => { if (recorder.state !== 'inactive') recorder.stop(); },
         cancel: () => {
           discarded = true;
           if (recorder.state !== 'inactive') recorder.stop();
         },
       };
-      mediaRecorderRef.current = active;
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
       recorder.onerror = () => {
-        discarded = true;
+        failed = true;
         setError(`Video pose ${index + 1} gagal direkam. Coba ulangi pose tersebut.`);
-        setIsRecording(false);
       };
       recorder.onstop = () => {
-        if (mediaRecorderRef.current === active) mediaRecorderRef.current = null;
+        if (mediaRecorderRef.current === active) {
+          mediaRecorderRef.current = null;
+          setIsRecording(false);
+          setRecordingSlot(null);
+        }
         if (!discarded) {
-          const clip = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
-          if (clip.size) {
-            setLiveClips((current) => {
-              const next = [...current];
-              next[index] = clip;
-              return next;
-            });
-            setError('');
-          } else {
+          const clip = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type || 'video/webm' });
+          onClip(!failed && clip.size ? clip : null);
+          if (!failed && !clip.size) {
             setError(`Video pose ${index + 1} kosong. Coba ulangi pose tersebut.`);
           }
         }
-        setIsRecording(false);
-        setRecordingSlot(null);
       };
       recorder.start();
+      mediaRecorderRef.current = active;
       setError('');
       setIsRecording(true);
       setRecordingSlot(index);
@@ -325,34 +321,60 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       return null;
     }
   }
-  function captureSharedPhoto(shotId: string) {
-    const photo = captureLocalPhoto();
-    if (!photo) { setError('Kamera belum siap saat hitung mundur selesai. Coba ambil foto lagi.'); return; }
+  async function sendSharedCapture(shotId: string, photo: string, clip: Blob | null) {
     const role = hostRef.current ? 'host' : 'guest';
-    receiveSharedPhoto(shotId, role, photo);
-    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({ type: 'shared-capture', shotId, role, photo }));
-    if (flashEffectEnabled) { setFlash(true); window.setTimeout(() => setFlash(false), 220); }
-  }
-  function receiveSharedPhoto(shotId: string, role: 'host' | 'guest', photo: string) {
-    if (completedSharedShotsRef.current.has(shotId)) return;
-    const pair = pendingSharedShotsRef.current.get(shotId) || {};
-    pair[role] = photo; pendingSharedShotsRef.current.set(shotId, pair);
-    if (pair.host && pair.guest) {
-      completedSharedShotsRef.current.add(shotId); pendingSharedShotsRef.current.delete(shotId);
-      setPhotos((current) => [...current, pair.host!, pair.guest!].slice(-layout.count));
-      setRoomStatus('Foto kamu dan teman masuk ke grid bersama');
-      if (activeShotRef.current === shotId) activeShotRef.current = null;
+    let encodedClip: string | undefined;
+    if (clip && clip.size <= 3 * 1024 * 1024) {
+      encodedClip = await new Promise<string | undefined>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => resolve(undefined);
+        reader.readAsDataURL(clip.slice(0, clip.size, clip.type.includes('mp4') ? 'video/mp4' : 'video/webm'));
+      });
     }
+    if (sharedShotRef.current?.id !== shotId || socketRef.current?.readyState !== WebSocket.OPEN) return;
+    const message = { type: 'shared-capture', shotId, role, photo };
+    let payload = JSON.stringify({ ...message, clip: encodedClip });
+    // Keep each capture within the room socket's 5 MiB message limit.
+    if (payload.length > 5 * 1024 * 1024) {
+      encodedClip = undefined;
+      payload = JSON.stringify(message);
+    }
+    if (clip && !encodedClip) setError('Klip terlalu besar atau gagal dikirim. Coba hitung mundur yang lebih singkat.');
+    socketRef.current.send(payload);
+    receiveSharedCapture(shotId, role, { photo, clip: encodedClip ? clip : null });
+  }
+  function receiveSharedCapture(shotId: string, role: SharedRole, capture: SharedCapture) {
+    const shot = sharedShotRef.current;
+    if (!shot || shot.id !== shotId || shot.captures[role]) return;
+    shot.captures[role] = capture;
+    const { host, guest } = shot.captures;
+    if (!host || !guest) return;
+    window.clearTimeout(shot.timeout);
+    sharedShotRef.current = null;
+    setPhotos((current) => [...current, host.photo, guest.photo].slice(-shot.count));
+    setLiveClips((current) => {
+      const previousClips = Array.from({ length: shot.previousPhotoCount }, (_, index) => current[index] ?? null);
+      return [...previousClips, host.clip, guest.clip].slice(-shot.count);
+    });
+    setRetakeIndex(null);
+    setRoomStatus('Foto kamu dan teman masuk ke grid bersama');
   }
   function startSequence() {
     if (!cameraOn) { void toggleCamera(); return; }
-    if (sequenceTimerRef.current !== null) return;
+    if (sequenceTimerRef.current !== null || sharedShotRef.current) return;
     const shotIndex = retakeIndex ?? (photos.length >= layout.count ? 0 : photos.length);
     if (photos.length >= layout.count && retakeIndex === null) {
       setPhotos([]);
       setLiveClips([]);
     }
-    const recording = startShotRecording(shotIndex);
+    const recording = startShotRecording(shotIndex, (clip) => {
+      setLiveClips((current) => {
+        const next = [...current];
+        next[shotIndex] = clip;
+        return next;
+      });
+    });
     let remaining = delay; setCountdown(remaining);
     sequenceTimerRef.current = window.setInterval(() => {
       remaining -= 1;
@@ -404,6 +426,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       return;
     }
     setIsExportingVideo(true);
+    setError('');
     const urls = clips.map((clip) => URL.createObjectURL(clip!));
     const videos = urls.map((url) => {
       const video = document.createElement('video');
@@ -413,6 +436,9 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       video.playsInline = true;
       return video;
     });
+    let gridStream: MediaStream | undefined;
+    let animationFrame = 0;
+    let stopTimer = 0;
     try {
       await Promise.all(videos.map((video) => new Promise<void>((resolve, reject) => {
         video.onloadedmetadata = () => resolve();
@@ -430,12 +456,16 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       const cellHeight = cellWidth / photoAspect;
       const topSpace = frame.template || frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 136;
       const bottomSpace = frame.template || frame.id === 'plain' || frame.id === 'sylvanian' ? 0 : 120;
-      canvas.width = width;
-      canvas.height = frame.template && frame.templateAspect
+      const height = frame.template && frame.templateAspect
         ? Math.round(width * Number(frame.templateAspect.split('/')[1].trim()) / Number(frame.templateAspect.split('/')[0].trim()))
         : Math.round(topSpace + rows * cellHeight + (rows - 1) * gap + bottomSpace);
+      // Keep tall strips within common video encoder limits and use even H.264 dimensions.
+      const scale = Math.min(1, 1920 / Math.max(width, height));
+      canvas.width = Math.round(width * scale / 2) * 2;
+      canvas.height = Math.round(height * scale / 2) * 2;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Tidak dapat menyiapkan kanvas video.');
+      context.scale(canvas.width / width, canvas.height / height);
       let templateImage: HTMLImageElement | null = null;
       if (frame.template) {
         templateImage = new Image();
@@ -467,23 +497,21 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         if (flashEffectEnabled) { context.fillStyle = 'rgba(255,255,255,.14)'; context.fillRect(x, y, w, h); }
         context.restore();
       };
-      let stopped = false;
       const paint = () => {
-        if (stopped) return;
         context.fillStyle = frame.paper;
-        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillRect(0, 0, width, height);
         if (frame.template && frame.slots) {
           frame.slots.forEach((slot, index) => {
-            if (!slot.aboveTemplate) drawCover(videos[index], slot.x * canvas.width, slot.y * canvas.height, slot.width * canvas.width, slot.height * canvas.height);
+            if (!slot.aboveTemplate) drawCover(videos[index], slot.x * width, slot.y * height, slot.width * width, slot.height * height);
           });
-          if (templateImage) context.drawImage(templateImage, 0, 0, canvas.width, canvas.height);
+          if (templateImage) context.drawImage(templateImage, 0, 0, width, height);
           frame.slots.forEach((slot, index) => {
-            if (slot.aboveTemplate) drawCover(videos[index], slot.x * canvas.width, slot.y * canvas.height, slot.width * canvas.width, slot.height * canvas.height);
+            if (slot.aboveTemplate) drawCover(videos[index], slot.x * width, slot.y * height, slot.width * width, slot.height * height);
             if (sticker) {
-              context.font = `${Math.max(28, Math.min(slot.width * canvas.width, slot.height * canvas.height) * .18)}px sans-serif`;
+              context.font = `${Math.max(28, Math.min(slot.width * width, slot.height * height) * .18)}px sans-serif`;
               context.textAlign = 'center';
               context.textBaseline = 'middle';
-              context.fillText(sticker, (slot.x + slot.width * .82) * canvas.width, (slot.y + slot.height * .18) * canvas.height);
+              context.fillText(sticker, (slot.x + slot.width * .82) * width, (slot.y + slot.height * .18) * height);
             }
           });
         } else {
@@ -502,22 +530,29 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           if (frame.id !== 'plain' && frame.id !== 'sylvanian') {
             context.strokeStyle = frame.trim;
             context.lineWidth = 12;
-            context.strokeRect(14, 14, width - 28, canvas.height - 28);
+            context.strokeRect(14, 14, width - 28, height - 28);
           }
         }
-        if (!stopped) window.requestAnimationFrame(paint);
+        animationFrame = window.requestAnimationFrame(paint);
       };
-      paint();
       const mimeType = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(canvas.captureStream(30), mimeType ? { mimeType } : undefined);
+      gridStream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(gridStream, mimeType ? { mimeType } : undefined);
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
-      recorder.start();
       const duration = Math.max(...videos.map((video) => Number.isFinite(video.duration) ? video.duration : 0), 3);
-      await new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(1500, Math.min(duration, 15) * 1000)));
-      stopped = true;
-      recorder.stop();
-      await new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+      await new Promise<void>((resolve, reject) => {
+        recorder.onstop = () => resolve();
+        recorder.onerror = () => reject(new Error('Grid video gagal direkam. Coba unduh lagi.'));
+        recorder.start();
+        paint();
+        stopTimer = window.setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, Math.min(duration, 15) * 1000);
+      });
+      window.cancelAnimationFrame(animationFrame);
+      gridStream.getTracks().forEach((track) => track.stop());
+      gridStream = undefined;
       const recordedBlob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
       if (!recordedBlob.size) throw new Error('Rekaman grid kosong. Coba ambil ulang semua pose lalu unduh lagi.');
       setRenderedVideoPreviewUrl(URL.createObjectURL(recordedBlob));
@@ -527,15 +562,19 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         blob = recordedBlob;
         extension = 'mp4';
       } else {
-        const converter = new Worker(new URL('../../workers/photobox-video.worker.ts', import.meta.url), { type: 'module' });
+        let converter: Worker | undefined;
+        let conversionTimer = 0;
         try {
+          const worker = new Worker(new URL('../../workers/photobox-video.worker.ts', import.meta.url), { type: 'module' });
+          converter = worker;
           const mp4Buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-            converter.onmessage = (event: MessageEvent<{ type: 'done' | 'error'; buffer?: ArrayBuffer; error?: string }>) => {
+            worker.onmessage = (event: MessageEvent<{ type: 'done' | 'error'; buffer?: ArrayBuffer; error?: string }>) => {
               if (event.data.type === 'done' && event.data.buffer) resolve(event.data.buffer);
               else if (event.data.type === 'error') reject(new Error(event.data.error || 'Grid video gagal dikonversi ke MP4.'));
             };
-            converter.onerror = () => reject(new Error('Konversi MP4 gagal dijalankan.'));
-            converter.postMessage({ video: recordedBlob });
+            worker.onerror = () => reject(new Error('Konversi MP4 gagal dijalankan.'));
+            conversionTimer = window.setTimeout(() => reject(new Error('Konversi MP4 melewati batas waktu.')), 45_000);
+            worker.postMessage({ video: recordedBlob });
           });
           blob = new Blob([mp4Buffer], { type: 'video/mp4' });
           extension = 'mp4';
@@ -544,7 +583,8 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           extension = 'webm';
           setError(`MP4 gagal dikonversi. Video tetap diunduh sebagai WebM. ${conversionError instanceof Error ? conversionError.message : ''}`);
         } finally {
-          converter.terminate();
+          window.clearTimeout(conversionTimer);
+          converter?.terminate();
         }
       }
       const videoUrl = URL.createObjectURL(blob);
@@ -559,6 +599,9 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Grid video gagal dibuat. Coba browser lain.');
     } finally {
+      window.clearTimeout(stopTimer);
+      window.cancelAnimationFrame(animationFrame);
+      gridStream?.getTracks().forEach((track) => track.stop());
       setIsExportingVideo(false);
       videos.forEach((video) => { video.pause(); video.src = ''; });
       urls.forEach((url) => URL.revokeObjectURL(url));
@@ -584,8 +627,11 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       if (message.type === 'created') { roomConnectingRef.current = false; setRoomCode(message.code); hostRef.current = true; setIsHost(true); setRoomStatus('Menunggu teman bergabung'); }
       if (message.type === 'joined') { roomConnectingRef.current = false; setRoomCode(message.code); setRoomStatus('Terhubung ke sesi'); }
       if (message.type === 'error') { if (message.code === 'ROOM_UNAVAILABLE' && retryJoin()) { socket.close(); return; } roomConnectingRef.current = false; setRoomStatus(message.message); }
-      if (message.type === 'shutter' && hostRef.current) beginSharedSequence();
-      if (message.type === 'peer-left') { setRemoteReady(false); setRtcConnected(false); setRemoteSnapshot(''); activeShotRef.current = null; pendingSharedShotsRef.current.clear(); setRoomStatus('Teman terputus'); rtcRef.current?.close(); rtcRef.current = null; }
+      if (message.type === 'shutter' && hostRef.current) sharedActionsRef.current?.begin();
+      if (message.type === 'peer-left') {
+        cancelSharedShot();
+        setRemoteReady(false); setRtcConnected(false); setRemoteSnapshot(''); setRoomStatus('Teman terputus'); rtcRef.current?.close(); rtcRef.current = null;
+      }
       if (message.type === 'camera-preview' && message.frame) setRemoteSnapshot(message.frame);
       if (message.type === 'peer-joined') {
         setRoomStatus('Teman bergabung · menyambungkan video');
@@ -600,12 +646,23 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       }
       if (message.type === 'answer' && rtcRef.current) { await rtcRef.current.setRemoteDescription(message.description); await flushPendingIce(rtcRef.current); }
       if (message.type === 'ice' && message.candidate) { const pc = rtcRef.current; if (pc?.remoteDescription) await pc.addIceCandidate(message.candidate); else pendingIceRef.current.push(message.candidate); }
-      if (message.type === 'shared-capture' && message.photo && message.shotId && (message.role === 'host' || message.role === 'guest')) receiveSharedPhoto(message.shotId, message.role, message.photo);
-      if (message.type === 'countdown' && !hostRef.current && message.shotId) { if (message.reset) { setPhotos([]); setLiveClips([]); } runSharedCountdown(message.value, message.shotId, Boolean(message.reset)); }
+      if (message.type === 'shared-capture' && message.shotId === sharedShotRef.current?.id && message.role === (hostRef.current ? 'guest' : 'host')) {
+        if (typeof message.photo === 'string' && message.photo.startsWith('data:image/jpeg;base64,')) {
+          let clip: Blob | null = null;
+          if (typeof message.clip === 'string' && /^data:video\/(?:mp4|webm);base64,/.test(message.clip)) {
+            try { clip = await (await fetch(message.clip)).blob(); } catch { /* Keep the JPEG if the clip is unreadable. */ }
+          }
+          receiveSharedCapture(message.shotId, message.role, { photo: message.photo, clip });
+        } else if (message.photo === null) {
+          cancelSharedShot();
+          setError('Kamera teman belum siap. Coba ambil foto lagi.');
+        }
+      }
+      if (message.type === 'countdown' && !hostRef.current && message.shotId) sharedActionsRef.current?.countdown(message.value, message.shotId, Boolean(message.reset));
       if (message.type === 'layout') setLayoutId(message.layoutId);
       if (message.type === 'frame') setFrameId(message.frameId);
     };
-    socket.onclose = () => { if (!opened && retryJoin()) return; if (roomConnectingRef.current && retryTimerRef.current === null) roomConnectingRef.current = false; if (!roomConnectingRef.current && roomCode) setRoomStatus('Sesi berakhir'); };
+    socket.onclose = () => { if (!opened && retryJoin()) return; cancelSharedShot(); if (roomConnectingRef.current && retryTimerRef.current === null) roomConnectingRef.current = false; if (!roomConnectingRef.current && roomCode) setRoomStatus('Sesi berakhir'); };
     socket.onerror = () => { if (action !== 'join') setRoomStatus('Koneksi sesi gagal. Periksa koneksi internet lalu coba lagi.'); };
     };
     setRoomStatus('Menghubungkan…'); openSocket();
@@ -624,20 +681,38 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     else socketRef.current.send(JSON.stringify({ type: 'shutter' }));
   }
   function beginSharedSequence() {
-    if (activeShotRef.current) return;
+    if (sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current) return;
     const shotId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const resetGrid = photos.length >= layout.count;
-    if (resetGrid) { setPhotos([]); setLiveClips([]); }
     socketRef.current?.send(JSON.stringify({ type: 'countdown', value: delay, shotId, reset: resetGrid }));
     runSharedCountdown(delay, shotId, resetGrid);
   }
-  function runSharedCountdown(seconds: number, shotId: string, resetGrid = false) {
-    if (activeCountdownRef.current === shotId || activeShotRef.current || sequenceTimerRef.current !== null) return;
-    activeShotRef.current = shotId; activeCountdownRef.current = shotId;
-    const currentPhotoCount = resetGrid ? 0 : photosRef.current.length;
-    const firstSlot = currentPhotoCount >= layout.count ? 0 : currentPhotoCount;
+  function cancelSharedShot() {
+    const shot = sharedShotRef.current;
+    if (!shot) return;
+    window.clearTimeout(shot.timeout);
+    sharedShotRef.current = null;
+    if (sequenceTimerRef.current !== null) window.clearInterval(sequenceTimerRef.current);
+    sequenceTimerRef.current = null;
+    mediaRecorderRef.current?.cancel();
+    setCountdown(null);
+  }
+  function runSharedCountdown(seconds: number, shotId: string, resetGrid: boolean) {
+    if (sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current || ![3, 5, 10].includes(seconds)) return;
+    if (resetGrid) { setPhotos([]); setLiveClips([]); }
+    const firstSlot = resetGrid ? 0 : photos.length;
+    const timeout = window.setTimeout(() => {
+      cancelSharedShot();
+      setError('Hasil pose dari teman belum diterima. Coba ambil foto lagi.');
+    }, (seconds + 20) * 1000);
+    sharedShotRef.current = { id: shotId, count: layout.count, previousPhotoCount: firstSlot, captures: {}, timeout };
     const shotIndex = Math.min(firstSlot + (hostRef.current ? 0 : 1), layout.count - 1);
-    const recording = startShotRecording(shotIndex);
+    let photo: string | undefined;
+    let capturedClip: Blob | null | undefined;
+    const recording = startShotRecording(shotIndex, (clip) => {
+      capturedClip = clip;
+      if (photo) void sendSharedCapture(shotId, photo, clip);
+    }, true);
     let remaining = seconds; setCountdown(remaining);
     sequenceTimerRef.current = window.setInterval(() => {
       remaining -= 1;
@@ -645,9 +720,17 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
         if (sequenceTimerRef.current !== null) window.clearInterval(sequenceTimerRef.current);
         sequenceTimerRef.current = null;
         setCountdown(null);
-        activeCountdownRef.current = null;
-        recording?.stop();
-        captureSharedPhoto(shotId);
+        photo = captureLocalPhoto();
+        if (!photo) {
+          cancelSharedShot();
+          const socket = socketRef.current;
+          if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'shared-capture', shotId, role: hostRef.current ? 'host' : 'guest', photo: null }));
+          setError('Kamera belum siap saat hitung mundur selesai. Coba ambil foto lagi.');
+          return;
+        }
+        if (recording && capturedClip === undefined) recording.stop();
+        else void sendSharedCapture(shotId, photo, capturedClip ?? null);
+        if (flashEffectEnabled) { setFlash(true); window.setTimeout(() => setFlash(false), 220); }
       } else {
         setCountdown(remaining);
       }

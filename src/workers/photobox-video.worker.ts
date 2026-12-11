@@ -1,14 +1,13 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
-import classWorkerURL from '@ffmpeg/ffmpeg/worker?url';
 
 self.onmessage = async (event: MessageEvent<{ video: Blob }>) => {
   const ffmpeg = new FFmpeg();
   try {
     const { video } = event.data;
     if (!video?.size) throw new Error('Grid video kosong. Coba buat ulang.');
-    await ffmpeg.load({ coreURL, wasmURL, classWorkerURL });
+    await ffmpeg.load({ coreURL, wasmURL });
     await ffmpeg.writeFile('photobox.webm', new Uint8Array(await video.arrayBuffer()));
     const exitCode = await ffmpeg.exec([
       '-i', 'photobox.webm',
