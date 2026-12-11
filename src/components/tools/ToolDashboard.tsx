@@ -65,9 +65,7 @@ const TOOLS: ToolItem[] = [
   { id: 'ai-research-studio', title: 'AI Research Studio', description: 'Cari jawaban bersitasi, rangkum, buat flashcard, mindmap, dan draft slide dari PDF.', group: 'Office Suite' },
   { id: 'media', title: 'Kompres audio atau video', description: 'Kompres, potong, atau ekstrak audio dari video.', group: 'Media' },
   { id: 'calculator', title: 'Kalkulator ilmiah', description: 'Hitung dengan fungsi ilmiah dan riwayat.', group: 'Lainnya' },
-  { id: 'games', title: 'Permainan', description: 'Mainkan Sudoku, 2048, dan Zip.', group: 'Lainnya' },
-  { id: 'embed-arcade', title: 'Koleksi Game Web', description: 'Cari dan mainkan game gratis dari LifeSim.', group: 'Lainnya' },
-  { id: 'multiplayer-games', title: 'Mini Games Multiplayer', description: 'Mainkan tujuh game real-time dengan 2–8 pemain.', group: 'Lainnya' },
+  { id: 'games', title: 'Permainan', description: 'Game lokal, multiplayer, dan koleksi game web dalam satu tempat.', group: 'Lainnya' },
   { id: 'live-clipboard', title: 'Universal Clipboard & Live Drop', description: 'Kirim teks dan gambar terenkripsi antarperangkat.', group: 'Lainnya' },
   { id: 'photobox', title: 'Photobox', description: 'Ambil foto, pilih grid retro, dan unduh kolase.', group: 'Lainnya' },
   { id: 'link-shortener', title: 'Pemendek Link', description: 'Buat link ringkas dengan akhiran yang bisa kamu pilih.', group: 'Lainnya' },
@@ -205,7 +203,7 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   organize: PanelsTopLeft, crop: Crop, compress: Minimize2, sign: FileSignature,
   img2pdf: Images, pdf2img: FileImage, 'convert-documents': Files, ocr: FileSearch,
   watermark: Sparkles, protect: Shield, 'image-optimizer': Image, spreadsheet: Table2,
-  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'embed-arcade': Gamepad2, 'multiplayer-games': Gamepad2, 'live-clipboard': Clipboard, 'engineering-suite': Wrench,
+  'code-generator': QrCode, 'mail-merge': Files, media: Film, calculator: Calculator, games: Gamepad2, 'live-clipboard': Clipboard, 'engineering-suite': Wrench,
   'office-suite': PanelsTopLeft,
   'ai-research-studio': Sparkles,
   'document-scanner': ScanLine,
@@ -224,6 +222,13 @@ const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'split-bill': Receipt, 'invoice-receipt': Receipt, photobox: Camera, 'link-shortener': Link2, 'site-backup': HardDrive, 'password-generator': KeyRound, 'age-calculator': CalendarDays, terbilang: Hash, 'dev-utilities': Clock3, 'world-clock': Clock3, 'todo-habits': ListTodo, 'smart-mailing': Printer, 'quick-notes': FileText, 'timer-stopwatch': Timer, 'date-workday': CalendarDays, 'education-groups': Shuffle, 'study-cards': BookOpenCheck, 'spin-wheel': CircleDot,
 };
 
+const legacyGameIds = ['embed-arcade', 'multiplayer-games'];
+
+function readDashboardToolIds(storageKey: string, validIds: string[], limit = Infinity) {
+  const stored = readToolIds(localStorage.getItem(storageKey), [...validIds, ...legacyGameIds]);
+  return [...new Set(stored.map(id => legacyGameIds.includes(id) ? 'games' : id))].slice(0, limit);
+}
+
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
   const { language, t } = useLanguage();
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
@@ -233,8 +238,8 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   const copyFor = (theme: Exclude<SeasonalTheme, 'default'>) => language === 'en' ? { ...seasonalCopy[theme], ...seasonalCopyEN[theme] } : seasonalCopy[theme];
   const [search, setSearch] = useState('');
   const validToolIds = useMemo(() => TOOLS.map((tool) => tool.id), []);
-  const [favorites, setFavorites] = useState<string[]>(() => readToolIds(localStorage.getItem('fwt.favorites.v1'), validToolIds));
-  const [recent, setRecent] = useState<string[]>(() => readToolIds(localStorage.getItem('fwt.recent.v1'), validToolIds, 8));
+  const [favorites, setFavorites] = useState<string[]>(() => readDashboardToolIds('fwt.favorites.v1', validToolIds));
+  const [recent, setRecent] = useState<string[]>(() => readDashboardToolIds('fwt.recent.v1', validToolIds, 8));
   const [profession, setProfession] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('fwt.profession.v1') ?? 'null'); return PROFESSION_OPTIONS.includes(saved) ? saved : ''; } catch { return ''; } });
   const [professionSettings, setProfessionSettings] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);

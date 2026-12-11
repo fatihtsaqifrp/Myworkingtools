@@ -1,4 +1,4 @@
-import { GameMenu, WEB_ARCADE_PATH } from './components/tools/embed-arcade/GameMenu';
+import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
@@ -116,12 +116,11 @@ function AppContent() {
   const { language, t } = useLanguage();
   const arcadePage = location.pathname.replace(/\/$/, '') === WEB_ARCADE_PATH;
   const [activeTool, setActiveTool] = useState<ToolId | null>(() => {
-    if (arcadePage) return 'embed-arcade';
     const params = new URLSearchParams(location.search);
-    if (params.has('liveClipboard')) return 'live-clipboard';
+    if (!arcadePage && params.has('liveClipboard')) return 'live-clipboard';
     if (params.has('liveGame') || params.get('miniGames') === 'multiplayer') return 'multiplayer-games';
     if (params.get('miniGames') === 'local') return 'games';
-    return null;
+    return arcadePage ? 'embed-arcade' : null;
   });
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -183,28 +182,25 @@ function AppContent() {
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   function selectTool(tool: ToolId | null) {
-    if (tool === 'embed-arcade' && !arcadePage) {
-      location.assign(WEB_ARCADE_PATH);
+    // The game hub has a document policy that permits the two approved embed providers.
+    if (!arcadePage && (tool === 'embed-arcade' || (tool === 'games' && !isGameTool(activeTool) && navigator.onLine))) {
+      location.assign(tool === 'games' ? WEB_ARCADE_PATH + '?miniGames=local' : WEB_ARCADE_PATH);
       return;
     }
-    if (arcadePage && tool !== 'embed-arcade') {
-      location.assign(tool === 'games' ? '/?miniGames=local' : tool === 'multiplayer-games' ? '/?miniGames=multiplayer' : '/');
+    if (arcadePage && !isGameTool(tool)) {
+      location.assign('/');
       return;
     }
+
     const url = new URL(location.href);
-    if (url.searchParams.has('miniGames')) {
-      url.searchParams.delete('miniGames');
-      history.replaceState(history.state, '', url);
-    }
-    if (tool !== 'live-clipboard' && (url.searchParams.has('liveClipboard') || url.hash.startsWith('#key='))) {
+    if (arcadePage && isGameTool(tool) && tool !== 'embed-arcade') url.searchParams.set('miniGames', gameView[tool]);
+    else url.searchParams.delete('miniGames');
+    if (tool !== 'live-clipboard') {
       url.searchParams.delete('liveClipboard');
       if (url.hash.startsWith('#key=')) url.hash = '';
-      history.replaceState(history.state, '', url);
     }
-    if (tool !== 'multiplayer-games' && url.searchParams.has('liveGame')) {
-      url.searchParams.delete('liveGame');
-      history.replaceState(history.state, '', url);
-    }
+    if (tool !== 'multiplayer-games') url.searchParams.delete('liveGame');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
     setActiveTool(tool);
   }
 
@@ -251,7 +247,7 @@ function AppContent() {
               </button>
             </div>
 
-            {(activeTool === 'games' || activeTool === 'multiplayer-games' || activeTool === 'embed-arcade') &&
+            {isGameTool(activeTool) &&
               <GameMenu active={activeTool} onSelect={selectTool} />}
 
             {/* Active Tool View */}

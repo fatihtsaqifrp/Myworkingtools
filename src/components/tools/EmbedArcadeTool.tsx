@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowUpRight, Brain, Gamepad2, Joystick, Maximize, Search, Shuffle, Star, Users } from 'lucide-react';
+import { ArrowLeft, Brain, Gamepad2, Joystick, Maximize, RotateCw, Search, Shuffle, Star, Users } from 'lucide-react';
 import { embedGamesCatalog, originalGamePage, PUTU_PROFILE, type EmbedGameCategory, type EmbedGameItem } from '../../data/embedGamesCatalog';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -54,7 +54,8 @@ const searchIndex = embedGamesCatalog.map(game => {
 });
 
 function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; language: Lang; onBack: () => void }) {
-  const [showFrame, setShowFrame] = useState(false);
+  const [frameVersion, setFrameVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [fullscreenUnavailable, setFullscreenUnavailable] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const screen = useRef<HTMLDivElement>(null);
@@ -63,47 +64,36 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
   const provider = game.provider === 'itch.io' ? 'itch.io' : 'LifeSim';
   const title = gameTitle(game, language);
   const downloadPlatform = game.provider === 'itch.io' ? game.downloadPlatform : undefined;
-  const loadLabel = downloadPlatform
-    ? (isId ? 'Tampilkan widget unduhan' : 'Show download widget')
-    : (isId ? 'Muat game dari ' : 'Load game from ') + provider;
 
   useEffect(() => { heading.current?.focus(); }, []);
 
   return <article className="space-y-4 p-4 sm:p-7">
     <button className="arcade-button" type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{isId ? 'Kembali ke koleksi' : 'Back to collection'}</button>
     <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold">{title}</h2>
-    <div className="arcade-notice space-y-3 p-4">
-      <p>
-        {downloadPlatform
-          ? (isId ? 'Game ini tersedia sebagai unduhan untuk ' + downloadPlatform + '. Widget akan terhubung ke itch.io.'
-            : 'This game is available as a download for ' + downloadPlatform + '. The widget connects to itch.io.')
-          : (isId
-            ? 'Game ini memerlukan internet. Saat kamu memuat game, browser menghubungi ' + provider + ' dan interaksi di dalam game diproses oleh penyedia tersebut.'
-            : 'This game needs an internet connection. When you load it, your browser connects to ' + provider + ', which handles your interactions inside the game.')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {!showFrame && <button type="button" className="arcade-button primary" onClick={() => setShowFrame(true)}>{loadLabel}</button>}
-        {showFrame && !downloadPlatform && <button type="button" className="arcade-button" onClick={async () => {
-          try {
-            await screen.current!.requestFullscreen();
-            setFullscreenUnavailable(false);
-          } catch { setFullscreenUnavailable(true); }
-        }}><Maximize size={17} aria-hidden="true" />{isId ? 'Layar penuh' : 'Fullscreen'}</button>}
-        <a className="arcade-button" href={source} target="_blank" rel="noopener noreferrer">
-          {isId ? 'Buka di tab baru' : 'Open in a new tab'}<ArrowUpRight size={16} aria-hidden="true" />
-        </a>
-      </div>
-      {fullscreenUnavailable && <p role="status" className="text-sm">{isId ? 'Layar penuh tidak tersedia di browser ini. Kamu bisa membuka game di tab baru.' : 'Fullscreen is unavailable in this browser. You can open the game in a new tab.'}</p>}
+    <div className="flex flex-wrap items-center gap-2">
+      {loading && <p className="arcade-muted mr-auto text-sm" role="status">{(isId ? 'Memuat sematan dari ' : 'Loading embed from ') + provider + '…'}</p>}
+      <button type="button" className="arcade-button" onClick={() => {
+        setLoading(true);
+        setFrameVersion(version => version + 1);
+      }}><RotateCw size={16} aria-hidden="true" />{isId ? 'Muat ulang' : 'Reload embed'}</button>
+      {!downloadPlatform && <button type="button" className="arcade-button" onClick={async () => {
+        try {
+          await screen.current!.requestFullscreen();
+          setFullscreenUnavailable(false);
+        } catch { setFullscreenUnavailable(true); }
+      }}><Maximize size={17} aria-hidden="true" />{isId ? 'Layar penuh' : 'Fullscreen'}</button>}
     </div>
-    {showFrame && <>
-      <div ref={screen} className={'arcade-screen arcade-notice overflow-hidden' + (downloadPlatform ? ' arcade-widget' : '')}
-        style={{ '--arcade-height': game.defaultHeight + 'px' } as CSSProperties}>
-        <iframe title={title} src={game.embedUrl} width="100%" height={game.defaultHeight}
-          sandbox={downloadPlatform ? 'allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin'}
-          referrerPolicy="no-referrer" allow={downloadPlatform ? undefined : 'fullscreen'} allowFullScreen={!downloadPlatform} />
-      </div>
-      <p className="arcade-muted text-sm">{isId ? 'Jika layar kosong atau game terblokir, pilih Buka di tab baru.' : 'If the screen stays blank or the game is blocked, choose Open in a new tab.'}</p>
-    </>}
+    {fullscreenUnavailable && <p role="status" className="arcade-muted text-sm">
+      {isId ? 'Layar penuh tidak tersedia di browser ini.' : 'Fullscreen is unavailable in this browser.'}
+    </p>}
+    {downloadPlatform && <p className="arcade-muted text-sm">{(isId ? 'Unduhan dari itch.io untuk ' : 'Download from itch.io for ') + downloadPlatform + '.'}</p>}
+    <div ref={screen} className={'arcade-screen arcade-notice overflow-hidden' + (downloadPlatform ? ' arcade-widget' : '')}
+      style={{ '--arcade-height': game.defaultHeight + 'px' } as CSSProperties}>
+      <iframe key={frameVersion} title={title} src={game.embedUrl} width="100%" height={game.defaultHeight}
+        onLoad={() => setLoading(false)} sandbox={downloadPlatform ? 'allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin'}
+        referrerPolicy="no-referrer" allow={downloadPlatform ? undefined : 'fullscreen'} allowFullScreen={!downloadPlatform} />
+    </div>
+    <p className="arcade-muted text-sm">{isId ? 'Jika sematan kosong, cek koneksi internet lalu pilih Muat ulang.' : 'If the embed stays blank, check your connection and choose Reload embed.'}</p>
     {game.provider === 'itch.io' ? <div className="arcade-muted space-y-1 text-sm">
       <p>
         {isId ? 'Kredit ' : 'Credits '}
@@ -216,7 +206,7 @@ export default function EmbedArcadeTool() {
     <header className="arcade-hero flex flex-wrap items-center justify-between gap-4 p-5 sm:p-8">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{isId ? 'Koleksi Game Web' : 'Web Game Collection'}</h1>
-        <p className="mt-1 text-sm">{isId ? 'Mainkan koleksi dari LifeSim dan karya Putu di itch.io.' : 'Play games from LifeSim and Putu’s releases on itch.io.'}</p>
+        <p className="mt-1 text-sm">{isId ? 'Pilih judul untuk langsung memuat sematan dari LifeSim atau itch.io.' : 'Choose a title to load its embed from LifeSim or itch.io.'}</p>
       </div>
       {!active && <button className="arcade-button" data-arcade-random type="button" disabled={!playable.length} onClick={event => random(event.currentTarget)}>
         <Shuffle size={17} aria-hidden="true" />{isId ? 'Pilih game acak' : 'Pick a random game'}

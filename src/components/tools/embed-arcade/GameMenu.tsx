@@ -4,10 +4,17 @@ import './arcade.css';
 
 export const WEB_ARCADE_PATH = '/web-arcade';
 
+export const gameView = { games: 'local', 'multiplayer-games': 'multiplayer', 'embed-arcade': 'web' } as const;
+type GameTool = keyof typeof gameView;
+
+export function isGameTool(tool: string | null): tool is GameTool {
+  return tool !== null && Object.hasOwn(gameView, tool);
+}
+
 const games = [
   { id: 'games', idLabel: 'Game Lokal', enLabel: 'Local Games' },
   { id: 'multiplayer-games', idLabel: 'Multiplayer', enLabel: 'Multiplayer' },
-  { id: 'embed-arcade', idLabel: 'Koleksi Game Web (Embed)', enLabel: 'Web Game Collection (Embed)' },
+  { id: 'embed-arcade', idLabel: 'Game Web', enLabel: 'Web Games' },
 ] as const;
 
 export function GameMenu({ active, onSelect }: { active: ToolId; onSelect: (tool: ToolId) => void }) {

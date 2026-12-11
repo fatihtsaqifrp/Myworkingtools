@@ -35,7 +35,11 @@ export default function MultiplayerGameTool() {
     setMatch(initialMatch);
     setCode('');
     dirty.current = false;
-    if (inviteCode('multiplayer-game')) history.replaceState(history.state, '', '/');
+    const url = new URL(location.href);
+    if (url.searchParams.has('liveGame')) {
+      url.searchParams.delete('liveGame');
+      history.replaceState(history.state, '', url);
+    }
   }
 
   function receive(event: Relay) {

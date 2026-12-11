@@ -27,7 +27,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'embed-arcade': { title: 'Web Game Collection', description: 'Browse and play free games hosted by LifeSim.' },
   'multiplayer-games': { title: 'Multiplayer Mini Games', description: 'Play seven real-time games with 2–8 players.' },
   'live-clipboard': { title: 'Universal Clipboard & Live Drop', description: 'Send encrypted text and images across devices.' },
-  games: { title: 'Games', description: 'Play Sudoku, 2048, and Zip.' },
+  games: { title: 'Games', description: 'Local games, multiplayer, and the web game collection in one place.' },
   photobox: { title: 'Photobox', description: 'Take photos, choose a retro grid, and download a collage.' },
   'link-shortener': { title: 'Link Shortener', description: 'Create short links with a custom ending.' },
   'site-backup': { title: 'Local Backup', description: 'Download and restore site data using a backup file on your device.' },
