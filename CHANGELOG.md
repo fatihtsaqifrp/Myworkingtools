@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-11
 
+- 2026-12-11 · `390d3ef` · `v1.0.58.10` — Tampilkan formulir dan pencarian Gemini di atas buku alamat
 - 2026-12-11 · `0d7fbc2` · `v1.0.58.8` — Perbaiki unduhan video Photobox sesi bersama
 - 2026-12-11 · `098b0f4` · `v1.0.58.6` — Aktifkan isolasi untuk dua game Godot lainnya
 - 2026-12-11 · `d93ec7a` · `v1.0.58.4` — Perbaiki isolasi lintas origin untuk game Godot berutas
