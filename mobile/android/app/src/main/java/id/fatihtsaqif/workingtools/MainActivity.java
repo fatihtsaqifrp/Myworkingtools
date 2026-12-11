@@ -251,7 +251,9 @@ public final class MainActivity extends Activity {
                 var data = new ByteArrayOutputStream();
                 copy(script, data);
                 WebViewCompat.addWebMessageListener(view, "FileExport", origins, (source, message, origin, mainFrame, reply) -> {
-                    if (mainFrame && isSite(origin) && message.getData() != null) handleExport(message.getData());
+                    if (mainFrame && isSite(origin)
+                            && message.getType() == androidx.webkit.WebMessageCompat.TYPE_STRING
+                            && message.getData() != null) handleExport(message.getData());
                 });
                 WebViewCompat.addDocumentStartJavaScript(view, new String(data.toByteArray(), StandardCharsets.UTF_8), origins);
             } catch (IOException failure) {

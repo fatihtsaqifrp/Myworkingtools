@@ -28,10 +28,22 @@
       exporting = false;
     }
   }
+  function isLocalDownload(link) {
+    return link?.hasAttribute('download') && ['blob:', 'data:'].includes(link.protocol);
+  }
+
   window.saveWorkingToolsFile = save;
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () {
+    if (!this.isConnected && isLocalDownload(this)) {
+      void save(this.href, this.download || 'WorkingTools');
+    } else {
+      click.call(this);
+    }
+  };
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[download]');
-    if (!link || !['blob:', 'data:'].includes(link.protocol)) return;
+    if (!isLocalDownload(link)) return;
     event.preventDefault();
     void save(link.href, link.download || 'WorkingTools');
   }, true);
