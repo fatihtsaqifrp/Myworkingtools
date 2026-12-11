@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-11
 
+- 2026-12-11 · `d93ec7a` · `v1.0.58.4` — Perbaiki isolasi lintas origin untuk game Godot berutas
 - 2026-12-11 · `f7652c7` · `v1.0.58.2` — Hapus game Waves duplikat dan perbaiki cache sematan
 - 2026-12-11 · `4ee434c` · `v1.0.58.0` — Satukan menu permainan dan tampilkan sematan langsung
 - 2026-12-11 · `b9e1385` · `v1.0.57.0` — Lengkapi sematan semua game Putu dari itch.io
