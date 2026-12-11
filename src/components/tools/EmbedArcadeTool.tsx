@@ -62,6 +62,10 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
   const source = originalGamePage(game, language);
   const provider = game.provider === 'itch.io' ? 'itch.io' : 'LifeSim';
   const title = gameTitle(game, language);
+  const downloadPlatform = game.provider === 'itch.io' ? game.downloadPlatform : undefined;
+  const loadLabel = downloadPlatform
+    ? (isId ? 'Tampilkan widget unduhan' : 'Show download widget')
+    : (isId ? 'Muat game dari ' : 'Load game from ') + provider;
 
   useEffect(() => { heading.current?.focus(); }, []);
 
@@ -70,13 +74,16 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
     <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold">{title}</h2>
     <div className="arcade-notice space-y-3 p-4">
       <p>
-        {isId
-          ? 'Game ini memerlukan internet. Saat kamu memuat game, browser menghubungi ' + provider + ' dan interaksi di dalam game diproses oleh penyedia tersebut.'
-          : 'This game needs an internet connection. When you load it, your browser connects to ' + provider + ', which handles your interactions inside the game.'}
+        {downloadPlatform
+          ? (isId ? 'Game ini tersedia sebagai unduhan untuk ' + downloadPlatform + '. Widget akan terhubung ke itch.io.'
+            : 'This game is available as a download for ' + downloadPlatform + '. The widget connects to itch.io.')
+          : (isId
+            ? 'Game ini memerlukan internet. Saat kamu memuat game, browser menghubungi ' + provider + ' dan interaksi di dalam game diproses oleh penyedia tersebut.'
+            : 'This game needs an internet connection. When you load it, your browser connects to ' + provider + ', which handles your interactions inside the game.')}
       </p>
       <div className="flex flex-wrap gap-2">
-        {!showFrame && <button type="button" className="arcade-button primary" onClick={() => setShowFrame(true)}>{(isId ? 'Muat game dari ' : 'Load game from ') + provider}</button>}
-        {showFrame && <button type="button" className="arcade-button" onClick={async () => {
+        {!showFrame && <button type="button" className="arcade-button primary" onClick={() => setShowFrame(true)}>{loadLabel}</button>}
+        {showFrame && !downloadPlatform && <button type="button" className="arcade-button" onClick={async () => {
           try {
             await screen.current!.requestFullscreen();
             setFullscreenUnavailable(false);
@@ -89,15 +96,17 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
       {fullscreenUnavailable && <p role="status" className="text-sm">{isId ? 'Layar penuh tidak tersedia di browser ini. Kamu bisa membuka game di tab baru.' : 'Fullscreen is unavailable in this browser. You can open the game in a new tab.'}</p>}
     </div>
     {showFrame && <>
-      <div ref={screen} className="arcade-screen arcade-notice overflow-hidden" style={{ '--arcade-height': game.defaultHeight + 'px' } as CSSProperties}>
+      <div ref={screen} className={'arcade-screen arcade-notice overflow-hidden' + (downloadPlatform ? ' arcade-widget' : '')}
+        style={{ '--arcade-height': game.defaultHeight + 'px' } as CSSProperties}>
         <iframe title={title} src={game.embedUrl} width="100%" height={game.defaultHeight}
-          sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen />
+          sandbox={downloadPlatform ? 'allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin'}
+          referrerPolicy="no-referrer" allow={downloadPlatform ? undefined : 'fullscreen'} allowFullScreen={!downloadPlatform} />
       </div>
       <p className="arcade-muted text-sm">{isId ? 'Jika layar kosong atau game terblokir, pilih Buka di tab baru.' : 'If the screen stays blank or the game is blocked, choose Open in a new tab.'}</p>
     </>}
     {game.provider === 'itch.io' ? <div className="arcade-muted space-y-1 text-sm">
       <p>
-        {isId ? 'Kredit pengembang ' : 'Developer credit '}
+        {isId ? 'Kredit ' : 'Credits '}
         <a className="font-semibold underline underline-offset-2" href={PUTU_PROFILE} rel="noopener noreferrer" target="_blank">
           I Putu Wedana Kartikaputra (Cruxx)
         </a>
@@ -128,7 +137,10 @@ function GameCard({ game, language, favorite, onFavorite, onPlay }: {
         <CategoryIcon size={15} aria-hidden="true" />{group[language]}
       </span>
       <span className="block break-words font-bold">{title}</span>
-      {game.provider === 'itch.io' && <span className="arcade-muted mt-1 block text-xs">Putu (Cruxx){game.collaborators && ' · ' + game.creator}</span>}
+      {game.provider === 'itch.io' && <span className="arcade-muted mt-1 block text-xs">
+        Putu (Cruxx){game.creator !== 'Cruxx' && ' · ' + game.creator}
+        {game.downloadPlatform && ' · ' + (language === 'id' ? 'Unduhan ' : 'Download for ') + game.downloadPlatform}
+      </span>}
       <span className="arcade-muted mt-1 block text-sm leading-5">{gameDescription(game, language)}</span>
     </button>
     <button className="arcade-favorite arcade-button p-2" type="button" aria-pressed={favorite} aria-label={label + ' · ' + title} onClick={onFavorite}>
@@ -156,6 +168,7 @@ export default function EmbedArcadeTool() {
     return [...matching.filter(({ game }) => favorites.has(game.id)), ...matching.filter(({ game }) => !favorites.has(game.id))]
       .map(({ game }) => game);
   }, [query, filter, favorites]);
+  const playable = results.filter(game => game.provider === 'lifesim' || !game.downloadPlatform);
   const visible = results.slice(0, limit);
   const pinned = visible.filter(game => favorites.has(game.id));
   const other = visible.filter(game => !favorites.has(game.id));
@@ -176,7 +189,7 @@ export default function EmbedArcadeTool() {
   }
 
   function random(button: HTMLButtonElement) {
-    const choices = results.length > 1 ? results.filter(game => game.id !== lastPlayed.current) : results;
+    const choices = playable.length > 1 ? playable.filter(game => game.id !== lastPlayed.current) : playable;
     const game = choices[Math.floor(Math.random() * choices.length)];
     if (game) open(game, button);
   }
@@ -205,7 +218,7 @@ export default function EmbedArcadeTool() {
         <h1 className="text-2xl font-bold sm:text-3xl">{isId ? 'Koleksi Game Web' : 'Web Game Collection'}</h1>
         <p className="mt-1 text-sm">{isId ? 'Mainkan koleksi dari LifeSim dan karya Putu di itch.io.' : 'Play games from LifeSim and Putu’s releases on itch.io.'}</p>
       </div>
-      {!active && <button className="arcade-button" data-arcade-random type="button" disabled={!results.length} onClick={event => random(event.currentTarget)}>
+      {!active && <button className="arcade-button" data-arcade-random type="button" disabled={!playable.length} onClick={event => random(event.currentTarget)}>
         <Shuffle size={17} aria-hidden="true" />{isId ? 'Pilih game acak' : 'Pick a random game'}
       </button>}
     </header>

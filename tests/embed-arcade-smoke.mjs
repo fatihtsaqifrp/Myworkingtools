@@ -8,6 +8,7 @@ const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await context.addInitScript(() => {
+    if (window.top !== window) return;
     if (!localStorage.getItem('fwt-language')) localStorage.setItem('fwt-language', 'en');
   });
   const page = await context.newPage();
@@ -29,6 +30,11 @@ try {
     await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io embed fixture</h1>' });
   });
 
+  await context.route(/^https:\/\/itch\.io\/embed\/\d+$/, async route => {
+    requests.push(route.request().url());
+    await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io download widget fixture</h1>' });
+  });
+
   const dashboard = await page.goto(base);
   assert.equal(dashboard.headers()['cross-origin-embedder-policy'], 'require-corp');
   await page.getByRole('searchbox').fill('Games');
@@ -41,10 +47,10 @@ try {
   ]);
   assert.equal(page.url(), url.href);
   assert.equal(arcade.headers()['cross-origin-embedder-policy'], 'unsafe-none');
-  assert.match(arcade.headers()['content-security-policy'], /frame-src https:\/\/lifesim\.com\/embed\/ https:\/\/itch\.io\/embed-upload\//);
+  assert.match(arcade.headers()['content-security-policy'], /frame-src https:\/\/lifesim\.com\/embed\/ https:\/\/itch\.io\/embed-upload\/ https:\/\/itch\.io\/embed\//);
   assert.doesNotMatch(dashboard.headers()['content-security-policy'], /itch\.io/);
   assert.equal(await page.evaluate(() => crossOriginIsolated), false);
-  await page.getByText('244 results').waitFor();
+  await page.getByText('253 results').waitFor();
   await page.getByRole('button', { name: 'Show more games' }).click();
   assert.equal(await page.getByRole('button', { name: /^Favorite · / }).count(), 60);
 
@@ -95,22 +101,47 @@ try {
   assert.equal(await search.inputValue(), 'kecepatan mengetik');
   assert.equal(await page.locator('iframe').count(), 0);
   const putuGames = [
-    { search: 'Putu', title: 'The True Waves', page: 'https://putuw.itch.io/the-true-waves', embed: 'https://itch.io/embed-upload/17265479?color=000000' },
-    { search: 'BuBaDiBaKo', title: 'C.A.T: Chaos As Team', page: 'https://pixelotstudio.itch.io/chaos-as-team', embed: 'https://itch.io/embed-upload/14558305?color=16141c' },
+    ['the-true-waves', 'The True Waves', 'https://putuw.itch.io/the-true-waves', 'embed-upload/17265479?color=000000'],
+    ['the-waves', 'The Waves', 'https://putuw.itch.io/the-waves', 'embed-upload/14743453'],
+    ['the-clicking-coop', 'The Clicking Coop', 'https://putuw.itch.io/the-clicking-coop', 'embed-upload/14766531'],
+    ['tales-of-the-dying-forest', 'Tales of The Dying Forest', 'https://putuw.itch.io/tales-of-the-dying-forest', 'embed-upload/8665602'],
+    ['escaperun', 'EscapeRun!', 'https://putuw.itch.io/escaperun', 'embed-upload/8618483'],
+    ['amelya', 'Perjuangan Mbak Amel', 'https://putuw.itch.io/amelya', 'embed/1194768', 'Windows'],
+    ['lakon', 'Lakon: Echoes of Past Heroes', 'https://kelir-games.itch.io/lakon', 'embed/3440155', 'Windows'],
+    ['pawker', 'Pawker', 'https://pixelotstudio.itch.io/pawker', 'embed-upload/15579490'],
+    ['chaos-as-team', 'C.A.T: Chaos As Team', 'https://pixelotstudio.itch.io/chaos-as-team', 'embed-upload/14558305?color=16141c'],
+    ['at-what-cost', 'At What Cost?', 'https://pixelotstudio.itch.io/at-what-cost', 'embed-upload/14217002'],
+    ['dissonance', 'Dissonance', 'https://stillco.itch.io/dissonance', 'embed/2755754', 'Android'],
   ];
-  for (const game of putuGames) {
-    await search.fill(game.search);
-    await page.getByRole('button', { name: new RegExp(game.title.replaceAll('.', '\\.')) }).filter({ hasText: game.title }).click();
-    await page.getByRole('heading', { name: game.title, exact: true }).waitFor();
-    assert.equal(await page.locator('iframe').count(), 0);
+  await search.fill('Putu Cruxx');
+  await page.getByText('11 results').waitFor();
+  for (const [id, title, source, embed, platform] of putuGames) {
+    const requestCount = requests.length;
+    await page.locator('[data-arcade-game="' + id + '"]').click();
+    await page.getByRole('heading', { name: title, exact: true }).waitFor();
+    assert.equal(await frame.count(), 0);
+    assert.equal(requests.length, requestCount);
     assert.equal(await page.getByRole('link', { name: 'I Putu Wedana Kartikaputra (Cruxx)', exact: true }).getAttribute('href'), 'https://putuw.itch.io/');
-    assert.equal(await newTab.getAttribute('href'), game.page);
-    if (game.search === 'BuBaDiBaKo') await page.getByText(/Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso/).waitFor();
-    await page.getByRole('button', { name: 'Load game from itch.io' }).click();
-    await frame.contentFrame().getByRole('heading', { name: 'itch.io embed fixture' }).waitFor();
-    assert.equal(requests.at(-1), game.embed);
+    assert.equal(await newTab.getAttribute('href'), source);
+    if (id === 'chaos-as-team') await page.getByText(/Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso/).waitFor();
+
+    if (platform) {
+      await page.getByText('This game is available as a download for ' + platform + '.', { exact: false }).waitFor();
+      await page.getByRole('button', { name: 'Show download widget' }).click();
+      await frame.contentFrame().getByRole('heading', { name: 'itch.io download widget fixture' }).waitFor();
+      assert.equal(await frame.getAttribute('sandbox'), 'allow-popups allow-popups-to-escape-sandbox');
+      assert.equal(await fullscreen.count(), 0);
+    } else {
+      await page.getByRole('button', { name: 'Load game from itch.io' }).click();
+      await frame.contentFrame().getByRole('heading', { name: 'itch.io embed fixture' }).waitFor();
+      assert.equal(await frame.getAttribute('sandbox'), 'allow-scripts allow-same-origin');
+    }
+    assert.equal(requests.at(-1), 'https://itch.io/' + embed);
     await page.getByRole('button', { name: 'Back to collection' }).click();
   }
+  await search.fill('Dissonance');
+  await page.getByText('1 result', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Pick a random game' }).isDisabled(), true);
 
   await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   await page.getByRole('heading', { name: 'Koleksi Game Web', exact: true }).waitFor();

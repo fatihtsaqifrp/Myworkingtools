@@ -74,5 +74,7 @@
   border: 0;
   background: white;
 }
+.arcade-screen.arcade-widget { max-width: 552px; }
+.arcade-screen.arcade-widget iframe { height: var(--arcade-height); }
 .arcade-screen:fullscreen iframe { height: 100%; }
 .arcade-button:disabled { opacity: .6; }
