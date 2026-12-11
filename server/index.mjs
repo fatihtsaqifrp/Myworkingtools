@@ -49,14 +49,20 @@ function getActiveTheme() {
   return activeTheme;
 }
 
-function setHeaders(response, webArcade = false) {
+function setHeaders(response, arcade = null) {
+  const threaded = arcade === 'threaded';
+  const permissions = 'camera=(self), microphone=(), geolocation=()';
+  // Itch's player delegates the capability to its nested HTML5 game frame.
+  const isolation = ', cross-origin-isolated=(self "https://itch.io" "https://html.itch.zone")';
+  const frameSources = threaded ? 'https://itch.io/embed-upload/'
+    : arcade ? 'https://lifesim.com/embed/ https://itch.io/embed-upload/ https://itch.io/embed/' : '';
   response.setHeader('X-Frame-Options', 'DENY');
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  response.setHeader('Permissions-Policy', permissions + (threaded ? isolation : ''));
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  response.setHeader('Cross-Origin-Embedder-Policy', webArcade ? 'unsafe-none' : 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (webArcade ? '; frame-src https://lifesim.com/embed/ https://itch.io/embed-upload/ https://itch.io/embed/' : ''));
+  response.setHeader('Cross-Origin-Embedder-Policy', arcade === 'standard' ? 'unsafe-none' : 'require-corp');
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (frameSources ? '; frame-src ' + frameSources : ''));
 }
 
 function json(response, status, body) {
@@ -644,10 +650,10 @@ const server = createServer(async (request, response) => {
       response.writeHead(301, { Location: `https://tools.luminaspace.id${request.url || '/'}`, 'Cache-Control': 'no-store' });
       return response.end();
     }
-    const pathname = new URL(request.url, 'http://localhost').pathname;
+    const { pathname, searchParams } = new URL(request.url, 'http://localhost');
     if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === WEB_ARCADE_PATH || pathname === WEB_ARCADE_PATH + '/')) {
       // Scope the embed policy and CSP to the arcade document.
-      setHeaders(response, true);
+      setHeaders(response, searchParams.has('godot') ? 'threaded' : 'standard');
       return await serveStatic(request, response);
     }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });

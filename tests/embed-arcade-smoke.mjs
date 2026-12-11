@@ -25,10 +25,28 @@ try {
     });
   });
 
+  const isolatedHeaders = {
+    'Cross-Origin-Embedder-Policy': 'require-corp',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  };
   await context.route('https://itch.io/embed-upload/**', async route => {
-    requests.push(route.request().url());
-    await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io embed fixture</h1>' });
+    const requestUrl = route.request().url();
+    requests.push(requestUrl);
+    if (requestUrl.endsWith('/15579490')) {
+      await route.fulfill({
+        contentType: 'text/html',
+        headers: isolatedHeaders,
+        body: '<iframe src="https://html.itch.zone/html/15579490/index.html" allow="cross-origin-isolated"></iframe>',
+      });
+    } else {
+      await route.fulfill({ contentType: 'text/html', body: '<h1>itch.io embed fixture</h1>' });
+    }
   });
+  await context.route('https://html.itch.zone/html/15579490/index.html', route => route.fulfill({
+    contentType: 'text/html',
+    headers: isolatedHeaders,
+    body: '<h1>Pawker game fixture</h1>',
+  }));
 
   await context.route(/^https:\/\/itch\.io\/embed\/\d+$/, async route => {
     requests.push(route.request().url());
@@ -125,10 +143,19 @@ try {
   await page.getByText('10 results').waitFor();
   for (const [id, title, source, embed, platform] of putuGames) {
     const requestCount = requests.length;
-    await page.locator('[data-arcade-game="' + id + '"]').click();
+    const card = page.locator('[data-arcade-game="' + id + '"]');
+    const threaded = id === 'pawker';
+    if (threaded) {
+      const [response] = await Promise.all([page.waitForNavigation(), card.click()]);
+      assert.equal(response.headers()['cross-origin-embedder-policy'], 'require-corp');
+      assert.match(response.headers()['permissions-policy'], /cross-origin-isolated=\(self "https:\/\/itch\.io" "https:\/\/html\.itch\.zone"\)/);
+      assert.doesNotMatch(response.headers()['content-security-policy'], /lifesim\.com/);
+    } else {
+      await card.click();
+    }
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
     assert.equal(await frame.count(), 1);
-    assert.equal(page.url(), url.href);
+    assert.equal(page.url(), url.href + (threaded ? '?godot=pawker' : ''));
     assert.equal(await page.getByRole('link', { name: 'I Putu Wedana Kartikaputra (Cruxx)', exact: true }).getAttribute('href'), 'https://putuw.itch.io/');
     assert.ok(await page.getByRole('link').evaluateAll((links, url) => links.some(link => link.href === url), source));
     if (id === 'chaos-as-team') await page.getByText(/Bimo Sandya Prima Sakti, Habeu, Wisnu Yudhosantoso/).waitFor();
@@ -138,6 +165,11 @@ try {
       await frame.contentFrame().getByRole('heading', { name: 'itch.io download widget fixture' }).waitFor();
       assert.equal(await frame.getAttribute('sandbox'), 'allow-popups allow-popups-to-escape-sandbox');
       assert.equal(await fullscreen.count(), 0);
+    } else if (threaded) {
+      assert.equal(await frame.getAttribute('allow'), 'fullscreen; cross-origin-isolated');
+      const game = frame.contentFrame().frameLocator('iframe').getByRole('heading', { name: 'Pawker game fixture' });
+      await game.waitFor();
+      assert.deepEqual(await game.evaluate(() => [crossOriginIsolated, typeof SharedArrayBuffer]), [true, 'function']);
     } else {
       await frame.contentFrame().getByRole('heading', { name: 'itch.io embed fixture' }).waitFor();
       assert.equal(await frame.getAttribute('sandbox'), 'allow-scripts allow-same-origin');
@@ -145,6 +177,10 @@ try {
     assert.equal(requests.at(-1), 'https://itch.io/' + embed);
     assert.equal(requests.length, requestCount + 1);
     await page.getByRole('button', { name: 'Back to collection' }).click();
+    if (threaded) {
+      await search.fill('Putu Cruxx');
+      assert.equal(await page.evaluate(() => crossOriginIsolated), false);
+    }
   }
   await page.evaluate(() => localStorage.setItem('fwt_embed_game_favorites', JSON.stringify(['the-waves'])));
   await page.reload();

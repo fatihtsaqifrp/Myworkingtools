@@ -15,7 +15,7 @@ export type EmbedGameItem = {
   defaultHeight: number;
 } & (
   | { provider: 'lifesim' }
-  | { provider: 'itch.io'; pageUrl: string; creator: string; collaborators?: string; downloadPlatform?: 'Windows' | 'Android' }
+  | { provider: 'itch.io'; pageUrl: string; creator: string; collaborators?: string; requiresIsolation?: boolean; downloadPlatform?: 'Windows' | 'Android' }
 );
 
 type CatalogRow = [id: string, titleId: string, titleEn: string, descriptionId: string, descriptionEn: string];
@@ -387,6 +387,7 @@ const itchGames: EmbedGameItem[] = [
     descriptionEn: 'Use your cards to build a poker hand or defend yourself in battle.',
     provider: 'itch.io',
     embedUrl: 'https://itch.io/embed-upload/15579490',
+    requiresIsolation: true,
     pageUrl: 'https://pixelotstudio.itch.io/pawker',
     creator: 'Pixelot Studio',
     collaborators: 'Scheneriq, Bimo Sandya Prima Sakti, wysts, Habeu, Caraphernelias, Benedictus Angeluz',

@@ -117,6 +117,7 @@ function AppContent() {
   const arcadePage = location.pathname.replace(/\/$/, '') === WEB_ARCADE_PATH;
   const [activeTool, setActiveTool] = useState<ToolId | null>(() => {
     const params = new URLSearchParams(location.search);
+    if (arcadePage && params.has('godot')) return 'embed-arcade';
     if (!arcadePage && params.has('liveClipboard')) return 'live-clipboard';
     if (params.has('liveGame') || params.get('miniGames') === 'multiplayer') return 'multiplayer-games';
     if (params.get('miniGames') === 'local') return 'games';
@@ -195,6 +196,11 @@ function AppContent() {
     const url = new URL(location.href);
     if (arcadePage && isGameTool(tool) && tool !== 'embed-arcade') url.searchParams.set('miniGames', gameView[tool]);
     else url.searchParams.delete('miniGames');
+    if (arcadePage && url.searchParams.has('godot')) {
+      url.searchParams.delete('godot');
+      location.assign(url);
+      return;
+    }
     if (tool !== 'live-clipboard') {
       url.searchParams.delete('liveClipboard');
       if (url.hash.startsWith('#key=')) url.hash = '';

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, Brain, Gamepad2, Joystick, Maximize, RotateCw, Search, Shuffle, Star, Users } from 'lucide-react';
 import { embedGamesCatalog, originalGamePage, PUTU_PROFILE, type EmbedGameCategory, type EmbedGameItem } from '../../data/embedGamesCatalog';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { WEB_ARCADE_PATH } from './embed-arcade/GameMenu';
 
 const FAVORITES_KEY = 'fwt_embed_game_favorites';
 const PAGE_SIZE = 30;
@@ -66,6 +67,7 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
   const provider = game.provider === 'itch.io' ? 'itch.io' : 'LifeSim';
   const title = gameTitle(game, language);
   const downloadPlatform = game.provider === 'itch.io' ? game.downloadPlatform : undefined;
+  const permissions = game.provider === 'itch.io' && game.requiresIsolation ? 'fullscreen; cross-origin-isolated' : 'fullscreen';
 
   useEffect(() => { heading.current?.focus(); }, []);
 
@@ -93,7 +95,7 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
       style={{ '--arcade-height': game.defaultHeight + 'px' } as CSSProperties}>
       <iframe key={frameVersion} title={title} src={game.embedUrl} width="100%" height={game.defaultHeight}
         onLoad={() => setLoading(false)} sandbox={downloadPlatform ? 'allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin'}
-        referrerPolicy="no-referrer" allow={downloadPlatform ? undefined : 'fullscreen'} allowFullScreen={!downloadPlatform} />
+        referrerPolicy="no-referrer" allow={downloadPlatform ? undefined : permissions} allowFullScreen={!downloadPlatform} />
     </div>
     <p className="arcade-muted text-sm">{isId ? 'Jika sematan kosong, cek koneksi internet lalu pilih Muat ulang.' : 'If the embed stays blank, check your connection and choose Reload embed.'}</p>
     {game.provider === 'itch.io' ? <div className="arcade-muted space-y-1 text-sm">
@@ -148,7 +150,9 @@ export default function EmbedArcadeTool() {
   const [filter, setFilter] = useState<GameGroup | 'all'>('all');
   const [favorites, setFavorites] = useState(readFavorites);
   const [rememberError, setRememberError] = useState(false);
-  const [active, setActive] = useState<EmbedGameItem | null>(null);
+  const threadedId = new URLSearchParams(location.search).get('godot');
+  const [active, setActive] = useState<EmbedGameItem | null>(() =>
+    embedGamesCatalog.find(game => game.id === threadedId && game.provider === 'itch.io' && game.requiresIsolation) ?? null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const focusSelector = useRef<string | null>(null);
   const lastPlayed = useRef<string | null>(null);
@@ -166,13 +170,21 @@ export default function EmbedArcadeTool() {
   const other = visible.filter(game => !favorites.has(game.id));
 
   useEffect(() => {
+    if (threadedId !== null && !active) {
+      location.replace(WEB_ARCADE_PATH);
+      return;
+    }
     if (!active && focusSelector.current) {
       panel.current?.querySelector<HTMLButtonElement>(focusSelector.current)?.focus();
       focusSelector.current = null;
     }
-  }, [active]);
+  }, [active, threadedId]);
 
   function open(game: EmbedGameItem, button: HTMLButtonElement) {
+    if (game.provider === 'itch.io' && game.requiresIsolation) {
+      location.assign(WEB_ARCADE_PATH + '?godot=' + encodeURIComponent(game.id));
+      return;
+    }
     focusSelector.current = button.hasAttribute('data-arcade-game')
       ? '[data-arcade-game="' + game.id + '"]'
       : '[data-arcade-random]';
@@ -215,7 +227,10 @@ export default function EmbedArcadeTool() {
       </button>}
     </header>
 
-    {active ? <ArcadePlayer key={active.id} game={active} language={language} onBack={() => setActive(null)} /> : <div className="space-y-5 p-4 sm:p-7">
+    {active ? <ArcadePlayer key={active.id} game={active} language={language} onBack={() => {
+      if (threadedId !== null) location.replace(WEB_ARCADE_PATH);
+      else setActive(null);
+    }} /> : <div className="space-y-5 p-4 sm:p-7">
       <label className="arcade-search flex items-center gap-2 px-3">
         <Search size={18} className="arcade-muted shrink-0" aria-hidden="true" />
         <input value={query} type="search" aria-label={isId ? 'Cari game' : 'Search games'} placeholder={isId ? 'Cari nama atau deskripsi game…' : 'Search game names or descriptions…'}
