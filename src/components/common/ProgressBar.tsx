@@ -22,7 +22,7 @@ export function ProgressBar({ telemetry, onCancel, title }: ProgressBarProps) {
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
+    <div className="processing-progress space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function ProgressBar({ telemetry, onCancel, title }: ProgressBarProps) {
       </div>
 
       {/* Progress Track */}
-      <div className="h-2 overflow-hidden rounded-full bg-blue-200/60">
+      <div role="progressbar" aria-label={title ?? t.processing} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-blue-200/60">
         <div
           className="h-full bg-blue-600 transition-all duration-200 ease-out"
           style={{ width: `${percent}%` }}

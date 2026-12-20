@@ -2107,3 +2107,93 @@ html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="lis
   .christmas-hero-tree { animation: none; }
   .seasonal-backdrop-playback { display: none; }
 }
+/* Hari Ibu */
+.app-shell[data-theme="mothers-day"] {
+  --seasonal-accent: #b85d6f;
+  --seasonal-deep: #5c4033;
+  --seasonal-glow: #e8b4b8;
+  --seasonal-wash: #fcece6;
+  --cream: #fdf8f5;
+  --rose-ink: #913e52;
+  --mother-ink: var(--seasonal-deep);
+  --mother-border: var(--seasonal-accent);
+  background: linear-gradient(145deg, var(--cream), var(--seasonal-wash), var(--cream));
+  color: var(--mother-ink);
+}
+.app-shell.theme-dark[data-theme="mothers-day"] {
+  --mother-ink: #fdf8f5;
+  --mother-border: #e8b4b8;
+  --rose-ink: #f2bcc5;
+}
+.theme-mothers-day .seasonal-event-brand-mark { animation: none; }
+.theme-mothers-day .seasonal-event-brand-copy small { color: var(--mother-ink); }
+.theme-mothers-day .seasonal-navbar-special::after,
+.theme-mothers-day .seasonal-footer-special::before,
+.theme-mothers-day .tool-card::before,
+.theme-mothers-day .tool-card::after { display: none; }
+
+.dashboard-hero-mothers-day {
+  border: 1px solid var(--seasonal-glow);
+  border-radius: 1.75rem;
+  padding: clamp(2rem, 4vw, 3.25rem) 1rem;
+  background: radial-gradient(ellipse at center, var(--cream) 32%, transparent 76%),
+    linear-gradient(125deg, var(--seasonal-glow) -28%, var(--seasonal-wash) 23%, var(--cream) 60%, var(--seasonal-glow) 135%);
+}
+.dashboard-hero-mothers-day .seasonal-hero-content { width: 100%; }
+.dashboard-hero-mothers-day .seasonal-edition-badge { background: #783446; }
+.dashboard-hero-mothers-day .seasonal-hero-title {
+  font: 600 clamp(2.1rem, 5vw, 3.9rem)/1.08 Georgia, serif;
+  color: var(--mother-ink);
+}
+.dashboard-hero-mothers-day .seasonal-hero-title span { font-style: italic; color: var(--rose-ink); }
+.theme-mothers-day .dashboard-hero-mothers-day .seasonal-hero-copy { color: var(--mother-ink) !important; }
+.dashboard-hero-mothers-day .theme-quote { margin-top: 1.5rem; padding: 0; color: var(--mother-ink); }
+.dashboard-hero-mothers-day .theme-quote-mark { display: none; }
+.theme-dark .dashboard-hero-mothers-day input::placeholder { color: #d5c1b8; }
+.dashboard-hero-mothers-day blockquote {
+  max-width: 37rem;
+  font: italic 1.3rem/1.45 Georgia, serif;
+  min-height: 3lh;
+  align-content: center;
+}
+.dashboard-hero-mothers-day blockquote::before { content: "“"; }
+.dashboard-hero-mothers-day blockquote::after { content: "”"; }
+.dashboard-hero-mothers-day .theme-quote button {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  border: 1px solid var(--mother-border);
+  border-radius: 2rem;
+  padding: .5rem .85rem;
+}
+.dashboard-hero-mothers-day .theme-quote button:hover { text-decoration: underline; }
+.theme-mothers-day .dashboard-hero-mothers-day :is(.seasonal-hero-eyebrow, figcaption, .dashboard-hero-see-all) { color: var(--rose-ink) !important; }
+.dashboard-hero-mothers-day input::placeholder { color: #705552; }
+.theme-mothers-day .dashboard-hero-mothers-day input { border-color: var(--mother-border); }
+.theme-mothers-day :is(button, input):focus-visible { outline: 3px solid var(--rose-ink); outline-offset: 3px; }
+
+.jasmine { position: absolute; pointer-events: none; color: var(--mother-border); opacity: .46; }
+.jasmine-left { width: 25%; bottom: 0; left: 0; }
+.jasmine-right { width: 25%; top: 0; right: 0; transform: rotate(180deg); }
+.jasmine-card { width: 5rem; top: 0; right: 0; transform: rotate(180deg); opacity: .24; }
+.app-shell.theme-mothers-day[data-theme] .tool-card { border-color: var(--mother-border) !important; }
+.theme-mothers-day .tool-card span { color: var(--mother-ink); }
+.theme-mothers-day .tool-card:hover .font-semibold { color: var(--rose-ink); }
+.theme-mothers-day .tool-card .tool-card-icon { opacity: .06; }
+.theme-mothers-day .seasonal-module-card { padding-right: 3.25rem; }
+.theme-mothers-day .tool-card + button { color: var(--rose-ink); }
+.theme-mothers-day .upload-zone { border-color: var(--mother-border); }
+.theme-mothers-day .upload-zone p,
+.theme-mothers-day .processing-progress p { color: var(--mother-ink); }
+.app-shell.theme-mothers-day[data-theme] .processing-progress [role="progressbar"] { background-color: #fcece6 !important; }
+.app-shell.theme-mothers-day[data-theme] .processing-progress [role="progressbar"] > div { background-color: #913e52 !important; }
+@media (max-width: 639px) {
+  .dashboard-hero-mothers-day blockquote { font-size: 1.1rem; min-height: 5lh; }
+  .dashboard-hero-mothers-day .jasmine { opacity: .25; }
+}
+.app-shell.theme-mothers-day[data-theme] .upload-zone button.bg-blue-600 {
+  background-color: #913e52 !important;
+  color: white !important;
+}
+.app-shell.theme-mothers-day[data-theme] .upload-zone button.bg-blue-600:hover { background-color: #783446 !important; }
+.theme-mothers-day:not(.theme-dark) .processing-progress button { color: #913e52; }

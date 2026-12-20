@@ -4,8 +4,41 @@ export interface ThemeQuote { id: string; en: string; idText: string; source: st
 
 const q = (id: string, idText: string, en: string, source: string): ThemeQuote => ({ id, idText, en, source });
 
-// Every displayed line is tied to a primary text, scripture reference, or dated historical document.
 export const themeQuotes: Record<SeasonalTheme, ThemeQuote[]> = {
+  'mothers-day': [
+    q('mom23', 'Sejauh apa pun melangkah, suara dan doa Ibu selalu jadi tempat paling tenang untuk pulang.', 'No matter how far we go, a mother’s voice and prayers remain the calmest place to come home to.', 'Fatih Working Tools'),
+    q('mom24', 'Cinta yang paling tulus sering hadir tanpa suara—lewat pesan singkat menanyakan kabar dan sudah makan atau belum.', 'The sincerest love often arrives quietly—through a short message asking how you are and if you have eaten.', 'Fatih Working Tools'),
+    q('mom25', 'Terima kasih sudah merawat hal-hal kecil yang sering luput kami sadari setiap hari.', 'Thank you for caring for the little things we often overlook every single day.', 'Fatih Working Tools'),
+    q('mom26', 'Di balik setiap langkah yang terasa ringan hari ini, ada doa Ibu yang diam-diam menguatkan.', 'Behind every step that feels lighter today, there is a mother’s quiet prayer giving us strength.', 'Fatih Working Tools'),
+    q('mom27', 'Selamat Hari Ibu—untuk semua pelukan hangat, kesabaran panjang, dan cinta yang tak pernah habis.', 'Happy Mother’s Day—to every warm embrace, endless patience, and unconditional love.', 'Fatih Working Tools'),
+    q('mom28', 'Bu, tadi hujan. Aku buka tas dan ketemu payung yang diam-diam Ibu selipkan.', 'It rained today, Mom. I opened my bag and found the umbrella you tucked inside.', 'Fatih Working Tools'),
+    q('mom29', 'Di rumah Ibu, kalimat “aku sudah makan” masih bisa berakhir dengan sepiring nasi hangat.', 'At Mom’s house, “I already ate” can still end with a plate of warm rice.', 'Fatih Working Tools'),
+    q('mom30', 'Bu, sore ini kita jalan pelan-pelan, ya. Aku mau dengar cerita soal bunga yang baru mekar itu.', 'Let’s take a slow walk this afternoon, Mom. Tell me about that flower that just bloomed.', 'Fatih Working Tools'),
+    q('mom31', 'Tadi aku beli mangga. Baru sadar, caraku memilih yang matang persis seperti Ibu.', 'I bought mangoes today and caught myself picking the ripe ones just the way you do, Mom.', 'Fatih Working Tools'),
+    q('mom32', 'Bu, kalau malam ini aku menelepon tanpa alasan, boleh? Aku cuma kangen kita tertawa berdua.', 'Can I call tonight for no reason, Mom? I just miss laughing with you.', 'Fatih Working Tools'),
+    q('mom1', 'Bu, tehmu masih hangat. Duduk dulu, biar aku yang bereskan.', 'Mom, your tea is still warm. Sit down, I’ll tidy up.', 'Fatih Working Tools'),
+    q('mom2', 'Dulu Ibu menggandengku menyeberang. Sekarang tanganku selalu siap untuk Ibu.', 'You held my hand across the street. Now mine is always here for you.', 'Fatih Working Tools'),
+    q('mom3', 'Di ujung telepon, satu kata “Halo” dari Ibu bisa mengubah hariku.', 'One hello from Mom on the phone can turn my day around.', 'Fatih Working Tools'),
+    q('mom4', 'Bu, aku masih pakai caramu melipat baju. Juga caramu memeluk orang yang sedih.', 'I still fold shirts the way you do, Mom. I hug sad friends the way you do, too.', 'Fatih Working Tools'),
+    q('mom5', 'Setiap kali aku bilang “hati-hati di jalan”, aku mendengar suara Ibu.', 'Every time I say “get home safe,” I hear my mother’s voice.', 'Fatih Working Tools'),
+    q('mom6', 'Selamat Hari Ibu untuk yang baru pertama kali mendengar dirinya dipanggil Mama.', 'Happy Mother’s Day to everyone hearing a little voice call them Mama for the first time.', 'Fatih Working Tools'),
+    q('mom7', 'Bu, ceritakan lagi masa kecilmu. Kali ini aku mau dengar sampai selesai.', 'Tell me about your childhood again, Mom. This time I want the whole story.', 'Fatih Working Tools'),
+    q('mom8', 'Resep Ibu cuma bilang “secukupnya”. Ternyata aku perlu menelepon tiga kali.', 'Mom’s recipe just says “to taste.” Three phone calls later, I finally get it.', 'Fatih Working Tools'),
+    q('mom9', 'Untuk Ibu yang sedang lelah, semoga malam ini ada yang menyelimutimu juga.', 'To every tired mom, may someone tuck you in tonight, too.', 'Fatih Working Tools'),
+    q('mom10', 'Aku rindu suara sandal Ibu mendekati pintu saat aku pulang.', 'I miss the sound of Mom’s slippers coming to the door when I got home.', 'Fatih Working Tools'),
+    q('mom11', 'Di foto keluarga berikutnya, Ibu di tengah, ya. Biar aku yang pasang timer.', 'You’re in the middle of our next family photo, Mom. I’ll set the timer.', 'Fatih Working Tools'),
+    q('mom12', 'Bu, terima kasih sudah bertepuk tangan paling keras waktu aku masih belajar.', 'Mom, thank you for cheering the loudest when I was still learning.', 'Fatih Working Tools'),
+    q('mom13', 'Ada doa Ibu yang baru kupahami setelah tiba di tempat yang dulu kuimpikan.', 'I understood some of Mom’s prayers only when I reached the place I used to dream of.', 'Fatih Working Tools'),
+    q('mom14', 'Semoga hari ini Ibu sempat melakukan sesuatu hanya karena Ibu suka.', 'I hope you get to do something today just because you love it, Mom.', 'Fatih Working Tools'),
+    q('mom15', 'Bu, aku beli dua potong kue. Kali ini bagian cokelatnya untuk Ibu.', 'I bought two slices of cake, Mom. This time you get the chocolate one.', 'Fatih Working Tools'),
+    q('mom16', 'Buat yang merindukan Ibu hari ini, semoga satu kenangan manis datang menemani.', 'If you miss your mom today, may a sweet memory keep you company.', 'Fatih Working Tools'),
+    q('mom17', 'Ibu ingat nama semua temanku. Hari ini aku ingin kenal sahabat-sahabat Ibu.', 'You remember all my friends’ names. Today I’d love to meet yours.', 'Fatih Working Tools'),
+    q('mom18', 'Terima kasih untuk setiap “coba lagi” yang pelan-pelan jadi keberanianku.', 'Thank you for every “try again” that slowly became my courage.', 'Fatih Working Tools'),
+    q('mom19', 'Untuk Nenek yang membesarkanku, peluk paling erat di Hari Ibu ini.', 'To the grandmother who raised me, the biggest hug this Mother’s Day.', 'Fatih Working Tools'),
+    q('mom20', 'Bu, lagu yang dulu kita nyanyikan di motor tadi diputar di radio. Aku masih hafal.', 'Mom, our old scooter singalong came on the radio. I still know every word.', 'Fatih Working Tools'),
+    q('mom21', 'Kalau hari ini Ibu ingin dimanja, aku siap jadi koki sekaligus tukang cuci piring.', 'If you feel like being spoiled today, Mom, I’m on cooking and dish duty.', 'Fatih Working Tools'),
+    q('mom22', 'Sejauh apa pun aku pergi, kabar baik selalu ingin kuceritakan dulu ke Ibu.', 'However far I go, you’re still the first person I want to tell my good news, Mom.', 'Fatih Working Tools'),
+  ],
   default: [
     q('d1','Serahkanlah perbuatanmu kepada TUHAN, maka terlaksanalah segala rencanamu.','Commit your work to the LORD, and your plans will be established.','Amsal 16:3'),
     q('d2','Apapun yang dijumpai tanganmu untuk dikerjakan, kerjakanlah itu sekuat tenaga.','Whatever your hand finds to do, do it with all your might.','Pengkhotbah 9:10'),

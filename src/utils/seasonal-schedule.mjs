@@ -1,5 +1,5 @@
 export const seasonalThemeIds = [
-  'default', 'christmas', 'newyear', 'islamic', 'ramadan', 'imlek', 'nyepi', 'eid',
+  'default', 'mothers-day', 'christmas', 'newyear', 'islamic', 'ramadan', 'imlek', 'nyepi', 'eid',
   'christian', 'labour', 'buddhist', 'national',
 ];
 
@@ -60,7 +60,12 @@ export function getJakartaDate(date = new Date()) {
 }
 
 export function getScheduledSeasonalTheme(date = new Date()) {
-  const today = Date.parse(`${getJakartaDate(date)}T00:00:00Z`);
+  const jakartaDate = getJakartaDate(date);
+  const monthDay = jakartaDate.slice(5);
+  // Hari Ibu takes precedence throughout H-2 to H+1, including Christmas overlap.
+  if (monthDay >= '12-20' && monthDay <= '12-23') return 'mothers-day';
+  if (monthDay === '12-24') return 'christmas';
+  const today = Date.parse(`${jakartaDate}T00:00:00Z`);
   const active = specialWindows
     .filter(({ start, end }) => today >= start && today <= end)
     .sort((a, b) => {
@@ -74,10 +79,8 @@ export function getScheduledSeasonalTheme(date = new Date()) {
     });
   if (active.length) return active[0].theme;
 
-  // Keep the existing 2026 festive season outside the more specific 2027 event windows.
-  const christmasStart = Date.parse('2026-12-01T00:00:00Z');
-  const christmasEnd = Date.parse('2026-12-28T00:00:00Z');
-  if (today >= christmasStart && today <= christmasEnd) return 'christmas';
+  // Annual Christmas fallback outside the more specific event windows.
+  if (monthDay >= '12-01' && monthDay <= '12-28') return 'christmas';
   const newYearStart = Date.parse('2026-12-29T00:00:00Z');
   const newYearEnd = Date.parse('2027-01-10T00:00:00Z');
   if (today >= newYearStart && today <= newYearEnd) return 'newyear';

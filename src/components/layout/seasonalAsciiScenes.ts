@@ -1,6 +1,6 @@
 import type { SeasonalTheme } from './SeasonalEffects';
 
-export type SpecialTheme = Exclude<SeasonalTheme, 'default' | 'christmas'>;
+export type SpecialTheme = Exclude<SeasonalTheme, 'default' | 'christmas' | 'mothers-day'>;
 type Position = [x: number, y: number, z: number];
 type Ink = 0 | 1 | 2 | 3;
 type Entrance = 'drop' | 'grow' | 'trace';

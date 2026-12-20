@@ -152,7 +152,7 @@ export function DropZone({
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       className={`
-        flex flex-col items-center justify-center rounded-xl border-2 border-dashed
+        upload-zone flex flex-col items-center justify-center rounded-xl border-2 border-dashed
         p-8 text-center transition select-none sm:p-10
         ${
           disabled

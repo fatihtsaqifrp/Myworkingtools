@@ -16,9 +16,11 @@ const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string 
   christian: { mark: '✝', label: 'Easter season' },
   labour: { mark: '✊', label: 'Labour day' },
   buddhist: { mark: '☸', label: 'Vesak edition' },
+  'mothers-day': { mark: '', label: 'Mother’s Day' },
   national: { mark: '🇮🇩', label: 'Indonesia edition' },
 };
 const specialBrandID: Partial<Record<SeasonalTheme, string>> = {
+  'mothers-day': 'Hari Ibu',
   newyear: 'Edisi Tahun Baru 2027',
   islamic: 'Edisi Islam', imlek: 'Tahun Baru Imlek', nyepi: 'Edisi Nyepi', eid: 'Edisi Idulfitri',
   christian: 'Masa Paskah', labour: 'Hari Buruh', buddhist: 'Edisi Waisak', national: 'Edisi Indonesia', ramadan: 'Edisi Ramadan',

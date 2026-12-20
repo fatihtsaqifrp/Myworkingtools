@@ -131,6 +131,7 @@ const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; ey
   christian: { name: 'Paskah', eyebrow: 'HOPE · RENEWAL · EASTER SEASON', title: 'Hari penuh harapan,', accent: 'sambut awal yang baru.', message: 'Semoga damai, kasih, dan harapan menyertai setiap langkah.', stickers: ['✝️', '🕊️', '🌷', '✨', '🤍', '🌿'] },
   labour: { name: 'Hari Buruh', eyebrow: '1 MEI · HARI BURUH INTERNASIONAL', title: 'Rayakan karya,', accent: 'hargai setiap upaya.', message: 'Untuk semua tangan yang bekerja dan ide yang membuat perubahan.', stickers: ['✊', '⚙️', '🛠️', '✦', '📣', '⭐'] },
   buddhist: { name: 'Waisak 2571 BE', eyebrow: 'DAMAI · WELAS ASIH · KEBIJAKSANAAN', title: 'Selamat Hari Waisak,', accent: 'semoga damai menyertai.', message: 'Semoga cinta kasih dan kebijaksanaan tumbuh dalam keseharian.', stickers: ['🪷', '☸️', '🕯️', '✨', '🌼', '☀️'] },
+  'mothers-day': { name: 'Hari Ibu', eyebrow: '22 DESEMBER', title: 'Cinta dalam', accent: 'Hal-Hal Kecil', message: 'Bu, hari ini gantian aku yang tanya. Gimana harimu?', stickers: [] },
   national: { name: 'Indonesia', eyebrow: 'BERSATU · BERDAULAT · INDONESIA', title: 'Merah putih di hati,', accent: 'bangga jadi Indonesia.', message: 'Mari rawat semangat persatuan dan terus berkarya untuk negeri.', stickers: ['🇮🇩', '⭐', '🕊️', '🔴', '⚪', '✨'] },
 };
 
@@ -158,6 +159,7 @@ const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: str
   christian: { name: 'Easter season', eyebrow: 'HOPE · RENEWAL · EASTER SEASON', title: 'A day of hope,', accent: 'welcome a new beginning.', message: 'May peace, love, and hope accompany every step.' },
   labour: { name: 'International Workers’ Day', eyebrow: 'MAY 1 · INTERNATIONAL WORKERS’ DAY', title: 'Celebrate the work,', accent: 'honor every effort.', message: 'For every working hand and every idea that brings change.' },
   buddhist: { name: 'Vesak 2571 BE', eyebrow: 'PEACE · COMPASSION · WISDOM', title: 'Happy Vesak,', accent: 'may peace be with you.', message: 'May loving-kindness and wisdom grow in everyday life.' },
+  'mothers-day': { name: 'Mother’s Day', eyebrow: 'DECEMBER 22', title: 'Love in the', accent: 'Little Things', message: 'Mom, it’s my turn to ask. How was your day?' },
   national: { name: 'Indonesia', eyebrow: 'UNITED · SOVEREIGN · INDONESIA', title: 'Red and white in our hearts,', accent: 'proud to be Indonesian.', message: 'Let’s care for our unity and keep creating for our country.' },
 };
 
@@ -229,11 +231,33 @@ function readDashboardToolIds(storageKey: string, validIds: string[], limit = In
   return [...new Set(stored.map(id => legacyGameIds.includes(id) ? 'games' : id))].slice(0, limit);
 }
 
+function JasmineSprig({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 180 180" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M-3 176Q37 117 46 69M2 166Q48 101 118 114M21 138Q29 82 8 52" />
+      <g fill="currentColor" fillOpacity=".38">
+        <path d="M31 117Q41 72 11 69Q7 94 31 117M40 101Q78 97 81 70Q53 70 40 101M54 124Q78 80 101 89Q90 116 54 124M39 130Q63 166 103 147Q84 124 39 130" />
+        {[0, 72, 144, 216, 288].map(angle => (
+          <path key={angle} transform={`rotate(${angle} 48 47)`} d="M48 47C21 22 52 3 59 13Q68 32 48 47Z" />
+        ))}
+        <circle cx="48" cy="47" r="5" fillOpacity="1" />
+        <path d="M118 114C134 91 159 102 158 112Q146 129 118 114Z" />
+      </g>
+    </svg>
+  );
+}
+
 export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
   const { language, t } = useLanguage();
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
   const quotes = themeQuotes[seasonalTheme];
   useEffect(() => { setQuoteIndex(Math.floor(Math.random() * quotes.length)); }, [seasonalTheme, quotes.length]);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (seasonalTheme !== 'mothers-day' || paused) return;
+    const timer = window.setTimeout(() => setQuoteIndex(index => (index + 1) % quotes.length), 12000);
+    return () => window.clearTimeout(timer);
+  }, [seasonalTheme, paused, quotes.length, quoteIndex]);
   const quote = quotes[quoteIndex % quotes.length];
   const copyFor = (theme: Exclude<SeasonalTheme, 'default'>) => language === 'en' ? { ...seasonalCopy[theme], ...seasonalCopyEN[theme] } : seasonalCopy[theme];
   const [search, setSearch] = useState('');
@@ -296,11 +320,15 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme} dashboard-hero-seasonal` : ''}`}>
+        {seasonalTheme === 'mothers-day' && <>
+          <JasmineSprig className="jasmine jasmine-left" />
+          <JasmineSprig className="jasmine jasmine-right" />
+        </>}
         {seasonalTheme === 'default' ? <>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-three" aria-hidden="true"><Minimize2 size={25} /></span>
-        </> : seasonalTheme !== 'christmas' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+        </> : seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
         <div className={`relative z-10 mx-auto max-w-3xl ${seasonalTheme !== 'default' ? 'seasonal-hero-content' : ''}`}>
           {seasonalTheme !== 'default' && <div className={`seasonal-edition-badge seasonal-edition-badge-${seasonalTheme}`}><span aria-hidden="true">✦</span>{language === 'id' ? `EDISI KHUSUS · ${seasonalCopy[seasonalTheme].name}` : `SPECIAL EDITION · ${copyFor(seasonalTheme).name}`}<span aria-hidden="true">✦</span></div>}
           {seasonalTheme === 'default' ? <p className="text-sm font-semibold tracking-wide text-blue-700">{t.tools}</p> : seasonalTheme !== 'christmas' && <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
@@ -310,6 +338,21 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
             <span className="theme-quote-mark" aria-hidden="true">“</span>
             <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
             <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
+            {seasonalTheme === 'mothers-day' && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
+                <button type="button" onClick={() => setPaused(value => !value)}>
+                  {language === 'id' ? (paused ? 'Lanjutkan' : 'Jeda') : (paused ? 'Resume' : 'Pause')}
+                </button>
+                <span>{quoteIndex + 1} / {quotes.length}</span>
+                <button type="button" onClick={() => {
+                  const offset = 1 + Math.floor(Math.random() * (quotes.length - 1));
+                  setQuoteIndex(index => (index + offset) % quotes.length);
+                }}>
+                  <Shuffle size={15} aria-hidden="true" />
+                  {language === 'id' ? 'Acak lagi' : 'Shuffle'}
+                </button>
+              </div>
+            )}
           </figure>
           <label className="mx-auto mt-7 block max-w-2xl text-left">
             <span className="sr-only">{language === 'id' ? 'Cari alat' : 'Search tools'}</span>
@@ -377,7 +420,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
           <h2 className="text-xl font-semibold tracking-tight text-slate-900">{t.categories}</h2>
           <p className="mt-1 text-sm text-slate-500">{t.categoryIntro}</p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
           {GROUPS.map((group, index) => {
             const count = TOOLS.filter((tool) => tool.group === group.name).length;
             const GroupIcon = group.icon;
@@ -390,7 +433,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                 className={`tool-card group relative isolate flex min-h-36 flex-col items-start rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-category-card seasonal-category-card-${seasonalTheme}` : ''}`}
               >
                 {isChristmas && <ChristmasCardDecor category={group.name} index={index} />}
-                {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>}
+                {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && (seasonalTheme === 'mothers-day' ? <JasmineSprig className="jasmine jasmine-card" /> : <span className="seasonal-category-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[index % 6]}</span>)}
                 <GroupIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={76} strokeWidth={1.2} aria-hidden="true" />
                 <span className={`relative z-10 text-lg font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? groupCatalogEN[group.name]?.name ?? group.name : group.name}</span>
                 <span className="relative z-10 mt-2 text-sm leading-5 text-slate-600">{language === 'en' ? groupCatalogEN[group.name]?.description ?? group.description : group.description}</span>
@@ -420,7 +463,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
             </div>
           )}
           {visibleTools.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
               {visibleTools.map((tool, index) => {
                 const isChristmas = seasonalTheme === 'christmas';
                 const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
@@ -432,7 +475,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
                   className={`tool-card group relative isolate h-full min-h-32 w-full rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
                 >
                   {isChristmas && <ChristmasCardDecor category={tool.group} index={index} />}
-                  {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
+                  {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
                   <ToolIcon className={`tool-card-icon ${isChristmas ? 'hidden' : ''}`} size={70} strokeWidth={1.2} aria-hidden="true" />
                   <span className="relative z-10 text-xs font-medium text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span>
                   <span id={`tool-title-${tool.id}`} className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
