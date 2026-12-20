@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-20
 
+- 2026-12-20 · `cb3401e` · `v1.0.58.18` — fix(security): protect browser data across updates, restores and concurrent finance edits
 - 2026-12-20 · `e3c6a08` · `v1.0.58.16` — fix(finance): correct installment principal and guide savings by account and investment
 - 2026-12-20 · `6972459` · `v1.0.58.14` — feat(finance): plan and track personal savings goals with inflation and Gemini guidance
 
