@@ -1,4 +1,14 @@
+**[Papan progres](https://github.com/users/fatihtsaqifrp/projects/1/views/2)　 ·　 [Daftar pekerjaan](https://github.com/users/fatihtsaqifrp/projects/1/views/1)**
+
 Status tiap pekerjaan mengikuti Issue terkait. Buka tautannya untuk melihat pembaruan dan diskusi terbaru.
+
+## [Progres per milestone](https://github.com/fatihtsaqifrp/Myworkingtools/milestones)
+
+- [Kualitas dan dokumentasi](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/1) · Audit aplikasi dan pemeliharaan panduan
+- [Dokumen dan data lokal](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/2) · Pemrosesan berkas dan pemulihan data
+- [Verifikasi alat dan layanan](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/3) · Kalkulator serta konfigurasi server
+
+## Daftar pekerjaan
 
 | Fokus | Pekerjaan |
 | --- | --- |

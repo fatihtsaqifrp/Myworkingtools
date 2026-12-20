@@ -1,0 +1,20 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lihat [roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) dan ide lain sebelum membuka diskusi.
+        Gunakan contoh fiktif agar informasi pribadi tetap aman.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Pekerjaan apa yang ingin kamu permudah?
+      placeholder: Saat menyiapkan lampiran, saya sering perlu…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Bagaimana fitur ini sebaiknya bekerja?
+      description: Ceritakan alur yang kamu bayangkan beserta contoh hasilnya.
+    validations:
+      required: true

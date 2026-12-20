@@ -8,7 +8,13 @@
 - [Cadangan dan privasi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi)
 - [Bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan)
 
+**Komunitas**
+- [Tanya jawab](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a)
+- [Ide fitur](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas)
+- [Semua diskusi](https://github.com/fatihtsaqifrp/Myworkingtools/discussions)
+
 **Pengembangan**
+- [Papan progres](https://github.com/users/fatihtsaqifrp/projects/1/views/2)
 - [Roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap)
 - [Git dan versi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Aturan-Git-dan-Versi)
 - [Deploy ke Render](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Panduan-Deploy-Render)

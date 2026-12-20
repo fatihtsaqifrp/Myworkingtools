@@ -16,6 +16,8 @@
 | --- | --- |
 | Mencari alat | [Katalog lengkap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul) · [Dokumen dan PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) · [Keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) · [Pelacak siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
 | Memindahkan data | [Cadangan dan privasi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) · [Bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan) |
+| Bertanya atau berbagi ide | [Tanya jawab](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a) · [Ide komunitas](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas) · [Semua diskusi](https://github.com/fatihtsaqifrp/Myworkingtools/discussions) |
+| Memantau pekerjaan | [Papan progres](https://github.com/users/fatihtsaqifrp/projects/1/views/2) · [Milestones](https://github.com/fatihtsaqifrp/Myworkingtools/milestones) · [Roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) |
 | Melaporkan kendala atau mengusulkan fitur | [Cari Issue](https://github.com/fatihtsaqifrp/Myworkingtools/issues) · [Buat laporan](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose) |
 | Mengembangkan aplikasi | [Mulai berkontribusi](CONTRIBUTING.md) · [Pull requests](https://github.com/fatihtsaqifrp/Myworkingtools/pulls) · [Actions](https://github.com/fatihtsaqifrp/Myworkingtools/actions) |
 | Menjalankan layanan | [Arsitektur](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Deploy ke Render](docs/DEPLOYMENT.md) |

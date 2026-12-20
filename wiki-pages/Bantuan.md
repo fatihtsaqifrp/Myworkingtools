@@ -10,6 +10,8 @@
 
 ## Masih bermasalah?
 
+Untuk pertanyaan penggunaan, buka [Tanya jawab](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a). Jika ingin mengusulkan cara kerja baru, lihat [Ide komunitas](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas). Kamu bisa membaca diskusi tanpa login. Masuk ke GitHub untuk menulis pertanyaan atau membalas.
+
 [Cari laporan serupa](https://github.com/fatihtsaqifrp/Myworkingtools/issues) atau [buat laporan](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose). Cantumkan nama alat, versi dari footer, perangkat, browser, dan langkah yang dapat diulang menggunakan data contoh.
 
 **Issues bersifat publik.** Hapus identitas pribadi dari tangkapan layar dan jangan lampirkan berkas asli yang sensitif.

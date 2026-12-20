@@ -1,0 +1,25 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cek [panduan bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan) terlebih dahulu.
+        Pertanyaan ini dapat dibaca publik. Gunakan data contoh dan samarkan informasi pribadi.
+  - type: input
+    id: tool
+    attributes:
+      label: Alat apa yang kamu gunakan?
+      placeholder: Misalnya, Gabungkan PDF
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Apa yang ingin kamu tanyakan?
+      description: Jelaskan tujuanmu dan bagian yang masih membingungkan.
+    validations:
+      required: true
+  - type: textarea
+    id: attempts
+    attributes:
+      label: Apa yang sudah kamu coba?
+      description: Sertakan perangkat dan browser jika berpengaruh pada hasil.

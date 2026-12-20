@@ -16,6 +16,10 @@ Mulai dari pekerjaan yang ingin kamu selesaikan. Cari nama alat di beranda aplik
 
 > **Pertama kali mencoba?** Gunakan salinan berkas kecil. Buka hasil unduhan dan cek isinya sebelum menutup tab atau menghapus berkas asli.
 
+## Tanya komunitas
+
+Belum menemukan caranya? [Cari jawaban](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a) atau [diskusikan ide fitur](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas). Untuk masalah yang dapat diulangi, [buat laporan bug](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new?template=bug.yml).
+
 ## Ikut mengembangkan
 
 [Mulai di komputer sendiri](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Aturan-Git-dan-Versi) · [Lihat roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) · [Panduan Render](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Panduan-Deploy-Render) · [Riwayat perubahan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Changelog)

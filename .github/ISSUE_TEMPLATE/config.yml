@@ -6,3 +6,9 @@ contact_links:
   - name: Roadmap pengembangan
     url: https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap
     about: Lihat pekerjaan yang sudah direncanakan.
+  - name: Tanya komunitas
+    url: https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a
+    about: Tanyakan cara menggunakan alat dan temukan jawaban pengguna lain.
+  - name: Diskusikan ide
+    url: https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas
+    about: Bahas kebutuhan dan pilihan solusi sebelum mengajukan fitur.

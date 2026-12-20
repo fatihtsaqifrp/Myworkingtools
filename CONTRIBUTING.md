@@ -34,3 +34,7 @@ Buka alamat yang ditampilkan Vite. Untuk fitur API, ikuti [pengaturan server lok
 3. Buka pull request dengan langkah uji dan hasilnya. Sebutkan dampak terhadap data lama jika ada.
 
 Untuk Wiki, edit sumber di [wiki-pages](wiki-pages) agar perbaikan bertahan saat sinkronisasi. Halaman Changelog dibuat otomatis dari [CHANGELOG.md](CHANGELOG.md).
+
+## Sinkronisasi Projects
+
+Pemilik repo dapat menjalankan `node scripts/sync-github-project.mjs` dengan GitHub CLI yang memiliki izin `project`. Skrip membuat proyek publik **Myworkingtools · Roadmap** jika belum terhubung, lalu menambahkan Issue #1 sampai #6 yang belum ada. Skrip tidak mengubah visibilitas atau status pekerjaan pada proyek yang sudah ada.
