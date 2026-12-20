@@ -320,10 +320,9 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6">
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 ${seasonalTheme !== 'default' ? `dashboard-hero-${seasonalTheme} dashboard-hero-seasonal` : ''}`}>
-        {seasonalTheme === 'mothers-day' && <>
-          <JasmineSprig className="jasmine jasmine-left" />
-          <JasmineSprig className="jasmine jasmine-right" />
-        </>}
+        {seasonalTheme === 'mothers-day' && (
+          <img className="mothers-day-art" src="/seasonal/mothers-day-hero.webp" alt="" width={1672} height={941} fetchPriority="high" />
+        )}
         {seasonalTheme === 'default' ? <>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-one" aria-hidden="true"><FileImage size={30} /></span>
           <span className="dashboard-hero-orbit dashboard-hero-orbit-two" aria-hidden="true"><Scissors size={26} /></span>

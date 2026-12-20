@@ -19,6 +19,8 @@ try {
   assert.equal(await theme(), 'christmas');
   await page.clock.fastForward(31000);
   assert.equal(await theme(), 'mothers-day');
+  const art = page.locator('.dashboard-hero .mothers-day-art');
+  await art.evaluate(image => image.decode());
   assert.equal(await page.locator('.jasmine-card').count(), await page.locator('.tool-card').count());
   const conversion = page.getByRole('button', { name: 'Konversi', exact: true });
   for (let i = 0; i < 3; i++) await conversion.click();
@@ -41,6 +43,7 @@ try {
   await page.locator('.theme-toggle').click();
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    assert.ok(await art.isVisible());
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     const heights = await page.locator('.tool-card').evaluateAll(cards => cards.map(card => card.offsetHeight));
     assert.equal(new Set(heights).size, 1);
