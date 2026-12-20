@@ -4,6 +4,8 @@
 
 # fatihworkingtools
 
+[![Lisensi MIT](https://img.shields.io/badge/Lisensi-MIT-2563eb?style=flat-square)](LICENSE)
+
 **Dokumen, keuangan, kesehatan, dan alat teknik dalam satu aplikasi web.**
 
 [Buka aplikasi ↗](https://tools.luminaspace.id/)　 ·　 [Wiki](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Home)　 ·　 [Roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap)　 ·　 [Riwayat perubahan](CHANGELOG.md)
@@ -396,3 +398,11 @@ Layanan web ini dapat dipilih pada plan gratis untuk uji coba. Render Free menye
 
 Mode lokal background removal tidak memakai key atau kredit. Untuk mode Cloud, isi `WITHOUTBG_API_KEY` di environment variables Render. OCR umum memerlukan `OCR_SPACE_API_KEY`; alur bon OCR → Gemini dan analisis hubungan memakai lane `receipt` (`GEMINI_API_KEY`). AI Research Studio dan AI Keuangan memakai lane `research` (`GEMINI_RESEARCH_API_KEY`). Pemeriksa kemiripan memakai lane `similarity` (`GEMINI_SIMILARITY_API_KEY`). Lane `tools` dan `media` disediakan untuk fitur AI berikutnya. Lane `fallback` dipakai otomatis saat key lane lain belum diatur atau menerima 429/503; fitur tidak saling meminjam key. Model default mengikuti model yang dipakai modul lama; `GEMINI_MODEL` dapat mengganti default global dan `GEMINI_MODEL_<LANE>` dapat mengganti satu lane. Key hanya disimpan di environment server, tidak di browser atau repo.
 # Myworkingtools
+
+## Lisensi
+
+© 2026 Fatih Tsaqif · [MIT License](LICENSE)
+
+Kode asli dan dokumentasi fatihworkingtools boleh digunakan, dimodifikasi, dan didistribusikan untuk keperluan pribadi maupun komersial. Sertakan pemberitahuan hak cipta dan izin MIT pada semua salinan atau bagian substansial dari perangkat lunak.
+
+Lihat [lisensi komponen pihak ketiga](THIRD_PARTY.md) untuk FFmpeg, Noto Sans, dan dependensi lainnya.
