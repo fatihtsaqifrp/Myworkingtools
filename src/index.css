@@ -198,6 +198,35 @@ body {
   box-shadow: 0 0 8px rgb(215 239 255 / 55%);
 }
 
+.seasonal-effects-mothers-day .seasonal-particle {
+  width: calc(var(--particle-size) * 3);
+  height: auto;
+  color: #f58aa6;
+  animation-name: sakura-fall;
+}
+.seasonal-effects-mothers-day .seasonal-particle:nth-child(3n) { color: #ffb7c9; }
+.seasonal-effects-mothers-day .seasonal-particle:nth-child(7n + 1) { width: 22px; color: #ed7798; }
+.seasonal-effects-mothers-day svg {
+  width: 100%;
+  animation: sakura-sway 3.6s ease-in-out var(--particle-delay) infinite alternate;
+}
+.seasonal-effects-mothers-day :nth-child(even) > svg { animation-duration: 2.7s; animation-direction: alternate-reverse; }
+.theme-mothers-day:has([data-quotes-paused="true"]) .seasonal-effects-mothers-day :is(span, svg) {
+  animation-play-state: paused;
+}
+@keyframes sakura-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--particle-drift), 116vh, 0); }
+}
+@keyframes sakura-sway {
+  from { transform: translateX(-2vw) rotate(-55deg); }
+  50% { transform: translateX(0) rotate(20deg) scaleX(.4); }
+  to { transform: translateX(2vw) rotate(130deg); }
+}
+@media (max-width: 640px) {
+  .seasonal-effects-mothers-day .seasonal-particle:nth-child(n + 17) { display: none; }
+}
+
 .seasonal-effects-newyear .seasonal-particle {
   top: -5vh;
   border-radius: 1px;

@@ -339,7 +339,7 @@ export function ToolDashboard({ onSelectTool, activeGroup, onActiveGroupChange, 
             <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
             {seasonalTheme === 'mothers-day' && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
-                <button type="button" onClick={() => setPaused(value => !value)}>
+                <button type="button" data-quotes-paused={paused} onClick={() => setPaused(value => !value)}>
                   {language === 'id' ? (paused ? 'Lanjutkan' : 'Jeda') : (paused ? 'Resume' : 'Pause')}
                 </button>
                 <span>{quoteIndex + 1} / {quotes.length}</span>
