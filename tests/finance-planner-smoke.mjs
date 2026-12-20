@@ -99,6 +99,8 @@ try {
       },
     ],
   };
+  await page.getByText(/Menyimpan perubahan/).waitFor({ state: 'hidden' });
+  page.once('dialog', (dialog) => dialog.accept());
   await page
     .locator('input[accept="application/json,.json"]')
     .setInputFiles({

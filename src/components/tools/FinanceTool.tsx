@@ -1,3 +1,5 @@
+import { checkpoint } from '../../utils/recovery';
+import { validateSiteBackupSnapshot } from '../../utils/site-data-backup';
 import { FinancePlanner } from './FinancePlanner';
 import type { Goal } from '../../utils/finance-planner';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -80,13 +82,27 @@ async function readStore(): Promise<StoredFinance | null> {
   });
 }
 
-async function writeStore(value: FinanceStore) {
+class StaleLedger extends Error {}
+
+async function writeStore(value: FinanceStore, expected: string | null) {
   const db = await openDb();
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, 'readwrite');
-    transaction.objectStore(STORE_NAME).put({ id: 'main', value, updatedAt: new Date().toISOString() });
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    const records = transaction.objectStore(STORE_NAME);
+    const read = records.get('main');
+    const updatedAt = new Date(Math.max(Date.now(), (Date.parse(expected ?? '') || 0) + 1)).toISOString();
+    let stale = false;
+    read.onsuccess = () => {
+      const revision = read.result ? read.result.updatedAt ?? '' : null;
+      if (revision !== expected) {
+        stale = true;
+        transaction.abort();
+        return;
+      }
+      records.put({ id: 'main', value, updatedAt });
+    };
+    transaction.oncomplete = () => { db.close(); resolve(updatedAt); };
+    transaction.onabort = () => { db.close(); reject(stale ? new StaleLedger() : transaction.error); };
   });
 }
 
@@ -225,7 +241,11 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [csvPreview, setCsvPreview] = useState<(FinanceCsvParseResult & { fileName: string }) | null>(null);
   const [csvBusy, setCsvBusy] = useState(false);
   const csvInputRef = useRef<HTMLInputElement>(null);
-  const initialEmptyStore = useRef<FinanceStore | null>(null);
+  const initialStore = useRef<FinanceStore | null>(null);
+  const revision = useRef<string | null>(null);
+  const pendingWrite = useRef(Promise.resolve());
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -233,28 +253,34 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       let saved: StoredFinance | null = null;
       try {
         saved = await readStore();
+        if (!alive) return;
+        const initial = saved ? ensureLedgerAccounts(saved.value) : blankStore();
+        initialStore.current = initial;
+        revision.current = saved ? saved.updatedAt ?? '' : null;
+        setStore(initial);
+        setProfileId(initial.profiles[0]?.id ?? '');
       } catch {
-        setNotice('Penyimpanan lokal browser tidak tersedia.');
+        if (alive) setLoadError(true);
       }
-      if (!alive) return;
-      const localStore = saved ? ensureLedgerAccounts(saved.value) : null;
-      const initial = localStore ?? blankStore();
-      if (!localStore) initialEmptyStore.current = initial;
-      setStore(initial);
-      setProfileId(initial.profiles[0]?.id ?? '');
     })();
     return () => { alive = false; };
   }, []);
 
   useLayoutEffect(() => {
     if (!store) return;
-    if (store === initialEmptyStore.current) return;
+    if (store === initialStore.current) return;
     let active = true;
     setSaving(true);
-    void writeStore(store).then(() => { if (active) setSaving(false); }).catch(() => {
-      if (active) {
-        setSaving(false);
-        setNotice('Data belum tersimpan. Penyimpanan browser mungkin penuh. Unduh cadangan JSON.');
+    pendingWrite.current = pendingWrite.current.then(async () => {
+      try {
+        revision.current = await writeStore(store, revision.current);
+        if (active) setSaveError('');
+      } catch (error) {
+        if (active) setSaveError(error instanceof StaleLedger
+          ? 'Data telah berubah di tab lain. Perubahan di tab ini belum tersimpan. Unduh Cadangan JSON sebelum memuat ulang.'
+          : 'Data belum tersimpan. Periksa ruang browser dan unduh Cadangan JSON.');
+      } finally {
+        if (active) setSaving(false);
       }
     });
     return () => { active = false; };
@@ -723,14 +749,31 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     portofolio: holdings.map(({ label, assetType, quantity, cost, key }) => ({ aset: label, jenis: assetType, unit: quantity, nilaiPerolehan: cost, nilaiEstimasi: quantity * (store?.quotes[key]?.price ?? cost / Math.max(quantity, 1e-9)) })),
     catatan: 'Ringkasan agregat dari transaksi yang dicatat. Bukan data rekening atau laporan lengkap; bunga pinjaman mungkin tidak tersedia.',
   };
-  const restore = async (file?: File) => { if (!file || !store) return; try { const parsed = JSON.parse(await file.text()) as FinanceStore; if (!Array.isArray(parsed.profiles) || !Array.isArray(parsed.entries)) throw new Error(); const migrated = ensureLedgerAccounts(parsed); setStore(migrated); setProfileId(migrated.profiles[0]?.id ?? ''); setAccount(''); setNotice('Cadangan berhasil dipulihkan.'); } catch { setNotice('File cadangan tidak valid.'); } };
+  const restore = async (file?: File) => {
+    if (!file || !store || saving || saveError) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as FinanceStore;
+      validateSiteBackupSnapshot({version:1, data:{localStorage:{},finance:{id:'main',value:parsed}}});
+      const migrated = ensureLedgerAccounts({ ...parsed, quotes: parsed.quotes ?? {} });
+      if (!window.confirm('Ganti buku keuangan dengan cadangan ini? Salinan data saat ini akan disimpan di Backup lokal.')) return;
+      await checkpoint('restore');
+      setStore(migrated);
+      setProfileId(migrated.profiles[0]?.id ?? '');
+      setAccount('');
+      setNotice('Cadangan dimuat. Periksa status penyimpanan.');
+    } catch {
+      setNotice('Pemulihan dibatalkan. Periksa file cadangan dan ruang penyimpanan browser.');
+    }
+  };
 
+  if (loadError) return <p role="alert">Buku keuangan tidak dapat dibaca. Penulisan dihentikan untuk menjaga data. Coba muat ulang atau buka Backup lokal.</p>;
   if (!store) return <div className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">Membuka buku keuangan lokal…</div>;
 
   return <section className="mx-auto max-w-7xl space-y-5">
-    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{book === 'personal' ? 'Buku Keuangan Personal' : 'Buku Keuangan Perusahaan'}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{book === 'personal' ? 'Keuangan Pribadi' : `Keuangan Perusahaan${profile?.businessName ? ` · ${profile.businessName}` : ''}`}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{book === 'personal' ? 'Kelola arus kas, rekening, investasi, utang, dan kebiasaan belanja pribadi.' : 'Kelola pemasukan, biaya operasional, kas, aset, kewajiban, dan laporan perusahaan.'} Data tetap tersimpan lokal; gunakan alat Backup lokal untuk mengunduh atau memulihkan data.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={backup} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><Download size={15}/>Cadangan JSON</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><FileImage size={15}/>Pulihkan<input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event.target.files?.[0])}/></label></div></div>
+    <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-blue-200">{book === 'personal' ? 'Buku Keuangan Personal' : 'Buku Keuangan Perusahaan'}</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">{book === 'personal' ? 'Keuangan Pribadi' : `Keuangan Perusahaan${profile?.businessName ? ` · ${profile.businessName}` : ''}`}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{book === 'personal' ? 'Kelola arus kas, rekening, investasi, utang, dan kebiasaan belanja pribadi.' : 'Kelola pemasukan, biaya operasional, kas, aset, kewajiban, dan laporan perusahaan.'} Data tetap tersimpan lokal; gunakan alat Backup lokal untuk mengunduh atau memulihkan data.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={backup} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><Download size={15}/>Cadangan JSON</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15"><FileImage size={15}/>Pulihkan<input disabled={saving || !!saveError} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void restore(event.target.files?.[0])}/></label></div></div>
     </header>
     {notice && <p role="status" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">{notice}</p>}
+    {saveError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{saveError}</p>}
     {saving && <p role="status" className="flex items-center gap-2 text-xs text-slate-500"><LoaderCircle size={14} className="animate-spin"/>Menyimpan perubahan di perangkat…</p>}
 
     <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><div className="grid gap-3 sm:grid-cols-[minmax(160px,1fr)_auto]"><label className="text-xs font-medium text-slate-600">Profil lokal<select value={profile?.id ?? ''} onChange={(event) => setProfileId(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">{store.profiles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-medium text-slate-600">Periode<select value={periodMode} onChange={(event) => setPeriodMode(event.target.value as typeof periodMode)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"><option value="month">Bulanan</option><option value="quarter">Kuartalan</option><option value="year">Tahunan</option><option value="custom">Rentang tanggal</option><option value="all">Semua tanggal</option></select></label>{periodMode === "custom" ? <><label className="text-xs font-medium text-slate-600">Dari<input type="date" value={customStart} onChange={(event) => setCustomStart(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></label><label className="text-xs font-medium text-slate-600">Sampai<input type="date" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"/></label></> : periodMode !== "all" ? <label className="text-xs font-medium text-slate-600">{periodMode === "year" ? "Tahun" : periodMode === "quarter" ? "Pilih tanggal dalam kuartal" : "Bulan"}<input type={periodMode === "year" ? "number" : "month"} value={periodMode === "year" ? month.slice(0,4) : month} onChange={(event) => setMonth(periodMode === "year" ? `${event.target.value}-01` : event.target.value || monthKey())} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"/></label> : null}</div></div><div className="flex gap-2"><input value={newProfileName} onChange={(event) => setNewProfileName(event.target.value)} placeholder={book === 'personal' ? 'Profil orang baru' : 'Profil perusahaan baru'} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900"/><button type="button" onClick={addProfile} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white"><Plus size={14}/>Profil</button></div></section>

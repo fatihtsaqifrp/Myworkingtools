@@ -49,7 +49,7 @@ function getActiveTheme() {
   return activeTheme;
 }
 
-function setHeaders(response, arcade = null) {
+function setHeaders(response, arcade = null, legacyPage = false) {
   const threaded = arcade === 'threaded';
   const permissions = 'camera=(self), microphone=(), geolocation=()';
   // Itch's player delegates the capability to its nested HTML5 game frame.
@@ -62,7 +62,7 @@ function setHeaders(response, arcade = null) {
   response.setHeader('Permissions-Policy', permissions + (threaded ? isolation : ''));
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   response.setHeader('Cross-Origin-Embedder-Policy', arcade === 'standard' ? 'unsafe-none' : 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'" + (frameSources ? '; frame-src ' + frameSources : ''));
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + (legacyPage ? " 'unsafe-inline'" : "") + " 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" + (legacyPage ? '' : "; form-action 'self'") + (frameSources ? '; frame-src ' + frameSources : ''));
 }
 
 function json(response, status, body) {
@@ -643,7 +643,7 @@ function proxyIlogbook(request, response, pathname) {
 }
 
 const server = createServer(async (request, response) => {
-  setHeaders(response);
+  setHeaders(response, null, /^\/ilogbook-automation(?:[/?]|$)/.test(request.url ?? ''));
   try {
     const requestHost = String(request.headers.host || '').split(':')[0].toLowerCase();
     if (requestHost === 'fthtools.netlify.app') {

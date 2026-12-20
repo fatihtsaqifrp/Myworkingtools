@@ -152,6 +152,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
   if (!data.localStorage || typeof data.localStorage !== 'object' || Array.isArray(data.localStorage)) throw new Error('Data browser dalam backup tidak valid.');
   for (const [key, item] of Object.entries(data.localStorage)) {
     if (!(STORAGE_KEYS as readonly string[]).includes(key) || typeof item !== 'string') throw new Error('Backup berisi kunci browser yang tidak diizinkan.');
+    if (key === 'office.docs.similarity.mode' && (item === 'manual' || item === 'auto')) continue;
     let parsed: unknown;
     try { parsed = JSON.parse(item) as unknown; } catch { throw new Error(`Nilai ${key} dalam backup tidak valid.`); }
     if (STRING_STORAGE_KEYS.has(key) && typeof parsed !== 'string') throw new Error(`Nilai ${key} dalam backup tidak valid.`);
@@ -173,7 +174,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     const record = data.finance as { id?: unknown; value?: { profiles?: unknown; entries?: unknown } };
     if (record.id !== 'main' || !record.value || !Array.isArray(record.value.profiles) || !Array.isArray(record.value.entries)) throw new Error('Struktur buku keuangan dalam backup tidak valid.');
     const finance = record.value as { profiles: unknown[]; entries: unknown[]; accounts?: unknown; quotes?: unknown };
-    if (finance.profiles.some((profile) => !profile || typeof profile !== 'object' || typeof (profile as { id?: unknown }).id !== 'string')) throw new Error('Profil keuangan dalam backup tidak valid.');
+    if (!finance.profiles.length || finance.profiles.some((profile) => !profile || typeof profile !== 'object' || typeof (profile as { id?: unknown }).id !== 'string')) throw new Error('Profil keuangan dalam backup tidak valid.');
     if (finance.entries.some((entry) => !entry || typeof entry !== 'object' || typeof (entry as { id?: unknown }).id !== 'string' || typeof (entry as { profileId?: unknown }).profileId !== 'string')) throw new Error('Transaksi keuangan dalam backup tidak valid.');
     if (finance.accounts !== undefined && !Array.isArray(finance.accounts)) throw new Error('Rekening dalam backup tidak valid.');
     if (finance.quotes !== undefined && (!finance.quotes || typeof finance.quotes !== 'object' || Array.isArray(finance.quotes))) throw new Error('Nilai investasi dalam backup tidak valid.');
@@ -205,15 +206,17 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
   };
 }
 
-async function writeSiteBackupSnapshot(snapshot: SiteBackupSnapshot, restoreMailingAssets: boolean) {
-  for (const key of STORAGE_KEYS) localStorage.removeItem(key);
+async function writeSiteBackupSnapshot(snapshot: SiteBackupSnapshot, restoreMailingAssets: boolean, writeFinance: boolean, writeResearch: boolean) {
+  for (const key of STORAGE_KEYS) {
+    if (!Object.hasOwn(snapshot.data.localStorage, key)) localStorage.removeItem(key);
+  }
   for (const [key, item] of Object.entries(snapshot.data.localStorage)) localStorage.setItem(key, item);
   // Settle every write before rollback so no earlier write can finish after it.
   const writes = await Promise.allSettled([
     ...(restoreMailingAssets ? [import('./smart-mailing/assets.ts').then(({ writeAssets }) =>
       writeAssets(importAssets(snapshot.data.smartMailingAssets ?? [])))] : []),
-    writeDatabaseValue('fatih-finance-ledger-v1', 'app-state', 'main', snapshot.data.finance),
-    writeDatabaseValue('fwt-research-studio', 'notebooks', 'current', snapshot.data.research),
+    ...(writeFinance ? [writeDatabaseValue('fatih-finance-ledger-v1', 'app-state', 'main', snapshot.data.finance)] : []),
+    ...(writeResearch ? [writeDatabaseValue('fwt-research-studio', 'notebooks', 'current', snapshot.data.research)] : []),
   ]);
   const failed = writes.find((result) => result.status === 'rejected');
   if (failed?.status === 'rejected') throw failed.reason;
@@ -222,12 +225,19 @@ async function writeSiteBackupSnapshot(snapshot: SiteBackupSnapshot, restoreMail
 export async function applySiteBackupSnapshot(value: unknown) {
   const snapshot = validateSiteBackupSnapshot(value);
   const previous = await readSiteBackupSnapshot(true);
-  const restoreMailingAssets = Boolean(previous.data.smartMailingAssets || snapshot.data.smartMailingAssets);
+  const { checkpoint } = await import('./recovery');
+  await checkpoint('restore', previous);
+  // Backups from older releases may lack whole modules. Preserve those modules.
+  const restoreMailingAssets = Object.hasOwn(snapshot.data.localStorage, MAILING_KEY);
+  const writeFinance = snapshot.data.finance !== null;
+  const writeResearch = snapshot.data.research !== null;
+  if (snapshot.data.finance) snapshot.data.finance = { ...snapshot.data.finance, updatedAt: new Date().toISOString() };
+  snapshot.data.localStorage = { ...previous.data.localStorage, ...snapshot.data.localStorage };
   try {
-    await writeSiteBackupSnapshot(snapshot, restoreMailingAssets);
+    await writeSiteBackupSnapshot(snapshot, restoreMailingAssets, writeFinance, writeResearch);
   } catch (error) {
     try {
-      await writeSiteBackupSnapshot(previous, restoreMailingAssets);
+      await writeSiteBackupSnapshot(previous, restoreMailingAssets, writeFinance, writeResearch);
     } catch (rollbackError) {
       const cause = rollbackError instanceof Error ? rollbackError.message : 'penyimpanan tidak diketahui';
       throw new Error(`Pemulihan gagal dan data sebelumnya tidak dapat dipulihkan otomatis: ${cause}`);

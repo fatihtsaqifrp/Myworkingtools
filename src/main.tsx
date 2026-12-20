@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { protectStartup } from './utils/recovery';
 import { APP_VERSION } from './app-version';
 
 console.info(`[fatihworkingtools] version ${APP_VERSION}`);
@@ -20,6 +21,8 @@ if (import.meta.env.PROD) {
   });
 }
 
+// Never allow unavailable storage to prevent opening the app.
+await Promise.race([protectStartup(), new Promise(resolve=>setTimeout(resolve,4000))]);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
