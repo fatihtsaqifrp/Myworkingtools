@@ -1,3 +1,4 @@
+import { SupportLinks } from './SupportLinks';
 import { Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
@@ -44,7 +45,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
   }
   return (
     <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme} ${seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' ? 'seasonal-navbar-special' : ''}`}>
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-2 px-3 py-2 sm:justify-between sm:px-6 lg:py-3">
         {/* Brand with Courier Monospace Typography */}
         <button
           type="button"
@@ -93,6 +94,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
           ) : null}
         </button>
 
+        <SupportLinks />
         {/* Right Navigation */}
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100">{language === 'id' ? 'ID' : 'EN'}</button>
