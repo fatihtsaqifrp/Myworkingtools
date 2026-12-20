@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FinancePlanner } from './FinancePlanner';
+import type { Goal } from '../../utils/finance-planner';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileImage, FileUp, Plus, RefreshCw, Trash2, LoaderCircle } from 'lucide-react';
 import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib';
 import { NumericInput } from '../common/NumericInput';
@@ -7,9 +9,9 @@ import { FinanceForecast } from './FinanceForecast';
 import { FINANCE_CSV_TEMPLATE, financeCsvEntryKey, parseFinanceCsv, type FinanceCsvParseResult } from '../../utils/finance-csv.mjs';
 
 type Book = 'personal' | 'business';
-type FinanceSection = 'overview' | 'transactions' | 'csv-import' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
+type FinanceSection = 'planner' | 'overview' | 'transactions' | 'csv-import' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
 type EntryKind = 'income' | 'expense' | 'buy' | 'sell' | 'transfer' | 'borrow' | 'debt_payment';
-type Profile = { id: string; name: string; businessName: string };
+type Profile = { goals?: Goal[]; id: string; name: string; businessName: string };
 type LedgerAccount = { id: string; profileId: string; book: Book; name: string; openingBalance: number; accountType?: 'cash' | 'credit_card' | 'loan'; dueDay?: number; monthlyInstallment?: number };
 type Receipt = { name: string; type: string; data: string };
 type AssetType = 'stock' | 'mutual_fund' | 'gold';
@@ -121,6 +123,21 @@ function monthLabel(month: string) {
   return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(year, value - 1, 1));
 }
 
+function balances(ledgerAccounts: LedgerAccount[], currentEntries: Entry[]) {
+  return ledgerAccounts.map((ledger) => { const movement = currentEntries.reduce((sum, entry) => {
+    if (entry.accountId === ledger.id) {
+      if (ledger.accountType === 'credit_card' || ledger.accountType === 'loan') return sum + (entry.kind === 'expense' ? entry.amount : 0);
+      if (entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow') return sum + entry.amount;
+      if (entry.kind === 'transfer' || entry.kind === 'expense' || entry.kind === 'buy' || entry.kind === 'debt_payment') return sum - entry.amount;
+    }
+    if (entry.destinationAccountId === ledger.id) {
+      if (entry.kind === 'transfer' || entry.kind === 'borrow') return sum + entry.amount;
+      if (entry.kind === 'debt_payment') return sum - (entry.principalAmount ?? entry.amount);
+    }
+    return sum;
+  }, 0); return { ...ledger, movement, balance: ledger.openingBalance + movement }; });
+}
+
 export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const [store, setStore] = useState<FinanceStore | null>(null);
   const book = initialBook;
@@ -180,7 +197,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
     return () => { alive = false; };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!store) return;
     if (store === initialEmptyStore.current) return;
     let active = true;
@@ -220,18 +237,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
   const reportExpenseGroups = useMemo(() => reportEntries.reduce<{ name: string; value: number }[]>((groups, entry) => { const value = entry.kind === 'expense' ? entry.amount : entry.kind === 'debt_payment' ? Math.max(0, entry.amount - (entry.principalAmount ?? entry.amount)) : 0; if (value) { const name = entry.kind === 'debt_payment' ? 'Bunga / biaya cicilan' : entry.category; const existing = groups.find((item) => item.name === name); if (existing) existing.value += value; else groups.push({ name, value }); } return groups; }, []).sort((a, b) => b.value - a.value), [reportEntries]);
   const income = useMemo(() => monthEntries.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0), [monthEntries]);
   const expenses = useMemo(() => monthEntries.reduce((sum, item) => sum + (item.kind === 'expense' ? item.amount : item.kind === 'debt_payment' ? Math.max(0, item.amount - (item.principalAmount ?? item.amount)) : 0), 0), [monthEntries]);
-  const accountBalances = useMemo(() => ledgerAccounts.map((ledger) => { const movement = currentEntries.reduce((sum, entry) => {
-    if (entry.accountId === ledger.id) {
-      if (ledger.accountType === 'credit_card' || ledger.accountType === 'loan') return sum + (entry.kind === 'expense' ? entry.amount : 0);
-      if (entry.kind === 'income' || entry.kind === 'sell' || entry.kind === 'borrow') return sum + entry.amount;
-      if (entry.kind === 'transfer' || entry.kind === 'expense' || entry.kind === 'buy' || entry.kind === 'debt_payment') return sum - entry.amount;
-    }
-    if (entry.destinationAccountId === ledger.id) {
-      if (entry.kind === 'transfer' || entry.kind === 'borrow') return sum + entry.amount;
-      if (entry.kind === 'debt_payment') return sum - (entry.principalAmount ?? entry.amount);
-    }
-    return sum;
-  }, 0); return { ...ledger, movement, balance: ledger.openingBalance + movement }; }), [ledgerAccounts, currentEntries]);
+  const accountBalances = useMemo(() => balances(ledgerAccounts, currentEntries), [ledgerAccounts, currentEntries]);
   const allCash = useMemo(() => accountBalances.filter((item) => !item.accountType || item.accountType === 'cash').reduce((sum, item) => sum + item.balance, 0), [accountBalances]);
   const reportAccountBalances = useMemo(() => reportAccount === 'all' ? accountBalances : accountBalances.filter((item) => item.id === reportAccount), [accountBalances, reportAccount]);
   const reportAccountBalance = reportAccount === 'all' ? allCash : reportAccountBalances[0]?.balance ?? 0;
@@ -680,6 +686,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
 
     <nav aria-label={`Menu ${book === 'personal' ? 'keuangan pribadi' : 'keuangan perusahaan'}`} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">{([
       ['overview', book === 'personal' ? 'Ringkasan' : 'Dashboard'],
+      ...(book === 'personal' ? [['planner', 'Financial Planner']] : []),
       ['transactions', book === 'personal' ? 'Transaksi' : 'Jurnal & transaksi'],
       ['csv-import', 'Impor CSV'],
       ['accounts', book === 'personal' ? 'Rekening' : 'Kas & akun'],
@@ -688,6 +695,11 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       ['analysis', 'Analisis'], ['reports', book === 'personal' ? 'Laporan PDF' : 'Jurnal & laporan'], ['ai', 'AI Keuangan'],
     ] as [FinanceSection, string][]).map(([id, label]) => <button key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${section === id ? 'border-blue-700 bg-blue-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'}`}>{label}</button>)}</nav>
 
+    {section === 'planner' && book === 'personal' && profile && <FinancePlanner
+      key={profile.id} goals={profile.goals ?? []} onChange={goals => updateProfile({ goals })}
+      today={dateKey(new Date())} entries={currentEntries}
+      accounts={balances(ledgerAccounts, currentEntries.filter(entry => entry.date <= dateKey(new Date())))}
+    />}
     {section === 'ai' && <FinancialAssistant key={`${book}-${profile?.id}`} book={book} context={aiFinanceContext}/>}
 
     {section === 'overview' && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -710,7 +722,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div><h2 className="font-semibold text-slate-900">{book === 'personal' ? 'Transaksi terbesar periode ini' : 'Beban terbesar periode ini'}</h2><p className="mt-1 text-xs text-slate-500">Pengeluaran tunggal tertinggi · {periodLabel}</p></div>{largestExpense ? <div className="mt-4 rounded-xl border border-rose-100 bg-rose-50 p-4"><p className="text-xs text-rose-800">{largestExpense.date} · {largestExpense.category}</p><p className="mt-1 truncate font-semibold text-slate-900">{largestExpense.description}</p><p className="mt-2 text-xl font-bold text-rose-700">{money(largestExpense.amount)}</p></div> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Belum ada pengeluaran untuk dibandingkan.</p>}</article>
     </section>}
 
-    {section !== 'overview' && section !== 'analysis' && <section className={`grid gap-4 ${section === 'transactions' || section === 'debts' ? 'xl:grid-cols-[minmax(0,1fr)_minmax(320px,.9fr)]' : 'grid-cols-1'}`}>
+    {section !== 'planner' && section !== 'overview' && section !== 'analysis' && <section className={`grid gap-4 ${section === 'transactions' || section === 'debts' ? 'xl:grid-cols-[minmax(0,1fr)_minmax(320px,.9fr)]' : 'grid-cols-1'}`}>
       {(section === 'accounts' || section === 'transactions' || section === 'debts') && <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         {section === 'debts' && <section className="rounded-xl border border-rose-100 bg-rose-50 p-4"><h2 className="font-semibold text-slate-900">Saldo dan jadwal kewajiban</h2><p className="mt-1 text-xs text-slate-600">Saldo berjalan, jatuh tempo, dan target bulanan profil ini.</p><div className="mt-3 space-y-2">{accountBalances.filter((item) => item.accountType === 'credit_card' || item.accountType === 'loan').length ? accountBalances.filter((item) => item.accountType === 'credit_card' || item.accountType === 'loan').map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3"><div><p className="text-sm font-semibold text-slate-900">{item.name}</p><p className="text-[10px] text-slate-500">{item.accountType === 'credit_card' ? 'Kartu kredit' : 'Pinjaman'}{item.dueDay ? ` · jatuh tempo setiap tanggal ${item.dueDay}` : ''}{item.monthlyInstallment ? ` · target cicilan ${money(item.monthlyInstallment)}/bulan` : ''}</p></div><strong className="text-sm text-rose-700">{money(item.balance)} terutang</strong></div>) : <p className="rounded-lg bg-white p-3 text-xs text-slate-500">Belum ada utang atau kartu kredit. Tambahkan akun dari menu Kas & akun.</p>}</div><p className="mt-3 text-[10px] leading-4 text-rose-800">Jadwal ditampilkan sebagai pengingat. Masukkan nominal pokok dan bunga sesuai tagihan sebenarnya.</p></section>}
         {section === 'accounts' && <div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><h3 className="text-xs font-semibold text-slate-800">Rekening, kartu kredit & utang</h3><p className="mt-1 text-[10px] leading-4 text-slate-500">Masukkan saldo awal rekening atau jumlah utang yang masih berjalan. Atur tanggal jatuh tempo dan target cicilan bulanan bila diperlukan.</p><div className="mt-3 grid gap-2 sm:grid-cols-2"><input value={newAccountName} onChange={(event) => setNewAccountName(event.target.value)} placeholder="Contoh: BCA · rekening gaji" className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"/><select value={newAccountType} onChange={(event) => setNewAccountType(event.target.value as 'cash' | 'credit_card' | 'loan')} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"><option value="cash">Rekening kas / bank</option><option value="credit_card">Kartu kredit</option><option value="loan">Utang / cicilan</option></select><label className="text-[10px] text-slate-600">{newAccountType === 'cash' ? 'Saldo awal rekening' : 'Jumlah utang saat ini'}<NumericInput min={0} value={openingBalance} onValueChange={setOpeningBalance} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"/></label><button type="button" onClick={addAccount} className="self-end rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white">Tambah akun</button>{newAccountType !== 'cash' && <><label className="text-[10px] text-slate-600">Tanggal jatuh tempo (1–31)<input type="number" min="1" max="31" value={dueDay || ''} onChange={(event) => setDueDay(Math.floor(Math.min(31, Math.max(0, Number(event.target.value)))))} placeholder="Opsional" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"/></label><label className="text-[10px] text-slate-600">Target cicilan bulanan (opsional)<NumericInput min={0} value={monthlyInstallment} onValueChange={setMonthlyInstallment} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"/></label></>}</div><div className="mt-3 grid gap-2 sm:grid-cols-2">{accountBalances.map((item) => { const isDefault = ['Kas', 'Bank', 'E-wallet'].includes(item.name); const inUse = store.entries.some((entry) => entry.accountId === item.id || entry.destinationAccountId === item.id); return <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs"><span className="min-w-0"><span className="block truncate text-slate-700">{item.name}</span><span className="block text-[9px] text-slate-500">{item.accountType === 'credit_card' ? 'Kartu kredit · utang' : item.accountType === 'loan' ? 'Pinjaman · utang' : 'Kas / bank'}{item.dueDay ? ` · jatuh tempo tgl ${item.dueDay}` : ''}{item.monthlyInstallment ? ` · target ${money(item.monthlyInstallment)}/bln` : ''}</span></span><strong className={`shrink-0 ${item.accountType === 'credit_card' || item.accountType === 'loan' ? 'text-rose-700' : 'text-slate-900'}`}>{money(item.balance)}{item.accountType === 'credit_card' || item.accountType === 'loan' ? ' terutang' : ''}</strong><button type="button" onClick={() => removeAccount(item.id)} disabled={isDefault || inUse} title={isDefault ? 'Akun bawaan tidak bisa dihapus' : inUse ? 'Masih dipakai transaksi' : 'Hapus rekening'} aria-label={`Hapus rekening ${item.name}`} className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={14}/></button></div>; })}</div></div>}
