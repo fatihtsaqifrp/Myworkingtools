@@ -30,7 +30,7 @@ export function validateMenstrualDailyLogs(value) {
   const dates = new Set();
   for (const item of value) {
     if (!item || typeof item !== 'object' || Array.isArray(item) || !validDate(item.date) || dates.has(item.date)) throw new Error('Tanggal catatan harian haid tidak valid atau duplikat.');
-    if (!MENSTRUAL_DAILY_FLOW.includes(item.flow) || !Array.isArray(item.symptoms) || item.symptoms.length > 12 || item.symptoms.some((symptom) => typeof symptom !== 'string' || symptom.length > 60)) throw new Error('Intensitas atau gejala catatan harian haid tidak valid.');
+    if ((item.flowRecorded !== undefined && typeof item.flowRecorded !== "boolean") || !MENSTRUAL_DAILY_FLOW.includes(item.flow) || !Array.isArray(item.symptoms) || item.symptoms.length > 12 || item.symptoms.some((symptom) => typeof symptom !== 'string' || symptom.length > 60)) throw new Error('Intensitas atau gejala catatan harian haid tidak valid.');
     if (typeof item.note !== 'string' || item.note.length > 1000) throw new Error('Catatan harian haid melebihi batas.');
     if (item.pain !== undefined && !isPainScore(item.pain)) throw new Error('Skala nyeri harus 0–10.');
     if (item.padChanges !== undefined) {
@@ -49,4 +49,42 @@ export function validateMenstrualDailyLogs(value) {
 
 export function parseMenstrualDailyLogs(raw) {
   try { return validateMenstrualDailyLogs(JSON.parse(raw)); } catch { return []; }
+}
+
+// Keep raw inputs editable. A stop cuts each covering range, so deleting
+// the stop restores the original dates without rewriting either source.
+export function menstrualTimeline(entries, logs) {
+  const recorded = logs.filter(log => log.flowRecorded !== false);
+  const stops = recorded.filter(log => log.flow === 'Tidak ada').map(log => log.date).sort();
+  const shift = (date, days) => new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
+  const ranges = entries.filter(entry => validDate(entry.startDate) && validDate(entry.endDate))
+    .map(({ startDate, endDate, flow }) => {
+      const stop = stops.find(date => date >= startDate && date <= endDate);
+      return { startDate, endDate: stop ? shift(stop, -1) : endDate, flow };
+    }).filter(range => range.startDate <= range.endDate)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const daily = new Map(recorded.map(log => [log.date, log.flow]));
+  const latestFirst = [...ranges].reverse();
+  const flowOn = date => daily.get(date) ?? latestFirst.find(range => range.startDate <= date && date <= range.endDate)?.flow;
+  const spans = [
+    ...ranges.map(({ startDate, endDate }) => ({ startDate, endDate, finished: true })),
+    ...recorded.filter(log => log.flow !== 'Tidak ada').map(log => ({
+      startDate: log.date, endDate: log.date, finished: false, spotting: log.flow === 'Bercak',
+    })),
+  ].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const periods = [];
+  for (const span of spans) {
+    const last = periods.at(-1);
+    if (!last || span.startDate > shift(last.endDate, 1)) {
+      // Spotting can extend a period but cannot establish a new start alone.
+      if (!span.spotting) periods.push({ startDate: span.startDate, endDate: span.endDate, finished: span.finished });
+    } else if (span.endDate > last.endDate) {
+      last.endDate = span.endDate;
+      last.finished = span.finished;
+    }
+  }
+  for (const period of periods) {
+    if (daily.get(shift(period.endDate, 1)) === 'Tidak ada') period.finished = true;
+  }
+  return { periods, flowOn };
 }
