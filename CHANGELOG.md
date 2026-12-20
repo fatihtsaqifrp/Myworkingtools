@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-20
 
+- 2026-12-20 · `2c5bbaa` · `v1.0.58.27` — feat(navigation): link public GitHub help and bug list separately from issue submission
 - 2026-12-20 · `3f2dac4` · `v1.0.58.25` — docs(github): rebuild wiki navigation and improve contributor workflows
 - 2026-12-20 · `ef2e93b` · `v1.0.58.23` — feat(menstrual): add tabbed tracking, daily trends, private PDF reports and reminders
 - 2026-12-20 · `086dfde` · `v1.0.58.21` — fix(menstrual): unify daily flow and ranges for cycle history and predictions
