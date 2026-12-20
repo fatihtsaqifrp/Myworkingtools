@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-20
 
+- 2026-12-20 · `ef2e93b` · `v1.0.58.23` — feat(menstrual): add tabbed tracking, daily trends, private PDF reports and reminders
 - 2026-12-20 · `086dfde` · `v1.0.58.21` — fix(menstrual): unify daily flow and ranges for cycle history and predictions
 - 2026-12-20 · `cb3401e` · `v1.0.58.18` — fix(security): protect browser data across updates, restores and concurrent finance edits
 - 2026-12-20 · `e3c6a08` · `v1.0.58.16` — fix(finance): correct installment principal and guide savings by account and investment
