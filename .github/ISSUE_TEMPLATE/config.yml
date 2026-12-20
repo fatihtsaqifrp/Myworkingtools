@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Panduan dan bantuan
+    url: https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan
+    about: Periksa langkah penanganan masalah umum sebelum membuat laporan.
+  - name: Roadmap pengembangan
+    url: https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap
+    about: Lihat pekerjaan yang sudah direncanakan.

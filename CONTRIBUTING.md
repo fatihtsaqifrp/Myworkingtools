@@ -1,0 +1,36 @@
+# Berkontribusi ke fatihworkingtools
+
+[Cari pekerjaan di roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) atau [buka laporan](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose). Untuk masalah tampilan, sertakan ukuran layar dan tangkapan layar dengan data contoh.
+
+## Menjalankan aplikasi
+
+Gunakan Node.js 22 seperti pada Dockerfile. Jika tidak punya akses tulis, buat fork dan gunakan alamat fork sebagai sumber clone.
+
+```bash
+git clone https://github.com/fatihtsaqifrp/Myworkingtools.git
+cd Myworkingtools
+npm ci
+npm run setup:hooks
+git switch -c fix/nama-perbaikan
+npm run dev
+```
+
+Buka alamat yang ditampilkan Vite. Untuk fitur API, ikuti [pengaturan server lokal di README](README.md) dan jalankan `npm start` di terminal lain. Gunakan data sintetis dan jauhkan berkas .env dari commit.
+
+## Memilih pemeriksaan
+
+| Perubahan | Perintah |
+| --- | --- |
+| Wiki dan navigasi | `node scripts/check-wiki.mjs` |
+| Penyimpanan lokal | `npm run test:site-backup` |
+| Pelacak siklus | `node --test tests/menstrual-daily.test.mjs` |
+| Smart Mailing | `npm run test:smart-mailing` |
+| Aplikasi | `npm run build` |
+
+## Mengirim perubahan
+
+1. Tinjau `git diff --cached`. Sertakan hanya berkas terkait.
+2. Ikuti [aturan Git dan versi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Aturan-Git-dan-Versi) untuk menyimpan changelog.
+3. Buka pull request dengan langkah uji dan hasilnya. Sebutkan dampak terhadap data lama jika ada.
+
+Untuk Wiki, edit sumber di [wiki-pages](wiki-pages) agar perbaikan bertahan saat sinkronisasi. Halaman Changelog dibuat otomatis dari [CHANGELOG.md](CHANGELOG.md).

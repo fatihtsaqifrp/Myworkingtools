@@ -1,25 +1,21 @@
-# Daftar Fitur dan Modul
+Gunakan kata kunci di kolom kanan untuk mencari alat dari halaman utama. Beberapa pekerjaan memerlukan lebih dari satu alat.
 
-Daftar ini merangkum fitur yang tersedia. Nama, cakupan, dan implementasi rinci dapat berubah; inventaris kode berada di `docs/INVENTORY.md` pada repository.
+| Kategori | Contoh alat |
+| --- | --- |
+| [PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) | Gabungkan PDF, Pisahkan PDF, Atur halaman PDF, tanda tangan, watermark, kompresi, Document Scanner |
+| Dokumen | Konversi dokumen, ekstrak teks, gabungkan Excel atau CSV, QR dan barcode, dokumen massal |
+| Office Suite | Office Suite, AI Research Studio |
+| Gambar dan media | Hapus latar foto, ambil teks dari gambar, kompres gambar, audio atau video |
+| [Keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) | Keuangan Pribadi, Keuangan Perusahaan, Bagi Tagihan, Invoice & Kwitansi |
+| Kesehatan | [Pelacak Siklus Menstruasi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus), Kalkulator Klinis & Kebidanan, Draft Logbook iLogbook |
+| Pendidikan | Kartu Belajar & Kuis, Pengacak Kelompok & Undian |
+| Engineering | Grafik Data, Konversi Satuan, Buat Diagram, model 3D / CAD, hidrolik, panas, motor, sensor, beton dan besi |
+| Lainnya | [Backup lokal](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi), Catatan Cepat, To-do & Habit Tracker, [Smart Mailing](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/SMART-MAILING.md), Jam Dunia, Photobox, Permainan |
 
-## Dokumen dan produktivitas
+## Pilih berdasarkan jenis berkas
 
-Super Merge PDF, Batch Split PDF, Atur & Gabungkan Halaman PDF, Crop PDF, Sign & Stamp PDF, Batch Compress PDF, Images ↔ PDF, Watermark & Nomor Halaman, Protect & Redact PDF, OCR, Konversi Dokumen, Document Scanner, Office Suite, Excel & CSV Merger, DOCX Mail Merge, Bulk Image Optimizer, QR & Barcode Generator, Audio & Video, dan Backup lokal.
+- **Foto halaman buku** → gunakan **Ambil teks dari gambar** untuk menyalin teks atau **Document Scanner** untuk menyimpan tampilan halaman.
+- **Data tabel** → gunakan **Gabungkan Excel atau CSV** untuk menyatukan data atau **Buka Excel & Buat Grafik** untuk memvisualisasikannya.
+- **Surat untuk banyak orang** → gunakan **Buat dokumen massal** untuk isi surat dan **Smart Mailing** untuk alamat penerima.
 
-## AI dan data
-
-AI Research Studio, AI Keuangan, Bagi Tagihan, pemeriksa kemiripan/parafrase, Friendship Tracker, Keuangan Pribadi & Perusahaan, Pelacak Siklus, dan Draft Logbook iLogbook. Fitur cloud tertentu memerlukan API key server dan persetujuan pengguna.
-
-## Engineering dan klinis
-
-Engineering Suite meliputi grafik, rumus, konversi satuan, kode/data, diagram, model 3D/CAD, oli/pelumasan, aliran/hidrolik, panas/pendingin, balok/roda gigi, motor/listrik, sensor/elektronika, serta beton/besi. Tersedia pula Kalkulator Hidrolik, Buka Excel & Grafik, dan enam kelompok kalkulator klinis.
-
-## Media dan utilitas
-
-Photobox, Mini Games, pemendek link, tema musiman, i18n Indonesia/Inggris, dan PWA.
-
-Untuk batas data, storage, worker, dan layanan API, lihat [arsitektur](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ARCHITECTURE.md) dan [API](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/API.md).
-
-## Smart Mailing — Cetak Alamat Surat
-
-Tersedia pada **Lainnya**. Pilih pengirim dan beberapa penerima, tentukan jumlah salinan, lalu pratinjau, unduh, atau cetak satu PDF. Buku alamat, template dan riwayat tersimpan di browser. Pengguna yang menerima seed resmi dapat memuatnya sekali melalui Impor & ekspor. Backup Lokal menyertakan font dan logo.
+[Daftar alat di kode sumber](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/src/components/tools/ToolDashboard.tsx) · [Pemecahan masalah](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan)

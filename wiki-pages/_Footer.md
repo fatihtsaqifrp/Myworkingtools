@@ -1,0 +1,1 @@
+**fatihworkingtools**　 ·　 [Beranda Wiki](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Home)　 ·　 [Kode sumber](https://github.com/fatihtsaqifrp/Myworkingtools/tree/main)　 ·　 [Laporkan masalah](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose)

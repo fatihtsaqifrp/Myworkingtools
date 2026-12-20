@@ -1,12 +1,19 @@
-# Panduan Deploy Render
+## Dari kode ke layanan
 
-Service menggunakan Docker Blueprint dari `render.yaml`, menjalankan `npm start`, dan memeriksa health di `/api/health`. Branch `main` memicu auto-deploy saat push.
+1. Jalankan `npm ci` dan `npm run build`. Periksa [hasil pemeriksaan GitHub](https://github.com/fatihtsaqifrp/Myworkingtools/actions).
+2. Hubungkan branch `main` ke Blueprint [render.yaml](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/render.yaml). Proyek memakai [Dockerfile](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/Dockerfile) dan menjalankan `npm start`.
+3. Isi variabel yang diperlukan di Environment pada dashboard Render. Simpan nilai rahasia di sana. Lihat [pemetaan fitur dan variabel](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/DEPLOYMENT.md).
+4. Setelah deploy, periksa `/api/health`, buka halaman utama, dan cocokkan versi di footer dengan [versi sumber](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/src/app-version.ts).
+5. Uji satu alat lokal dan satu fitur daring yang dikonfigurasi dengan data sintetis.
 
-1. Sambungkan repository dan branch `main` ke Blueprint.
-2. Atur secret di Environment Render: `OCR_SPACE_API_KEY`, `WITHOUTBG_API_KEY`, `CLOUDCONVERT_API_KEY`, `GEMINI_API_KEY`, `GEMINI_RESEARCH_API_KEY`, `GEMINI_SIMILARITY_API_KEY`; `THEME_ADMIN_KEY` opsional.
-3. Jalankan `npm run build` dan pastikan health check deployment lulus.
-4. Pantau log build/runtime dan uji fitur cloud dengan data sintetis sebelum digunakan.
+## Jika terjadi kendala
 
-Blueprint memakai Render Free: plan yang terdokumentasi saat ini memiliki 0.1 CPU/512 MB RAM dan spin down setelah 15 menit idle; filesystem-nya sementara. Batas dapat berubah—lihat [batas Free Render](https://render.com/docs/free). Link pendek dan job AI disimpan di memori server dan hilang saat restart. Sebagian besar data alat disimpan di browser pengguna. Jangan masukkan key ke repository.
+| Gejala | Periksa |
+| --- | --- |
+| Build gagal | Langkah pertama yang gagal di log Docker, versi Node dan lockfile |
+| Layanan belum sehat | Log startup, port server, dan jalur health check |
+| Satu penyedia gagal | Nama variabel, ketersediaan layanan, serta pesan galat tanpa membagikan nilai rahasia |
 
-Rincian variabel dan keterbatasan ada pada [docs/DEPLOYMENT.md](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/DEPLOYMENT.md).
+Blueprint mengaktifkan deploy saat ada commit pada branch yang tersambung. Push ke repositori Wiki dilakukan terpisah.
+
+[Arsitektur](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ARCHITECTURE.md) · [API server](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/API.md) · [Catatan verifikasi](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/VERIFICATION.md)

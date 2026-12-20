@@ -1,0 +1,34 @@
+name: Laporkan masalah
+description: Beri contoh langkah yang membuat sebuah alat gagal atau menghasilkan keluaran yang keliru.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Laporan ini publik. Gunakan data contoh. Jangan unggah kunci API, dokumen pribadi, cadangan, atau rincian celah keamanan."
+  - type: input
+    id: tool
+    attributes:
+      label: Nama alat dan versi di footer
+      placeholder: Gabungkan PDF, versi 1.0.x.x
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Perangkat dan browser
+      placeholder: Android 15, Chrome
+  - type: textarea
+    id: steps
+    attributes:
+      label: Bagaimana cara mengulangi masalahnya?
+      placeholder: "1. Buka alat…\n2. Pilih dua berkas contoh…\n3. Tekan…"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Apa yang terjadi dan apa yang seharusnya terjadi?
+      description: Sertakan pesan galat yang sudah disamarkan jika ada.
+    validations:
+      required: true

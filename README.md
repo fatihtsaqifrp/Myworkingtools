@@ -1,6 +1,26 @@
-# fatihworkingtools — PDF, Office & Productivity Tools
+<div align="center">
 
-Aplikasi web untuk PDF, dokumen, Office Suite, Engineering Suite, kesehatan, gambar, QR/barcode, audio/video, background removal, OCR, dan mini games. Sebagian besar alat berjalan di browser; fitur yang memakai layanan cloud memberi tahu pengguna dan memerlukan konfigurasi server.
+<img src="public/favicon.svg" width="64" alt="">
+
+# fatihworkingtools
+
+**Dokumen, keuangan, kesehatan, dan alat teknik dalam satu aplikasi web.**
+
+[Buka aplikasi ↗](https://tools.luminaspace.id/)　 ·　 [Wiki](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Home)　 ·　 [Roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap)　 ·　 [Riwayat perubahan](CHANGELOG.md)
+
+</div>
+
+## Mulai di sini
+
+| Saya ingin… | Panduan |
+| --- | --- |
+| Mencari alat | [Katalog lengkap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul) · [Dokumen dan PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) · [Keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) · [Pelacak siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
+| Memindahkan data | [Cadangan dan privasi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) · [Bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan) |
+| Melaporkan kendala atau mengusulkan fitur | [Cari Issue](https://github.com/fatihtsaqifrp/Myworkingtools/issues) · [Buat laporan](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose) |
+| Mengembangkan aplikasi | [Mulai berkontribusi](CONTRIBUTING.md) · [Pull requests](https://github.com/fatihtsaqifrp/Myworkingtools/pulls) · [Actions](https://github.com/fatihtsaqifrp/Myworkingtools/actions) |
+| Menjalankan layanan | [Arsitektur](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Deploy ke Render](docs/DEPLOYMENT.md) |
+
+Sebagian besar alat berjalan di browser. Fitur tertentu menggunakan layanan daring. Periksa pemberitahuan di tiap alat sebelum memproses berkas pribadi.
 
 Waktu proses aktual ditampilkan setelah pekerjaan selesai, tetapi tidak dapat dijamin di bawah satu menit untuk semua file. Ukuran/jumlah file, WASM yang perlu dimuat pertama kali, memori, dan kecepatan perangkat memengaruhi hasil.
 
@@ -76,10 +96,11 @@ Riwayat commit lengkap tersedia di [`CHANGELOG.md`](CHANGELOG.md). Dokumen tekni
 
 ### Sinkronisasi GitHub Wiki dan roadmap Issues
 
-Gunakan `gh auth login` satu kali. GitHub baru membuat repository Wiki setelah halaman awal dibuat dari tab **Wiki** di GitHub; buat halaman `Home` pertama kali, lalu jalankan dari root repo:
+Ubah halaman di `wiki-pages/` dan jalankan `node scripts/check-wiki.mjs`. Setelah perubahan masuk ke `main`, pengelola dengan akses tulis dapat menerbitkan Wiki lewat Git. Perintah roadmap terpisah memerlukan GitHub CLI yang sudah login.
 
 ```bash
 npm run wiki:sync
+# Opsional jika label atau issue awal perlu dibuat
 npm run github:roadmap
 ```
 
@@ -249,7 +270,7 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 ## 📁 Struktur Direktori Proyek
 
 ```
-/Users/fatihtsaqif/Downloads/Merge/
+Myworkingtools/
 ├── index.html                           # Entry HTML dengan metadata PWA
 ├── server/gemini-receipt.mjs             # Analisis struk multimodal dengan hasil JSON terstruktur
 ├── package.json                         # Dependensi PDF, Office, media, OCR, dan WASM
@@ -331,8 +352,9 @@ Modul-modul ini terdaftar sebagai alat khusus di dashboard. Navigasi modul Engin
 ## 🚀 Cara Menjalankan Secara Lokal
 
 ```bash
-# 1. Masuk ke direktori
-cd /Users/fatihtsaqif/Downloads/Merge
+# 1. Ambil kode sumber
+git clone https://github.com/fatihtsaqifrp/Myworkingtools.git
+cd Myworkingtools
 
 # 2. Pasang dependensi
 npm install

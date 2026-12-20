@@ -1,0 +1,22 @@
+name: Usulkan fitur
+description: Ceritakan pekerjaan yang ingin kamu selesaikan atau bagian yang bisa dipermudah.
+title: "[Ide] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Gunakan contoh fiktif. Isi laporan dapat dibaca publik."
+  - type: textarea
+    id: need
+    attributes:
+      label: Apa yang ingin kamu lakukan?
+      description: Sebutkan nama alat dan kendala pada alur sekarang.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Seperti apa hasil yang kamu harapkan?
+      description: Berikan contoh masukan dan hasil yang mudah diuji.
+    validations:
+      required: true

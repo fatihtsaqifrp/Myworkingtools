@@ -1,10 +1,21 @@
-# fatihworkingtools Wiki
+# fatihworkingtools
 
-Aplikasi produktivitas berbasis browser untuk PDF, Office, Engineering, klinis, gambar, audio/video, OCR, dan alat bantu lain.
+**[Buka aplikasi ↗](https://tools.luminaspace.id/)　 ·　 [Jelajahi alat](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul)　 ·　 [Cari bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan)**
 
-- [[Daftar-Fitur-dan-Modul|Daftar fitur dan modul]]
-- [[Aturan-Git-dan-Versi|Aturan Git, branch, push, dan versi]]
-- [[Panduan-Deploy-Render|Panduan deploy Render]]
-- [[Changelog|Riwayat perubahan]]
+Mulai dari pekerjaan yang ingin kamu selesaikan. Cari nama alat di beranda aplikasi atau buka panduan di bawah ini.
 
-Dokumentasi sumber di repo: [README](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/README.md), [arsitektur](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ARCHITECTURE.md), [API](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/API.md), dan [verifikasi](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/VERIFICATION.md).
+## Apa yang ingin kamu lakukan?
+
+| Tujuan | Mulai di sini |
+| --- | --- |
+| 📄 Menyusun dokumen untuk dikirim | [Gabungkan, atur halaman, dan kompres PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) |
+| ✉️ Mencetak alamat untuk banyak penerima | [Siapkan Smart Mailing](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/SMART-MAILING.md) |
+| 🧾 Mencatat transaksi dan membagi tagihan | [Pilih alat keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) |
+| 📅 Mencatat haid dan membaca laporan | [Gunakan pelacak siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
+| 💾 Pindah perangkat atau browser | [Cadangkan dan pulihkan data](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) |
+
+> **Pertama kali mencoba?** Gunakan salinan berkas kecil. Buka hasil unduhan dan cek isinya sebelum menutup tab atau menghapus berkas asli.
+
+## Ikut mengembangkan
+
+[Mulai di komputer sendiri](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Aturan-Git-dan-Versi) · [Lihat roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) · [Panduan Render](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Panduan-Deploy-Render) · [Riwayat perubahan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Changelog)
