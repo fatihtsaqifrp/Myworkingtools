@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { menstrualTimeline, hasRapidFullPads, parseMenstrualDailyLogs, validateMenstrualDailyLogs } from '../src/utils/menstrual-daily.mjs';
+import { dailyInsights, cycleReminder, menstrualTimeline, hasRapidFullPads, parseMenstrualDailyLogs, validateMenstrualDailyLogs } from '../src/utils/menstrual-daily.mjs';
 
 const valid = [{ date: '2026-12-08', flow: 'Sedang', symptoms: ['Kram'], note: 'Contoh sintetis' }];
 
@@ -74,4 +74,33 @@ test('saving other details without recording flow leaves range intact after relo
   assert.equal(timeline.flowOn(day.date), 'Sedang');
   assert.equal(timeline.periods[0].endDate, '2026-12-05');
   assert.throws(() => validateMenstrualDailyLogs([{ ...day, flowRecorded: 'no' }]));
+});
+
+test('daily insights include both boundaries and distinguish zero from missing pain', () => {
+  const days = [
+    { ...log('2026-11-30', 'Sedang'), pain: 10 },
+    { ...log('2026-12-01', 'Ringan'), pain: 0, mood: 'Tenang', energy: 'Rendah', sleep: 'Baik' },
+    { ...log('2026-12-02', 'Deras'), symptoms: ['Kram', 'Kram'], pain: 6, padChanges: [{ time: '2026-12-02T01:00:00.000Z', full: true }] },
+    { ...log('2026-12-03', 'Tidak ada'), symptoms: [], mood: 'Tenang' },
+    { ...log('2026-12-04', 'Tidak ada'), pain: 8 },
+  ];
+  assert.deepEqual(parseMenstrualDailyLogs(JSON.stringify(days)), days);
+  const result = dailyInsights(days, '2026-12-01', '2026-12-03');
+  assert.equal(result.days.length, 3);
+  assert.equal(result.painDays, 2);
+  assert.equal(result.meanPain, 3);
+  assert.equal(result.maxPain, 6);
+  assert.equal(result.changes, 1);
+  assert.deepEqual(result.symptoms, [['Kram', 2]]);
+  assert.deepEqual(result.wellbeing.map(group => group.counts), [[['Tenang', 2]], [['Rendah', 1]], [['Baik', 1]]]);
+  assert.equal(dailyInsights([], '2026-12-01', '2026-12-03').meanPain, null);
+  for (const key of ['mood', 'energy', 'sleep']) assert.throws(() => validateMenstrualDailyLogs([{ ...valid[0], [key]: 'invalid' }]));
+});
+
+test('calendar reminder is a single local alarm without health details', () => {
+  const ics = cycleReminder('2026-12-25');
+  assert.match(ics, /DTSTART:20261225T090000\r\n/);
+  assert.equal(ics.match(/BEGIN:VALARM/g).length, 1);
+  assert.doesNotMatch(ics, /haid|menstruasi|ovulasi|RRULE/i);
+  assert.throws(() => cycleReminder('2026-02-30'));
 });

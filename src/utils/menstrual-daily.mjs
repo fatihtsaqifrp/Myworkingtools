@@ -32,6 +32,9 @@ export function validateMenstrualDailyLogs(value) {
     if (!item || typeof item !== 'object' || Array.isArray(item) || !validDate(item.date) || dates.has(item.date)) throw new Error('Tanggal catatan harian haid tidak valid atau duplikat.');
     if ((item.flowRecorded !== undefined && typeof item.flowRecorded !== "boolean") || !MENSTRUAL_DAILY_FLOW.includes(item.flow) || !Array.isArray(item.symptoms) || item.symptoms.length > 12 || item.symptoms.some((symptom) => typeof symptom !== 'string' || symptom.length > 60)) throw new Error('Intensitas atau gejala catatan harian haid tidak valid.');
     if (typeof item.note !== 'string' || item.note.length > 1000) throw new Error('Catatan harian haid melebihi batas.');
+    for (const [key, field] of Object.entries(WELLBEING)) {
+      if (item[key] !== undefined && !field.options.includes(item[key])) throw new Error(field.label + ' tidak valid.');
+    }
     if (item.pain !== undefined && !isPainScore(item.pain)) throw new Error('Skala nyeri harus 0–10.');
     if (item.padChanges !== undefined) {
       if (!Array.isArray(item.padChanges) || item.padChanges.length > 144 || item.padChanges.some((change) => {
@@ -87,4 +90,45 @@ export function menstrualTimeline(entries, logs) {
     if (daily.get(shift(period.endDate, 1)) === 'Tidak ada') period.finished = true;
   }
   return { periods, flowOn };
+}
+
+export const WELLBEING = {
+  mood: { label: 'Suasana hati', options: ['Tenang', 'Senang', 'Cemas', 'Sedih', 'Sensitif', 'Kesal'] },
+  energy: { label: 'Energi', options: ['Rendah', 'Sedang', 'Tinggi'] },
+  sleep: { label: 'Kualitas tidur', options: ['Kurang', 'Cukup', 'Baik'] },
+};
+
+export function dailyInsights(logs, start, end) {
+  const days = logs.filter(log => log.date >= start && log.date <= end);
+  const pain = days.flatMap(day => day.pain === undefined ? [] : [day.pain]);
+  const counts = values => {
+    const totals = new Map();
+    for (const value of values) totals.set(value, (totals.get(value) ?? 0) + 1);
+    return [...totals].sort((a, b) => b[1] - a[1]);
+  };
+  return {
+    days,
+    painDays: pain.length,
+    meanPain: pain.length ? pain.reduce((sum, n) => sum + n, 0) / pain.length : null,
+    maxPain: pain.length ? Math.max(...pain) : null,
+    changes: days.reduce((sum, day) => sum + (day.padChanges?.length ?? 0), 0),
+    symptoms: counts(days.flatMap(day => [...new Set(day.symptoms)])),
+    wellbeing: Object.entries(WELLBEING).map(([key, field]) => ({
+      label: field.label, counts: counts(days.map(day => day[key]).filter(Boolean)),
+    })),
+  };
+}
+
+// One local-time event, deliberately separate from the private history export.
+export function cycleReminder(date) {
+  if (!validDate(date)) throw new Error('Tanggal pengingat tidak valid.');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const day = date.replaceAll('-', '');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FWT//Reminder//ID', 'BEGIN:VEVENT',
+    `UID:check-in-${day}@fatihworkingtools.local`, `DTSTAMP:${stamp}`,
+    `DTSTART:${day}T090000`, 'DURATION:PT10M', 'SUMMARY:Cek catatan pribadi',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:Cek catatan pribadi',
+    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
 }
