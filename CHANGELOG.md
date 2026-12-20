@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-20
 
+- 2026-12-20 · `55367f8` · `v1.0.58.37` — feat(theme): add falling sakura petals to Hari Ibu
 - 2026-12-20 · `b140669` · `v1.0.58.35` — fix(theme): restore the family illustration on the Hari Ibu hero
 - 2026-12-20 · `8f80aed` · `v1.0.58.33` — feat(theme): schedule Hari Ibu with jasmine artwork and bilingual quotes
 - 2026-12-20 · `49113cc` · `v1.0.58.31` — feat(license): publish MIT terms and show license and dependency notices in the web footer
