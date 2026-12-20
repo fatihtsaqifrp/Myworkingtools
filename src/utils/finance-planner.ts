@@ -6,9 +6,9 @@ export type Goal = {
   deadline: string;
   inflation: number;
   priority: number;
-  records: { date: string; amount: number; note: string }[];
+  records: { date: string; amount: number; note: string; location?: string; locationName?: string }[];
 };
-type Account = { id: string; balance: number; accountType?: string; monthlyInstallment?: number };
+type Account = { name: string; id: string; balance: number; accountType?: string; monthlyInstallment?: number };
 type Entry = {
   date: string;
   kind: string;
@@ -17,7 +17,12 @@ type Entry = {
   category: string;
   destinationAccountId?: string;
 };
-export type Ledger = { today: string; accounts: Account[]; entries: Entry[] };
+export type Ledger = {
+  positions?: { key: string; label: string; cost: number }[];
+  today: string;
+  accounts: Account[];
+  entries: Entry[];
+};
 
 function monthIndex(date: string) {
   return Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
@@ -36,7 +41,7 @@ export function projection(goal: Goal, month: string) {
   return { target, saved, remaining, months, paid, due };
 }
 
-export function makePlan({ today, accounts, entries }: Ledger, goals: Goal[]) {
+export function makePlan({ today, accounts, entries, positions = [] }: Ledger, goals: Goal[]) {
   const month = today.slice(0, 7);
   const cashAccounts = accounts.filter((a) => !a.accountType || a.accountType === 'cash');
   const cashIds = new Set(cashAccounts.map((a) => a.id));
@@ -73,16 +78,60 @@ export function makePlan({ today, accounts, entries }: Ledger, goals: Goal[]) {
     .map((goal) => ({ goal, ...projection(goal, month) }))
     .sort((a, b) => a.goal.priority - b.goal.priority || a.goal.deadline.localeCompare(b.goal.deadline));
   const reserved = sorted.reduce((sum, row) => sum + row.saved, 0);
-  const free = cash - reserved;
-  const deposited = sorted.reduce((sum, row) => sum + Math.max(0, row.paid), 0);
+  // Legacy allocations are pooled cash until released. Asset purchases already reduced cash.
+  const locations = [
+    ...cashAccounts.map((a) => ({ id: 'cash:' + a.id, name: a.name, value: Math.floor(a.balance) })),
+    ...positions.map((p) => ({ id: 'asset:' + p.key, name: p.label, value: Math.floor(p.cost) })),
+  ];
+  const allocated = new Map<string, number>();
+  let invested = 0;
+  let deposited = 0;
+  const allocations = sorted.map((row) => {
+    const amounts = new Map<string, { name: string; amount: number }>();
+    let cashPaid = 0;
+    for (const r of row.goal.records) {
+      const id = r.location ?? 'legacy';
+      if (id.startsWith('asset:')) invested += r.amount;
+      else if (r.date.startsWith(month)) cashPaid += r.amount;
+      allocated.set(id, (allocated.get(id) ?? 0) + r.amount);
+      const name = locations.find((l) => l.id === id)?.name ?? r.locationName ?? 'Kas tanpa rekening';
+      amounts.set(id, { name, amount: (amounts.get(id)?.amount ?? 0) + r.amount });
+    }
+    deposited += Math.max(0, cashPaid);
+    return {
+      ...row,
+      held: Array.from(amounts, ([id, item]) => ({ id, ...item })).filter((item) => item.amount > 0),
+    };
+  });
+  const free = cash - (reserved - invested);
+  const available = locations
+    .map((l) => ({ ...l, amount: Math.max(0, l.value - (allocated.get(l.id) ?? 0)) }))
+    .filter((l) => l.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+  const sources = available.filter((l) => l.id.startsWith('cash:')).map((l) => ({ ...l }));
+  const shortfalls = Array.from(allocated)
+    .filter(
+      ([id, amount]) => id !== 'legacy' && amount > (locations.find((l) => l.id === id)?.value ?? 0) && amount > 0,
+    )
+    .map(([id]) => id);
+
   const needed = sorted.reduce((sum, row) => sum + row.due, 0);
   const budget = Math.max(0, Math.min(free, surplus - deposited));
   let left = budget;
-  const rows = sorted.map((row) => {
+  const rows = allocations.map((row) => {
     const suggested = Math.min(left, row.due);
     left -= suggested;
     const next = row.months ? Math.ceil((row.remaining - suggested) / row.months) : 0;
-    return { ...row, suggested, next };
+    let unassigned = suggested;
+    const funding = [];
+    for (const source of sources) {
+      if (!unassigned) break;
+      const amount = Math.min(source.amount, unassigned);
+      if (amount > 0) funding.push({ id: source.id, name: source.name, amount });
+      source.amount -= amount;
+      unassigned -= amount;
+    }
+    return { ...row, suggested, next, funding };
   });
   return {
     month,
@@ -94,6 +143,9 @@ export function makePlan({ today, accounts, entries }: Ledger, goals: Goal[]) {
     surplus,
     free,
     reserved,
+    invested,
+    available,
+    shortfalls,
     deposited,
     needed,
     budget,

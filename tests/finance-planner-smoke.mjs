@@ -39,6 +39,7 @@ try {
   await page.getByLabel('Biaya dasar').fill('10000000');
   await page.getByLabel('Asumsi inflasi').fill('10');
   await button('Simpan tujuan').click();
+  await page.getByText(/Sisihkan .* dari Bank/).waitFor();
   await button('Catat setoran').click();
   await page.getByLabel('Nominal setoran').fill('2000000');
   await page.getByLabel('Catatan', { exact: true }).fill('Secret note');
@@ -64,6 +65,59 @@ try {
   await button('Profil').click();
   await page.getByText(/Pilih contoh tujuan/).waitFor();
   assert.equal(await page.getByText(/Secret note/).count(), 0);
+  const month = date.slice(0, 7);
+  const profile = { profileId: 'sample', book: 'personal' };
+  const goal = {
+    id: 'goal',
+    name: 'Liburan',
+    cost: 7500000,
+    base: month,
+    deadline: month,
+    inflation: 0,
+    priority: 0,
+    records: [],
+  };
+  const backup = {
+    profiles: [{ id: 'sample', name: 'Sample', businessName: '', goals: [goal] }],
+    quotes: {},
+    accounts: [{ ...profile, id: 'bank', name: 'Bank', openingBalance: 3604497 }],
+    entries: [
+      {
+        ...profile,
+        id: 'buy',
+        date,
+        account: 'Bank',
+        accountId: 'bank',
+        kind: 'buy',
+        assetType: 'mutual_fund',
+        symbol: 'TEST',
+        amount: 2547878,
+        quantity: 1,
+        unitPrice: 2547878,
+        description: 'Test fund',
+        category: 'Investasi',
+      },
+    ],
+  };
+  await page
+    .locator('input[accept="application/json,.json"]')
+    .setInputFiles({
+      name: 'sample.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+  await page.getByText(/Tunda setoran baru.*2.547.878/).waitFor();
+  await page.getByText(/Perlu Rp.7.500.000 lagi bulan ini/).waitFor();
+  assert(!/Sisihkan Rp.0/.test(await page.locator('body').innerText()));
+  await button('Catat setoran').click();
+  await page.getByLabel(/Rekening atau investasi tempat/).selectOption('asset:mutual_fund-TEST');
+  await page.getByLabel('Nominal setoran').fill('1000000');
+  await button('Simpan setoran').click();
+  await page.getByText('Rp 1.056.619', { exact: true }).waitFor();
+  await page.getByText(/Perlu Rp.6.500.000 lagi bulan ini/).waitFor();
+  await button('Catat setoran').click();
+  await page.getByLabel(/Rekening atau investasi tempat/).selectOption('asset:mutual_fund-TEST');
+  assert.equal(await page.getByLabel('Nominal setoran').getAttribute('max'), '1547878');
   assert.deepEqual(errors, []);
   console.log('Planner smoke passed');
 } catch (error) {
