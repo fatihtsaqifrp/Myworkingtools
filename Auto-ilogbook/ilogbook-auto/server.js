@@ -20,12 +20,51 @@ app.get('/healthz', (_, res) => res.sendStatus(200));
 app.get('/healthz/ai', async (_, res) => res.json(await localAIStatus()));
 app.use(express.static(path.join(__dirname, 'public')));
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-const S = { browser: null, page: null, creds: null, data: null, templateBuffer: null, downloadName: null, logged: false, running: false, stop: false, clients: [] };
+const { AsyncLocalStorage } = require('node:async_hooks');
+const { randomUUID } = require('node:crypto');
+const sessions = new Map();
+const context = new AsyncLocalStorage();
+const state = () => context.getStore();
+const idleMs = 2 * 60 * 60 * 1000;
+
+function discard(id, session) {
+  sessions.delete(id);
+  session.creds = session.data = session.templateBuffer = null;
+  session.clients.forEach(client => client.end());
+  session.browser?.close().catch(() => {});
+}
+setInterval(() => {
+  for (const [id, session] of sessions) {
+    if (!session.running && Date.now() - session.last > idleMs) discard(id, session);
+  }
+}, 60000).unref();
+
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  let id = req.headers.cookie?.match(/(?:^|;\s*)ilogbook_sid=([a-f0-9-]{36})(?:;|$)/)?.[1];
+  if (!sessions.has(id)) {
+    if (sessions.size >= 100) return res.status(503).json({ ok: false, error: 'Server otomasi penuh. Coba lagi nanti.' });
+    id = randomUUID();
+    sessions.set(id, { clients: [], running: false, logged: false });
+    res.cookie('ilogbook_sid', id, { httpOnly: true, sameSite: 'strict', secure: process.env.RENDER === 'true' || req.secure || req.get('x-forwarded-proto') === 'https' });
+  }
+  const session = sessions.get(id);
+  session.last = Date.now();
+  if (session.running && req.method === 'POST' && req.path !== '/stop') {
+    return res.status(409).json({ ok: false, error: 'Otomasi masih berjalan.' });
+  }
+  context.run(session, next);
+});
+
+app.post('/api/logout', (_, res) => {
+  for (const [id, session] of sessions) if (session === state()) discard(id, session);
+  res.clearCookie('ilogbook_sid');
+  res.json({ ok: true });
+});
 
 const log = (msg, type = 'info') => {
   const e = { t: new Date().toLocaleTimeString('id-ID'), type, msg };
-  S.clients.forEach(r => r.write(`data: ${JSON.stringify(e)}\n\n`));
-  console.log(`[${type}] ${msg}`);
+  state().clients.forEach(r => r.write(`data: ${JSON.stringify(e)}\n\n`));
 };
 
 // ---------- Excel ----------
@@ -59,6 +98,11 @@ function parseWorkbook(buf) {
     XLSX.utils.sheet_to_json(wb.Sheets.CODEBOOK, { defval: '' }).forEach(r =>
       Object.entries(r).forEach(([k, v]) => { if (v !== '') (allowed[k] = allowed[k] || []).push(String(v).trim().toLowerCase()); }));
   }
+  const master = wb.Sheets.MASTER_ICD10;
+  const labels = master
+    ? XLSX.utils.sheet_to_json(master, { header: 1 }).slice(master.A4?.v === 'Diagnosis' ? 4 : 1).map(row => norm(row[0]))
+    : workbookDiagnoses(wb);
+  const known = new Set(labels.filter(Boolean).map(label => label.toLowerCase()));
   const out = {};
   for (const sheet of Object.keys(REQUIRED)) {
     const ws = wb.Sheets[sheet]; if (!ws) continue;
@@ -79,28 +123,31 @@ function parseWorkbook(buf) {
       Object.entries(DROPDOWN[sheet]).forEach(([col, cb]) => {
         if (!isMissingValue(d[col]) && allowed[cb] && !allowed[cb].includes(d[col].toLowerCase())) errors.push(`${col}: "${d[col]}" tidak ada di CODEBOOK`);
       });
-      rows.push({ row: i + 2, data: d, errors });
+      const unmatched = [d.diagnosis, d.diagnosis_banding].filter(value => !isMissingValue(value))
+        .flatMap(value => value.split(';')).map(value => value.trim()).filter(value => value && !known.has(value.toLowerCase()));
+      rows.push({ row: i + 2, data: d, errors, unmatched });
     });
     out[sheet] = rows;
   }
   return out;
 }
 
-app.post('/api/upload', (req, res, next) => upload.single('file')(req, res, error => {
+app.post('/api/upload', (req, res, next) => upload.single('file')(req, res, AsyncLocalStorage.bind(error => {
   if (error) return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ ok: false, error: error.code === 'LIMIT_FILE_SIZE' ? 'Workbook maksimal 10 MB pada layanan gratis.' : 'Unggahan workbook tidak valid.' });
   next();
-}), (req, res) => {
+})), (req, res) => {
   try {
     const workbookBuffer = Buffer.from(req.file.buffer);
     const parsedData = parseWorkbook(workbookBuffer);
-    S.templateBuffer = workbookBuffer;
-    S.data = parsedData;
-    S.downloadName = 'TEMPLATE_iLOGBOOK.xlsx';
-    const summary = Object.fromEntries(Object.entries(S.data).map(([s, rows]) => [s, {
-      total: rows.length, invalid: rows.filter(r => r.errors.length).length,
+    state().templateBuffer = workbookBuffer;
+    state().data = parsedData;
+    state().downloadName = 'TEMPLATE_iLOGBOOK.xlsx';
+    const summary = Object.fromEntries(Object.entries(state().data).map(([s, rows]) => [s, {
+      total: rows.length, lastRow: rows.at(-1)?.row, needsReview: rows.filter(r => r.unmatched.length).map(r => r.row), invalid: rows.filter(r => r.errors.length).length,
       errors: rows.filter(r => r.errors.length).slice(0, 30).map(r => ({ row: r.row, errors: r.errors })),
     }]));
-    res.json({ ok: true, summary });
+    state().workbookId = randomUUID();
+    res.json({ ok: true, summary, workbookId: state().workbookId });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
 
@@ -431,10 +478,10 @@ app.get('/api/ai/status', async (_, res) => {
 });
 
 app.post('/api/ai/generate', async (req, res) => {
-  if (!S.templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
+  if (!state().templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
   const sheet = String(req.body.sheet || '');
   const text = String(req.body.text || '').trim();
-  if (!REQUIRED[sheet] || !S.data?.[sheet]) return res.status(400).json({ ok: false, error: 'Sheet tidak tersedia di template' });
+  if (!REQUIRED[sheet] || !state().data?.[sheet]) return res.status(400).json({ ok: false, error: 'Sheet tidak tersedia di template' });
   if (!text) return res.status(400).json({ ok: false, error: 'Masukkan catatan terlebih dahulu' });
   if (text.length > MAX_AI_TEXT_LENGTH) return res.status(413).json({ ok: false, error: `Teks maksimal ${MAX_AI_TEXT_LENGTH} karakter per proses` });
   const notes = splitAINotes(text);
@@ -444,7 +491,7 @@ app.post('/api/ai/generate', async (req, res) => {
   if (!status.reachable) return res.status(503).json({ ok: false, error: status.error });
 
   try {
-    const workbook = XLSX.read(S.templateBuffer, { type: 'buffer' });
+    const workbook = XLSX.read(state().templateBuffer, { type: 'buffer' });
     const headers = workbookHeaders(workbook, sheet);
     if (!headers.length) return res.status(400).json({ ok: false, error: `Header sheet ${sheet} tidak ditemukan` });
     const codebook = workbookCodebook(workbook);
@@ -539,14 +586,14 @@ app.post('/api/ai/generate', async (req, res) => {
 });
 
 app.post('/api/ai/validate', (req, res) => {
-  if (!S.templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
+  if (!state().templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
   const sheet = String(req.body.sheet || '');
   const rows = req.body.rows;
   if (!REQUIRED[sheet] || !Array.isArray(rows) || !rows.length || rows.length > MAX_AI_NOTES) {
     return res.status(400).json({ ok: false, error: `Maksimal ${MAX_AI_NOTES} baris validasi dan sheet harus tersedia` });
   }
   try {
-    const workbook = XLSX.read(S.templateBuffer, { type: 'buffer' });
+    const workbook = XLSX.read(state().templateBuffer, { type: 'buffer' });
     const headers = workbookHeaders(workbook, sheet);
     const codebook = workbookCodebook(workbook);
     const dropdownOptions = Object.fromEntries(Object.entries(DROPDOWN[sheet] || {}).map(([field, column]) => [field, codebook[column] || []]));
@@ -562,14 +609,14 @@ app.post('/api/ai/validate', (req, res) => {
 });
 
 app.post('/api/ai/export', (req, res) => {
-  if (!S.templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
+  if (!state().templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
   const sheet = String(req.body.sheet || '');
   const rows = req.body.rows;
   if (!REQUIRED[sheet] || !Array.isArray(rows) || !rows.length || rows.length > MAX_AI_NOTES) {
     return res.status(400).json({ ok: false, error: 'Sheet atau jumlah baris tidak valid' });
   }
   try {
-    const workbook = XLSX.read(S.templateBuffer, { type: 'buffer' });
+    const workbook = XLSX.read(state().templateBuffer, { type: 'buffer' });
     const worksheet = workbook.Sheets[sheet];
     const headers = workbookHeaders(workbook, sheet);
     if (!worksheet || !headers.length) return res.status(400).json({ ok: false, error: `Sheet ${sheet} tidak ditemukan` });
@@ -591,10 +638,11 @@ app.post('/api/ai/export', (req, res) => {
       })) lastDataRow = row;
     }
     XLSX.utils.sheet_add_json(worksheet, outputRows, { header: headers, skipHeader: true, origin: { r: lastDataRow + 1, c: 0 } });
-    S.templateBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
-    S.data = parseWorkbook(S.templateBuffer);
-    S.downloadName = `ilogbook-${sheet}-draft-ai.xlsx`;
-    const summary = Object.fromEntries(Object.entries(S.data).map(([name, entries]) => [name, {
+    state().templateBuffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    state().data = parseWorkbook(state().templateBuffer);
+    state().workbookId = randomUUID();
+    state().downloadName = `ilogbook-${sheet}-draft-ai.xlsx`;
+    const summary = Object.fromEntries(Object.entries(state().data).map(([name, entries]) => [name, {
       total: entries.length,
       invalid: entries.filter(entry => entry.errors.length).length,
       errors: entries.filter(entry => entry.errors.length).slice(0, 30).map(entry => ({ row: entry.row, errors: entry.errors })),
@@ -606,49 +654,49 @@ app.post('/api/ai/export', (req, res) => {
 });
 
 app.get('/api/ai/download', (_, res) => {
-  if (!S.templateBuffer) return res.status(400).send('Upload template terlebih dahulu');
+  if (!state().templateBuffer) return res.status(400).send('Upload template terlebih dahulu');
   res.set({
     'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'Content-Disposition': `attachment; filename="${S.downloadName || 'TEMPLATE_iLOGBOOK.xlsx'}"`,
-  }).send(S.templateBuffer);
+    'Content-Disposition': `attachment; filename="${state().downloadName || 'TEMPLATE_iLOGBOOK.xlsx'}"`,
+  }).send(state().templateBuffer);
 });
 
 app.get('/template', (_, res) => res.download(path.join(__dirname, 'templates', 'TEMPLATE_iLOGBOOK.xlsx')));
 
 // ---------- Login (captcha diisi manual oleh pengguna) ----------
 async function prepareLogin() {
-  if (S.browser) await S.browser.close().catch(() => {});
+  if (state().browser) await state().browser.close().catch(() => {});
   const isHeadless = process.env.HEADLESS !== 'false';
-  S.browser = await chromium.launch({
+  state().browser = await chromium.launch({
     headless: isHeadless,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-blink-features=AutomationControlled']
   });
-  const ctx = await S.browser.newContext({
+  const ctx = await state().browser.newContext({
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
   });
-  S.page = await ctx.newPage();
+  state().page = await ctx.newPage();
   const L = CFG.login;
-  await S.page.goto(L.url, { waitUntil: 'domcontentloaded', timeout: 35000 });
+  await state().page.goto(L.url, { waitUntil: 'domcontentloaded', timeout: 35000 });
 
   // Tunggu redirect dari /loading jika ada
   for (let i = 0; i < 20; i++) {
-    if (!S.page.url().includes('/loading')) break;
-    await S.page.waitForTimeout(1000);
+    if (!state().page.url().includes('/loading')) break;
+    await state().page.waitForTimeout(1000);
   }
 
-  const userInput = S.page.locator(L.username).first();
+  const userInput = state().page.locator(L.username).first();
   await userInput.waitFor({ state: 'visible', timeout: 20000 });
-  await userInput.fill(S.creds.username);
-  await S.page.locator(L.password).first().fill(S.creds.password);
+  await userInput.fill(state().creds.username);
+  await state().page.locator(L.password).first().fill(state().creds.password);
   return captchaShot();
 }
 async function captchaShot() {
   const L = CFG.login;
-  const el = S.page.locator(L.captchaImg).first();
+  const el = state().page.locator(L.captchaImg).first();
   await el.waitFor({ state: 'visible', timeout: 20000 });
 
   // Tunggu hingga src gambar captcha terisi (bukan src="")
-  await S.page.waitForFunction(() => {
+  await state().page.waitForFunction(() => {
     const img = document.querySelector("div.flex:has(input[placeholder*='captcha' i]) img") ||
                 document.querySelector("img[class*='w-[146px]']") ||
                 document.querySelector("img[src^='data:image']");
@@ -665,37 +713,37 @@ async function captchaShot() {
   return (await el.screenshot()).toString('base64');
 }
 async function isLoginSuccessful() {
-  if (!S.page || S.page.isClosed()) return false;
-  const currentUrl = S.page.url();
+  if (!state().page || state().page.isClosed()) return false;
+  const currentUrl = state().page.url();
   if (currentUrl && !currentUrl.includes('/peserta/login') && currentUrl !== CFG.login.url && !currentUrl.endsWith('/peserta/')) {
     return true;
   }
   const selector = CFG.login.successSelector;
-  if (selector && await S.page.locator(selector).first().isVisible().catch(() => false)) return true;
-  const byLogoutText = await S.page.locator('button:has-text("Keluar"), a:has-text("Keluar"), button:has-text("Logout"), a:has-text("Logout")').first().isVisible().catch(() => false);
+  if (selector && await state().page.locator(selector).first().isVisible().catch(() => false)) return true;
+  const byLogoutText = await state().page.locator('button:has-text("Keluar"), a:has-text("Keluar"), button:has-text("Logout"), a:has-text("Logout")').first().isVisible().catch(() => false);
   return byLogoutText;
 }
 app.get('/api/login/status', async (_, res) => {
-  S.logged = await isLoginSuccessful();
-  res.json({ ok: true, logged: S.logged, url: S.page && !S.page.isClosed() ? S.page.url() : null });
+  state().logged = await isLoginSuccessful();
+  res.json({ ok: true, logged: state().logged, running: state().running, url: state().page && !state().page.isClosed() ? state().page.url() : null });
 });
 app.post('/api/login/start', async (req, res) => {
   try {
-    S.creds = { username: req.body.username, password: req.body.password };
-    S.logged = false;
+    state().creds = { username: req.body.username, password: req.body.password };
+    state().logged = false;
     res.json({ ok: true, captcha: await prepareLogin() });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 app.post('/api/login/captcha-refresh', async (_, res) => {
   try {
-    if (!S.page || S.page.isClosed()) {
+    if (!state().page || state().page.isClosed()) {
       return res.json({ ok: true, captcha: await prepareLogin() });
     }
     const L = CFG.login;
-    const refBtn = S.page.locator(L.captchaRefresh || '.bg-refresh').first();
+    const refBtn = state().page.locator(L.captchaRefresh || '.bg-refresh').first();
     if (await refBtn.isVisible().catch(() => false)) {
       await refBtn.click().catch(() => {});
-      await S.page.waitForTimeout(1000);
+      await state().page.waitForTimeout(1000);
       return res.json({ ok: true, captcha: await captchaShot() });
     }
     res.json({ ok: true, captcha: await prepareLogin() });
@@ -705,21 +753,21 @@ app.post('/api/login/captcha-refresh', async (_, res) => {
 app.post('/api/login/submit', async (req, res) => {
   const L = CFG.login;
   try {
-    if (!S.page || S.page.isClosed()) {
+    if (!state().page || state().page.isClosed()) {
       return res.status(400).json({ ok: false, error: 'Sesi browser belum siap. Silakan klik Ambil Captcha lagi.' });
     }
-    const capInput = S.page.locator(L.captchaInput).first();
+    const capInput = state().page.locator(L.captchaInput).first();
     await capInput.waitFor({ timeout: 10000 });
     await capInput.fill(req.body.captcha);
     await Promise.all([
-      S.page.waitForLoadState('networkidle').catch(() => {}),
-      S.page.locator(L.submit).first().click(),
+      state().page.waitForLoadState('networkidle').catch(() => {}),
+      state().page.locator(L.submit).first().click(),
     ]);
-    await S.page.waitForTimeout(3000); // extra wait for Nuxt SPA navigation
+    await state().page.waitForTimeout(3000); // extra wait for Nuxt SPA navigation
     const ok = await isLoginSuccessful();
-    if (ok) { S.creds = null; S.logged = true; log('Login berhasil', 'ok'); return res.json({ ok: true }); }
+    if (ok) { state().creds = null; state().logged = true; log('Login berhasil', 'ok'); return res.json({ ok: true }); }
     let errDetail = 'Login gagal (captcha/password salah?).';
-    const alertEl = S.page.locator('.swal2-html-container, .alert-danger, [role="alert"]').first();
+    const alertEl = state().page.locator('.swal2-html-container, .alert-danger, [role="alert"]').first();
     if (await alertEl.isVisible().catch(() => false)) {
       const txt = await alertEl.textContent().catch(() => '');
       if (txt && txt.trim()) errDetail = `Login gagal: ${txt.trim()}`;
@@ -1102,7 +1150,7 @@ async function handleFormConfirmation(page) {
 }
 
 async function submitRow(sheet, item, dry) {
-  const sc = CFG.sheets[sheet], page = S.page;
+  const sc = CFG.sheets[sheet], page = state().page;
   if (sc.listUrl) {
     const expectedPath = new URL(sc.listUrl).pathname.replace(/\/+$/, '');
     let currentPath = new URL(page.url()).pathname.replace(/\/+$/, '');
@@ -1137,7 +1185,7 @@ async function submitRow(sheet, item, dry) {
     }
     try {
       await fillField(page, f, String(v));
-      log(`  ✓ ${col} = "${String(v).substring(0, 40)}"`, 'info');
+      log(`  ✓ ${col}`, 'info');
     }
     catch (e) {
       const message = `kolom ${col}: ${e.message.split('\n')[0]}`;
@@ -1190,38 +1238,53 @@ async function submitRow(sheet, item, dry) {
 
 app.post('/api/run', async (req, res) => {
   const { sheet, from = 1, to = 9999, dryRun = true } = req.body;
-  if (S.running) return res.status(409).json({ ok: false, error: 'Masih berjalan' });
-  S.logged = await isLoginSuccessful();
-  if (!S.page || !S.logged || !S.data?.[sheet]) return res.status(400).json({ ok: false, error: 'Login ke iLogbook dan upload Excel dulu' });
-  const items = S.data[sheet].filter(r => r.row >= from && r.row <= to);
+  if (state().running) return res.status(409).json({ ok: false, error: 'Masih berjalan' });
+  state().logged = await isLoginSuccessful();
+  if (!state().page || !state().logged || !state().data?.[sheet]) return res.status(400).json({ ok: false, error: 'Login ke iLogbook dan upload Excel dulu' });
+  if (req.body.workbookId && req.body.workbookId !== state().workbookId) {
+    return res.status(409).json({ ok: false, error: 'Workbook berubah di tab lain. Perbarui workbook terlebih dahulu.' });
+  }
+  const items = state().data[sheet].filter(r => r.row >= from && r.row <= to);
+  if (!items.length) return res.status(400).json({ ok: false, error: 'Rentang tidak berisi data.' });
+  if (state().running) return res.status(409).json({ ok: false, error: 'Masih berjalan' });
+  const review = items.find(item => item.unmatched.length);
+  if (!dryRun && review) return res.status(400).json({ ok: false, error: `Baris ${review.row} memuat label di luar MASTER_ICD10. Periksa sebelum submit final.` });
   const bad = items.filter(r => r.errors.length);
   if (bad.length) return res.status(400).json({ ok: false, error: `${bad.length} baris belum valid (mis. baris ${bad[0].row}). Perbaiki Excel dulu.` });
   res.json({ ok: true, total: items.length });
-  S.running = true; S.stop = false;
-  const results = [['baris', 'status', 'pesan']];
-  log(`Mulai ${sheet}: ${items.length} baris ${dryRun ? '(SIMPAN SEBAGAI DRAF)' : '(SUBMIT FINAL)'}`);
-  for (const it of items) {
-    if (S.stop) { log('Dihentikan pengguna', 'warn'); break; }
-    try {
-      const message = await submitRow(sheet, it, dryRun);
-      const partialDraft = message.startsWith('DRAF TERSIMPAN DENGAN KOLOM GAGAL:');
-      log(`Baris ${it.row}: ${message}`, partialDraft ? 'warn' : 'ok');
-      results.push([it.row, partialDraft ? 'DRAF_SEBAGIAN' : 'OK', message]);
+  state().running = true; state().stop = false;
+  try {
+    const results = [['baris', 'status', 'pesan']];
+    log(`Mulai ${sheet}: ${items.length} baris ${dryRun ? '(SIMPAN SEBAGAI DRAF)' : '(SUBMIT FINAL)'}`);
+    for (const it of items) {
+      if (state().stop) { log('Dihentikan pengguna', 'warn'); break; }
+      try {
+        const message = await submitRow(sheet, it, dryRun);
+        const partialDraft = message.startsWith('DRAF TERSIMPAN DENGAN KOLOM GAGAL:');
+        log(`Baris ${it.row}: ${message}`, partialDraft ? 'warn' : 'ok');
+        results.push([it.row, partialDraft ? 'DRAF_SEBAGIAN' : 'OK', message]);
+      }
+      catch (e) { log(`Baris ${it.row} GAGAL: ${e.message}`, 'err'); results.push([it.row, 'GAGAL', e.message.replace(/[\r\n,]+/g, ' ')]); }
+      await state().page.waitForTimeout(CFG.delayMs || 2000);
     }
-    catch (e) { log(`Baris ${it.row} GAGAL: ${e.message}`, 'err'); results.push([it.row, 'GAGAL', e.message.replace(/[\r\n,]+/g, ' ')]); }
-    await S.page.waitForTimeout(CFG.delayMs || 2000);
+    const f = path.join(__dirname, 'output', `hasil-${sheet}-${Date.now()}.csv`);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, results.map(r => r.join(',')).join('\n'));
+    log(`Selesai. Ringkasan: ${f}`, 'ok');
+  } catch {
+    log('Otomasi dihentikan karena sesi atau penyimpanan tidak tersedia.', 'err');
+  } finally {
+    state().running = false;
+    state().last = Date.now();
   }
-  const f = path.join(__dirname, 'output', `hasil-${sheet}-${Date.now()}.csv`);
-  fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, results.map(r => r.join(',')).join('\n'));
-  log(`Selesai. Ringkasan: ${f}`, 'ok');
-  S.running = false;
 });
 
-app.post('/api/stop', (_, res) => { S.stop = true; res.json({ ok: true }); });
+app.post('/api/stop', (_, res) => { state().stop = true; res.json({ ok: true }); });
 app.get('/api/events', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' }); res.flushHeaders();
-  S.clients.push(res); req.on('close', () => { S.clients = S.clients.filter(c => c !== res); });
+  const session = state();
+  session.clients.push(res);
+  res.on('close', () => { session.clients = session.clients.filter(c => c !== res); });
 });
 
 const PORT = process.env.PORT || 3000;

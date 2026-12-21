@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 const workerScope = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void };
 
@@ -13,7 +14,50 @@ const REQUIRED: Record<string, string[]> = {
   PKM_UKM: ['kategori', 'tipe_kegiatan', 'tanggal_pelayanan', 'judul'],
 };
 
+let original: ArrayBuffer;
+const additions = new Map<string, Map<number, string[]>>();
+
+// Only replace cells inside the template's formatted rows. Rebuilding the whole
+// workbook with SheetJS discards dropdown validation and unhides helper columns.
+async function exportFile(book: XLSX.WorkBook): Promise<ArrayBuffer> {
+  if (!additions.size) return original.slice(0);
+  const fallback = () => XLSX.write(book, { type: 'array', bookType: 'xlsx', compression: true }) as ArrayBuffer;
+  if (new Uint8Array(original)[0] !== 80) return fallback();
+  const zip = await JSZip.loadAsync(original);
+  const meta = await zip.file('xl/workbook.xml')?.async('string');
+  const rels = await zip.file('xl/_rels/workbook.xml.rels')?.async('string');
+  for (const [name, rows] of additions) {
+    const tag = meta?.match(new RegExp(`<sheet [^>]*name="${name}"[^>]*>`))?.[0];
+    const id = tag?.match(/r:id="(rId\d+)"/)?.[1];
+    const target = id && rels?.match(new RegExp(`<Relationship [^>]*Id="${id}"[^>]*>`))?.[0].match(/Target="([^"]+)"/)?.[1];
+    if (!target) return fallback();
+    const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+    const xml = await zip.file(path)?.async('string');
+    if (!xml) return fallback();
+    let remaining = rows.size;
+    const updated = xml.replace(/<row\b[^>]* r="(\d+)"[^>]*>[\s\S]*?<\/row>/g, (line, index) => {
+      const values = rows.get(Number(index));
+      if (!values) return line;
+      let count = 0;
+      const result = line.replace(/<c r="([A-Z]+)\d+"([^>]*?) t="n"><\/c>/g, (cell: string, col: string, attrs: string) => {
+        const value = values[XLSX.utils.decode_col(col)];
+        if (!value) return cell;
+        count++;
+        const text = value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<c r="${col}${index}"${attrs} t="inlineStr"><is><t xml:space="preserve">${text}</t></is></c>`;
+      });
+      if (count === values.filter(Boolean).length) remaining--;
+      return result;
+    });
+    if (remaining) return fallback();
+    zip.file(path, updated);
+  }
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+}
+
 function load(buffer: ArrayBuffer) {
+  original = buffer;
+  additions.clear();
   workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
   const codebook: Record<string, string[]> = {};
   const codebookSheet = workbook.Sheets.CODEBOOK;
@@ -34,18 +78,18 @@ function load(buffer: ArrayBuffer) {
   for (const [field, label] of Object.entries(aliases)) if (codebook[label]) codebook[field] = codebook[label];
   const diagnoses = workbook.Sheets.MASTER_ICD10
     ? XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets.MASTER_ICD10, { header: 1, defval: '' })
-      .slice(1).map((row) => String(row[0] ?? '').trim()).filter(Boolean)
+      .slice(workbook.Sheets.MASTER_ICD10.A4?.v === 'Diagnosis' ? 4 : 1).map((row) => String(row[0] ?? '').trim()).filter(Boolean)
     : [];
   const sheets = Object.keys(REQUIRED).filter((name) => workbook?.Sheets[name]).map((name) => {
     const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook!.Sheets[name], { header: 1, defval: '' });
-    const headers = (rows[0] ?? []).map((header) => String(header ?? '').trim()).filter(Boolean);
-    const entries = rows.slice(1).filter((row) => headers.some((_, index) => String(row[index] ?? '').trim())).length;
-    return { name, headers, entries, required: REQUIRED[name] };
+    const headers = (rows[0] ?? []).map((header) => String(header ?? '').trim());
+    const entries = rows.slice(1).filter((row) => headers.some((key, index) => key && String(row[index] ?? '').trim())).length;
+    return { name, headers: headers.filter(Boolean), entries, required: REQUIRED[name] };
   });
   return { sheets, codebook, diagnoses };
 }
 
-self.onmessage = (event: MessageEvent<RequestMessage>) => {
+self.onmessage = async (event: MessageEvent<RequestMessage>) => {
   const { id } = event.data;
   try {
     if (event.data.type === 'load') {
@@ -62,19 +106,27 @@ self.onmessage = (event: MessageEvent<RequestMessage>) => {
       if (!headers.length) throw new Error('Header sheet kosong.');
       const missing = REQUIRED[sheet].filter((key) => !String(row[key] ?? '').trim());
       if (missing.length) throw new Error(`Field wajib belum terisi: ${missing.join(', ')}.`);
+      const date = row.tanggal_pelayanan;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+        throw new Error('Tanggal pelayanan harus valid dalam format YYYY-MM-DD.');
+      }
       const output = headers.map((header) => row[header] ?? '');
       let lastDataRow = 0;
       rows.slice(1).forEach((values, index) => {
         if (headers.some((header, column) => header && String(values[column] ?? '').trim())) lastDataRow = index + 1;
       });
-      XLSX.utils.sheet_add_aoa(ws, [output], { origin: lastDataRow + 1 });
+      if (!additions.has(sheet)) additions.set(sheet, new Map());
+      additions.get(sheet)!.set(lastDataRow + 2, output);
+      output.forEach((value, c) => {
+        if (value) ws[XLSX.utils.encode_cell({ r: lastDataRow + 1, c })] = { t: 's', v: value };
+      });
+      const range = XLSX.utils.decode_range(ws['!ref']!);
+      range.e.r = Math.max(range.e.r, lastDataRow + 1);
+      ws['!ref'] = XLSX.utils.encode_range(range);
       self.postMessage({ id, ok: true, result: { message: 'Draft ditambahkan ke workbook.' } });
       return;
     }
-    const written = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer | Uint8Array;
-    const data = written instanceof ArrayBuffer
-      ? written
-      : written.buffer.slice(written.byteOffset, written.byteOffset + written.byteLength) as ArrayBuffer;
+    const data = await exportFile(workbook);
     workerScope.postMessage({ id, ok: true, result: data }, [data]);
   } catch (error) {
     self.postMessage({ id, ok: false, error: error instanceof Error ? error.message : 'Pemrosesan workbook gagal.' });

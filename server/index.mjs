@@ -23,6 +23,7 @@ const MAX_BG_BYTES = 20 * 1024 * 1024;
 const MAX_OCR_BYTES = 1024 * 1024;
 const MAX_CONVERT_BYTES = 50 * 1024 * 1024;
 const MIME_TYPES = {
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.avif': 'image/avif', '.css': 'text/css; charset=utf-8', '.gif': 'image/gif',
   '.html': 'text/html; charset=utf-8', '.ico': 'image/x-icon', '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -591,6 +592,7 @@ async function serveStatic(request, response) {
     if (info.isDirectory()) filePath = resolve(filePath, 'index.html');
     await stat(filePath);
   } catch {
+    if (pathname.startsWith('/templates/')) return json(response, 404, { error: 'Template tidak ditemukan.' });
     if (pathname.startsWith('/assets/')) return json(response, 404, { error: 'Aset tidak ditemukan. Muat ulang halaman untuk mengambil versi terbaru.' });
     if (/^\/workbox-[^/]+\.js$/.test(pathname)) return json(response, 404, { error: 'Service worker asset tidak ditemukan.' });
     if (/^\/sw-v\d+\.js$/.test(pathname)) {
@@ -609,6 +611,7 @@ async function serveStatic(request, response) {
     const serviceWorkerAsset = /^\/(?:sw[^/]*\.js|registerSW\.js|workbox-[^/]+\.js)$/.test(pathname);
     const manifestAsset = pathname === '/manifest.webmanifest';
     response.writeHead(200, {
+      ...(pathname === '/templates/ilogbook/TEMPLATE_iLOGBOOK.xlsx' ? { 'Content-Disposition': 'attachment; filename="TEMPLATE_iLOGBOOK.xlsx"' } : {}),
       'Content-Type': MIME_TYPES[extension] ?? 'application/octet-stream',
       'Cache-Control': workerAsset ? 'no-store' : filePath.endsWith('index.html') || serviceWorkerAsset || manifestAsset
         ? 'no-cache, no-store, must-revalidate'
