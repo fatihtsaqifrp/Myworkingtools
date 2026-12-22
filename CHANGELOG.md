@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `673de84` · `v1.0.58.69` — fix(ilogbook): target calendar icon and diagnosis panels and verify UKP referral choices
 - 2026-12-22 · `02b1efc` · `v1.0.58.67` — feat(ilogbook): process multiple patient notes with per-note budgets and batch Excel review
 - 2026-12-22 · `2346df9` · `v1.0.58.65` — feat(ilogbook): show all five automation targets before workbook entry
 - 2026-12-22 · `17c6e09` · `v1.0.58.63` — fix(ilogbook): commit calendar dates and verify separate diagnosis searches
