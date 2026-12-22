@@ -244,6 +244,10 @@ void (async () => {
       );
     let dateMatches;
     function dateControl(f) {
+      const calendars = all('button[type=button]').filter(
+        (button) => button.querySelector('span.bg-calendar') && !button.hasAttribute('data-headlessui-focus-guard'),
+      );
+      if (calendars.length === 1) return calendars[0];
       const named = input('tanggal_pelayanan', f);
       if (named) return named;
       const labels = all('label,span,p,div').filter((el) => /^tanggal pelayanan\s*\*?$/.test(norm(el.textContent)));
@@ -328,6 +332,8 @@ void (async () => {
     }
     function diagnosisField(key) {
       const named = '.options-multi-' + key;
+      const exact = all(named);
+      if (exact.length) return one(exact);
       const title = key === 'diagnosis' ? /^diagnosis(\s*\/\s*masalah)?$/ : /^diagnosis banding$/;
       const label = one(
         all('label,span,p,div,strong').filter(
@@ -359,30 +365,40 @@ void (async () => {
         ),
       );
       if (!box && !direct) return fail('menu diagnosis tidak ditemukan');
-      const scope = box || direct.parentElement;
+      const scope = () => (box ? diagnosisField(key) || box : direct.parentElement);
       const parts = value
         .split(';')
         .map((x) => x.trim())
         .filter(Boolean);
       if (!parts.length || new Set(parts.map(norm)).size !== parts.length) return fail('periksa label kosong atau ganda');
-      const searchBox = () => (box ? one(all('input[placeholder="search" i],input[type=search]', scope)) : direct);
-      const trigger = () => {
-        const triggers = all('button,[role=combobox],[role=button],span,p,div', scope).filter(
-          (el) => norm(el.textContent) === 'pilih diagnosis',
-        );
-        return (
-          one(triggers.filter((el) => !triggers.some((child) => child !== el && el.contains(child)))) ||
-          one(all('button[aria-expanded],[role=combobox]', scope)) ||
-          one(all('.options-multi-' + key, scope)) ||
-          box
-        );
-      };
-      if (all('[aria-selected=true],.chip,.tag', scope).length || direct?.value) return fail('kolom sudah berisi pilihan');
+      const searchBox = () => (box ? one(all('input[placeholder="search" i],input[type=search]', scope() || box)) : direct);
+      async function openSearch() {
+        if (searchBox()) return searchBox();
+        const root = scope();
+        if (!root) return;
+        root.scrollIntoView({ block: 'center' });
+        const header = root.querySelector(':scope > .flex.flex-wrap') || root.querySelector('.bg-arrow-down')?.parentElement;
+        const targets = [
+          header,
+          root.matches('.options-multi-' + key) ? root : null,
+          one(all('button,[role=combobox],[role=button]', root).filter((el) => norm(el.textContent) === 'pilih diagnosis')),
+          root.querySelector('.bg-arrow-down'),
+        ];
+        for (const target of new Set(targets.filter(Boolean))) {
+          if (!active() || !visible(target) || !target.isConnected) continue;
+          if (searchBox()) return searchBox();
+          if (!safeClick(target)) continue;
+          const search = await find(searchBox, 1200);
+          if (search) return search;
+        }
+        return find(searchBox, 1500);
+      }
+      if (all('[aria-selected=true],.chip,.tag', scope()).length || direct?.value) return fail('kolom sudah berisi pilihan');
       const clicked = new Set();
       const selected = (part) => {
-        if (!box && norm(direct.value) === norm(part) && !all('[role=option],li', scope).length) return true;
+        if (!box && norm(direct.value) === norm(part) && !all('[role=option],li', scope()).length) return true;
         const search = searchBox();
-        return all('span,div,p,button,li,[aria-selected=true]', scope).some(
+        return all('span,div,p,button,li,[aria-selected=true]', scope()).some(
           (el) =>
             norm(el.innerText) === norm(part) &&
             (el.getAttribute('aria-selected') === 'true' ||
@@ -392,8 +408,7 @@ void (async () => {
         );
       };
       for (const part of parts) {
-        if (!searchBox() && !safeClick(trigger())) return fail('menu tidak bisa dibuka');
-        const search = await find(searchBox, 4000);
+        const search = await openSearch();
         if (!search) return fail('kotak pencarian tidak muncul');
         search.focus();
         if (search.value && !parts.includes(search.value)) return fail('pencarian sudah terisi');
@@ -410,8 +425,11 @@ void (async () => {
         }
         await wait(300);
         const option = await find(() => {
-          const list = document.getElementById(search.getAttribute('aria-controls')) || scope;
-          const matches = all('[role=option],li,.cursor-pointer,[role=listbox] > *', list).filter(
+          const results = search.nextElementSibling;
+          const list =
+            document.getElementById(search.getAttribute('aria-controls')) ||
+            (results?.classList.contains('overflow-y-auto') ? results : scope());
+          const matches = all('[role=option],li,.cursor-pointer,[role=listbox] > *,.overflow-y-auto > div', list).filter(
             (el) =>
               norm(el.textContent) === norm(part) && !el.closest('[aria-disabled=true],[aria-selected=true],.chip,.tag'),
           );
@@ -430,7 +448,49 @@ void (async () => {
       diagnosisChecks.push(() => parts.every(selected));
       return true;
     }
+    let referralMatches;
+    async function referral(value) {
+      const meaning = (text) => {
+        const key = norm(text).replace(/[-_]+/g, ' ');
+        if (['rujuk', 'dirujuk', 'ya', 'true', '1'].includes(key)) return true;
+        if (['tidak rujuk', 'tidak dirujuk', 'tidak', 'false', '0'].includes(key)) return false;
+      };
+      const wanted = meaning(value);
+      if (wanted === undefined) return fail('isi Rujuk atau Tidak rujuk di Excel');
+      const controls = () => {
+        const matches = [];
+        for (const radio of document.querySelectorAll('input[type=radio],[role=radio]')) {
+          const labels = [...(radio.labels || []), radio.closest('label')].filter(visible);
+          const label = labels[0];
+          if (!visible(radio) && !label) continue;
+          const text = norm(label?.innerText || radio.getAttribute('aria-label') || radio.innerText);
+          const named = /rujuk|referral/i.test(radio.name || radio.getAttribute('name') || '');
+          if (!named && !/^(tidak )?(di)?rujuk$/.test(text)) continue;
+          const choices = [meaning(text), named ? meaning(radio.value) : undefined].filter((v) => v !== undefined);
+          if (new Set(choices).size > 1) return [];
+          const state = choices[0] ?? (named ? meaning(radio.id) : undefined);
+          if (state !== undefined)
+            matches.push({ radio, label, state, checked: radio.checked ?? radio.getAttribute('aria-checked') === 'true' });
+        }
+        return matches;
+      };
+      const readChoice = () => one(controls().filter((c) => c.state === wanted));
+      const choice = await find(readChoice);
+      if (!choice) return fail('pilihan rujukan tidak ditemukan atau ambigu');
+      referralMatches = () => !!readChoice()?.checked && controls().every((c) => !c.checked || c.state === wanted);
+      if (referralMatches()) return true;
+      if (!automatic && controls().some((c) => c.checked)) return fail('status yang sudah dipilih berbeda');
+      if (
+        choice.radio.disabled ||
+        choice.radio.getAttribute('aria-disabled') === 'true' ||
+        !safeClick(choice.label || choice.radio)
+      )
+        return fail('pilihan rujukan tidak aktif');
+      await wait(180);
+      return !!(await find(referralMatches)) || fail('pilihan rujukan belum terkonfirmasi');
+    }
     async function fill(key, f, value) {
+      if (key === 'status_rujukan') return referral(value);
       const el = input(key, f);
       if (el?.matches('select')) {
         const match = one([...el.options].filter((o) => !o.disabled && norm(o.text) === norm(value)));
@@ -468,7 +528,7 @@ void (async () => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return fail('gunakan format DD/MM/YYYY atau YYYY-MM-DD');
         if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)
           return fail('tanggal tidak valid');
-        const control = dateControl(f);
+        const control = await find(() => dateControl(f), 2500);
         if (!control) return fail('tombol kalender tidak ditemukan');
         const expected = control.type === 'date' ? value : displayDate(value);
         dateMatches = () => dateText(control.isConnected && visible(control) ? control : dateControl(f)) === expected;
@@ -511,6 +571,10 @@ void (async () => {
     for (const [key, f] of Object.entries(fields)) {
       if (!active()) return;
       const value = row[key];
+      if (key === 'status_rujukan' && automatic && (!value?.trim() || value.trim() === '-')) {
+        skipped.push('status_rujukan (pilih Rujuk atau Tidak rujuk)');
+        continue;
+      }
       if (typeof value !== 'string' || !value.trim() || value === '-') continue;
       reason = '';
       try {
@@ -521,7 +585,7 @@ void (async () => {
       }
       await wait(70);
     }
-    if (active()) return { count, skipped, identity, dateMatches, diagnosisChecks };
+    if (active()) return { count, skipped, identity, dateMatches, diagnosisChecks, referralMatches };
   }
 
   // Keep the queue only in the initiating tab. A fresh form is opened in the
@@ -761,6 +825,7 @@ void (async () => {
           if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
             throw Error('Identitas formulir tidak cocok.');
           if (!result.diagnosisChecks.every((check) => check())) throw Error('Pilihan diagnosis berubah. Periksa kembali.');
+          if (fields.status_rujukan && !result.referralMatches?.()) throw Error('Status rujukan berubah sebelum disimpan.');
           if (!result.dateMatches?.()) throw Error('Tanggal pelayanan tidak sesuai Excel.');
           const buttons = () => [...doc.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled);
           const draft = buttons().filter((b) => /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()));

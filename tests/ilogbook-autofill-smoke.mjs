@@ -127,6 +127,26 @@ try {
     assert.equal(await form.locator('.vc-day-content').getAttribute('data-picked'), 'yes');
   }
   console.log('Simulated date picker passed on all four other forms');
+  await form.goto(target);
+  for (const [status, id] of [
+    ['Rujuk', 'yes'],
+    ['Tidak rujuk', 'no'],
+  ]) {
+    await form.setContent(`<input placeholder="Rekam Medis">
+      <input hidden type="radio" name="other" id="yes"><label for="yes">Rujuk</label>
+      <input hidden type="radio" name="other" id="no"><label for="no">Tidak rujuk</label>`);
+    const reply = await run(JSON.stringify({ ...packet, row: { no_rekam_medis: '001', status_rujukan: status } }));
+    assert.match(reply, /2 isian/);
+    assert.equal(await form.locator('input:checked').getAttribute('id'), id);
+  }
+  await form.setContent(
+    `<input placeholder="Rekam Medis"><label><input type="radio" name="rujukan" value="true" onclick="return false">Rujuk</label>`,
+  );
+  assert.match(
+    await run(JSON.stringify({ ...packet, row: { no_rekam_medis: '001', status_rujukan: 'Rujuk' } })),
+    /belum terkonfirmasi/,
+  );
+  console.log('Referral labels, both choices and rejected clicks passed');
   await form.goto('https://example.invalid/peserta/ukpAdd?typeStase=RS');
   assert.match(await run(text), /Login lalu/);
   console.log('Autofill OK, no submit, wrong form, stale data, different record and foreign origin rejected');

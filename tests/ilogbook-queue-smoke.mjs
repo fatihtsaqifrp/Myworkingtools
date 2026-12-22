@@ -11,8 +11,13 @@ try {
     no_rekam_medis: '000011',
     diagnosis: 'Alpha',
     diagnosis_banding: 'Beta',
+    status_rujukan: 'Rujuk',
   };
-  XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022' }, row]), 'RS_UKP');
+  XLSX.utils.book_append_sheet(
+    file,
+    XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022', status_rujukan: '' }, row]),
+    'RS_UKP',
+  );
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([{ ...row, no_rekam_medis: '000033' }]), 'PKM_UKP');
   for (const name of ['RS_TM', 'PKM_TM']) {
     const tm = {
@@ -50,12 +55,20 @@ try {
   await click('Alternatif · Salin antrean manual');
   const bookmark = await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).getAttribute('href');
   await click('Salin antrean · 3 baris');
+  const referral = web.getByLabel('Status rujukan baris 3');
+  await referral.waitFor();
+  assert.equal(await referral.inputValue(), '');
+  await referral.selectOption({ label: 'Tidak rujuk' });
+  await click('Salin antrean · 3 baris');
   await web.getByText(/Periksa duplikat/).waitFor();
   await web.getByLabel('Sampai baris').selectOption('3');
   await click('Salin antrean · 2 baris');
   await web.getByText(/2 baris disalin/).waitFor();
   const packet = await web.evaluate(() => navigator.clipboard.readText());
-  assert.equal(JSON.parse(packet).items.length, 2);
+  assert.deepEqual(
+    JSON.parse(packet).items.map((i) => i.row.status_rujukan),
+    ['Rujuk', 'Tidak rujuk'],
+  );
 
   // Intercept all navigation before opening the mock official form, including popups.
   const fake = await browser.newContext({ serviceWorkers: 'block' });
@@ -65,18 +78,18 @@ try {
   const dropdown = (key, title) => `
     <div><label>${title}</label>
       <div class="options-multi-${key}">
-        <button type="button" onclick="this.nextElementSibling.hidden=false">Pilih diagnosis</button>
-        <div hidden><input placeholder="search" onkeyup="if(event.key==='Enter')setTimeout(()=>this.nextElementSibling.hidden=false,450)">
-        <div hidden><div class="cursor-pointer" onclick="record('WRONG')">Alpha other</div>
+        <div class="flex flex-wrap relative" onclick="if(event.target===this)this.nextElementSibling.hidden=false"><div class="mb-2">Pilih diagnosis</div><div class="bg-arrow-down"></div></div>
+        <div class="absolute" hidden><div><input placeholder="search" onkeyup="if(event.key==='Enter')setTimeout(()=>this.nextElementSibling.hidden=false,450)">
+        <div class="overflow-y-auto" hidden><div class="cursor-pointer" onclick="record('WRONG')">Alpha other</div>
         ${
           scenario === 'similar' && key === 'diagnosis_banding'
             ? ''
             : `<div class="cursor-pointer" onclick="
-        const panel=this.parentElement.parentElement;
+        const panel=this.parentElement.parentElement.parentElement;
         ${scenario === 'ignored' && key === 'diagnosis' ? '' : 'panel.previousElementSibling.textContent=this.textContent;'}
         panel.hidden=true">${key === 'diagnosis' ? 'Alpha' : 'Beta'}</div>`
         }
-        </div></div>
+        </div></div></div>
       </div>
     </div>`;
   const simulate = (r) =>
@@ -87,18 +100,24 @@ try {
     ${r.request().url().includes('ukmAdd') ? '<input placeholder="Masukkan judul"><select name="kategori"><option value=""></option><option>Tes</option></select><select name="tipe_kegiatan"><option value=""></option><option>Demo</option></select>' : ''}
     <input placeholder="Masukkan no. Rekam Medis">
     ${r.request().url().includes('medicalTreatmentAdd') ? '<input placeholder="Masukkan nama DPJP"><input placeholder="Contoh: Agus Salim Drian, ditulis ASD"><select name="tindakan_medis"><option value=""></option><option>Simulasi</option></select>' : ''}
-    <div><label>Tanggal pelayanan</label>
-    <button id="date" type="button" onclick="document.querySelector('section').hidden=false">22/12/2026</button></div>
+    <h4>Tanggal pelayanan</h4>
+    <div><button id="date" type="button" onclick="document.querySelector('section').hidden=false"><span class="bg-calendar" aria-hidden="true"></span><span>22/12/2026</span></button><button type="button" data-headlessui-focus-guard="true" aria-hidden="true"></button></div>
     <section hidden><div class="vc-title">Desember 2026</div>
     <button type="button" class="vc-arrow vc-prev" onclick="document.querySelector('.vc-title').textContent='November 2026'">Prev</button>
       <div class="vc-day id-2026-11-01"><button type="button" class="vc-day-content"
-      onclick="document.body.onmousedown=()=>{document.querySelector('#date').textContent='${scenario === 'wrongDate' ? '02/11/2026' : '01/11/2026'}'; document.querySelector('section').hidden=true;document.body.onmousedown=null}">1</button></div>
+      onclick="document.body.onmousedown=()=>{document.querySelector('#date span:last-child').textContent='${scenario === 'wrongDate' ? '02/11/2026' : '01/11/2026'}'; document.querySelector('section').hidden=true;document.body.onmousedown=null}">1</button></div>
     </section>
     <select name="jenis_tindakan"><option value="">Pilih</option><option>Medik</option></select>
     ${scenario === 'missing' ? '' : dropdown('diagnosis', 'Diagnosis / masalah')}
     ${dropdown('diagnosis_banding', 'Diagnosis Banding')}
+    ${
+      r.request().url().includes('ukpAdd')
+        ? `<label><input type="radio" hidden name="rujukan" value="true">Rujuk</label>
+    <label><input type="radio" hidden checked name="rujukan" value="false">Tidak rujuk</label>`
+        : ''
+    }
     <button type="button" onclick="record('FINAL')">Kirim Data</button>
-    <button type="button" onclick="document.querySelector('dialog').showModal()">Simpan Sebagai Draf</button>
+    <button type="button" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('dialog').showModal()">Simpan Sebagai Draf</button>
     <dialog role="dialog">Apakah Anda yakin menyimpan draf?
       <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
     </dialog>

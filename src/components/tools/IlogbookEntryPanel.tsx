@@ -45,6 +45,8 @@ function DraftQueue({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [fallback, setFallback] = useState('');
+  const [missingReferrals, setMissingReferrals] = useState<number[]>([]);
+  const [referrals, setReferrals] = useState<Record<number, string>>({});
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -68,6 +70,15 @@ function DraftQueue({
         const row = await read(sheet.name, number);
         if (!mounted.current) return;
         entries.push({ number, row });
+      }
+      if (sheet.name.endsWith('_UKP')) {
+        const missing = entries.filter(({ row }) => !row.status_rujukan?.trim() || row.status_rujukan.trim() === '-');
+        setMissingReferrals(missing.map((e) => e.number));
+        if (missing.some((e) => !referrals[e.number])) {
+          setMessage('Lengkapi status rujukan di bawah, lalu tekan tombol yang sama lagi.');
+          return;
+        }
+        for (const entry of missing) entry.row = { ...entry.row, status_rujukan: referrals[entry.number] };
       }
       const text = draftPacket(sheet.name, sheet.required, entries);
       if (direct) {
@@ -104,6 +115,7 @@ function DraftQueue({
               value={value}
               onChange={(e) => {
                 set(+e.target.value);
+                setMissingReferrals([]);
                 setMessage('');
                 setFallback('');
               }}
@@ -132,6 +144,34 @@ function DraftQueue({
             ? 'Biarkan iLogbook di Beranda. Menu dan formulir dibuka otomatis. Hanya draf yang disimpan.'
             : 'Klik bookmark di Beranda iLogbook untuk mengaktifkan penyimpanan.'}
         </p>
+      )}
+      {missingReferrals.length > 0 && (
+        <fieldset disabled={busy || link.busy} className="space-y-2 rounded-xl bg-amber-50 p-3">
+          <h3 className="font-semibold">Status rujukan kosong di Excel</h3>
+          <p className="text-xs">
+            Pilih sesuai catatan masing-masing pasien. Pilihan ini hanya berlaku untuk antrean di panel ini dan tidak
+            mengubah Excel.
+          </p>
+          {missingReferrals.map((number) => (
+            <label key={number} className="flex flex-wrap items-center justify-between gap-2">
+              Baris {number}
+              <select
+                className={button}
+                aria-label={'Status rujukan baris ' + number}
+                value={referrals[number] || ''}
+                onChange={(e) => {
+                  setReferrals({ ...referrals, [number]: e.target.value });
+                  setMessage('');
+                  setFallback('');
+                }}
+              >
+                <option value="">Pilih status</option>
+                <option>Rujuk</option>
+                <option>Tidak rujuk</option>
+              </select>
+            </label>
+          ))}
+        </fieldset>
       )}
       {link.running && (
         <button className={button} onClick={link.stop}>
