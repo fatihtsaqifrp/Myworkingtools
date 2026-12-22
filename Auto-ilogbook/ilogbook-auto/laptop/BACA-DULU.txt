@@ -1,0 +1,14 @@
+iLogbook Laptop | Fatih Working Tools
+
+1. Pasang Node.js LTS versi 22 atau lebih baru (https://nodejs.org/) dan Google Chrome atau Microsoft Edge.
+2. Ekstrak seluruh ZIP ke folder sendiri. Windows: jalankan Mulai.cmd. macOS: jalankan Mulai.command.
+   Alternatif untuk Windows, macOS dan Linux: buka terminal di folder hasil ekstraksi dan jalankan node start.cjs
+3. Pertama kali, tunggu npm mengunduh dependensi. Jangan tutup terminal. Panel terbuka di browser.
+4. Klik Buka iLogbook resmi. Login dan isi CAPTCHA di situs Kemenkes, lalu kembali ke panel.
+5. Pilih file Excel yang sudah diisi. Periksa sheet dan nomor baris. Coba satu baris sebagai draf dan cek hasilnya di situs resmi.
+6. Selesaikan pekerjaan sebelum menutup panel. Gunakan tombol tutup sesi, lalu tutup browser aplikasi.
+   Jika koneksi putus, periksa situs resmi sebelum menjalankan kembali agar tidak membuat duplikat.
+
+Panel ini memakai sesi browser terpisah dan koneksi laptop. Tidak diperlukan kata sandi di Fatih Working Tools.
+Mode draf menulis ke akun iLogbook. Jangan menjalankan submit final sebelum memeriksa data.
+Workbook disimpan di memori selama sesi. Folder output berisi laporan proses. Simpan perangkat dan laporan secara pribadi.

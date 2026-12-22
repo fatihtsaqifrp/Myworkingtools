@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Laptop,
   Plus,
   AlertTriangle,
   CheckCircle2,
@@ -9,17 +10,13 @@ import {
   LoaderCircle,
   Sparkles,
   Upload,
-  Play,
-  Square,
-  RefreshCw,
 } from 'lucide-react';
-import { readTable, mapDraft, unknownLabels, readIlogbookResponse } from '../../utils/ilogbook';
+import { readTable, mapDraft, unknownLabels } from '../../utils/ilogbook';
 import { requestAi } from '../../utils/ai-request';
 
 type SheetInfo = { name: string; headers: string[]; entries: number; required: string[] };
 type WorkerReply = { id: number; ok: boolean; result?: unknown; error?: string };
 type Draft = Record<string, string>;
-type AutomationSummary = Record<string, { total: number; invalid: number; lastRow?: number; needsReview?: number[] }>;
 
 const templateUrl = '/templates/ilogbook/TEMPLATE_iLOGBOOK.xlsx';
 async function fetchTemplate(signal?: AbortSignal) {
@@ -197,37 +194,18 @@ export function IlogbookHealthTool() {
   const fileInput = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
-  const [authBusy, setAuthBusy] = useState(false);
   const total = sheets.reduce((n, item) => n + item.entries, 0);
 
   function go(next: Step) {
     setTab(next);
     setError('');
     setStatus('');
-    setAutomationError('');
     requestAnimationFrame(() => {
       top.current?.focus({ preventScroll: true });
       top.current?.scrollIntoView({ block: 'start' });
     });
   }
-  const workbookId = useRef('');
-  const [automationReady, setAutomationReady] = useState(false);
-  const [automationUploading, setAutomationUploading] = useState(false);
-  const [automationSummary, setAutomationSummary] = useState<AutomationSummary | null>(null);
-  const [automationSheet, setAutomationSheet] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [captcha, setCaptcha] = useState('');
-  const [captchaImage, setCaptchaImage] = useState('');
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [automationBusy, setAutomationBusy] = useState(false);
-  const [dryRun, setDryRun] = useState(true);
-  const [fromRow, setFromRow] = useState(2);
-  const [toRow, setToRow] = useState(9999);
-  const [automationLogs, setAutomationLogs] = useState<string[]>([]);
-  const [automationError, setAutomationError] = useState('');
-  const locked = loading || busy || automationBusy || automationUploading || authBusy;
-  const keepAliveRef = useRef<number | null>(null);
+  const locked = loading || busy;
 
   useEffect(() => {
     const worker = new Worker(new URL('../../workers/ilogbook.worker.ts', import.meta.url), { type: 'module' });
@@ -281,13 +259,7 @@ export function IlogbookHealthTool() {
       setDiagnoses(result.diagnoses);
       const populated = result.sheets.find((item) => item.entries);
       setSheet((populated ?? result.sheets[0]).name);
-      setDryRun(true);
-      setFromRow(2);
-      setToRow(9999);
-      setAutomationLogs([]);
       if (populated) go('review');
-      setAutomationReady(false);
-      setAutomationSummary(null);
       setStatus('');
       return true;
     } catch (cause) {
@@ -316,219 +288,6 @@ export function IlogbookHealthTool() {
       });
     return () => controller.abort();
   }, []);
-
-  const sessionRequest = useRef<Promise<void> | null>(null);
-  function checkSession() {
-    if (!sessionRequest.current)
-      sessionRequest.current = fetch('/api/ilogbook/login/status', { cache: 'no-store' })
-        .then(async (response) => {
-          const result = await readIlogbookResponse(response);
-          if (!response.ok || !result.ok) throw new Error(result.error || 'Server otomasi belum siap. Coba lagi.');
-          setLoggedIn(Boolean(result.logged));
-          if (automationReady) setAutomationBusy(Boolean(result.running));
-        })
-        .finally(() => {
-          sessionRequest.current = null;
-        });
-    return sessionRequest.current;
-  }
-
-  const uploadAutomationWorkbook = async () => {
-    setAutomationError('');
-    setAutomationUploading(true);
-    try {
-      await checkSession();
-      const data = (await workerCall({ type: 'export' })) as ArrayBuffer;
-      const form = new FormData();
-      form.append(
-        'file',
-        new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-        fileName || 'TEMPLATE_iLOGBOOK.xlsx',
-      );
-      const response = await fetch('/api/ilogbook/upload', { method: 'POST', body: form });
-      const result = await readIlogbookResponse(response);
-      if (!response.ok || result.ok === false) throw new Error(result.error || 'Workbook gagal disiapkan untuk otomasi.');
-      const summary = (result.summary || result) as AutomationSummary;
-      workbookId.current = result.workbookId;
-      const target = summary[sheet]?.total ? sheet : Object.keys(summary).find((name) => summary[name]?.total);
-      if (!target) throw new Error('Workbook tidak berisi baris untuk otomasi.');
-      setAutomationSummary(summary);
-      setAutomationSheet(target);
-      setDryRun(true);
-      setFromRow(2);
-      setToRow(summary[target].lastRow ?? 9999);
-      setAutomationReady(true);
-      setAutomationLogs((current) => [`Workbook ${fileName || 'iLogbook'} siap diotomasi.`, ...current].slice(0, 80));
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Workbook gagal diunggah.');
-    } finally {
-      setAutomationUploading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (tab !== 'automation' || !automationReady) return;
-    let closed = false;
-    let events: EventSource | undefined;
-    void checkSession()
-      .then(() => {
-        if (closed) return;
-        events = new EventSource('/api/ilogbook/events');
-        events.onmessage = (event) => {
-          try {
-            const payload = JSON.parse(event.data) as {
-              message?: string;
-              log?: string;
-              type?: string;
-              text?: string;
-              msg?: string;
-              t?: string;
-            };
-            const line =
-              [payload.t, payload.message || payload.log || payload.text || payload.msg].filter(Boolean).join(' · ') ||
-              event.data;
-            setAutomationLogs((current) => [line, ...current].slice(0, 80));
-            if (/selesai|dihentikan/i.test(line)) {
-              setAutomationBusy(false);
-              if (keepAliveRef.current) window.clearInterval(keepAliveRef.current);
-              keepAliveRef.current = null;
-            }
-          } catch {
-            setAutomationLogs((current) => [event.data, ...current].slice(0, 80));
-          }
-        };
-      })
-      .catch((cause) => setAutomationError(cause.message));
-    return () => {
-      closed = true;
-      events?.close();
-      if (keepAliveRef.current) window.clearInterval(keepAliveRef.current);
-      keepAliveRef.current = null;
-    };
-  }, [tab, automationReady]);
-
-  const automationPost = async (path: string, body: Record<string, unknown> = {}) => {
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const result = await readIlogbookResponse(response);
-    if (!response.ok || result.ok === false) throw new Error(result.error || 'Permintaan otomasi gagal.');
-    return result;
-  };
-
-  const logout = async () => {
-    try {
-      await automationPost('/api/ilogbook/logout');
-      go('review');
-      setLoggedIn(false);
-      setAutomationReady(false);
-      setAutomationSummary(null);
-      setAutomationLogs([]);
-      setUsername('');
-      setPassword('');
-      setCaptcha('');
-      setCaptchaImage('');
-      setStatus('Sesi Render dihapus. Workbook lokal masih tersedia.');
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Gagal menghapus sesi.');
-    }
-  };
-
-  const requestCaptcha = async (refresh = false) => {
-    if (authBusy) return;
-    setAuthBusy(true);
-    setAutomationError('');
-    setCaptcha('');
-    setCaptchaImage('');
-    try {
-      const response = await fetch('/api/ilogbook/login/' + (refresh ? 'captcha-refresh' : 'start'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-        signal: AbortSignal.timeout(40000),
-      });
-      const result = await readIlogbookResponse(response);
-      if (result.code === 'ILOGBOOK_ACCESS_DENIED') setPassword('');
-      if (!response.ok || !result?.captcha) {
-        throw new Error(result?.error || `Server belum mengirim CAPTCHA (HTTP ${response.status}). Coba lagi.`);
-      }
-      setCaptchaImage(result.captcha);
-    } catch (cause) {
-      setAutomationError(
-        cause instanceof Error && cause.name === 'TimeoutError'
-          ? 'Render belum merespons dalam 40 detik. Klik Ambil CAPTCHA lagi.'
-          : cause instanceof Error
-            ? cause.message
-            : 'CAPTCHA gagal dimuat.',
-      );
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-  const submitCaptcha = async () => {
-    if (authBusy || !username.trim() || !password || !captcha.trim()) return;
-    setAuthBusy(true);
-    setAutomationError('');
-    try {
-      const response = await fetch('/api/ilogbook/login/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password, captcha: captcha.trim() }),
-      });
-      setCaptcha('');
-      setCaptchaImage('');
-      const result = await readIlogbookResponse(response);
-      setCaptchaImage(result.captcha || '');
-      if (!response.ok || result.ok === false) throw new Error(result.error || 'Verifikasi captcha gagal.');
-      setLoggedIn(true);
-      setPassword('');
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Verifikasi captcha gagal.');
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-  const runAutomation = async () => {
-    if (!automationSheet || !loggedIn || authBusy) return;
-    if (
-      !window.confirm(
-        `${automationSheet} · baris ${fromRow}–${toRow}\n${dryRun ? 'Simpan sebagai draf di iLogbook?' : 'Kirim final ke iLogbook?'}`,
-      )
-    )
-      return;
-    if (authBusy) return;
-    setAuthBusy(true);
-    setAutomationError('');
-    try {
-      const result = await automationPost('/api/ilogbook/run', {
-        workbookId: workbookId.current,
-        sheet: automationSheet,
-        from: fromRow,
-        to: toRow,
-        dryRun,
-      });
-      setAutomationBusy(true);
-      setAutomationLogs((current) => [`Otomasi dimulai (${result.total ?? 'baris'} baris).`, ...current].slice(0, 80));
-      keepAliveRef.current = window.setInterval(() => {
-        void fetch('/api/health').catch(() => {});
-      }, 180000);
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Otomasi gagal dimulai.');
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-  const stopAutomation = async () => {
-    try {
-      await automationPost('/api/ilogbook/stop');
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Otomasi tidak dapat dihentikan.');
-      return;
-    }
-    setAutomationLogs((current) => ['Menunggu baris aktif selesai…', ...current]);
-  };
 
   const generateDraft = async () => {
     const selected = sheets.find((item) => item.name === sheet);
@@ -589,7 +348,6 @@ export function IlogbookHealthTool() {
     try {
       await workerCall({ type: 'append', sheet, row: draft });
       setSheets((current) => current.map((item) => (item.name === sheet ? { ...item, entries: item.entries + 1 } : item)));
-      setAutomationReady(false);
       setDraft(null);
       setConsent(false);
       setNote('');
@@ -615,15 +373,10 @@ export function IlogbookHealthTool() {
     }
   };
 
-  const reviewRows = automationSummary?.[automationSheet]?.needsReview?.filter((n) => n >= fromRow && n <= toRow) ?? [];
   const active = sheets.find((item) => item.name === sheet);
 
   const changeSource = () =>
     !draft || window.confirm('Mengubah sumber akan mengganti draf yang sedang ditinjau. Lanjutkan?');
-  const sendWorkbook = () => {
-    go('automation');
-    if (!automationReady) void uploadAutomationWorkbook();
-  };
   const manualEntry = (
     <ManualEntry
       sheets={sheets}
@@ -660,17 +413,9 @@ export function IlogbookHealthTool() {
         </button>
       </div>
       {manualEntry}
-      <div className="space-y-3 border-t border-slate-100 pt-4">
-        <p className="text-sm text-slate-600">
-          {automationReady
-            ? 'Workbook sudah tersedia di Render.'
-            : 'Untuk otomasi, seluruh workbook akan dikirim ke Render. Kamu bisa mengunduh Excel saja untuk menyimpannya di perangkat.'}
-        </p>
-        <button disabled={locked} className={primary + ' w-full'} onClick={sendWorkbook}>
-          {automationReady ? 'Lanjut ke otomasi' : 'Kirim ke Render untuk otomasi'}
-          <ArrowRight size={16} />
-        </button>
-      </div>
+      <button disabled={locked} className={primary + ' w-full'} onClick={() => go('automation')}>
+        Lanjut ke otomasi laptop <ArrowRight size={16} />
+      </button>
     </section>
   );
 
@@ -687,7 +432,7 @@ export function IlogbookHealthTool() {
             Buka Excel
           </button>
         )}
-        {total > 0 && (draft || (automationReady && tab === 'automation')) && (
+        {total > 0 && draft && (
           <button disabled={locked} onClick={() => void downloadWorkbook()} className={secondary}>
             <Download size={16} />
             Excel · {total} baris
@@ -700,7 +445,7 @@ export function IlogbookHealthTool() {
           return (
             <button
               key={key}
-              disabled={locked || (key === 'review' && !draft && !total) || (key === 'automation' && (!!draft || !total))}
+              disabled={locked || (key === 'review' && !draft && !total) || (key === 'automation' && !!draft)}
               onClick={() => go(key)}
               aria-current={current ? 'step' : undefined}
               className={`flex items-center justify-center gap-1.5 rounded-xl py-3 text-xs font-semibold sm:gap-3 sm:text-sm ${current ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 disabled:opacity-50'}`}
@@ -976,251 +721,65 @@ export function IlogbookHealthTool() {
         ) : (
           summary
         ))}
-      {tab === 'automation' && !automationReady && !automationUploading && (
+      {tab === 'automation' && (
         <section className={panel}>
-          <h2 className="font-semibold text-slate-900">Siapkan otomasi</h2>
-          <p className="break-words text-sm text-slate-600">
-            {fileName} · {total} baris. Seluruh workbook akan dikirim ke Render. Setelah itu, pilih sheet dan rentang baris
-            untuk iLogbook.
-          </p>
-          <button className={primary} disabled={locked} onClick={sendWorkbook}>
-            Kirim ke Render untuk otomasi <ArrowRight size={16} />
-          </button>
-        </section>
-      )}
-
-      {tab === 'automation' && (automationReady || automationUploading) && (
-        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div>
-            <h2 className="font-semibold text-slate-900">Otomasi logbook</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              Workbook disiapkan di Render. Sesi aktif dipakai kembali. Login dan isi CAPTCHA jika diminta. Sesi dihapus
-              setelah 2 jam tanpa aktivitas atau saat server dimulai ulang.
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Laptop size={21} />
+              Otomasi di laptop
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Login dan CAPTCHA dibuka langsung di situs Kemenkes melalui koneksi laptop. Workbook untuk otomasi tetap di
+              perangkatmu.
             </p>
           </div>
-          {automationUploading ? (
-            <p role="status" className="flex items-center gap-2">
-              <LoaderCircle className="animate-spin" size={18} />
-              Menyiapkan workbook di Render…
-            </p>
-          ) : (
-            <>
-              <label className="block text-sm font-medium text-slate-700">
-                Sheet tujuan
-                <select
-                  disabled={locked}
-                  value={automationSheet}
-                  onChange={(event) => {
-                    setAutomationSheet(event.target.value);
-                    setDryRun(true);
-                    setFromRow(2);
-                    setToRow(automationSummary?.[event.target.value]?.lastRow ?? 9999);
-                  }}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5"
-                >
-                  {Object.entries(automationSummary || {}).map(([name, info]) => (
-                    <option key={name} value={name} disabled={!info.total}>
-                      {name} · {info.total} baris{info.invalid ? ` · ${info.invalid} perlu diperiksa` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {reviewRows.length > 0 && (
-                <p role="alert" className="text-sm text-amber-800">
-                  Label diagnosis di luar MASTER_ICD10 pada baris {reviewRows.join(', ')}. Hanya mode draf tersedia dalam
-                  rentang ini.
-                </p>
-              )}
-              <div className="rounded-xl border border-slate-200 p-4">
-                <h3 className="font-semibold text-slate-900">Login iLogbook</h3>
-                {loggedIn ? (
-                  <p className="mt-2 flex items-center gap-2 text-sm text-emerald-700">
-                    <CheckCircle2 size={16} /> Login berhasil, sesi browser siap.
-                  </p>
-                ) : (
-                  <>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-medium text-slate-600">
-                        Username / email
-                        <input
-                          value={username}
-                          onChange={(event) => setUsername(event.target.value)}
-                          autoComplete="username"
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </label>
-                      <label className="text-xs font-medium text-slate-600">
-                        Password iLogbook
-                        <input
-                          type="password"
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          autoComplete="current-password"
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                        />
-                      </label>
-                    </div>
-                    {!captchaImage && (
-                      <button
-                        type="button"
-                        disabled={authBusy}
-                        onClick={() => void requestCaptcha()}
-                        className="mt-3 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                      >
-                        {authBusy ? 'Mengambil CAPTCHA…' : 'Ambil CAPTCHA'}
-                      </button>
-                    )}
-                    {!captchaImage && (
-                      <p className="mt-2 text-xs text-slate-600" role="status">
-                        {authBusy
-                          ? 'Render sedang membuka halaman iLogbook. Tunggu hingga 40 detik.'
-                          : 'Email dan kata sandi baru dikirim saat kamu menekan Masuk.'}
-                      </p>
-                    )}
-                    {automationError && (
-                      <div role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
-                        <p>{automationError}</p>
-                        <div className="mt-3">{manualEntry}</div>
-                      </div>
-                    )}
-                    {captchaImage && (
-                      <div className="mt-4 flex flex-wrap items-center gap-3">
-                        <img
-                          src={`data:image/${captchaImage.startsWith('/9j/') ? 'jpeg' : captchaImage.startsWith('UklG') ? 'webp' : 'png'};base64,${captchaImage}`}
-                          alt="CAPTCHA iLogbook"
-                          className="h-14 rounded border bg-white"
-                        />
-                        <button
-                          type="button"
-                          disabled={authBusy}
-                          onClick={() => void requestCaptcha(true)}
-                          className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold"
-                        >
-                          <RefreshCw size={14} /> Muat ulang
-                        </button>
-                        <label className="text-xs font-medium text-slate-600">
-                          Kode CAPTCHA
-                          <input
-                            value={captcha}
-                            onChange={(event) => setCaptcha(event.target.value)}
-                            onKeyDown={(event) => {
-                              if (event.key === 'Enter') void submitCaptcha();
-                            }}
-                            className="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          disabled={authBusy || !captcha.trim() || !username.trim() || !password}
-                          onClick={() => void submitCaptcha()}
-                          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                        >
-                          {authBusy ? 'Memeriksa…' : 'Masuk'}
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              <fieldset disabled={locked} className="grid min-w-0 gap-3 sm:grid-cols-3">
-                <label className="text-xs font-medium text-slate-600">
-                  Dari baris
-                  <input
-                    type="number"
-                    min="2"
-                    value={fromRow}
-                    onChange={(event) => setFromRow(Number(event.target.value))}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </label>
-                <label className="text-xs font-medium text-slate-600">
-                  Sampai baris
-                  <input
-                    type="number"
-                    min={fromRow}
-                    value={toRow}
-                    onChange={(event) => setToRow(Number(event.target.value))}
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  />
-                </label>
-                <label className="flex items-center gap-2 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                  <input type="checkbox" checked={dryRun} onChange={(event) => setDryRun(event.target.checked)} /> Simpan
-                  sebagai draf di iLogbook
-                </label>
-              </fieldset>
-              <div className="flex flex-wrap gap-2">
-                {automationBusy ? (
-                  <button
-                    type="button"
-                    onClick={() => void stopAutomation()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white"
-                  >
-                    <Square size={15} /> Hentikan
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={
-                      authBusy ||
-                      !Number.isInteger(fromRow) ||
-                      !Number.isInteger(toRow) ||
-                      fromRow < 2 ||
-                      toRow < fromRow ||
-                      (!dryRun && reviewRows.length > 0) ||
-                      !loggedIn ||
-                      !automationSummary?.[automationSheet]?.total ||
-                      automationUploading
-                    }
-                    onClick={() => void runAutomation()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    <Play size={16} /> {dryRun ? 'Simpan draf di iLogbook' : 'Kirim final ke iLogbook'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={locked}
-                  onClick={() => void uploadAutomationWorkbook()}
-                  className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700"
-                >
-                  Kirim ulang workbook
-                </button>
-              </div>
-              <div className="rounded-xl bg-slate-950 p-4 text-xs text-slate-100">
-                <h3 className="mb-2 font-semibold">Aktivitas otomasi</h3>
-                <div className="max-h-52 space-y-1 overflow-auto">
-                  {automationLogs.length ? (
-                    automationLogs.map((line, index) => (
-                      <p key={`${index}-${line}`} className="break-words">
-                        {line}
-                      </p>
-                    ))
-                  ) : (
-                    <p className="text-slate-400">Log proses akan tampil di sini.</p>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={locked}
-                onClick={() => void logout()}
-                className="text-sm font-semibold text-teal-800 underline"
-              >
-                Hapus sesi dan workbook di Render
+          {total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-50 p-4">
+              <p className="min-w-0 break-words text-sm font-semibold text-teal-900">
+                {fileName} · {total} baris
+              </p>
+              <button className={secondary} disabled={locked} onClick={() => void downloadWorkbook()}>
+                <Download size={16} />
+                Simpan Excel ke laptop
               </button>
-            </>
+            </div>
           )}
+          <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-700">
+            <li>
+              Gunakan Chrome atau Edge dan{' '}
+              <a
+                className="font-semibold text-teal-800 underline"
+                href="https://nodejs.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Node.js LTS
+              </a>{' '}
+              versi 22 atau lebih baru.
+            </li>
+            <li>
+              Unduh dan ekstrak paket sekali. Di Windows buka <strong>Mulai.cmd</strong>, di Mac buka{' '}
+              <strong>Mulai.command</strong>. Tunggu panel terbuka dan biarkan terminal berjalan.
+            </li>
+            <li>
+              Klik <strong>Buka iLogbook resmi</strong> di panel. Login dan isi CAPTCHA di jendela Kemenkes, lalu kembali ke
+              panel.
+            </li>
+            <li>
+              Pilih Excel yang sudah tersimpan, sheet, dan rentang baris. Coba satu baris sebagai draf dan periksa hasilnya
+              sebelum mengirim lebih banyak.
+            </li>
+          </ol>
+          <a href="/downloads/iLogbook-Laptop.zip" download="iLogbook-Laptop.zip" className={primary}>
+            <Download size={16} />
+            Unduh iLogbook Laptop (.zip)
+          </a>
+          <p className="text-xs leading-5 text-slate-500">
+            Sudah mengunduh paket? Jalankan lagi dari folder hasil ekstraksi. Kamu juga bisa menjalankan{' '}
+            <code>node start.cjs</code> dari terminal di folder tersebut. Pemasangan pertama memerlukan internet.
+          </p>
+          {total > 0 && manualEntry}
         </section>
-      )}
-
-      {automationError && tab === 'automation' && (loggedIn || !automationReady) && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
-        >
-          <AlertTriangle size={15} />
-          {automationError}
-        </p>
       )}
 
       {error && (

@@ -18,7 +18,7 @@ app.use((req, res, next) => {
 });
 app.get('/healthz', (_, res) => res.sendStatus(200));
 app.get('/healthz/ai', async (_, res) => res.json(await localAIStatus()));
-app.use(express.static(path.join(__dirname, 'public')));
+if (require.main === module) app.use(express.static(path.join(__dirname, 'public')));
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('node:crypto');
@@ -32,6 +32,7 @@ function discard(id, session) {
   session.creds = session.data = session.templateBuffer = null;
   session.clients.forEach(client => client.end());
   session.browser?.close().catch(() => {});
+  session.localPage?.context().close().catch(() => {});
 }
 setInterval(() => {
   for (const [id, session] of sessions) {
@@ -724,17 +725,19 @@ async function isLoginSuccessful() {
   const currentUrl = state().page.url();
   const url = new URL(currentUrl);
   if (url.origin !== new URL(CFG.login.url).origin) return false;
-  if (/^\/peserta\/(?!login|loading)[^/]+/.test(url.pathname) && !await state().page.locator(CFG.login.password).first().isVisible()) {
+  if (!state().localPage && /^\/peserta\/(?!login|loading)[^/]+/.test(url.pathname) && !await state().page.locator(CFG.login.password).first().isVisible()) {
     return true;
   }
   const selector = CFG.login.successSelector;
   if (selector && await state().page.locator(selector).first().isVisible().catch(() => false)) return true;
   const byLogoutText = await state().page.locator('button:has-text("Keluar"), a:has-text("Keluar"), button:has-text("Logout"), a:has-text("Logout")').first().isVisible().catch(() => false);
-  return byLogoutText;
+  if (byLogoutText) return true;
+  if (!state().localPage || !url.pathname.startsWith('/peserta/')) return false;
+  return state().page.getByText(/^(Logbook Rumah Sakit|Logbook Puskesmas|Tambah Data UKP)$/i).first().isVisible().catch(() => false);
 }
 app.get('/api/login/status', async (_, res) => {
   state().logged = await isLoginSuccessful();
-  res.json({ ok: true, logged: state().logged, running: state().running, url: state().page && !state().page.isClosed() ? state().page.url() : null });
+  res.json({ ok: true, opened: Boolean(state().page && !state().page.isClosed()), logged: state().logged, running: state().running, url: state().page && !state().page.isClosed() ? state().page.url() : null });
 });
 app.post('/api/login/start', (req, res) => captchaRequest(res, () => prepareLogin(req.body)));
 app.post('/api/login/captcha-refresh', (_, res) => captchaRequest(res, async () => {
@@ -1046,8 +1049,8 @@ async function fillNuxtSearchSelect(page, f, val) {
       }
     }
 
-    // Partial match fallback
-    if (!found) {
+    // Never substitute a similar diagnosis in the laptop workflow.
+    if (!found && !state().localPage) {
       for (let i = 0; i < count; i++) {
         const text = (await allOpts.nth(i).textContent() || '').trim();
         if (text.toLowerCase().includes(p.toLowerCase()) || p.toLowerCase().includes(text.toLowerCase())) {
@@ -1147,6 +1150,17 @@ async function handleFormConfirmation(page) {
   throw new Error('dialog konfirmasi muncul, tetapi tombol Tambah/Simpan tidak ditemukan');
 }
 
+async function verifyLocalSave(page) {
+  const success = page.locator('.swal2-success, .toast-success, [role="status"], [role="dialog"], .swal2-popup');
+  try {
+    await success.filter({ hasText: /berhasil|sukses/i }).filter({ hasNotText: /tidak berhasil|gagal/i })
+      .or(page.locator('.swal2-success, .toast-success')).first().waitFor({ state: 'visible', timeout: 8000 });
+  } catch {
+    state().stop = true;
+    throw new Error('Penyimpanan belum terkonfirmasi. Periksa situs resmi sebelum mengulang agar tidak ada duplikat.');
+  }
+}
+
 async function submitRow(sheet, item, dry) {
   const sc = CFG.sheets[sheet], page = state().page;
   if (sc.listUrl) {
@@ -1171,6 +1185,7 @@ async function submitRow(sheet, item, dry) {
     await addButton.click();
     await page.waitForTimeout(2000);
   }
+  if (state().localPage) assertLoginOrigin(page);
   log(`Halaman form terbuka: ${page.url()}`, 'info');
 
   const fieldErrors = [];
@@ -1193,6 +1208,10 @@ async function submitRow(sheet, item, dry) {
     }
   }
 
+  if (state().localPage) {
+    assertLoginOrigin(page);
+    if (state().stop) throw new Error('Dihentikan sebelum menyimpan.');
+  }
   if (dry) {
     if (!sc.submitDraft) throw new Error('Selector tombol Simpan Sebagai Draf belum dikonfigurasi');
     await page.keyboard.press('Escape').catch(() => {});
@@ -1208,6 +1227,7 @@ async function submitRow(sheet, item, dry) {
     }
     await page.waitForTimeout(1000);
     await handleFormConfirmation(page);
+    if (state().localPage) await verifyLocalSave(page);
     return fieldErrors.length
       ? `DRAF TERSIMPAN DENGAN KOLOM GAGAL: ${fieldErrors.join('; ')}`
       : 'DRAF TERSIMPAN (belum dikirim final)';
@@ -1218,6 +1238,11 @@ async function submitRow(sheet, item, dry) {
   await submitBtn.scrollIntoViewIfNeeded();
   await submitBtn.click();
   await handleFormConfirmation(page);
+
+  if (state().localPage) {
+    await verifyLocalSave(page);
+    return 'terkirim';
+  }
 
   // Tunggu konfirmasi sukses
   try {
@@ -1241,6 +1266,9 @@ app.post('/api/run', async (req, res) => {
   if (!state().page || !state().logged || !state().data?.[sheet]) return res.status(400).json({ ok: false, error: 'Login ke iLogbook dan upload Excel dulu' });
   if (req.body.workbookId && req.body.workbookId !== state().workbookId) {
     return res.status(409).json({ ok: false, error: 'Workbook berubah di tab lain. Perbarui workbook terlebih dahulu.' });
+  }
+  if (state().localPage && (!req.body.workbookId || typeof dryRun !== 'boolean' || !Number.isInteger(from) || !Number.isInteger(to) || from < 2 || to < from)) {
+    return res.status(400).json({ ok: false, error: 'Periksa workbook dan rentang baris.' });
   }
   const items = state().data[sheet].filter(r => r.row >= from && r.row <= to);
   if (!items.length) return res.status(400).json({ ok: false, error: 'Rentang tidak berisi data.' });
@@ -1268,7 +1296,7 @@ app.post('/api/run', async (req, res) => {
     const f = path.join(__dirname, 'output', `hasil-${sheet}-${Date.now()}.csv`);
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, results.map(r => r.join(',')).join('\n'));
-    log(`Selesai. Ringkasan: ${f}`, 'ok');
+    log(`Selesai. Ringkasan: ${state().localPage ? path.join('output', path.basename(f)) : f}`, 'ok');
   } catch {
     log('Otomasi dihentikan karena sesi atau penyimpanan tidak tersedia.', 'err');
   } finally {
@@ -1287,4 +1315,7 @@ app.get('/api/events', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.ILOGBOOK_HOST || '127.0.0.1';
-app.listen(PORT, HOST, () => console.log(`iLogbook Auto-Input listening on ${HOST}:${PORT}`));
+if (require.main === module) {
+  app.listen(PORT, HOST, () => console.log(`iLogbook Auto-Input listening on ${HOST}:${PORT}`));
+}
+module.exports = { app, state };

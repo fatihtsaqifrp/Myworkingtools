@@ -1,4 +1,12 @@
-# iLogbook headless automation
+# iLogbook Laptop
+
+The main website offers a local automation package at `/downloads/iLogbook-Laptop.zip`. Run `npm run build` from the repository root to generate it, or `node scripts/package-ilogbook.mjs` to rebuild just the ZIP. Only the files listed in that script enter the package.
+
+Extract the ZIP and run `Mulai.cmd` on Windows, `Mulai.command` on macOS, or `node start.cjs` from the extracted folder. Install Node.js 22+ and Chrome or Edge first. The launcher installs locked dependencies on first use. It opens a dedicated browser with an authenticated panel on a random loopback port. The user signs in directly on the official site. Closing the panel closes the browser session. Reports remain in the output directory.
+
+Run `node tests/ilogbook-laptop-smoke.mjs` after building with the root and automation dependencies installed. It uses a simulated official page and synthetic workbook.
+
+## Legacy hosted automation
 
 This service is started as a loopback-only child process by the main application in the Render Docker container. The main server proxies `/ilogbook-automation/` to this UI and `/api/ilogbook/*` to its API. It has no separate public service or application password.
 

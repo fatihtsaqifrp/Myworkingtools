@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iLogbook Laptop · Fatih Working Tools</title><link rel="stylesheet" href="local.css"><script src="local.js" defer></script></head>
+<body><main>
+<header><strong>Fatih Working Tools</strong><span>Di laptop ini</span></header>
+<h1>Otomasi iLogbook</h1>
+<p>Biarkan panel dan jendela Kemenkes terbuka selama pengisian. Workbook diproses di laptop.</p>
+<section><h2>1. Hubungkan akun</h2>
+<p>Masukkan email, kata sandi dan CAPTCHA langsung di situs Kemenkes. Setelah login, kembali ke panel ini.</p>
+<div><button id="login">Buka iLogbook resmi</button><strong id="status" role="status">Memeriksa sesi…</strong></div></section>
+<section><h2>2. Pilih workbook Excel</h2>
+<label class="file">Pilih file dari laptop (maksimal 10 MB)<input id="file" type="file" accept=".xlsx,.xls"></label>
+<fieldset id="work" disabled>
+<div class="grid">
+<label>Sheet<select id="sheet"></select></label>
+<label>Dari baris<input id="from" type="number" min="2" value="2"></label>
+<label>Sampai baris<input id="to" type="number" min="2" value="2"></label>
+</div>
+<p id="warning"></p>
+<label>Tujuan<select id="mode"><option value="draft">Simpan sebagai draf di iLogbook</option><option value="final">Kirim final ke iLogbook</option></select></label>
+</fieldset>
+<p>Mulai dengan satu baris draf. Periksa hasilnya di situs resmi sebelum melanjutkan. Mode draf tetap mengirim data ke iLogbook.</p>
+<div><button id="run" disabled>Simpan draf</button><button id="stop" hidden>Hentikan setelah baris ini</button></div>
+</section>
+<p id="error" role="alert"></p>
+<section><h2>Aktivitas</h2><pre id="logs" aria-live="polite">Belum ada pengisian.</pre>
+<button id="logout" class="secondary">Tutup sesi dan hapus workbook dari memori</button></section>
+</main></body></html>
