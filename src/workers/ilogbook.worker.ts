@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 const workerScope = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void };
 
 type Row = Record<string, string>;
-type RequestMessage = { id: number; type: 'load'; buffer: ArrayBuffer } | { id: number; type: 'append'; sheet: string; row: Row } | { id: number; type: 'preview'; sheet: string; number: number } | { id: number; type: 'export' };
+type RequestMessage = { id: number; type: 'load'; buffer: ArrayBuffer } | { id: number; type: 'appendMany'; sheet: string; rows: Row[] } | { id: number; type: 'preview'; sheet: string; number: number } | { id: number; type: 'export' };
 let workbook: XLSX.WorkBook | null = null;
 
 const REQUIRED: Record<string, string[]> = {
@@ -116,33 +116,39 @@ self.onmessage = async (event: MessageEvent<RequestMessage>) => {
       self.postMessage({ id, ok: true, result: row });
       return;
     }
-    if (event.data.type === 'append') {
-      const { sheet, row } = event.data;
+    if (event.data.type === 'appendMany') {
+      const { sheet, rows: drafts } = event.data;
       const ws = workbook.Sheets[sheet];
       if (!ws || !REQUIRED[sheet]) throw new Error('Sheet logbook tidak ditemukan.');
       const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
       const headers = (rows[0] ?? []).map((value) => String(value ?? '').trim());
       if (!headers.length) throw new Error('Header sheet kosong.');
-      const missing = REQUIRED[sheet].filter((key) => !String(row[key] ?? '').trim());
-      if (missing.length) throw new Error(`Field wajib belum terisi: ${missing.join(', ')}.`);
-      const date = row.tanggal_pelayanan;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
-        throw new Error('Tanggal pelayanan harus valid dalam format YYYY-MM-DD.');
-      }
-      const output = headers.map((header) => row[header] ?? '');
+      const outputs = drafts.map(row => {
+        const missing = REQUIRED[sheet].filter((key) => !String(row[key] ?? '').trim());
+        if (missing.length) throw new Error(`Field wajib belum terisi: ${missing.join(', ')}.`);
+        const date = row.tanggal_pelayanan;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+          throw new Error('Tanggal pelayanan harus valid dalam format YYYY-MM-DD.');
+        }
+        return headers.map((header) => row[header] ?? '');
+      });
       let lastDataRow = 0;
       rows.slice(1).forEach((values, index) => {
         if (headers.some((header, column) => header && String(values[column] ?? '').trim())) lastDataRow = index + 1;
       });
       if (!additions.has(sheet)) additions.set(sheet, new Map());
-      additions.get(sheet)!.set(lastDataRow + 2, output);
-      output.forEach((value, c) => {
-        if (value) ws[XLSX.utils.encode_cell({ r: lastDataRow + 1, c })] = { t: 's', v: value };
+      const numbers = outputs.map((output, index) => {
+        const number = lastDataRow + 2 + index;
+        additions.get(sheet)!.set(number, output);
+        output.forEach((value, c) => {
+          if (value) ws[XLSX.utils.encode_cell({ r: number - 1, c })] = { t: 's', v: value };
+        });
+        return number;
       });
       const range = XLSX.utils.decode_range(ws['!ref']!);
-      range.e.r = Math.max(range.e.r, lastDataRow + 1);
+      range.e.r = Math.max(range.e.r, lastDataRow + outputs.length);
       ws['!ref'] = XLSX.utils.encode_range(range);
-      self.postMessage({ id, ok: true, result: { number: lastDataRow + 2 } });
+      self.postMessage({ id, ok: true, result: { numbers } });
       return;
     }
     const data = await exportFile(workbook);
