@@ -13,7 +13,7 @@ import {
   Square,
   RefreshCw,
 } from 'lucide-react';
-import { readTable, mapDraft, unknownLabels } from '../../utils/ilogbook';
+import { readTable, mapDraft, unknownLabels, readIlogbookResponse } from '../../utils/ilogbook';
 import { requestAi } from '../../utils/ai-request';
 
 type SheetInfo = { name: string; headers: string[]; entries: number; required: string[] };
@@ -59,6 +59,118 @@ const primary =
 const secondary =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:border-teal-500 disabled:opacity-50';
 const panel = 'min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6';
+
+function ManualEntry({ sheets, read }: { sheets: SheetInfo[]; read: (sheet: string, number: number) => Promise<Draft> }) {
+  const [sheet, setSheet] = useState(sheets.find((item) => item.entries)?.name ?? '');
+  const [number, setNumber] = useState(2);
+  const [row, setRow] = useState<Draft | null>(null);
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const clear = () => {
+    setRow(null);
+    setMessage('');
+  };
+  async function preview() {
+    clear();
+    setPending(true);
+    try {
+      const result = await read(sheet, number);
+      if (!Object.keys(result).length) setMessage('Baris kosong. Pilih nomor baris lain.');
+      else setRow(result);
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Baris tidak dapat dibaca.');
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <details
+      className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800"
+      onToggle={(event) => {
+        if (!event.currentTarget.open) clear();
+      }}
+    >
+      <summary className="cursor-pointer font-semibold text-teal-800">Salin isian dari Excel untuk input manual</summary>
+      <p className="my-3">
+        Buka iLogbook di tab lain dan login di sana. Pilih baris Excel, lalu salin tiap isian yang diperlukan. Data yang
+        disalin masuk ke papan klip perangkat.
+      </p>
+      <a
+        className="font-semibold text-teal-800 underline"
+        href="https://internsip-logbook.kemkes.go.id/peserta/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Buka iLogbook resmi
+      </a>
+      <fieldset className="mt-3 flex flex-wrap items-end gap-2" disabled={pending}>
+        <label>
+          Sheet Excel
+          <select
+            className="mt-1 block rounded-lg border p-2"
+            value={sheet}
+            onChange={(e) => {
+              clear();
+              setSheet(e.target.value);
+              setNumber(2);
+            }}
+          >
+            {sheets
+              .filter((item) => item.entries)
+              .map((item) => (
+                <option key={item.name}>{item.name}</option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Baris Excel
+          <input
+            type="number"
+            min={2}
+            value={number || ''}
+            onChange={(e) => {
+              clear();
+              setNumber(Number(e.target.value));
+            }}
+            className="mt-1 block w-24 rounded-lg border p-2"
+          />
+        </label>
+        <button className={secondary} disabled={!Number.isInteger(number) || number < 2} onClick={() => void preview()}>
+          Lihat isian
+        </button>
+      </fieldset>
+      <p role="status" className="mt-2">
+        {message}
+      </p>
+      {row && (
+        <div className="max-h-80 divide-y overflow-auto">
+          {Object.entries(row).map(([key, value]) => (
+            <div key={key} className="flex items-start justify-between gap-2 py-2">
+              <div className="min-w-0 break-words">
+                <strong>{key.replace(/_/g, ' ')}</strong>
+                <p className="whitespace-pre-wrap select-all">{value}</p>
+              </div>
+              <button
+                className="p-1 font-semibold text-teal-800"
+                aria-label={`Salin ${key}`}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(value);
+                    setMessage(`${key.replace(/_/g, ' ')} disalin.`);
+                  } catch {
+                    setMessage('Pilih teks lalu salin secara manual.');
+                  }
+                }}
+              >
+                Salin
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </details>
+  );
+}
 
 export function IlogbookHealthTool() {
   const workerRef = useRef<Worker | null>(null);
@@ -210,8 +322,8 @@ export function IlogbookHealthTool() {
     if (!sessionRequest.current)
       sessionRequest.current = fetch('/api/ilogbook/login/status', { cache: 'no-store' })
         .then(async (response) => {
-          if (!response.ok) throw new Error('Server otomasi belum siap. Coba lagi.');
-          const result = await response.json();
+          const result = await readIlogbookResponse(response);
+          if (!response.ok || !result.ok) throw new Error(result.error || 'Server otomasi belum siap. Coba lagi.');
           setLoggedIn(Boolean(result.logged));
           if (automationReady) setAutomationBusy(Boolean(result.running));
         })
@@ -234,7 +346,7 @@ export function IlogbookHealthTool() {
         fileName || 'TEMPLATE_iLOGBOOK.xlsx',
       );
       const response = await fetch('/api/ilogbook/upload', { method: 'POST', body: form });
-      const result = await response.json();
+      const result = await readIlogbookResponse(response);
       if (!response.ok || result.ok === false) throw new Error(result.error || 'Workbook gagal disiapkan untuk otomasi.');
       const summary = (result.summary || result) as AutomationSummary;
       workbookId.current = result.workbookId;
@@ -301,7 +413,7 @@ export function IlogbookHealthTool() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const result = await response.json();
+    const result = await readIlogbookResponse(response);
     if (!response.ok || result.ok === false) throw new Error(result.error || 'Permintaan otomasi gagal.');
     return result;
   };
@@ -337,7 +449,8 @@ export function IlogbookHealthTool() {
         body: '{}',
         signal: AbortSignal.timeout(40000),
       });
-      const result = await response.json().catch(() => null);
+      const result = await readIlogbookResponse(response);
+      if (result.code === 'ILOGBOOK_ACCESS_DENIED') setPassword('');
       if (!response.ok || !result?.captcha) {
         throw new Error(result?.error || `Server belum mengirim CAPTCHA (HTTP ${response.status}). Coba lagi.`);
       }
@@ -364,8 +477,9 @@ export function IlogbookHealthTool() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: username.trim(), password, captcha: captcha.trim() }),
       });
-      const result = await response.json();
       setCaptcha('');
+      setCaptchaImage('');
+      const result = await readIlogbookResponse(response);
       setCaptchaImage(result.captcha || '');
       if (!response.ok || result.ok === false) throw new Error(result.error || 'Verifikasi captcha gagal.');
       setLoggedIn(true);
@@ -510,6 +624,12 @@ export function IlogbookHealthTool() {
     go('automation');
     if (!automationReady) void uploadAutomationWorkbook();
   };
+  const manualEntry = (
+    <ManualEntry
+      sheets={sheets}
+      read={(sheet, number) => workerCall({ type: 'preview', sheet, number }) as Promise<Draft>}
+    />
+  );
   const summary = (
     <section className={panel}>
       <div className="flex items-center gap-3">
@@ -539,6 +659,7 @@ export function IlogbookHealthTool() {
           Unduh workbook hasil
         </button>
       </div>
+      {manualEntry}
       <div className="space-y-3 border-t border-slate-100 pt-4">
         <p className="text-sm text-slate-600">
           {automationReady
@@ -959,14 +1080,7 @@ export function IlogbookHealthTool() {
                     {automationError && (
                       <div role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
                         <p>{automationError}</p>
-                        <a
-                          href="https://internsip-logbook.kemkes.go.id/peserta/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          Buka iLogbook resmi
-                        </a>
+                        <div className="mt-3">{manualEntry}</div>
                       </div>
                     )}
                     {captchaImage && (

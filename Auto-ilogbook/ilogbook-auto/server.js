@@ -691,6 +691,19 @@ async function prepareLogin(creds) {
   return captcha;
 }
 
+function loginFailure(res, error) {
+  // Cloudflare replaces 502 responses with HTML. A failed external dependency
+  // must remain a structured response, including for previously cached clients.
+  if (error instanceof LoginError && error.upstreamStatus === 403) {
+    return res.status(424).json({
+      ok: false, code: 'ILOGBOOK_ACCESS_DENIED', upstreamStatus: 403,
+      error: 'iLogbook menolak koneksi dari Render (HTTP 403). CAPTCHA tidak dapat dimuat. Buka situs resmi di browser untuk melanjutkan secara manual.',
+    });
+  }
+  const message = error instanceof LoginError ? error.message : 'Browser otomasi tidak dapat memuat CAPTCHA. Klik Ambil CAPTCHA lagi.';
+  return res.status(424).json({ ok: false, code: 'ILOGBOOK_LOGIN_UNAVAILABLE', error: message });
+}
+
 async function captchaRequest(res, action) {
   const session = state();
   if (session.loginBusy) return res.status(409).json({ ok: false, error: 'Permintaan login masih berjalan.' });
@@ -700,8 +713,7 @@ async function captchaRequest(res, action) {
     res.json({ ok: true, captcha });
   } catch (error) {
     await clearLogin(session);
-    const message = error instanceof LoginError ? error.message : 'Browser otomasi tidak dapat memuat CAPTCHA. Klik Ambil CAPTCHA lagi.';
-    res.status(502).json({ ok: false, error: message });
+    return loginFailure(res, error);
   } finally {
     session.loginBusy = false;
   }
@@ -756,7 +768,10 @@ app.post('/api/login/submit', async (req, res) => {
       if (txt && txt.trim()) errDetail = `Login gagal: ${txt.trim()}`;
     }
     res.json({ ok: false, error: `${errDetail} Captcha baru dimuat.`, captcha: await prepareLogin(state().creds) });
-  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+  } catch (e) {
+    if (e instanceof LoginError) return loginFailure(res, e);
+    res.status(500).json({ ok: false, error: 'Status login belum dapat dipastikan. Periksa sesi sebelum mencoba lagi.' });
+  }
 });
 
 // ---------- Field Filler (mendukung komponen Nuxt UI) ----------

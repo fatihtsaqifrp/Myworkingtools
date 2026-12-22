@@ -180,7 +180,12 @@ label.check input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(
 
 </main><script>
 const $=id=>document.getElementById(id);
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
+async function readApi(response) {
+  const data = await response.json().catch(() => null);
+  return data && typeof data === 'object' && !Array.isArray(data)
+    ? data : {ok:false, error:`Respons layanan tidak valid (HTTP ${response.status}). Coba lagi nanti.`};
+}
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(readApi);
 let uploaded=false,logged=false;
 let aiReady=false,aiBusy=false,aiExported=false,aiValidated=false,workbookSummary={},aiDraft={sheet:'',rows:[]};
 const SHEET_LABELS={RS_UKP:'RS · UKP',RS_TM:'RS · Tindakan Medis (TM)',PKM_UKP:'PKM · UKP',PKM_TM:'PKM · Tindakan Medis (TM)',PKM_UKM:'PKM · UKM'};
@@ -276,7 +281,7 @@ async function refreshAIStatus(){
   try{
     const response=await fetch('/api/ilogbook/ai/status');
     if(!response.ok)throw new Error(`Status aplikasi HTTP ${response.status}`);
-    const status=await response.json();
+    const status=await readApi(response);
     aiReady=status.reachable&&status.installed;
     $('aiStatus').className=`status-badge ${aiReady?'connected':'disconnected'}`;
     $('aiStatus').textContent=!status.reachable?`Gemini belum siap · ${status.error||'konfigurasi server'}`:`Siap · ${status.model}`;
@@ -492,7 +497,7 @@ async function uploadWorkbook(file,source){
   const f=new FormData();f.append('file',file);
   $('automationReady').textContent='Memuat workbook…';
   $('automationReady').className='msg';
-  const r=await fetch('/api/ilogbook/upload',{method:'POST',body:f}).then(r=>r.json());
+  const r=await fetch('/api/ilogbook/upload',{method:'POST',body:f}).then(readApi);
   if(!r.ok){
     const target=source==='template'?'sum':'automationReady';
     $(target).innerHTML='<span class="bad">❌ '+r.error+'</span>';

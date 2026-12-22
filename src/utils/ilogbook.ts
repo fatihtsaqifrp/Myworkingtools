@@ -46,3 +46,12 @@ export function unknownLabels(row: Row, master: string[]) {
   return [row.diagnosis, row.diagnosis_banding].filter(Boolean).join(';').split(';')
     .map(label => label.trim()).filter(label => label && !known.has(label.toLowerCase()));
 }
+
+// Reverse proxies may replace an upstream failure with a branded HTML page.
+export async function readIlogbookResponse(response: Response) {
+  const data = await response.json().catch(() => null);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`Respons layanan iLogbook tidak valid (HTTP ${response.status}). Periksa koneksi atau coba lagi nanti. Workbook tetap tersedia di tab ini.`);
+  }
+  return data;
+}

@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 const workerScope = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void };
 
 type Row = Record<string, string>;
-type RequestMessage = { id: number; type: 'load'; buffer: ArrayBuffer } | { id: number; type: 'append'; sheet: string; row: Row } | { id: number; type: 'export' };
+type RequestMessage = { id: number; type: 'load'; buffer: ArrayBuffer } | { id: number; type: 'append'; sheet: string; row: Row } | { id: number; type: 'preview'; sheet: string; number: number } | { id: number; type: 'export' };
 let workbook: XLSX.WorkBook | null = null;
 
 const REQUIRED: Record<string, string[]> = {
@@ -97,6 +97,22 @@ self.onmessage = async (event: MessageEvent<RequestMessage>) => {
       return;
     }
     if (!workbook) throw new Error('Muat workbook terlebih dahulu.');
+    if (event.data.type === 'preview') {
+      const { sheet, number } = event.data;
+      const ws = workbook.Sheets[sheet];
+      if (!ws || !REQUIRED[sheet] || !Number.isInteger(number) || number < 2) throw new Error('Pilih baris data mulai dari 2.');
+      const row: Row = {};
+      const last = XLSX.utils.decode_range(ws['!ref'] || 'A1').e.c;
+      for (let c = 0; c <= last; c++) {
+        const key = String(ws[XLSX.utils.encode_cell({r: 0, c})]?.v ?? '').trim();
+        const cell = ws[XLSX.utils.encode_cell({r: number - 1, c})];
+        if (!key || cell?.v == null) continue; // Skip hidden lookup lists.
+        const value = cell.v instanceof Date ? XLSX.SSF.format('yyyy-mm-dd', cell.v) : XLSX.utils.format_cell(cell);
+        if (value.trim()) row[key] = value;
+      }
+      self.postMessage({ id, ok: true, result: row });
+      return;
+    }
     if (event.data.type === 'append') {
       const { sheet, row } = event.data;
       const ws = workbook.Sheets[sheet];

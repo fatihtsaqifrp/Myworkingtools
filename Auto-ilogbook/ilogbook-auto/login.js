@@ -2,9 +2,10 @@ const { login } = require('./config/selectors.json');
 const origin = new URL(login.url).origin;
 
 class LoginError extends Error {
-  constructor(message, retry = false) {
+  constructor(message, retry = false, upstreamStatus) {
     super(message);
     this.retry = retry;
+    this.upstreamStatus = upstreamStatus;
   }
 }
 
@@ -59,18 +60,18 @@ async function openCaptcha(page) {
       assertLoginOrigin(page);
       if (!response?.ok()) {
         const status = response?.status();
-        throw new LoginError(`iLogbook tidak dapat membuka halaman login dari Render (HTTP ${status}).`, status >= 500);
+        throw new LoginError(`iLogbook tidak dapat membuka halaman login dari Render (HTTP ${status}).`, status >= 500, status);
       }
       stage = 'gambar CAPTCHA';
       return await readCaptcha(page, '', Math.max(500, deadline - Date.now()));
     } catch (cause) {
       if (cause instanceof LoginError && !cause.retry) throw cause;
       if (failed && [401, 403, 429].includes(failed.status)) {
-        throw new LoginError(`iLogbook menolak akses Render ke ${failed.resource} (HTTP ${failed.status}).`);
+        throw new LoginError(`iLogbook menolak akses Render ke ${failed.resource} (HTTP ${failed.status}).`, false, failed.status);
       }
       if (attempt === 0 && !page.isClosed()) continue;
       if (cause instanceof LoginError) throw cause;
-      if (failed) throw new LoginError(`Gagal memuat ${failed.resource} iLogbook (HTTP ${failed.status}).`);
+      if (failed) throw new LoginError(`Gagal memuat ${failed.resource} iLogbook (HTTP ${failed.status}).`, false, failed.status);
       const code = cause.message.match(/net::ERR_[A-Z_]+/)?.[0];
       const hasForm = await page.locator(login.password).first().isVisible().catch(() => false);
       const detail = code || (hasForm ? stage : 'halaman atau formulir login');

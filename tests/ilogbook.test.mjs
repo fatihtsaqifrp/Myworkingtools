@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readTable, mapDraft, unknownLabels } from '../src/utils/ilogbook.ts';
+import { readTable, mapDraft, unknownLabels, readIlogbookResponse } from '../src/utils/ilogbook.ts';
 
 const table = `[01/01/26] Pengirim: percakapan yang diabaikan
 | tanggal_pelayanan | no_rekam_medis | kategori_pasien | anamnesis | status_rujukan |
@@ -31,4 +31,18 @@ test('flags only labels absent from the master and never substitutes a similar d
   const row = { diagnosis: 'Alpha ; Beta', diagnosis_banding: 'Gamma' };
   assert.deepEqual(unknownLabels(row, ['alpha', 'Beta 1', 'Gamma']), ['Beta']);
   assert.equal(row.diagnosis, 'Alpha ; Beta');
+});
+
+test('HTML from a proxy never exposes a JSON parse error', async () => {
+  for (const status of [200, 502, 504]) {
+    const response = new Response('<!DOCTYPE html><title>Bad gateway</title>', {status});
+    await assert.rejects(readIlogbookResponse(response), new RegExp('HTTP ' + status));
+  }
+});
+
+test('preserves structured errors and CAPTCHA payloads', async () => {
+  const failure = {ok: false, upstreamStatus: 403, error: 'Koneksi ditolak'};
+  assert.deepEqual(await readIlogbookResponse(Response.json(failure, {status: 424})), failure);
+  const success = {ok: true, captcha: 'example'};
+  assert.deepEqual(await readIlogbookResponse(Response.json(success)), success);
 });
