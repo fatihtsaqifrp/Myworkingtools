@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, PanelsTopLeft } from 'lucide-react';
+import { bookmark, rowPacket } from '../../utils/ilogbook-autofill';
 import { unknownLabels } from '../../utils/ilogbook';
 
 type Row = Record<string, string>;
@@ -29,6 +30,7 @@ export function IlogbookEntryPanel({
   const number = sheet.numbers[index];
   const [row, setRow] = useState<Row | null>(null);
   const [message, setMessage] = useState('');
+  const [packet, setPacket] = useState('');
   const [copied, setCopied] = useState<string[]>([]);
   const [floating, setFloating] = useState<Window | null>(null);
   const pip = (window as Window & { documentPictureInPicture?: FloatingAPI }).documentPictureInPicture;
@@ -37,6 +39,7 @@ export function IlogbookEntryPanel({
 
   useEffect(() => {
     const id = ++version.current;
+    setPacket('');
     setCopied([]);
     setMessage('');
     setRow(null);
@@ -77,7 +80,24 @@ export function IlogbookEntryPanel({
     }
   }
 
+  async function copyRow() {
+    if (!row) return;
+    const id = version.current;
+    const text = rowPacket(sheet.name, number, row);
+    setPacket('');
+    try {
+      await (floating ?? window).navigator.clipboard.writeText(text);
+      if (id === version.current)
+        setMessage(`Baris ${number} disalin. Klik bookmark di formulir ${sheet.name}, tempel, lalu tekan OK.`);
+    } catch {
+      if (id !== version.current) return;
+      setPacket(text);
+      setMessage('Salin teks di bawah ini secara manual. Berlaku 10 menit.');
+    }
+  }
+
   async function copy(key: string, value: string) {
+    setPacket('');
     const id = version.current;
     try {
       await (floating ?? window).navigator.clipboard.writeText(value);
@@ -92,6 +112,7 @@ export function IlogbookEntryPanel({
   const fields = Object.entries(row ?? {});
   const missing = row ? sheet.required.filter((key) => !row[key] || row[key] === '-') : [];
   const unknown = row ? unknownLabels(row, diagnoses) : [];
+  const identity = sheet.name === 'PKM_UKM' ? 'judul' : 'no_rekam_medis';
   const content = (
     <div className="min-w-0 space-y-3 text-sm text-slate-800">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -147,12 +168,27 @@ export function IlogbookEntryPanel({
           </button>
         </div>
       </div>
+      <button
+        className="w-full rounded-xl bg-teal-700 px-4 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+        disabled={!row || !fields.length || missing.includes(identity)}
+        onClick={() => void copyRow()}
+      >
+        Salin untuk isi otomatis
+      </button>
       <div className="rounded-xl bg-teal-50 p-3 text-xs text-teal-900">
         <p role="status">
-          {message ||
-            (row ? 'Seret nilai ke kolom teks atau tekan Salin. Pilih opsi dropdown di situs resmi.' : 'Membaca baris…')}
+          {message || (row ? 'Satu salinan untuk semua kolom yang didukung. Berlaku 10 menit.' : 'Membaca baris…')}
         </p>
-        {row && (
+        {packet && (
+          <textarea
+            aria-label="Data baris untuk bookmark"
+            readOnly
+            value={packet}
+            onFocus={(event) => event.target.select()}
+            className="mt-2 w-full rounded-lg border p-2"
+          />
+        )}
+        {row && copied.length > 0 && (
           <p className="mt-1 font-semibold">
             {copied.length} dari {fields.length} isian disalin
           </p>
@@ -191,7 +227,7 @@ export function IlogbookEntryPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-64 text-sm leading-6 text-slate-600">
-          Login dan isi CAPTCHA di situs Kemenkes. Pindahkan isian dari panel ini, lalu periksa dan simpan di situs resmi.
+          Login dan isi CAPTCHA di situs Kemenkes. Buka formulir tambah data sesuai sheet.
         </p>
         <a
           href={official}
@@ -201,6 +237,33 @@ export function IlogbookEntryPanel({
         >
           Buka iLogbook resmi <ExternalLink size={16} />
         </a>
+      </div>
+      <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm leading-6 text-teal-950">
+        <h2 className="font-semibold">Isi otomatis tanpa ekstensi</h2>
+        <p>
+          Sekali saja di komputer, seret tombol ini ke bilah bookmark browser. Tampilkan bilah dengan Ctrl + Shift + B atau ⌘
+          + Shift + B.
+        </p>
+        <a
+          ref={(el) => {
+            if (el) el.setAttribute('href', bookmark);
+          }}
+          draggable
+          onClick={(e) => {
+            e.preventDefault();
+            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu gunakan dari formulir Kemenkes.');
+          }}
+          className="inline-flex cursor-grab items-center gap-2 rounded-lg border border-dashed border-teal-700 bg-white px-4 py-2 font-semibold text-teal-800"
+        >
+          Isi iLogbook
+        </a>
+        <p>
+          Untuk setiap pasien atau kegiatan, pilih <strong>Salin untuk isi otomatis</strong>. Di formulir Kemenkes, klik
+          bookmark <strong>Isi iLogbook</strong>, tempel sekali, lalu tekan OK. Periksa hasilnya dan simpan sendiri.
+        </p>
+        <p className="text-xs leading-5">
+          Bookmark tidak menyimpan data pasien. Jika browser tidak mendukung bookmark ini, gunakan Salin per kolom.
+        </p>
       </div>
       {floating ? (
         <>
@@ -213,7 +276,8 @@ export function IlogbookEntryPanel({
         content
       )}
       <p className="text-xs leading-5 text-slate-500">
-        Data yang disalin masuk ke papan klip perangkat. Panel tidak mengirim data otomatis ke Kemenkes.
+        Salinan tetap ada di papan klip setelah 10 menit. Bersihkan setelah digunakan. Bookmark tidak menekan Simpan atau
+        Kirim.
       </p>
     </div>
   );

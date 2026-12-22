@@ -1,6 +1,10 @@
 # iLogbook web
 
-The web tool reads the workbook in the browser. The user opens the official portal separately and transfers fields by copying or dragging. The floating panel is optional. No installation is required. Run `node tests/ilogbook-web-smoke.mjs` with BASE_URL pointing to a running site.
+The web tool reads the workbook in the browser. On desktop, drag **Isi iLogbook** to the bookmarks bar once. After logging in on the official portal, open a new form for the matching sheet. Choose **Salin untuk isi otomatis** in the web panel, click the saved bookmark on the official form and paste the single row into the prompt. Review all fields and save manually. Per-field copy and the floating panel remain available.
+
+The bookmark contains fixed form selectors only. It makes no network requests of its own. Clipboard data contains sensitive fields and should be cleared after use. The 10-minute check limits acceptance by the bookmark and does not erase the clipboard. Replace the bookmark after changes to the form mappings.
+
+Run `node tests/ilogbook-web-smoke.mjs` and `node tests/ilogbook-autofill-smoke.mjs` with BASE_URL pointing to a running site. The latter intercepts all requests in a separate context to test form filling against synthetic forms without accessing an account.
 
 ## Optional laptop package
 
