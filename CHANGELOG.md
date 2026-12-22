@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `6a52957` · `v1.0.58.57` — feat(ilogbook): animate bookmark setup and explain connection tab failures
 - 2026-12-22 · `05aa702` · `v1.0.58.55` — fix(ilogbook): match participant menus and verify prefilled service dates before saving drafts
 - 2026-12-22 · `32df87a` · `v1.0.58.53` — feat(ilogbook): reuse the signed-in dashboard for draft batches from the web panel
 - 2026-12-22 · `8389685` · `v1.0.58.51` — feat(ilogbook): automate confirmed draft queues in the signed-in browser
