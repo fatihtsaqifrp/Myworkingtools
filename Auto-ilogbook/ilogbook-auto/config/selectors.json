@@ -4,9 +4,9 @@
 
   "login": {
     "url": "https://internsip-logbook.kemkes.go.id/peserta/",
-    "username": "input[placeholder*='email@gmail.com']",
+    "username": "input[type='email'], input[autocomplete='username'], input[placeholder*='email' i], input[name='email']",
     "password": "input[type='password']",
-    "captchaImg": "div.flex:has(input[placeholder*='captcha' i]) img, img[class*='w-[146px]'], img[src^='data:image'], img[src*='captcha' i]",
+    "captchaImg": "img[class*='w-[146px]'], img[src*='captcha' i], div.flex:has(> input[placeholder*='captcha' i]) img",
     "captchaRefresh": ".bg-refresh, [class*='refresh']",
     "captchaInput": "input[placeholder*='captcha' i]",
     "submit": "button:has-text('MASUK SEBAGAI PESERTA PIDI DAN PIDGI')",

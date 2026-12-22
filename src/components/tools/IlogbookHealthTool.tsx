@@ -324,48 +324,52 @@ export function IlogbookHealthTool() {
     }
   };
 
-  const startLogin = async () => {
+  const requestCaptcha = async (refresh = false) => {
     if (authBusy) return;
     setAuthBusy(true);
     setAutomationError('');
+    setCaptcha('');
+    setCaptchaImage('');
     try {
-      const result = await automationPost('/api/ilogbook/login/start', { username, password });
-      setCaptchaImage(result.captcha || '');
-      setPassword('');
+      const response = await fetch('/api/ilogbook/login/' + (refresh ? 'captcha-refresh' : 'start'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(40000),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.captcha) {
+        throw new Error(result?.error || `Server belum mengirim CAPTCHA (HTTP ${response.status}). Coba lagi.`);
+      }
+      setCaptchaImage(result.captcha);
     } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Login gagal dimulai.');
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-  const refreshCaptcha = async () => {
-    if (authBusy) return;
-    setAuthBusy(true);
-    setAutomationError('');
-    try {
-      const result = await automationPost('/api/ilogbook/login/captcha-refresh');
-      setCaptchaImage(result.captcha || '');
-    } catch (cause) {
-      setAutomationError(cause instanceof Error ? cause.message : 'Captcha gagal dimuat ulang.');
+      setAutomationError(
+        cause instanceof Error && cause.name === 'TimeoutError'
+          ? 'Render belum merespons dalam 40 detik. Klik Ambil CAPTCHA lagi.'
+          : cause instanceof Error
+            ? cause.message
+            : 'CAPTCHA gagal dimuat.',
+      );
     } finally {
       setAuthBusy(false);
     }
   };
   const submitCaptcha = async () => {
-    if (authBusy) return;
+    if (authBusy || !username.trim() || !password || !captcha.trim()) return;
     setAuthBusy(true);
     setAutomationError('');
     try {
       const response = await fetch('/api/ilogbook/login/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ captcha }),
+        body: JSON.stringify({ username: username.trim(), password, captcha: captcha.trim() }),
       });
       const result = await response.json();
-      if (result.captcha) setCaptchaImage(result.captcha);
+      setCaptcha('');
+      setCaptchaImage(result.captcha || '');
       if (!response.ok || result.ok === false) throw new Error(result.error || 'Verifikasi captcha gagal.');
       setLoggedIn(true);
-      setCaptcha('');
+      setPassword('');
     } catch (cause) {
       setAutomationError(cause instanceof Error ? cause.message : 'Verifikasi captcha gagal.');
     } finally {
@@ -935,25 +939,47 @@ export function IlogbookHealthTool() {
                         />
                       </label>
                     </div>
-                    <button
-                      type="button"
-                      disabled={authBusy || !username.trim() || !password}
-                      onClick={() => void startLogin()}
-                      className="mt-3 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      {authBusy ? 'Menghubungkan…' : 'Ambil CAPTCHA'}
-                    </button>
+                    {!captchaImage && (
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={() => void requestCaptcha()}
+                        className="mt-3 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        {authBusy ? 'Mengambil CAPTCHA…' : 'Ambil CAPTCHA'}
+                      </button>
+                    )}
+                    {!captchaImage && (
+                      <p className="mt-2 text-xs text-slate-600" role="status">
+                        {authBusy
+                          ? 'Render sedang membuka halaman iLogbook. Tunggu hingga 40 detik.'
+                          : 'Email dan kata sandi baru dikirim saat kamu menekan Masuk.'}
+                      </p>
+                    )}
+                    {automationError && (
+                      <div role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
+                        <p>{automationError}</p>
+                        <a
+                          href="https://internsip-logbook.kemkes.go.id/peserta/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline"
+                        >
+                          Buka iLogbook resmi
+                        </a>
+                      </div>
+                    )}
                     {captchaImage && (
                       <div className="mt-4 flex flex-wrap items-center gap-3">
                         <img
-                          src={`data:image/png;base64,${captchaImage}`}
+                          src={`data:image/${captchaImage.startsWith('/9j/') ? 'jpeg' : captchaImage.startsWith('UklG') ? 'webp' : 'png'};base64,${captchaImage}`}
                           alt="CAPTCHA iLogbook"
                           className="h-14 rounded border bg-white"
                         />
                         <button
                           type="button"
                           disabled={authBusy}
-                          onClick={() => void refreshCaptcha()}
+                          onClick={() => void requestCaptcha(true)}
                           className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold"
                         >
                           <RefreshCw size={14} /> Muat ulang
@@ -971,7 +997,7 @@ export function IlogbookHealthTool() {
                         </label>
                         <button
                           type="button"
-                          disabled={authBusy || !captcha.trim()}
+                          disabled={authBusy || !captcha.trim() || !username.trim() || !password}
                           onClick={() => void submitCaptcha()}
                           className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                         >
@@ -1073,7 +1099,7 @@ export function IlogbookHealthTool() {
         </section>
       )}
 
-      {automationError && tab === 'automation' && (
+      {automationError && tab === 'automation' && (loggedIn || !automationReady) && (
         <p
           role="alert"
           className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"

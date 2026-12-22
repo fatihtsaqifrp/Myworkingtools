@@ -664,58 +664,55 @@ app.get('/api/ai/download', (_, res) => {
 app.get('/template', (_, res) => res.download(path.join(__dirname, 'templates', 'TEMPLATE_iLOGBOOK.xlsx')));
 
 // ---------- Login (captcha diisi manual oleh pengguna) ----------
-async function prepareLogin() {
-  if (state().browser) await state().browser.close().catch(() => {});
-  const isHeadless = process.env.HEADLESS !== 'false';
-  state().browser = await chromium.launch({
-    headless: isHeadless,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--disable-blink-features=AutomationControlled']
-  });
-  const ctx = await state().browser.newContext({
-    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
-  });
-  state().page = await ctx.newPage();
-  const L = CFG.login;
-  await state().page.goto(L.url, { waitUntil: 'domcontentloaded', timeout: 35000 });
+const { openCaptcha, refreshCaptcha, fillAccount, LoginError, assertLoginOrigin } = require('./login');
 
-  // Tunggu redirect dari /loading jika ada
-  for (let i = 0; i < 20; i++) {
-    if (!state().page.url().includes('/loading')) break;
-    await state().page.waitForTimeout(1000);
-  }
-
-  const userInput = state().page.locator(L.username).first();
-  await userInput.waitFor({ state: 'visible', timeout: 20000 });
-  await userInput.fill(state().creds.username);
-  await state().page.locator(L.password).first().fill(state().creds.password);
-  return captchaShot();
+async function clearLogin(session) {
+  const browser = session.browser;
+  session.browser = session.page = session.creds = null;
+  session.logged = false;
+  if (browser) await browser.close().catch(() => {});
 }
-async function captchaShot() {
-  const L = CFG.login;
-  const el = state().page.locator(L.captchaImg).first();
-  await el.waitFor({ state: 'visible', timeout: 20000 });
 
-  // Tunggu hingga src gambar captcha terisi (bukan src="")
-  await state().page.waitForFunction(() => {
-    const img = document.querySelector("div.flex:has(input[placeholder*='captcha' i]) img") ||
-                document.querySelector("img[class*='w-[146px]']") ||
-                document.querySelector("img[src^='data:image']");
-    return img && img.src && img.src.length > 50;
-  }, { timeout: 20000 }).catch(() => {});
-
-  // Jika src adalah data:image/...;base64, ambil langsung string base64-nya
-  const src = await el.getAttribute('src').catch(() => '');
-  if (src && src.startsWith('data:image')) {
-    const comma = src.indexOf(',');
-    if (comma !== -1) return src.slice(comma + 1);
+async function prepareLogin(creds) {
+  const session = state();
+  await clearLogin(session);
+  session.browser = await chromium.launch({
+    headless: process.env.HEADLESS !== 'false',
+    timeout: 10000,
+    args: ['--disable-dev-shm-usage', '--disable-gpu']
+  });
+  session.page = await session.browser.newPage({ locale: 'id-ID' });
+  const captcha = await openCaptcha(session.page);
+  // Older clients send credentials at start. New clients wait for a manual CAPTCHA.
+  if (creds?.username && creds?.password) {
+    await fillAccount(session.page, creds);
+    session.creds = creds;
   }
-
-  return (await el.screenshot()).toString('base64');
+  return captcha;
 }
+
+async function captchaRequest(res, action) {
+  const session = state();
+  if (session.loginBusy) return res.status(409).json({ ok: false, error: 'Permintaan login masih berjalan.' });
+  session.loginBusy = true;
+  try {
+    const captcha = await action();
+    res.json({ ok: true, captcha });
+  } catch (error) {
+    await clearLogin(session);
+    const message = error instanceof LoginError ? error.message : 'Browser otomasi tidak dapat memuat CAPTCHA. Klik Ambil CAPTCHA lagi.';
+    res.status(502).json({ ok: false, error: message });
+  } finally {
+    session.loginBusy = false;
+  }
+}
+
 async function isLoginSuccessful() {
   if (!state().page || state().page.isClosed()) return false;
   const currentUrl = state().page.url();
-  if (currentUrl && !currentUrl.includes('/peserta/login') && currentUrl !== CFG.login.url && !currentUrl.endsWith('/peserta/')) {
+  const url = new URL(currentUrl);
+  if (url.origin !== new URL(CFG.login.url).origin) return false;
+  if (/^\/peserta\/(?!login|loading)[^/]+/.test(url.pathname) && !await state().page.locator(CFG.login.password).first().isVisible()) {
     return true;
   }
   const selector = CFG.login.successSelector;
@@ -727,35 +724,21 @@ app.get('/api/login/status', async (_, res) => {
   state().logged = await isLoginSuccessful();
   res.json({ ok: true, logged: state().logged, running: state().running, url: state().page && !state().page.isClosed() ? state().page.url() : null });
 });
-app.post('/api/login/start', async (req, res) => {
-  try {
-    state().creds = { username: req.body.username, password: req.body.password };
-    state().logged = false;
-    res.json({ ok: true, captcha: await prepareLogin() });
-  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
-app.post('/api/login/captcha-refresh', async (_, res) => {
-  try {
-    if (!state().page || state().page.isClosed()) {
-      return res.json({ ok: true, captcha: await prepareLogin() });
-    }
-    const L = CFG.login;
-    const refBtn = state().page.locator(L.captchaRefresh || '.bg-refresh').first();
-    if (await refBtn.isVisible().catch(() => false)) {
-      await refBtn.click().catch(() => {});
-      await state().page.waitForTimeout(1000);
-      return res.json({ ok: true, captcha: await captchaShot() });
-    }
-    res.json({ ok: true, captcha: await prepareLogin() });
-  }
-  catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
+app.post('/api/login/start', (req, res) => captchaRequest(res, () => prepareLogin(req.body)));
+app.post('/api/login/captcha-refresh', (_, res) => captchaRequest(res, async () => {
+  const { page, creds } = state();
+  if (!page || page.isClosed()) return prepareLogin(creds);
+  return refreshCaptcha(page);
+}));
 app.post('/api/login/submit', async (req, res) => {
   const L = CFG.login;
   try {
     if (!state().page || state().page.isClosed()) {
       return res.status(400).json({ ok: false, error: 'Sesi browser belum siap. Silakan klik Ambil Captcha lagi.' });
     }
+    assertLoginOrigin(state().page);
+    if (req.body.username && req.body.password) await fillAccount(state().page, req.body);
+    else if (!state().creds) return res.status(400).json({ ok: false, error: 'Masukkan email dan kata sandi.' });
     const capInput = state().page.locator(L.captchaInput).first();
     await capInput.waitFor({ timeout: 10000 });
     await capInput.fill(req.body.captcha);
@@ -772,7 +755,7 @@ app.post('/api/login/submit', async (req, res) => {
       const txt = await alertEl.textContent().catch(() => '');
       if (txt && txt.trim()) errDetail = `Login gagal: ${txt.trim()}`;
     }
-    res.json({ ok: false, error: `${errDetail} Captcha baru dimuat.`, captcha: await prepareLogin() });
+    res.json({ ok: false, error: `${errDetail} Captcha baru dimuat.`, captcha: await prepareLogin(state().creds) });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
