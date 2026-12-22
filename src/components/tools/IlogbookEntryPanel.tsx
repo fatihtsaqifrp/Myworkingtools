@@ -42,6 +42,10 @@ function DraftQueue({
       mounted.current = false;
     };
   }, []);
+  useEffect(() => {
+    setMessage('');
+    setFallback('');
+  }, [link.id]);
   const selected = sheet.numbers.filter((n) => n >= start && n <= end);
 
   async function prepare(direct = false) {
@@ -77,21 +81,8 @@ function DraftQueue({
     }
   }
   return (
-    <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
-      <h2 className="font-semibold">
-        Otomasi draf · {menus[sheet.name]}
-        {sheet.name.endsWith('_UKP') && ' → Tambah data UKP'}
-      </h2>
-      <p>
-        Pilih baris yang sudah diperiksa dan belum pernah disimpan. Coba satu draf dahulu. Setiap formulir akan dibuka dan
-        disimpan otomatis sebagai draf di akun aktif.
-      </p>
-      <p className="font-semibold">
-        {link.id
-          ? 'Terhubung · ' + link.id.slice(0, 6) + ' · Cocokkan kode dengan tab koneksi.'
-          : 'Menunggu koneksi dari Beranda atau Progres kinerja'}
-      </p>
-      <fieldset disabled={busy || link.busy} className="flex flex-wrap items-end gap-3">
+    <section className="space-y-4 text-sm text-slate-800">
+      <fieldset disabled={busy || link.busy} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_1.6fr]">
         {[
           { label: 'Dari baris', value: start, set: setStart },
           { label: 'Sampai baris', value: end, set: setEnd },
@@ -113,43 +104,59 @@ function DraftQueue({
             </select>
           </label>
         ))}
-        {link.id && (
-          <button
-            className="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
-            disabled={!selected.length}
-            onClick={() => void prepare(true)}
-          >
-            Simpan otomatis · {selected.length} draf
-          </button>
-        )}
-        <button className={button} disabled={!selected.length} onClick={() => void prepare()}>
-          Salin antrean · {selected.length} baris
+        <button
+          className="col-span-2 rounded-xl bg-teal-700 px-3 py-2.5 font-semibold text-white hover:bg-teal-800 disabled:bg-slate-100 disabled:text-slate-500 sm:col-span-1"
+          disabled={!link.id || !selected.length}
+          onClick={() => void prepare(true)}
+        >
+          {busy ? 'Memeriksa baris…' : link.busy ? 'Sedang diproses…' : 'Simpan otomatis · ' + selected.length + ' draf'}
         </button>
       </fieldset>
+      {!selected.length ? (
+        <p role="alert" className="text-amber-800">
+          Baris akhir harus sama atau lebih besar dari baris awal.
+        </p>
+      ) : (
+        <p className="text-xs text-slate-600">
+          {link.id
+            ? 'Biarkan iLogbook di Beranda. Menu dan formulir dibuka otomatis. Hanya draf yang disimpan.'
+            : 'Klik bookmark di Beranda iLogbook untuk mengaktifkan penyimpanan.'}
+        </p>
+      )}
       {link.running && (
         <button className={button} onClick={link.stop}>
           Hentikan antrean
         </button>
       )}
-      {link.status && <p role="status">{link.status}</p>}
+      {link.status && (
+        <p role="status" className="rounded-xl bg-slate-100 p-3 font-medium">
+          {link.status}
+        </p>
+      )}
       {message && (
         <p role="status" className="font-semibold">
           {message}
         </p>
       )}
-      {fallback && (
-        <textarea
-          aria-label="Antrean draf"
-          readOnly
-          value={fallback}
-          onFocus={(e) => e.target.select()}
-          className="w-full rounded-lg border bg-white p-2"
-        />
-      )}
-      <p className="text-xs leading-5">
-        Jika memilih Salin antrean, salinan berisi data beberapa pasien atau kegiatan. Bersihkan papan klip setelah
-        digunakan. Jika proses berhenti, periksa draf terakhir sebelum melanjutkan dari baris berikutnya.
-      </p>
+      <details key={link.id} className="border-t border-slate-100 pt-3 text-sm">
+        <summary className="cursor-pointer font-medium text-slate-600">Alternatif · Salin antrean manual</summary>
+        <button className={button + ' my-3'} disabled={link.busy || busy || !selected.length} onClick={() => void prepare()}>
+          Salin antrean · {selected.length} baris
+        </button>
+        {fallback && (
+          <textarea
+            aria-label="Antrean draf"
+            readOnly
+            value={fallback}
+            onFocus={(e) => e.target.select()}
+            className="w-full rounded-lg border bg-white p-2"
+          />
+        )}
+        <p className="text-xs leading-5">
+          Jika memilih Salin antrean, salinan berisi data beberapa pasien atau kegiatan. Bersihkan papan klip setelah
+          digunakan. Jika proses berhenti, periksa draf terakhir sebelum melanjutkan dari baris berikutnya.
+        </p>
+      </details>
     </section>
   );
 }
@@ -356,40 +363,57 @@ export function IlogbookEntryPanel({
   );
   return (
     <div className="space-y-4">
-      <IlogbookBookmarkGuide connected={!!link.id} />
-      <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-        Sheet Excel
-        <select
-          aria-label="Sheet Excel"
-          disabled={link.busy}
-          className={button + ' min-w-0 max-w-full'}
-          value={sheet.name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setIndex(0);
-          }}
-        >
-          {available.map((s) => (
-            <option key={s.name} value={s.name}>
-              {s.name} · {menus[s.name]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <DraftQueue link={link} key={sheet.name} sheet={sheet} read={read} />
-      {floating ? (
-        <>
-          <button className={button} onClick={() => floating.close()}>
-            Kembalikan panel ke tab ini
-          </button>
-          {createPortal(content, floating.document.body)}
-        </>
+      {link.id ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
+          <span className="flex items-center gap-2 font-semibold">
+            <Check size={17} /> Terhubung · {link.id.slice(0, 6)}
+          </span>
+          <span>Cocokkan kode dan biarkan tab Kemenkes serta tab koneksi terbuka.</span>
+        </div>
       ) : (
-        content
+        <IlogbookBookmarkGuide />
       )}
-      <p className="text-xs leading-5 text-slate-500">
-        Mode satu baris hanya mengisi formulir. Mode antrean menyimpan draf. Keduanya tidak mengirim final.
-      </p>
+      <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-slate-900">Simpan draf</h2>
+          <span className="text-xs font-medium text-slate-500">{sheet.numbers.length} baris terisi</span>
+        </div>
+        <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+          Tujuan
+          <select
+            aria-label="Sheet Excel"
+            disabled={link.busy}
+            className={button + ' min-w-0 w-full sm:w-auto sm:flex-1'}
+            value={sheet.name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setIndex(0);
+            }}
+          >
+            {available.map((s) => (
+              <option key={s.name} value={s.name}>
+                {menus[s.name]} · {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <DraftQueue link={link} key={sheet.name} sheet={sheet} read={read} />
+      </div>
+      <details className="rounded-xl border border-slate-200 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-slate-700">Pratinjau dan salin per baris</summary>
+        <div className="mt-4">
+          {floating ? (
+            <>
+              <button className={button} onClick={() => floating.close()}>
+                Kembalikan panel ke tab ini
+              </button>
+              {createPortal(content, floating.document.body)}
+            </>
+          ) : (
+            content
+          )}
+        </div>
+      </details>
     </div>
   );
 }

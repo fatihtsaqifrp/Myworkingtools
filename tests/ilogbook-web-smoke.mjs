@@ -35,10 +35,9 @@ try {
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: XLSX.write(book, { bookType: 'xlsx', type: 'buffer' }),
     });
-  await click('Buka panel isian');
   const guide = p
     .locator('section')
-    .filter({ has: p.getByRole('heading', { name: 'Hubungkan iLogbook tanpa instalasi' }) })
+    .filter({ has: p.getByRole('heading', { name: 'Hubungkan dari Beranda iLogbook' }) })
     .last();
   await guide.scrollIntoViewIfNeeded();
   await p.getByRole('link', { name: 'Isi iLogbook', exact: true }).click();
@@ -57,6 +56,7 @@ try {
   await click('3. Kembali ke Tools');
   await p.locator('.ilog-demo-2').waitFor();
   console.log('Bookmark demo, replay, pause, manual steps and reduced motion passed');
+  await click('Pratinjau dan salin per baris');
   await p.getByLabel('Salin no_rekam_medis').click();
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '000001');
   await p.getByLabel('Baris berikutnya').click();
@@ -86,7 +86,8 @@ try {
     );
   await click('Isi dari tabel');
   await click('Tambahkan draf ke Excel');
-  await click('Buka panel isian');
+  await click('Lanjut ke otomasi');
+  await click('Pratinjau dan salin per baris');
   await p.getByLabel('Baris Excel').selectOption({ label: 'Baris 5' });
   await p.getByText('000003', { exact: true }).waitFor();
   const dragged = await p.getByText('000003', { exact: true }).evaluate((el) => {

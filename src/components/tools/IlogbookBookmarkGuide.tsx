@@ -10,7 +10,7 @@ const steps = [
   ],
   [
     'Buka iLogbook',
-    'Masuk jika diminta. Setelah Beranda atau Progres kinerja selesai dimuat, klik Isi iLogbook di bilah bookmark browser.',
+    'Login lalu klik bookmark Isi iLogbook di Beranda. Tetap di Beranda agar menu dan formulir dibuka otomatis.',
   ],
   [
     'Kembali ke Tools',
@@ -129,9 +129,9 @@ function Demo({ step, playing, onEnd }: { step: number; playing: boolean; onEnd:
   );
 }
 
-export function IlogbookBookmarkGuide({ connected }: { connected: boolean }) {
+export function IlogbookBookmarkGuide() {
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(() => !connected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [hint, setHint] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -141,13 +141,6 @@ export function IlogbookBookmarkGuide({ connected }: { connected: boolean }) {
     observer.observe(stage.current!);
     return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    if (connected) {
-      setPlaying(false);
-      setStep(2);
-      setHint(false);
-    }
-  }, [connected]);
   return (
     <section className="rounded-2xl border border-teal-200 bg-teal-50/60 p-4 text-sm text-slate-800">
       <div className="grid items-center gap-5 lg:grid-cols-[minmax(300px,420px)_1fr]">
@@ -188,7 +181,7 @@ export function IlogbookBookmarkGuide({ connected }: { connected: boolean }) {
           />
         </div>
         <div className="min-w-0 space-y-3">
-          <h2 className="text-base font-bold">Hubungkan iLogbook tanpa instalasi</h2>
+          <h2 className="text-base font-bold">Hubungkan dari Beranda iLogbook</h2>
           <div className="flex flex-wrap gap-1">
             {steps.map(([title], i) => (
               <button

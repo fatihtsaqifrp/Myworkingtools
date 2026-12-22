@@ -48,7 +48,7 @@ const sheetNames: Record<string, string> = {
 const steps = [
   ['template', 'Catatan'],
   ['review', 'Tinjau'],
-  ['entry', 'Isi iLogbook'],
+  ['entry', 'Otomasi'],
 ] as const;
 type Step = (typeof steps)[number][0];
 const primary =
@@ -154,7 +154,7 @@ export function IlogbookHealthTool() {
       setDiagnoses(result.diagnoses);
       const populated = result.sheets.find((item) => item.entries);
       setSheet((populated ?? result.sheets[0]).name);
-      if (populated) go('review');
+      if (populated) go('entry');
       setStatus('');
       return true;
     } catch (cause) {
@@ -306,7 +306,7 @@ export function IlogbookHealthTool() {
         </button>
       </div>
       <button disabled={locked} className={primary + ' w-full'} onClick={() => go('entry')}>
-        Buka panel isian <ArrowRight size={16} />
+        Lanjut ke otomasi <ArrowRight size={16} />
       </button>
     </section>
   );
@@ -316,7 +316,7 @@ export function IlogbookHealthTool() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">iLogbook</h1>
-          <p className="mt-1 text-sm text-slate-600">Susun catatan, tinjau Excel, lalu pindahkan isian ke situs resmi.</p>
+          <p className="mt-1 text-sm text-slate-600">Siapkan Excel dan simpan draf langsung dari Beranda iLogbook.</p>
         </div>
         {tab === 'template' && (
           <button disabled={locked} onClick={() => fileInput.current?.click()} className={secondary + ' lg:hidden'}>
@@ -519,7 +519,7 @@ export function IlogbookHealthTool() {
               </button>
             </div>
             <p className="text-xs leading-5 text-slate-500">
-              Sudah punya Excel berisi data? Buka file untuk langsung meninjau jumlah baris sebelum membuka panel isian.
+              Excel sudah terisi? Buka file untuk langsung memilih baris yang akan disimpan sebagai draf.
             </p>
           </aside>
         </div>

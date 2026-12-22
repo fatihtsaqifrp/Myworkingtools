@@ -32,10 +32,10 @@ try {
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }),
     });
-  await click('Buka panel isian');
   const href = await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).getAttribute('href');
   assert(href.startsWith('javascript:'));
   assert(!href.includes(data.no_rekam_medis));
+  await click('Pratinjau dan salin per baris');
   await web.getByRole('button', { name: 'Salin untuk isi otomatis' }).click();
   await web.getByText(/Baris 2 disalin/).waitFor();
   const text = await web.evaluate(() => navigator.clipboard.readText());

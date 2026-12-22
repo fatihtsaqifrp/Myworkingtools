@@ -500,6 +500,96 @@ void (async () => {
         if ((link && !link.alive()) || stopped || !dialog.open || target.closed || location.href !== original)
           throw Error('Antrean dihentikan.');
       };
+      // Navigate inside the working frame. Leave the dashboard that owns the port untouched.
+      async function openFromDashboard(previous) {
+        const [facility, category] = sheet.split('_');
+        const group = facility === 'RS' ? 'logbook rumah sakit' : 'logbook puskesmas';
+        const other = facility === 'RS' ? 'logbook puskesmas' : 'logbook rumah sakit';
+        const item = category === 'TM' ? 'tindakan medis' : category.toLowerCase();
+        const label = (el) => el.textContent.replace(/\s+/g, ' ').trim().toLowerCase();
+        const visible = (el) =>
+          el.getClientRects().length &&
+          !el.disabled &&
+          el.getAttribute('aria-disabled') !== 'true' &&
+          target.getComputedStyle(el).visibility !== 'hidden';
+        const matches = (root, text) => {
+          const nodes = [...root.querySelectorAll('a,button,[role=button],[role=menuitem],li,span,div,p')].filter(
+            (el) => visible(el) && label(el) === text,
+          );
+          return nodes.filter((el) => !nodes.some((child) => child !== el && el.contains(child)));
+        };
+        const pick = (nodes) => {
+          if (nodes.length > 1) throw Error('Ada beberapa pilihan menu yang sama. Otomasi dihentikan.');
+          return nodes[0];
+        };
+        const click = (el) => {
+          check();
+          const action = el.closest('a,button,[role=button],[role=menuitem]') || el;
+          if (
+            !visible(action) ||
+            action.closest('form') ||
+            (action.target && action.target !== '_self') ||
+            (action.href && (action.origin !== url.origin || !action.pathname.startsWith('/peserta/')))
+          )
+            throw Error('Tujuan menu tidak sesuai. Otomasi dihentikan.');
+          action.click();
+        };
+        const findItem = (heading) => {
+          for (let scope = heading.parentElement; scope && scope !== target.document.body; scope = scope.parentElement) {
+            if (matches(scope, other).length) break;
+            const entry = pick(matches(scope, item));
+            if (entry) return entry;
+          }
+        };
+        let firstSeen;
+        let expanded = false,
+          selected = false;
+        target.location.replace(url.origin + '/peserta/home');
+        const deadline = Date.now() + 12000;
+        while (Date.now() < deadline) {
+          await pause(200);
+          check();
+          const page = target.document;
+          if (page === previous || page.readyState === 'loading') continue;
+          if (page.querySelector('input[type=password]'))
+            throw Error('Sesi berakhir. Login ulang dan hubungkan kembali iLogbook.');
+          if (target.location.href === forms[sheet].formUrl) return;
+          if (!selected) {
+            const heading = pick(matches(page, group));
+            if (!heading) continue;
+            // Wait for the portal to attach its handlers to server-rendered menus.
+            firstSeen ??= Date.now();
+            if (Date.now() - firstSeen < 400) continue;
+            const entry = findItem(heading);
+            if (entry) {
+              update('Membuka ' + group + ' → ' + item + '…');
+              click(entry);
+              selected = true;
+            } else if (!expanded) {
+              click(heading);
+              expanded = true;
+            }
+            continue;
+          }
+          const add = pick(
+            [...page.querySelectorAll('button,a,[role=button]')].filter(
+              (el) =>
+                visible(el) &&
+                ['tambah data ' + item, 'tambah ' + item, 'tambah data ' + category.toLowerCase()].includes(
+                  label(el).replace(/^\+\s*/, ''),
+                ),
+            ),
+          );
+          if (add) {
+            update('Membuka formulir baru untuk ' + sheet + '…');
+            click(add);
+            return;
+          }
+        }
+        // Keep the known form URL for layouts without a usable sidebar.
+        check();
+        target.location.replace(forms[sheet].formUrl);
+      }
       start.remove();
       stop.textContent = 'Hentikan';
       try {
@@ -507,9 +597,9 @@ void (async () => {
         if (link) {
           const frame = document.createElement('iframe');
           frame.title = 'Formulir draf iLogbook';
-          frame.style.cssText = 'display:block;width:100%;height:60vh;margin-top:12px';
+          frame.style.cssText = 'display:block;width:100%;min-width:1280px;height:60vh;margin-top:12px';
           dialog.style.maxWidth = '94vw';
-          dialog.style.width = '1100px';
+          dialog.style.width = '1340px';
           dialog.append(frame);
           target = frame.contentWindow;
         } else target = window.open('about:blank', '_blank', 'popup,width=1100,height=850');
@@ -520,7 +610,8 @@ void (async () => {
           check();
           update(done + ' dari ' + items.length + ' draf tersimpan. Menyiapkan baris ' + current + '.');
           const previous = target.document;
-          target.location.replace(forms[sheet].formUrl);
+          if (link) await openFromDashboard(previous);
+          else target.location.replace(forms[sheet].formUrl);
           const limit = Date.now() + 25000;
           let doc;
           while (Date.now() < limit) {

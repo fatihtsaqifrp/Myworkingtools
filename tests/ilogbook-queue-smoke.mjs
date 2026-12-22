@@ -7,6 +7,7 @@ try {
   const file = XLSX.utils.book_new();
   const row = { tanggal_pelayanan: '2026-01-01', jenis_tindakan: 'Medik', no_rekam_medis: '000011', diagnosis: 'Alpha' };
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022' }, row]), 'RS_UKP');
+  XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([{ ...row, no_rekam_medis: '000033' }]), 'PKM_UKP');
   await web.goto(process.env.BASE_URL || 'http://localhost:17845');
   const click = (t) => web.getByText(t, { exact: true }).first().click();
   await click('Kesehatan');
@@ -20,8 +21,9 @@ try {
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: XLSX.write(file, { type: 'buffer', bookType: 'xlsx' }),
     });
-  await click('Buka panel isian');
-  await web.getByText(/Otomasi draf · Logbook Rumah Sakit → UKP → Tambah data UKP/).waitFor();
+  assert.match(await web.getByLabel('Sheet Excel').locator('option:checked').innerText(), /Logbook Rumah Sakit → UKP/);
+  assert(await web.getByText('Simpan otomatis · 3 draf').isDisabled());
+  await click('Alternatif · Salin antrean manual');
   const bookmark = await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).getAttribute('href');
   await click('Salin antrean · 3 baris');
   await web.getByText(/Periksa duplikat/).waitFor();
@@ -101,13 +103,20 @@ try {
   // A separate origin with the same framing policy as the official portal.
   const ctx = web.context();
   await ctx.exposeFunction('record', (s) => saves.push(s));
+  const navigation = [];
+  await ctx.exposeFunction('trackMenu', (code) => navigation.push(code));
   const dashboard = 'https://internsip-logbook.kemkes.go.id/peserta/home';
   await ctx.route('https://internsip-logbook.kemkes.go.id/**', (r) =>
     [dashboard, dashboard.replace('/home', '/loading')].includes(r.request().url())
       ? r.fulfill({
           contentType: 'text/html',
           headers: { 'Content-Security-Policy': "frame-src 'self'" },
-          body: '<main>Dashboard</main>',
+          body: `<main>Dashboard</main><aside>
+            <div><button onclick="trackMenu('RS');this.nextElementSibling.hidden=false">Logbook Rumah Sakit</button>
+            <div hidden><button onclick="trackMenu('UKP');document.querySelector('main').hidden=false;document.querySelector('#add').hidden=false">UKP</button></div></div>
+            <div><button>Logbook Puskesmas</button><button onclick="trackMenu('PKM-UKP');document.querySelector('#pkm').hidden=false">UKP</button></div></aside>
+            <button hidden id="pkm" onclick="trackMenu('AddPKM');location.href='/peserta/ukpAdd?typeStase=PKM'">Tambah data UKP</button>
+            <button hidden id="add" onclick="trackMenu('Add');location.href='/peserta/ukpAdd?typeStase=RS'">Tambah data UKP</button>`,
         })
       : scenario === 'expired'
         ? r.fulfill({ contentType: 'text/html', body: '<input type=password>' })
@@ -147,12 +156,15 @@ try {
   const connection = await popup;
   connection.on('pageerror', (e) => console.error(e.message));
   await connection.getByText(/Terhubung/).waitFor({ timeout: 5000 });
-  web.setDefaultTimeout(15000);
+  web.setDefaultTimeout(30000);
   const initial = saves.length;
   scenario = 'success';
   await click('Simpan otomatis · 2 draf');
   await web.getByText(/2 draf terkonfirmasi/).waitFor();
   assert.deepEqual(saves.slice(initial), ['000011', '000022']);
+  assert.deepEqual(navigation, ['RS', 'UKP', 'Add', 'RS', 'UKP', 'Add']);
+  assert.equal(home.url(), dashboard);
+  assert.equal(await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).count(), 0);
   await web.getByLabel('Dari baris').selectOption('4');
   await web.getByLabel('Sampai baris').selectOption('4');
   await click('Simpan otomatis · 1 draf');
@@ -169,6 +181,12 @@ try {
   await click('Hentikan antrean');
   await web.getByText(/Antrean dihentikan/).waitFor();
   assert.equal(saves.length, initial + 3);
+  await web.getByLabel('Sheet Excel').selectOption('PKM_UKP');
+  await click('Simpan otomatis · 1 draf');
+  await web.getByText(/1 draf terkonfirmasi/).waitFor();
+  assert.deepEqual(navigation.slice(-2), ['PKM-UKP', 'AddPKM']);
+  assert.equal(saves.at(-1), '000033');
+  console.log('Automatic dashboard navigation passed for RS and PKM');
   await connection.getByText('Putuskan koneksi').click();
   await web.getByText('Koneksi ditutup.').waitFor();
   await home.locator('html[data-fwt-filling]').waitFor({ state: 'detached', timeout: 4000 });
