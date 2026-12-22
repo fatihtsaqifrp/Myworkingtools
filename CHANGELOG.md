@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `6970ddb` · `v1.0.58.49` — feat(ilogbook): fill supported fields from a single row with a browser bookmark
 - 2026-12-22 · `2df03c2` · `v1.0.58.47` — feat(ilogbook): replace installer flow with browser field panel and optional floating view
 - 2026-12-22 · `687699a` · `v1.0.58.45` — feat(ilogbook): run automation on the laptop with direct official sign-in
 - 2026-12-22 · `5f2eead` · `v1.0.58.43` — fix(ilogbook): preserve API errors across proxies and support manual entry from local Excel
