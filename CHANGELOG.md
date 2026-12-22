@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `2346df9` · `v1.0.58.65` — feat(ilogbook): show all five automation targets before workbook entry
 - 2026-12-22 · `17c6e09` · `v1.0.58.63` — fix(ilogbook): commit calendar dates and verify separate diagnosis searches
 - 2026-12-22 · `809fcf6` · `v1.0.58.61` — feat(ilogbook): navigate from Beranda and simplify the Excel draft panel
 - 2026-12-22 · `3400504` · `v1.0.58.59` — fix(ilogbook): version the connection script by Render release
