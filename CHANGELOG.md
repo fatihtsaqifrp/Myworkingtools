@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `05aa702` · `v1.0.58.55` — fix(ilogbook): match participant menus and verify prefilled service dates before saving drafts
 - 2026-12-22 · `32df87a` · `v1.0.58.53` — feat(ilogbook): reuse the signed-in dashboard for draft batches from the web panel
 - 2026-12-22 · `8389685` · `v1.0.58.51` — feat(ilogbook): automate confirmed draft queues in the signed-in browser
 - 2026-12-22 · `6970ddb` · `v1.0.58.49` — feat(ilogbook): fill supported fields from a single row with a browser bookmark
