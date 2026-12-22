@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-23
+
+- 2026-12-23 · `dd740fb` · `v1.0.58.71` — fix(ilogbook): enforce bundled master labels across Gemini, Excel and automation
+
 ## 2026-12-22
 
 - 2026-12-22 · `673de84` · `v1.0.58.69` — fix(ilogbook): target calendar icon and diagnosis panels and verify UKP referral choices
