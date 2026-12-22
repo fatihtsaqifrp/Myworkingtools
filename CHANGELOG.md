@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-22
 
+- 2026-12-22 · `5f2eead` · `v1.0.58.43` — fix(ilogbook): preserve API errors across proxies and support manual entry from local Excel
 - 2026-12-22 · `de8cc23` · `v1.0.58.41` — fix(ilogbook): load CAPTCHA independently of email fields and report Render errors
 
 ## 2026-12-21
