@@ -672,7 +672,7 @@ const server = createServer(async (request, response) => {
         <style>body{margin:0;background:#f0fdfa;color:#134e4a;font:16px/1.6 system-ui}main{max-width:440px;margin:12vh auto;padding:28px;background:white;border:1px solid #99f6e4;border-radius:20px}strong{font-size:20px}button{cursor:pointer;border:1px solid #cbd5e1;background:white;color:#115e59;border-radius:10px;font:inherit;padding:8px 14px}</style>
         <body><main><strong>Fatih Working Tools · iLogbook</strong>
         <p role="status">Menunggu koneksi dari bookmark di situs iLogbook…</p><button>Putuskan koneksi</button></main>
-        <script src="/ilogbook-link.js"></script></body></html>`);
+        <script src="/ilogbook-link.js?v=${encodeURIComponent(process.env.RENDER_GIT_COMMIT || 'local')}"></script></body></html>`);
     }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
