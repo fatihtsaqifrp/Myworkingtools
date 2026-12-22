@@ -2,9 +2,11 @@
 
 The web tool reads the workbook in the browser. On desktop, drag **Isi iLogbook** to the bookmarks bar once. After logging in on the official portal, open a new form for the matching sheet. Choose **Salin untuk isi otomatis** in the web panel, click the saved bookmark on the official form and paste the single row into the prompt. Review all fields and save manually. Per-field copy and the floating panel remain available.
 
-The bookmark contains fixed form selectors only. It makes no network requests of its own. Clipboard data contains sensitive fields and should be cleared after use. The 10-minute check limits acceptance by the bookmark and does not erase the clipboard. Replace the bookmark after changes to the form mappings.
+For multiple rows, select the sheet and range, use **Salin antrean**, paste once into the updated bookmark and check the confirmation. Start with one row. This mode opens a second window on the official site and clicks the draft action for each row. It stops on missing fields or unconfirmed saves. Check the last draft before resuming to avoid duplicates. Keep both windows open. No final submission is performed.
 
-Run `node tests/ilogbook-web-smoke.mjs` and `node tests/ilogbook-autofill-smoke.mjs` with BASE_URL pointing to a running site. The latter intercepts all requests in a separate context to test form filling against synthetic forms without accessing an account.
+The bookmark contains fixed form selectors only. It uses the official page for draft saves. Clipboard data contains sensitive fields and should be cleared after use. The 10-minute check limits acceptance by the bookmark and does not erase the clipboard. Replace the bookmark after changes to the form mappings.
+
+Run `node tests/ilogbook-web-smoke.mjs`, `node tests/ilogbook-autofill-smoke.mjs` and `node tests/ilogbook-queue-smoke.mjs` with BASE_URL pointing to a running site. The latter intercepts all requests in a separate context to test form filling against synthetic forms without accessing an account.
 
 ## Optional laptop package
 

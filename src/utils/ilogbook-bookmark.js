@@ -19,9 +19,7 @@ void (async () => {
   const lock = 'data-fwt-filling';
   if (document.documentElement.hasAttribute(lock)) return alert('Pengisian masih berjalan.');
   const raw = prompt(
-    'Formulir ' +
-      sheet +
-      ' · Tempel satu baris dari tombol Salin untuk isi otomatis, lalu tekan OK. Periksa hasil sebelum menyimpan.',
+    'Formulir ' + sheet + ' · Tempel salinan satu baris atau antrean draf dari Fatih Working Tools, lalu tekan OK.',
   );
   if (!raw) return;
   let packet;
@@ -30,12 +28,15 @@ void (async () => {
   } catch {
     /* invalid clipboard */
   }
+  const batch = packet?.format === 'fwt-drafts-1';
   if (
-    packet?.format !== 'fwt-ilogbook-1' ||
-    !packet.row ||
-    typeof packet.row !== 'object' ||
-    !Number.isInteger(packet.number) ||
-    packet.number < 2 ||
+    (batch
+      ? !Array.isArray(packet.items) || !packet.items.length
+      : packet?.format !== 'fwt-ilogbook-1' ||
+        !packet.row ||
+        typeof packet.row !== 'object' ||
+        !Number.isInteger(packet.number) ||
+        packet.number < 2) ||
     !Number.isFinite(packet.time) ||
     Math.abs(Date.now() - packet.time) > 600000
   ) {
@@ -44,215 +45,243 @@ void (async () => {
   if (packet.sheet !== sheet)
     return alert('Sheet dan formulir berbeda. Buka formulir yang sesuai. Tidak ada isian yang diubah.');
   const fields = forms[sheet].fields;
-  const row = packet.row;
-  const norm = (s) =>
-    String(s ?? '')
-      .trim()
-      .replace(/\s+/g, ' ')
-      .toLowerCase();
-  const visible = (el) => el && el.getClientRects().length && !el.disabled && getComputedStyle(el).visibility !== 'hidden';
-  const all = (selector, scope = document) => [...scope.querySelectorAll(selector)].filter(visible);
-  const one = (items) => (items.length === 1 ? items[0] : null);
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const active = () => location.href === original && !document.querySelector('input[type=password]');
-  const safeClick = (el) => {
-    if (
-      !active() ||
-      !visible(el) ||
-      el.closest('a,button[type=submit],input[type=submit]') ||
-      (el.closest('button')?.type === 'submit' && el.closest('button').form)
-    )
-      return false;
-    el.click();
-    return true;
-  };
-  async function find(fn) {
-    for (let i = 0; i < 16 && active(); i++) {
-      const match = fn();
-      if (match) return match;
-      await wait(100);
-    }
-  }
-  function input(key, f) {
-    const named = all('input,textarea,select').filter((e) => e.name === key || e.id === key);
-    if (named.length) return one(named);
-    if (f.type === 'nuxt_date')
-      return one(all('input[type=date],input[placeholder*="tanggal" i],input[aria-label*="tanggal" i]'));
-    if (f.type === 'checkbox_text') {
-      const [selector, index] = f.selector.split(' >> nth=');
-      return document.querySelectorAll(selector)[Number(index)];
-    }
-    if (['text', 'number', 'textarea'].includes(f.type)) {
-      for (const selector of f.selector.split(',')) {
-        const matches = all(selector);
-        if (matches.length) return one(matches);
-      }
-    }
-    return one(all('label').filter((label) => norm(label.textContent).replace(/\s*\*$/, '') === key.replaceAll('_', ' ')))
-      ?.control;
-  }
-  function write(el, value) {
-    if (
-      !active() ||
-      !visible(el) ||
-      el.readOnly ||
-      !el.matches('textarea,input') ||
-      !['text', 'textarea', 'number', 'date', 'url', 'search', 'tel'].includes(el.type)
-    )
-      return false;
-    if (el.value) return el.value === value;
-    if ((el.maxLength >= 0 && value.length > el.maxLength) || (el.type !== 'textarea' && /[\r\n]/.test(value))) return false;
-    el.value = value;
-    if (!el.value) return false;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    return el.value === value;
-  }
-  async function chooseDate(f, value) {
-    const trigger =
-      one(
-        all('button').filter(
-          (button) =>
-            /^(pilih tanggal( pelayanan)?|tanggal pelayanan)$/i.test(button.textContent.trim()) ||
-            /^(tanggal pelayanan|pilih tanggal)$/i.test(button.getAttribute('aria-label') || ''),
-        ),
-      ) ||
-      (f.selector && one(all(f.selector)));
-    if (!trigger || /\d/.test(trigger.textContent) || !safeClick(trigger)) return false;
-    const title = () => norm(one(all('.vc-title'))?.textContent);
-    if (!(await find(title))) return false;
-    const [year, month] = value.split('-').map(Number);
-    const months = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
-    const english = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-    for (let step = 0; step <= 24 && active(); step++) {
-      const header = title();
-      const prefix = header.slice(0, 3);
-      const shown = Math.max(months.indexOf(prefix), english.indexOf(prefix));
-      const current = Number(header.match(/\d{4}/)?.[0]);
-      if (!current || shown < 0) break;
-      const offset = year * 12 + month - (current * 12 + shown + 1);
-      if (!offset) {
-        const day = await find(() => one(all('.vc-day.id-' + value + ' .vc-day-content')));
-        if (day && !day.closest('.is-disabled,[aria-disabled=true]') && safeClick(day)) return true;
-        break;
-      }
-      if (Math.abs(offset) > 24 || !safeClick(one(all(offset > 0 ? '.vc-arrow.vc-next' : '.vc-arrow.vc-prev')))) break;
-      if (!(await find(() => title() && title() !== header))) break;
-      await wait(200);
-    }
-    if (title()) safeClick(trigger);
-    return false;
-  }
-  async function choose(f, value) {
-    const labels = [...f.selector.matchAll(/:has-text\('([^']+)'\)/g)].map((m) => norm(m[1]));
-    const trigger = one(all('button').filter((el) => labels.includes(norm(el.textContent))));
-    if (!trigger || !safeClick(trigger)) return false;
-    const option = await find(() => {
-      const list = document.getElementById(trigger.getAttribute('aria-controls'));
-      const options = list ? all('[role=option],li', list) : all('[role=option], [role=listbox] > *, li');
-      return one(options.filter((el) => norm(el.textContent) === norm(value)));
-    });
-    if (option && safeClick(option)) return true;
-    if (trigger.getAttribute('aria-expanded') === 'true') safeClick(trigger);
-    return false;
-  }
-  async function diagnosis(key, value) {
-    const box = one(all('.options-multi-' + key));
-    const placeholder = key === 'diagnosis' ? 'diagnosis' : 'diagnosis banding';
-    const direct = one(
-      all('input[placeholder]').filter(
-        (el) =>
-          norm(el.placeholder).includes(placeholder) && (key !== 'diagnosis' || !norm(el.placeholder).includes('banding')),
-      ),
-    );
-    if (!box && !direct) return false;
-    if (box?.querySelector('[aria-selected=true],.chip,.tag') || direct?.value) return false;
-    for (const part of value
-      .split(';')
-      .map((x) => x.trim())
-      .filter(Boolean)) {
-      if (box && !all('input', box).length && !safeClick(box)) return false;
-      const search = await find(() => (box ? one(all('input[placeholder="search" i]', box)) : direct));
-      if (!search || search.value || !write(search, part)) return false;
-      const option = await find(() =>
-        one(
-          (box ? all('.cursor-pointer,[role=option]', box) : all('[role=option],li')).filter(
-            (el) => norm(el.textContent) === norm(part),
-          ),
-        ),
-      );
-      if (!option || !safeClick(option)) {
-        if (search.value === part) {
-          search.value = '';
-          search.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        return false;
-      }
-      await wait(200);
-    }
-    return true;
-  }
-  async function fill(key, f, value) {
-    const el = input(key, f);
-    if (el?.matches('select')) {
-      const match = one([...el.options].filter((o) => !o.disabled && norm(o.text) === norm(value)));
-      if (!match || (el.value && el.value !== match.value)) return false;
-      el.value = match.value;
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return el.value === match.value;
-    }
-    if (f.type === 'radio_id') {
-      const group = all(f.selector).filter((e) => e.type === 'radio');
-      const mapped = Object.entries(f.valueMap).find(([label]) => norm(label) === norm(value))?.[1];
-      if (!mapped) return false;
-      const radio = one(group.filter((e) => e.id === mapped || e.value === mapped));
-      if (!radio || group.some((e) => e.checked && e !== radio)) return false;
-      if (!radio.checked) safeClick(radio);
-      return radio.checked;
-    }
-    if (f.type === 'nuxt_dropdown') return choose(f, value);
-    if (key === 'diagnosis' || key === 'diagnosis_banding') {
-      if (el?.matches('textarea')) return write(el, value);
-      return diagnosis(key, value);
-    }
-    if (f.type === 'checkbox_text' && !visible(el)) {
-      const label = key === 'farmakoterapi' ? 'farmakoterapi' : 'non-farmakoterapi';
-      const control = one(all('label').filter((e) => norm(e.textContent) === label))?.control;
-      if (control?.type !== 'checkbox' || control.checked || !safeClick(control)) return false;
-      await wait(200);
-      return write(input(key, f), value);
-    }
-    if (f.type === 'nuxt_date') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-      if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) return false;
-      if (!el || el.readOnly) return chooseDate(f, value);
-      if (el?.type === 'text') value = value.split('-').reverse().join('/');
-    }
-    return write(el, value);
-  }
-
-  if (fields.no_rekam_medis) {
-    const rm = input('no_rekam_medis', fields.no_rekam_medis);
-    if (
-      !rm ||
-      typeof row.no_rekam_medis !== 'string' ||
-      !row.no_rekam_medis.trim() ||
-      row.no_rekam_medis.trim() === '-' ||
-      (rm.value && rm.value.trim() !== row.no_rekam_medis.trim())
-    ) {
-      return alert('Periksa nomor rekam medis dan gunakan formulir baru. Tidak ada isian yang diubah.');
-    }
-  }
-  if (fields.judul) {
-    const title = input('judul', fields.judul);
-    if (!title || !row.judul || (title.value && title.value !== row.judul)) {
-      return alert('Periksa judul kegiatan dan gunakan formulir baru. Tidak ada isian yang diubah.');
-    }
-  }
-  const skipped = [];
-  let count = 0;
   document.documentElement.setAttribute(lock, '');
   try {
+    if (batch) return await runQueue(packet.items);
+    const result = await processRow(document, packet, () => true, false);
+    if (result)
+      alert(
+        sheet +
+          ' · Baris ' +
+          packet.number +
+          ' · ' +
+          result.count +
+          ' isian diproses. Belum disimpan.' +
+          (result.skipped.length ? '\nPeriksa manual: ' + result.skipped.join(', ') : '') +
+          '\nPeriksa semua kolom sebelum menyimpan.',
+      );
+  } finally {
+    document.documentElement.removeAttribute(lock);
+  }
+
+  async function processRow(document, item, valid, automatic) {
+    const row = item.row;
+    const location = document.location;
+    const original = location.href;
+    const invalid = (message) => {
+      if (automatic) throw Error(message);
+      alert(message);
+    };
+    const norm = (s) =>
+      String(s ?? '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+    const visible = (el) =>
+      el && el.getClientRects().length && !el.disabled && document.defaultView.getComputedStyle(el).visibility !== 'hidden';
+    const all = (selector, scope = document) => [...scope.querySelectorAll(selector)].filter(visible);
+    const one = (items) => (items.length === 1 ? items[0] : null);
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const active = () => valid() && location.href === original && !document.querySelector('input[type=password]');
+    const safeClick = (el) => {
+      if (
+        !active() ||
+        !visible(el) ||
+        el.closest('a,button[type=submit],input[type=submit]') ||
+        (el.closest('button')?.type === 'submit' && el.closest('button').form)
+      )
+        return false;
+      el.click();
+      return true;
+    };
+    async function find(fn) {
+      for (let i = 0; i < 16 && active(); i++) {
+        const match = fn();
+        if (match) return match;
+        await wait(100);
+      }
+    }
+    function input(key, f) {
+      const named = all('input,textarea,select').filter((e) => e.name === key || e.id === key);
+      if (named.length) return one(named);
+      if (f.type === 'nuxt_date')
+        return one(all('input[type=date],input[placeholder*="tanggal" i],input[aria-label*="tanggal" i]'));
+      if (f.type === 'checkbox_text') {
+        const [selector, index] = f.selector.split(' >> nth=');
+        return document.querySelectorAll(selector)[Number(index)];
+      }
+      if (['text', 'number', 'textarea'].includes(f.type)) {
+        for (const selector of f.selector.split(',')) {
+          const matches = all(selector);
+          if (matches.length) return one(matches);
+        }
+      }
+      return one(all('label').filter((label) => norm(label.textContent).replace(/\s*\*$/, '') === key.replaceAll('_', ' ')))
+        ?.control;
+    }
+    function write(el, value) {
+      if (
+        !active() ||
+        !visible(el) ||
+        el.readOnly ||
+        !el.matches('textarea,input') ||
+        !['text', 'textarea', 'number', 'date', 'url', 'search', 'tel'].includes(el.type)
+      )
+        return false;
+      if (el.value) return el.value === value;
+      if ((el.maxLength >= 0 && value.length > el.maxLength) || (el.type !== 'textarea' && /[\r\n]/.test(value)))
+        return false;
+      el.value = value;
+      if (!el.value) return false;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return el.value === value;
+    }
+    async function chooseDate(f, value) {
+      const trigger =
+        one(
+          all('button').filter(
+            (button) =>
+              /^(pilih tanggal( pelayanan)?|tanggal pelayanan)$/i.test(button.textContent.trim()) ||
+              /^(tanggal pelayanan|pilih tanggal)$/i.test(button.getAttribute('aria-label') || ''),
+          ),
+        ) ||
+        (f.selector && one(all(f.selector)));
+      if (!trigger || /\d/.test(trigger.textContent) || !safeClick(trigger)) return false;
+      const title = () => norm(one(all('.vc-title'))?.textContent);
+      if (!(await find(title))) return false;
+      const [year, month] = value.split('-').map(Number);
+      const months = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
+      const english = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      for (let step = 0; step <= 24 && active(); step++) {
+        const header = title();
+        const prefix = header.slice(0, 3);
+        const shown = Math.max(months.indexOf(prefix), english.indexOf(prefix));
+        const current = Number(header.match(/\d{4}/)?.[0]);
+        if (!current || shown < 0) break;
+        const offset = year * 12 + month - (current * 12 + shown + 1);
+        if (!offset) {
+          const day = await find(() => one(all('.vc-day.id-' + value + ' .vc-day-content')));
+          if (day && !day.closest('.is-disabled,[aria-disabled=true]') && safeClick(day)) return true;
+          break;
+        }
+        if (Math.abs(offset) > 24 || !safeClick(one(all(offset > 0 ? '.vc-arrow.vc-next' : '.vc-arrow.vc-prev')))) break;
+        if (!(await find(() => title() && title() !== header))) break;
+        await wait(200);
+      }
+      if (title()) safeClick(trigger);
+      return false;
+    }
+    async function choose(f, value) {
+      const labels = [...f.selector.matchAll(/:has-text\('([^']+)'\)/g)].map((m) => norm(m[1]));
+      const trigger = one(all('button').filter((el) => labels.includes(norm(el.textContent))));
+      if (!trigger || !safeClick(trigger)) return false;
+      const option = await find(() => {
+        const list = document.getElementById(trigger.getAttribute('aria-controls'));
+        const options = list ? all('[role=option],li', list) : all('[role=option], [role=listbox] > *, li');
+        return one(options.filter((el) => norm(el.textContent) === norm(value)));
+      });
+      if (option && safeClick(option)) return true;
+      if (trigger.getAttribute('aria-expanded') === 'true') safeClick(trigger);
+      return false;
+    }
+    async function diagnosis(key, value) {
+      const box = one(all('.options-multi-' + key));
+      const placeholder = key === 'diagnosis' ? 'diagnosis' : 'diagnosis banding';
+      const direct = one(
+        all('input[placeholder]').filter(
+          (el) =>
+            norm(el.placeholder).includes(placeholder) && (key !== 'diagnosis' || !norm(el.placeholder).includes('banding')),
+        ),
+      );
+      if (!box && !direct) return false;
+      if (box?.querySelector('[aria-selected=true],.chip,.tag') || direct?.value) return false;
+      for (const part of value
+        .split(';')
+        .map((x) => x.trim())
+        .filter(Boolean)) {
+        if (box && !all('input', box).length && !safeClick(box)) return false;
+        const search = await find(() => (box ? one(all('input[placeholder="search" i]', box)) : direct));
+        if (!search || search.value || !write(search, part)) return false;
+        const option = await find(() =>
+          one(
+            (box ? all('.cursor-pointer,[role=option]', box) : all('[role=option],li')).filter(
+              (el) => norm(el.textContent) === norm(part),
+            ),
+          ),
+        );
+        if (!option || !safeClick(option)) {
+          if (search.value === part) {
+            search.value = '';
+            search.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          return false;
+        }
+        await wait(200);
+      }
+      return true;
+    }
+    async function fill(key, f, value) {
+      const el = input(key, f);
+      if (el?.matches('select')) {
+        const match = one([...el.options].filter((o) => !o.disabled && norm(o.text) === norm(value)));
+        if (!match || (el.value && el.value !== match.value)) return false;
+        el.value = match.value;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return el.value === match.value;
+      }
+      if (f.type === 'radio_id') {
+        const group = all(f.selector).filter((e) => e.type === 'radio');
+        const mapped = Object.entries(f.valueMap).find(([label]) => norm(label) === norm(value))?.[1];
+        if (!mapped) return false;
+        const radio = one(group.filter((e) => e.id === mapped || e.value === mapped));
+        if (!radio || group.some((e) => e.checked && e !== radio)) return false;
+        if (!radio.checked) safeClick(radio);
+        return radio.checked;
+      }
+      if (f.type === 'nuxt_dropdown') return choose(f, value);
+      if (key === 'diagnosis' || key === 'diagnosis_banding') {
+        if (el?.matches('textarea')) return write(el, value);
+        return diagnosis(key, value);
+      }
+      if (f.type === 'checkbox_text' && !visible(el)) {
+        const label = key === 'farmakoterapi' ? 'farmakoterapi' : 'non-farmakoterapi';
+        const control = one(all('label').filter((e) => norm(e.textContent) === label))?.control;
+        if (control?.type !== 'checkbox' || control.checked || !safeClick(control)) return false;
+        await wait(200);
+        return write(input(key, f), value);
+      }
+      if (f.type === 'nuxt_date') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) return false;
+        if (!el || el.readOnly) return chooseDate(f, value);
+        if (el?.type === 'text') value = value.split('-').reverse().join('/');
+      }
+      return write(el, value);
+    }
+
+    let identity;
+    if (fields.no_rekam_medis) {
+      const rm = (identity = input('no_rekam_medis', fields.no_rekam_medis));
+      if (
+        !rm ||
+        typeof row.no_rekam_medis !== 'string' ||
+        !row.no_rekam_medis.trim() ||
+        row.no_rekam_medis.trim() === '-' ||
+        (rm.value && rm.value.trim() !== row.no_rekam_medis.trim())
+      ) {
+        return invalid('Periksa nomor rekam medis dan gunakan formulir baru. Tidak ada isian yang diubah.');
+      }
+    }
+    if (fields.judul) {
+      const title = (identity = input('judul', fields.judul));
+      if (!title || !row.judul || (title.value && title.value !== row.judul)) {
+        return invalid('Periksa judul kegiatan dan gunakan formulir baru. Tidak ada isian yang diubah.');
+      }
+    }
+    const skipped = [];
+    let count = 0;
+    if (automatic && identity.value.trim()) throw Error('Formulir sudah berisi data.');
     for (const [key, f] of Object.entries(fields)) {
       if (!active()) return;
       const value = row[key];
@@ -265,18 +294,199 @@ void (async () => {
       }
       await wait(70);
     }
-    if (active())
-      alert(
-        sheet +
-          ' · Baris ' +
-          packet.number +
-          ' · ' +
-          count +
-          ' isian diproses. Belum disimpan.' +
-          (skipped.length ? '\nPeriksa manual: ' + skipped.join(', ') : '') +
-          '\nPeriksa semua kolom sebelum menyimpan.',
-      );
-  } finally {
-    document.documentElement.removeAttribute(lock);
+    if (active()) return { count, skipped, identity };
+  }
+
+  // Keep the queue only in the initiating tab. A fresh form is opened in the
+  // same secondary window per row so a navigation cannot mix two patients.
+  async function runQueue(items) {
+    const identity = fields.judul ? 'judul' : 'no_rekam_medis';
+    const required = fields.judul
+      ? ['judul', 'kategori', 'tipe_kegiatan', 'tanggal_pelayanan']
+      : ['no_rekam_medis', 'tanggal_pelayanan', 'diagnosis', fields.jenis_tindakan ? 'jenis_tindakan' : 'tindakan_medis'];
+    const seen = new Set();
+    const signatures = new Set();
+    for (const item of items) {
+      if (
+        !Number.isInteger(item?.number) ||
+        item.number < 2 ||
+        !item.row ||
+        required.some((key) => typeof item.row[key] !== 'string' || !item.row[key].trim() || item.row[key].trim() === '-') ||
+        Object.keys(item.row).some((key) => !Object.hasOwn(fields, key) || typeof item.row[key] !== 'string') ||
+        seen.has(item.number)
+      ) {
+        return alert('Antrean tidak valid. Periksa data dan nomor baris, lalu salin lagi.');
+      }
+      const signature = JSON.stringify(Object.keys(fields).map((key) => item.row[key]?.trim() || ''));
+      if (signatures.has(signature)) return alert('Ada data duplikat dalam antrean. Periksa kembali.');
+      signatures.add(signature);
+      seen.add(item.number);
+    }
+    const dialog = document.createElement('dialog');
+    const title = document.createElement('strong');
+    const message = document.createElement('p');
+    const start = document.createElement('button');
+    const stop = document.createElement('button');
+    title.textContent = 'Otomasi draf · ' + sheet;
+    message.textContent =
+      items.length +
+      ' draf akan disimpan di akun aktif untuk baris ' +
+      items.map((i) => i.number).join(', ') +
+      '. Pastikan data sudah diperiksa dan belum pernah disimpan. Biarkan kedua jendela terbuka.';
+    dialog.style.cssText =
+      'margin:auto;padding:24px;max-width:min(92vw,480px);border-radius:14px;background:white;color:#173d48;overflow-wrap:anywhere';
+    message.style.cssText = 'margin:16px 0;max-height:40vh;overflow:auto';
+    start.type = stop.type = 'button';
+    start.textContent = 'Mulai simpan ' + items.length + ' draf';
+    start.style.cssText = 'background:#08756c;color:white;padding:10px;border-radius:8px';
+    stop.textContent = 'Batal';
+    stop.style.cssText = 'margin-left:12px;padding:10px';
+    dialog.append(title, message, start, stop);
+    document.body.append(dialog);
+    let stopped = false;
+    stop.onclick = () => {
+      stopped = true;
+      dialog.close();
+    };
+    dialog.oncancel = () => {
+      stopped = true;
+    };
+    try {
+      if (
+        !(await new Promise((resolve) => {
+          dialog.onclose = () => resolve(false);
+          start.onclick = () => resolve(true);
+          dialog.showModal();
+        }))
+      )
+        return;
+      let target;
+      let done = 0;
+      let current = items[0].number;
+      let attempted = false;
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const check = () => {
+        if (stopped || !dialog.open || target.closed || location.href !== original) throw Error('Antrean dihentikan.');
+      };
+      start.remove();
+      stop.textContent = 'Hentikan';
+      try {
+        if (Math.abs(Date.now() - packet.time) > 600000) throw Error('Salinan kedaluwarsa. Salin ulang antrean.');
+        target = window.open('about:blank', '_blank', 'popup,width=1100,height=850');
+        if (!target) throw Error('Izinkan jendela pop-up untuk iLogbook.');
+        for (const item of items) {
+          current = item.number;
+          attempted = false;
+          check();
+          message.textContent = done + ' dari ' + items.length + ' draf tersimpan. Menyiapkan baris ' + current + '.';
+          const previous = target.document;
+          target.location.replace(forms[sheet].formUrl);
+          const limit = Date.now() + 25000;
+          let doc;
+          while (Date.now() < limit) {
+            check();
+            if (
+              target.document !== previous &&
+              target.location.href === forms[sheet].formUrl &&
+              target.document.readyState !== 'loading' &&
+              !target.document.querySelector('input[type=password]') &&
+              [...target.document.querySelectorAll('button')].some((b) =>
+                /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()),
+              )
+            ) {
+              doc = target.document;
+              break;
+            }
+            await pause(200);
+          }
+          if (!doc) throw Error('Formulir draf belum siap. Periksa sesi login dan jenis formulir.');
+          await pause(350);
+          check();
+          const stillHere = () =>
+            !stopped &&
+            dialog.open &&
+            !target.closed &&
+            location.href === original &&
+            target.document === doc &&
+            target.location.href === forms[sheet].formUrl;
+          const result = await processRow(doc, item, stillHere, true);
+          check();
+          if (!result || !stillHere()) throw Error('Formulir berubah. Periksa baris ini.');
+          if (result.skipped.length) throw Error('Periksa kolom ' + result.skipped.join(', ') + '.');
+          if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
+            throw Error('Identitas formulir tidak cocok.');
+          const buttons = () => [...doc.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled);
+          const draft = buttons().filter((b) => /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()));
+          const feedback = () =>
+            [
+              ...doc.querySelectorAll('[role=alert],[role=status],[role=dialog],.swal2-popup,.toast-success,.toast-error'),
+            ].filter((el) => el.getClientRects().length);
+          if (draft.length !== 1 || feedback().some((el) => /berhasil|gagal|sukses/i.test(el.textContent)))
+            throw Error('Status awal formulir tidak jelas.');
+          message.textContent = 'Menunggu konfirmasi draf baris ' + current + '.';
+          attempted = true;
+          draft[0].click();
+          const end = Date.now() + 15000;
+          let verified = false,
+            confirmed = false;
+          while (Date.now() < end) {
+            check();
+            if (target.document !== doc) break;
+            const responses = feedback();
+            if (responses.some((el) => /gagal|tidak berhasil|kesalahan/i.test(el.textContent))) break;
+            if (
+              responses.some(
+                (el) =>
+                  /berhasil|sukses/i.test(el.textContent) &&
+                  /draf|simpan/i.test(el.textContent) &&
+                  !/kirim|gagal|tidak berhasil/i.test(el.textContent),
+              )
+            ) {
+              verified = true;
+              break;
+            }
+            const confirmBox = responses.find(
+              (el) =>
+                /yakin/i.test(el.textContent) && /dra(f|ft)/i.test(el.textContent) && !/kirim|final/i.test(el.textContent),
+            );
+            if (!confirmed && confirmBox && stillHere()) {
+              const ok = buttons().filter(
+                (b) => confirmBox.contains(b) && /^(ya|simpan|simpan sebagai draf)$/i.test(b.textContent.trim()),
+              );
+              if (ok.length === 1 && !(ok[0].type === 'submit' && ok[0].form)) {
+                confirmed = true;
+                ok[0].click();
+              }
+            }
+            await pause(150);
+          }
+          if (!verified) throw Error('Penyimpanan belum terkonfirmasi.');
+          done++;
+          attempted = false;
+          if (done < items.length) await pause(900);
+        }
+        message.textContent = done + ' draf terkonfirmasi. Periksa hasil di iLogbook. Tidak ada pengiriman final.';
+      } catch (error) {
+        const detail = error instanceof DOMException ? 'Jendela formulir tidak dapat diakses.' : error.message;
+        const report =
+          done +
+          ' dari ' +
+          items.length +
+          ' draf terkonfirmasi. Berhenti di baris ' +
+          current +
+          '. ' +
+          detail +
+          (attempted ? ' Periksa draf di iLogbook sebelum mengulang agar tidak ganda.' : '');
+        message.textContent = report;
+        if (!dialog.open) alert(report);
+      }
+      stop.textContent = 'Tutup';
+      if (dialog.open)
+        await new Promise((resolve) => {
+          dialog.onclose = resolve;
+        });
+    } finally {
+      dialog.remove();
+    }
   }
 })();

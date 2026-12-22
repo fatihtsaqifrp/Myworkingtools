@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, PanelsTopLeft } from 'lucide-react';
-import { bookmark, rowPacket } from '../../utils/ilogbook-autofill';
+import { bookmark, draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
 import { unknownLabels } from '../../utils/ilogbook';
 
 type Row = Record<string, string>;
@@ -11,6 +11,107 @@ const official = 'https://internsip-logbook.kemkes.go.id/peserta/';
 const button =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40';
 const fieldName = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, number: number) => Promise<Row> }) {
+  const [start, setStart] = useState(sheet.numbers[0]);
+  const [end, setEnd] = useState(sheet.numbers[sheet.numbers.length - 1]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [fallback, setFallback] = useState('');
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const selected = sheet.numbers.filter((n) => n >= start && n <= end);
+
+  async function prepare() {
+    setBusy(true);
+    setMessage('Memeriksa baris…');
+    setFallback('');
+    try {
+      const entries = [];
+      for (const number of selected) {
+        const row = await read(sheet.name, number);
+        if (!mounted.current) return;
+        entries.push({ number, row });
+      }
+      const text = draftPacket(sheet.name, sheet.required, entries);
+      try {
+        await navigator.clipboard.writeText(text);
+        setMessage(
+          `${selected.length} baris disalin. Di formulir ${sheet.name}, klik bookmark Isi iLogbook, tempel, tekan OK, lalu periksa jumlah draf sebelum memulai.`,
+        );
+      } catch {
+        setMessage('Salin teks berikut lalu tempel satu kali di bookmark. Salinan berlaku 10 menit.');
+        setFallback(text);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Antrean belum dapat disiapkan.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
+      <h2 className="font-semibold">Otomasi draf · {sheet.name}</h2>
+      <p>
+        Pilih baris yang sudah diperiksa. Setelah kamu konfirmasi di situs Kemenkes, bookmark membuka satu jendela dan
+        menyimpan setiap baris sebagai draf. Biarkan kedua jendela terbuka.
+      </p>
+      <fieldset disabled={busy} className="flex flex-wrap items-end gap-3">
+        {[
+          { label: 'Dari baris', value: start, set: setStart },
+          { label: 'Sampai baris', value: end, set: setEnd },
+        ].map(({ label, value, set }) => (
+          <label key={label} className="grid gap-1 text-xs font-semibold">
+            {label}
+            <select
+              className={button}
+              value={value}
+              onChange={(e) => {
+                set(+e.target.value);
+                setMessage('');
+                setFallback('');
+              }}
+            >
+              {sheet.numbers.map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <button
+          className="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+          disabled={!selected.length}
+          onClick={() => void prepare()}
+        >
+          Salin antrean · {selected.length} baris
+        </button>
+      </fieldset>
+      {message && (
+        <p role="status" className="font-semibold">
+          {message}
+        </p>
+      )}
+      {fallback && (
+        <textarea
+          aria-label="Antrean draf"
+          readOnly
+          value={fallback}
+          onFocus={(e) => e.target.select()}
+          className="w-full rounded-lg border bg-white p-2"
+        />
+      )}
+      <p className="text-xs leading-5">
+        Salinan berisi data beberapa pasien atau kegiatan. Bersihkan papan klip setelah digunakan. Jika proses berhenti,
+        periksa draf terakhir sebelum melanjutkan dari baris berikutnya.
+      </p>
+    </section>
+  );
+}
 
 export function IlogbookEntryPanel({
   sheets,
@@ -116,7 +217,7 @@ export function IlogbookEntryPanel({
   const content = (
     <div className="min-w-0 space-y-3 text-sm text-slate-800">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Isian iLogbook</h2>
+        <h2 className="text-lg font-semibold">Pratinjau dan isi satu baris</h2>
         {floating ? (
           <button className={button} onClick={() => floating.close()}>
             Kembali ke tab
@@ -131,19 +232,7 @@ export function IlogbookEntryPanel({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          aria-label="Sheet Excel"
-          className={button}
-          value={sheet.name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setIndex(0);
-          }}
-        >
-          {available.map((s) => (
-            <option key={s.name}>{s.name}</option>
-          ))}
-        </select>
+        <span className="text-xs font-semibold">{sheet.name}</span>
         <select aria-label="Baris Excel" className={button} value={index} onChange={(e) => setIndex(Number(e.target.value))}>
           {sheet.numbers.map((n, i) => (
             <option key={n} value={i}>
@@ -239,10 +328,10 @@ export function IlogbookEntryPanel({
         </a>
       </div>
       <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm leading-6 text-teal-950">
-        <h2 className="font-semibold">Isi otomatis tanpa ekstensi</h2>
+        <h2 className="font-semibold">Otomasi tanpa instalasi</h2>
         <p>
-          Sekali saja di komputer, seret tombol ini ke bilah bookmark browser. Tampilkan bilah dengan Ctrl + Shift + B atau ⌘
-          + Shift + B.
+          Seret tombol ini ke bilah bookmark komputer. Jika sudah punya versi lama, ganti dengan versi ini. Tampilkan bilah
+          dengan Ctrl + Shift + B atau ⌘ + Shift + B.
         </p>
         <a
           ref={(el) => {
@@ -258,13 +347,31 @@ export function IlogbookEntryPanel({
           Isi iLogbook
         </a>
         <p>
-          Untuk setiap pasien atau kegiatan, pilih <strong>Salin untuk isi otomatis</strong>. Di formulir Kemenkes, klik
-          bookmark <strong>Isi iLogbook</strong>, tempel sekali, lalu tekan OK. Periksa hasilnya dan simpan sendiri.
+          Pilih <strong>Salin antrean</strong>. Di formulir tambah data, klik bookmark <strong>Isi iLogbook</strong>, tempel
+          sekali, lalu tekan OK. Pilih <strong>Mulai simpan</strong> hanya jika jumlah baris sudah benar.
         </p>
         <p className="text-xs leading-5">
-          Bookmark tidak menyimpan data pasien. Jika browser tidak mendukung bookmark ini, gunakan Salin per kolom.
+          Gunakan formulir baru. Coba satu draf dahulu. Bila browser memblokir jendela baru, izinkan pop-up hanya untuk situs
+          iLogbook.
         </p>
       </div>
+      <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+        Sheet Excel
+        <select
+          aria-label="Sheet Excel"
+          className={button}
+          value={sheet.name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setIndex(0);
+          }}
+        >
+          {available.map((s) => (
+            <option key={s.name}>{s.name}</option>
+          ))}
+        </select>
+      </label>
+      <DraftQueue key={sheet.name} sheet={sheet} read={read} />
       {floating ? (
         <>
           <button className={button} onClick={() => floating.close()}>
@@ -276,8 +383,7 @@ export function IlogbookEntryPanel({
         content
       )}
       <p className="text-xs leading-5 text-slate-500">
-        Salinan tetap ada di papan klip setelah 10 menit. Bersihkan setelah digunakan. Bookmark tidak menekan Simpan atau
-        Kirim.
+        Mode satu baris hanya mengisi formulir. Mode antrean menyimpan draf. Keduanya tidak mengirim final.
       </p>
     </div>
   );
