@@ -27,6 +27,14 @@ try {
   await click('Kesehatan');
   await click('iLogbook · Catatan & Isian');
   await p.locator('#ilog-note').waitFor();
+  await p.getByRole('navigation', { name: 'Alur iLogbook' }).getByText('Otomasi').click();
+  for (const code of ['RS_UKP', 'RS_TM', 'PKM_UKP', 'PKM_TM', 'PKM_UKM']) {
+    await click(code);
+    await p.getByText('Tambah catatan ' + code, { exact: true }).waitFor();
+  }
+  await click('Tambah catatan PKM_UKM');
+  assert.equal(await p.getByLabel('Jenis logbook').inputValue(), 'PKM_UKM');
+  await p.getByRole('navigation', { name: 'Alur iLogbook' }).getByText('Otomasi').click();
   await p
     .locator('main input[type=file]')
     .last()
@@ -35,6 +43,12 @@ try {
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: XLSX.write(book, { bookType: 'xlsx', type: 'buffer' }),
     });
+  await p.getByText('Simpan draf · RS_UKP', { exact: true }).waitFor();
+  await click('RS_TM');
+  await p.getByText(/File ini tidak memuat sheet RS_TM/).waitFor();
+  assert.equal(await p.getByText(/Simpan otomatis ·/).count(), 0);
+  await click('RS_UKP');
+  console.log('All five targets accessible with empty and partial workbooks');
   const guide = p
     .locator('section')
     .filter({ has: p.getByRole('heading', { name: 'Hubungkan dari Beranda iLogbook' }) })

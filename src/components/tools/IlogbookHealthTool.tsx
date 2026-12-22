@@ -80,6 +80,7 @@ export function IlogbookHealthTool() {
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState<Step>('template');
   const fileInput = useRef<HTMLInputElement>(null);
+  const preferredSheet = useRef('');
   const top = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const total = sheets.reduce((n, item) => n + item.entries, 0);
@@ -133,6 +134,7 @@ export function IlogbookHealthTool() {
 
   const loadFile = async (file?: File) => {
     if (!file) return false;
+    const requestedSheet = tab === 'entry' ? preferredSheet.current || sheet : sheet;
     setLoading(true);
     setNote('');
     setConsent(false);
@@ -153,7 +155,8 @@ export function IlogbookHealthTool() {
       setCodebook(result.codebook);
       setDiagnoses(result.diagnoses);
       const populated = result.sheets.find((item) => item.entries);
-      setSheet((populated ?? result.sheets[0]).name);
+      const preferred = result.sheets.find((item) => item.name === requestedSheet && item.entries);
+      setSheet((preferred ?? populated ?? result.sheets[0]).name);
       if (populated) go('entry');
       setStatus('');
       return true;
@@ -313,6 +316,27 @@ export function IlogbookHealthTool() {
 
   return (
     <div ref={top} tabIndex={-1} className="mx-auto max-w-5xl scroll-mt-24 space-y-4 outline-none">
+      <input
+        ref={fileInput}
+        id="ilogbook-excel-upload"
+        aria-label="Buka Excel sendiri"
+        className="hidden"
+        type="file"
+        accept=".xlsx,.xls"
+        disabled={locked}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (
+            !file ||
+            ((total || draft) &&
+              !window.confirm('Buka file lain? Perubahan di workbook saat ini akan hilang jika belum diunduh.'))
+          )
+            return;
+          templateRequest.current?.abort();
+          void loadFile(file);
+        }}
+      />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">iLogbook</h1>
@@ -337,7 +361,7 @@ export function IlogbookHealthTool() {
           return (
             <button
               key={key}
-              disabled={locked || (key === 'review' && !draft && !total) || (key === 'entry' && (!!draft || !total))}
+              disabled={locked || (key === 'review' && !draft && !total) || (key === 'entry' && !!draft)}
               onClick={() => go(key)}
               aria-current={current ? 'step' : undefined}
               className={`flex items-center justify-center gap-1.5 rounded-xl py-3 text-xs font-semibold sm:gap-3 sm:text-sm ${current ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 disabled:opacity-50'}`}
@@ -479,29 +503,10 @@ export function IlogbookHealthTool() {
                   Tinjau workbook
                 </button>
               )}
-              <label className={secondary + ' cursor-pointer focus-within:ring-2'}>
+              <button type="button" className={secondary} disabled={locked} onClick={()=>fileInput.current?.click()}>
                 <Upload size={16} />
                 Buka Excel sendiri
-                <input
-                  ref={fileInput}
-                  className="sr-only"
-                  type="file"
-                  accept=".xlsx,.xls"
-                  disabled={locked}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    if (
-                      !file ||
-                      ((total || draft) &&
-                        !window.confirm('Buka file lain? Perubahan di workbook saat ini akan hilang jika belum diunduh.'))
-                    )
-                      return;
-                    templateRequest.current?.abort();
-                    void loadFile(file);
-                  }}
-                />
-              </label>
+              </button>
               <button
                 className="flex items-center justify-center gap-2 py-2 text-sm font-semibold text-teal-800"
                 onClick={async () => {
@@ -613,9 +618,22 @@ export function IlogbookHealthTool() {
         ) : (
           summary
         ))}
-      {tab === 'entry' && total > 0 && (
+      {tab === 'entry' && !loading && (
         <section className={panel}>
-          <IlogbookEntryPanel sheets={sheets} initial={sheet} diagnoses={diagnoses} read={readRow} />
+          <IlogbookEntryPanel
+            sheets={sheets}
+            initial={sheet}
+            diagnoses={diagnoses}
+            read={readRow}
+            openFile={(name) => {
+              preferredSheet.current = name;
+              fileInput.current?.click();
+            }}
+            addNote={(name) => {
+              setSheet(name);
+              go('template');
+            }}
+          />
         </section>
       )}
 

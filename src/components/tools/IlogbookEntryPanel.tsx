@@ -9,13 +9,23 @@ import { unknownLabels } from '../../utils/ilogbook';
 type Row = Record<string, string>;
 type Sheet = { name: string; numbers: number[]; required: string[] };
 type FloatingAPI = { requestWindow(options: { width: number; height: number }): Promise<Window> };
-const menus: Record<string, string> = {
-  RS_UKP: 'Logbook Rumah Sakit → UKP',
-  RS_TM: 'Logbook Rumah Sakit → Tindakan medis',
-  PKM_UKP: 'Logbook Puskesmas → UKP',
-  PKM_UKM: 'Logbook Puskesmas → UKM',
-  PKM_TM: 'Logbook Puskesmas → Tindakan medis',
-};
+const facilities = [
+  {
+    name: 'Rumah Sakit',
+    items: [
+      ['RS_UKP', 'UKP'],
+      ['RS_TM', 'Tindakan medis'],
+    ],
+  },
+  {
+    name: 'Puskesmas',
+    items: [
+      ['PKM_UKP', 'UKP'],
+      ['PKM_TM', 'Tindakan medis'],
+      ['PKM_UKM', 'UKM'],
+    ],
+  },
+] as const;
 
 const button =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40';
@@ -161,21 +171,109 @@ function DraftQueue({
   );
 }
 
+type SheetData = {
+  diagnoses: string[];
+  read: (sheet: string, number: number) => Promise<Row>;
+};
+
 export function IlogbookEntryPanel({
   sheets,
   initial,
   diagnoses,
   read,
-}: {
+  openFile,
+  addNote,
+}: SheetData & {
   sheets: Sheet[];
   initial: string;
-  diagnoses: string[];
-  read: (sheet: string, number: number) => Promise<Row>;
+  openFile: (name: string) => void;
+  addNote: (name: string) => void;
 }) {
   const link = useIlogbookLink();
-  const available = sheets.filter((s) => s.numbers.length);
-  const [name, setName] = useState(initial);
-  const sheet = available.find((s) => s.name === name) ?? available[0];
+  const [name, setName] = useState(initial || 'RS_UKP');
+  const sheet = sheets.find((s) => s.name === name);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-slate-900">Tujuan otomasi</h2>
+        <button className={button} disabled={link.busy} onClick={() => openFile(name)}>
+          Buka Excel
+        </button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-[2fr_3fr]">
+        {facilities.map((facility) => (
+          <fieldset key={facility.name} disabled={link.busy} className="min-w-0">
+            <legend className="mb-2 text-sm font-semibold text-slate-600">{facility.name}</legend>
+            <div className={'grid gap-2 ' + (facility.items.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
+              {facility.items.map(([code, title]) => {
+                const item = sheets.find((s) => s.name === code);
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    aria-pressed={code === name}
+                    className="relative flex min-w-0 flex-col items-start gap-1 rounded-xl border border-slate-200 p-3 text-left text-slate-700 hover:border-teal-400 aria-pressed:border-teal-600 aria-pressed:bg-teal-50 aria-pressed:text-teal-900"
+                    onClick={() => {
+                      if (name !== code) link.clearStatus();
+                      setName(code);
+                    }}
+                  >
+                    <span className="text-xs font-medium tracking-wide">{code}</span>
+                    {code === name && <Check size={15} className="absolute right-2 top-3 text-teal-700" />}
+                    <span className="text-sm font-semibold">{title}</span>
+                    <span
+                      className={
+                        'mt-auto text-xs ' + (item?.numbers.length ? 'font-semibold text-teal-700' : 'text-slate-500')
+                      }
+                    >
+                      {!item ? 'Tidak ada di file' : item.numbers.length ? item.numbers.length + ' baris' : 'Kosong'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      {!sheet?.numbers.length ? (
+        <div className="space-y-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+          <p>
+            {sheet
+              ? 'Sheet ' + name + ' masih kosong. Tambahkan catatan atau buka Excel yang sudah terisi.'
+              : 'File ini tidak memuat sheet ' + name + '. Buka Excel yang memiliki sheet tersebut.'}
+          </p>
+          {sheet && (
+            <button className={button} onClick={() => addNote(name)}>
+              Tambah catatan {name}
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {link.id ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
+              <span className="flex items-center gap-2 font-semibold">
+                <Check size={17} /> Terhubung · {link.id.slice(0, 6)}
+              </span>
+              <span>Cocokkan kode dan biarkan tab Kemenkes serta tab koneksi terbuka.</span>
+            </div>
+          ) : (
+            <IlogbookBookmarkGuide />
+          )}
+
+          <FilledSheet key={name} sheet={sheet} diagnoses={diagnoses} read={read} link={link} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function FilledSheet({
+  sheet,
+  diagnoses,
+  read,
+  link,
+}: SheetData & { sheet: Sheet; link: ReturnType<typeof useIlogbookLink> }) {
   const [index, setIndex] = useState(0);
   const number = sheet.numbers[index];
   const [row, setRow] = useState<Row | null>(null);
@@ -363,41 +461,9 @@ export function IlogbookEntryPanel({
   );
   return (
     <div className="space-y-4">
-      {link.id ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
-          <span className="flex items-center gap-2 font-semibold">
-            <Check size={17} /> Terhubung · {link.id.slice(0, 6)}
-          </span>
-          <span>Cocokkan kode dan biarkan tab Kemenkes serta tab koneksi terbuka.</span>
-        </div>
-      ) : (
-        <IlogbookBookmarkGuide />
-      )}
       <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-slate-900">Simpan draf</h2>
-          <span className="text-xs font-medium text-slate-500">{sheet.numbers.length} baris terisi</span>
-        </div>
-        <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-          Tujuan
-          <select
-            aria-label="Sheet Excel"
-            disabled={link.busy}
-            className={button + ' min-w-0 w-full sm:w-auto sm:flex-1'}
-            value={sheet.name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setIndex(0);
-            }}
-          >
-            {available.map((s) => (
-              <option key={s.name} value={s.name}>
-                {menus[s.name]} · {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <DraftQueue link={link} key={sheet.name} sheet={sheet} read={read} />
+        <h2 className="font-semibold text-slate-900">Simpan draf · {sheet.name}</h2>
+        <DraftQueue link={link} sheet={sheet} read={read} />
       </div>
       <details className="rounded-xl border border-slate-200 p-4">
         <summary className="cursor-pointer text-sm font-semibold text-slate-700">Pratinjau dan salin per baris</summary>

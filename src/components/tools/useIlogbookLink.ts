@@ -65,5 +65,8 @@ export function useIlogbookLink() {
   function stop() {
     if (job.current) channel.current?.postMessage({ type: 'stop', job: job.current });
   }
-  return { id, busy, status, start, stop, running: !!job.current };
+  function clearStatus() {
+    if (!job.current) setStatus('');
+  }
+  return { id, busy, status, start, stop, clearStatus, running: !!job.current };
 }

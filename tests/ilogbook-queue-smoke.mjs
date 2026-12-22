@@ -14,6 +14,24 @@ try {
   };
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022' }, row]), 'RS_UKP');
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([{ ...row, no_rekam_medis: '000033' }]), 'PKM_UKP');
+  for (const name of ['RS_TM', 'PKM_TM']) {
+    const tm = {
+      tanggal_pelayanan: '2026-11-01',
+      no_rekam_medis: name,
+      diagnosis: 'Alpha',
+      tindakan_medis: 'Simulasi',
+      nama_dpjp: 'Dokter Uji',
+      inisial_pasien: 'ASD',
+    };
+    XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([tm]), name);
+  }
+  XLSX.utils.book_append_sheet(
+    file,
+    XLSX.utils.json_to_sheet([
+      { tanggal_pelayanan: '2026-11-01', kategori: 'Tes', tipe_kegiatan: 'Demo', judul: 'Kegiatan uji' },
+    ]),
+    'PKM_UKM',
+  );
   await web.goto(process.env.BASE_URL || 'http://localhost:17845');
   const click = (t) => web.getByText(t, { exact: true }).first().click();
   await click('Kesehatan');
@@ -27,7 +45,7 @@ try {
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: XLSX.write(file, { type: 'buffer', bookType: 'xlsx' }),
     });
-  assert.match(await web.getByLabel('Sheet Excel').locator('option:checked').innerText(), /Logbook Rumah Sakit → UKP/);
+  await web.getByRole('button', { name: /RS_UKP/, pressed: true }).waitFor();
   assert(await web.getByText('Simpan otomatis · 3 draf').isDisabled());
   await click('Alternatif · Salin antrean manual');
   const bookmark = await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).getAttribute('href');
@@ -65,8 +83,10 @@ try {
     r.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body>
-    <h2>Tambah data UKP</h2>
+    <h2>Tambah data</h2>
+    ${r.request().url().includes('ukmAdd') ? '<input placeholder="Masukkan judul"><select name="kategori"><option value=""></option><option>Tes</option></select><select name="tipe_kegiatan"><option value=""></option><option>Demo</option></select>' : ''}
     <input placeholder="Masukkan no. Rekam Medis">
+    ${r.request().url().includes('medicalTreatmentAdd') ? '<input placeholder="Masukkan nama DPJP"><input placeholder="Contoh: Agus Salim Drian, ditulis ASD"><select name="tindakan_medis"><option value=""></option><option>Simulasi</option></select>' : ''}
     <div><label>Tanggal pelayanan</label>
     <button id="date" type="button" onclick="document.querySelector('section').hidden=false">22/12/2026</button></div>
     <section hidden><div class="vc-title">Desember 2026</div>
@@ -80,7 +100,7 @@ try {
     <button type="button" onclick="record('FINAL')">Kirim Data</button>
     <button type="button" onclick="document.querySelector('dialog').showModal()">Simpan Sebagai Draf</button>
     <dialog role="dialog">Apakah Anda yakin menyimpan draf?
-      <button type="button" onclick="record(document.querySelector('[placeholder]').value);this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
+      <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
     </dialog>
     <output role="status"></output>
     </body></html>`,
@@ -143,8 +163,14 @@ try {
           headers: { 'Content-Security-Policy': "frame-src 'self'" },
           body: `<main>Dashboard</main><aside>
             <div><button onclick="trackMenu('RS');this.nextElementSibling.hidden=false">Logbook Rumah Sakit</button>
-            <div hidden><button onclick="trackMenu('UKP');document.querySelector('main').hidden=false;document.querySelector('#add').hidden=false">UKP</button></div></div>
-            <div><button>Logbook Puskesmas</button><button onclick="trackMenu('PKM-UKP');document.querySelector('#pkm').hidden=false">UKP</button></div></aside>
+            <div hidden><button onclick="trackMenu('UKP');document.querySelector('main').hidden=false;document.querySelector('#add').hidden=false">UKP</button>
+            <button onclick="document.querySelector('#rt').hidden=false">Tindakan medis</button></div></div>
+            <div><button>Logbook Puskesmas</button><button onclick="trackMenu('PKM-UKP');document.querySelector('#pkm').hidden=false">UKP</button>
+            <button onclick="document.querySelector('#pt').hidden=false">Tindakan medis</button>
+            <button onclick="document.querySelector('#ukm').hidden=false">UKM</button></div></aside>
+            <button hidden id="rt" onclick="trackMenu('RS_TM');location.href='/peserta/medicalTreatmentAdd?typeStase=RS'">Tambah data TM</button>
+            <button hidden id="pt" onclick="trackMenu('PKM_TM');location.href='/peserta/medicalTreatmentAdd?typeStase=PKM'">Tambah data TM</button>
+            <button hidden id="ukm" onclick="trackMenu('PKM_UKM');location.href='/peserta/ukmAdd?typeStase=PKM'">Tambah data UKM</button>
             <button hidden id="pkm" onclick="trackMenu('AddPKM');location.href='/peserta/ukpAdd?typeStase=PKM'">Tambah data UKP</button>
             <button hidden id="add" onclick="trackMenu('Add');location.href='/peserta/ukpAdd?typeStase=RS'">Tambah data UKP</button>`,
         })
@@ -211,12 +237,20 @@ try {
   await click('Hentikan antrean');
   await web.getByText(/Antrean dihentikan/).waitFor();
   assert.equal(saves.length, initial + 3);
-  await web.getByLabel('Sheet Excel').selectOption('PKM_UKP');
+  await click('PKM_UKP');
   await click('Simpan otomatis · 1 draf');
   await web.getByText(/1 draf terkonfirmasi/).waitFor();
   assert.deepEqual(navigation.slice(-2), ['PKM-UKP', 'AddPKM']);
   assert.equal(saves.at(-1), '000033');
-  console.log('Automatic dashboard navigation passed for RS and PKM');
+  for (const code of ['RS_TM', 'PKM_TM', 'PKM_UKM']) {
+    await click(code);
+    assert.equal(await web.getByText(/1 draf terkonfirmasi/).count(), 0);
+    await click('Simpan otomatis · 1 draf');
+    await web.getByText(/1 draf terkonfirmasi/).waitFor();
+    assert.equal(navigation.at(-1), code);
+    assert.equal(saves.at(-1), code === 'PKM_UKM' ? 'Kegiatan uji|Tes|Demo' : code + '|Dokter Uji|ASD|Simulasi');
+  }
+  console.log('All five dashboard routes, TM DPJP, initials and UKM fields passed');
   await connection.getByText('Putuskan koneksi').click();
   await web.getByText('Koneksi ditutup.').waitFor();
   await home.locator('html[data-fwt-filling]').waitFor({ state: 'detached', timeout: 4000 });
