@@ -191,7 +191,7 @@ void (async () => {
       return one(all('label').filter((label) => norm(label.textContent).replace(/\s*\*$/, '') === key.replaceAll('_', ' ')))
         ?.control;
     }
-    function write(el, value) {
+    function write(el, value, replaceDate = false) {
       if (
         !active() ||
         !visible(el) ||
@@ -200,7 +200,7 @@ void (async () => {
         !['text', 'textarea', 'number', 'date', 'url', 'search', 'tel'].includes(el.type)
       )
         return false;
-      if (el.value) return el.value === value;
+      if (el.value && (!replaceDate || el.value === value)) return el.value === value;
       if ((el.maxLength >= 0 && value.length > el.maxLength) || (el.type !== 'textarea' && /[\r\n]/.test(value)))
         return false;
       el.value = value;
@@ -209,17 +209,43 @@ void (async () => {
       el.dispatchEvent(new Event('change', { bubbles: true }));
       return el.value === value;
     }
-    async function chooseDate(f, value) {
-      const trigger =
+    const displayDate = (value) => value.split('-').reverse().join('/');
+    const dateText = (el) => norm(el?.value || el?.textContent);
+    let dateMatches;
+    function dateControl(f) {
+      const named = input('tanggal_pelayanan', f);
+      if (named) return named;
+      const labels = all('label,span,p,div').filter((el) => /^tanggal pelayanan\s*\*?$/.test(norm(el.textContent)));
+      const controls = new Set();
+      for (const label of labels) {
+        if (visible(label.control)) controls.add(label.control);
+        else {
+          let scope = label.parentElement;
+          for (let i = 0; scope && i < 3 && scope !== document.body; i++, scope = scope.parentElement) {
+            const candidates = all('button,[role=button],input', scope).filter((el) =>
+              /^\d{2}\/\d{2}\/\d{4}$/.test(dateText(el)),
+            );
+            if (candidates.length) {
+              candidates.forEach((el) => controls.add(el));
+              break;
+            }
+          }
+        }
+      }
+      if (controls.size) return one([...controls]);
+      return (
         one(
-          all('button').filter(
-            (button) =>
-              /^(pilih tanggal( pelayanan)?|tanggal pelayanan)$/i.test(button.textContent.trim()) ||
-              /^(tanggal pelayanan|pilih tanggal)$/i.test(button.getAttribute('aria-label') || ''),
+          all('button,[role=button]').filter(
+            (el) =>
+              /^(pilih tanggal( pelayanan)?|tanggal pelayanan)$/.test(norm(el.textContent)) ||
+              /^(tanggal pelayanan|pilih tanggal)$/.test(norm(el.getAttribute('aria-label'))),
           ),
         ) ||
-        (f.selector && one(all(f.selector)));
-      if (!trigger || /\d/.test(trigger.textContent) || !safeClick(trigger)) return false;
+        (f.selector && one(all(f.selector)))
+      );
+    }
+    async function chooseDate(trigger, value) {
+      if (!trigger || !safeClick(trigger)) return false;
       const title = () => norm(one(all('.vc-title'))?.textContent);
       if (!(await find(title))) return false;
       const [year, month] = value.split('-').map(Number);
@@ -234,7 +260,7 @@ void (async () => {
         const offset = year * 12 + month - (current * 12 + shown + 1);
         if (!offset) {
           const day = await find(() => one(all('.vc-day.id-' + value + ' .vc-day-content')));
-          if (day && !day.closest('.is-disabled,[aria-disabled=true]') && safeClick(day)) return true;
+          if (day && !day.closest('.is-disabled,[aria-disabled=true]') && safeClick(day)) return !!(await find(dateMatches));
           break;
         }
         if (Math.abs(offset) > 24 || !safeClick(one(all(offset > 0 ? '.vc-arrow.vc-next' : '.vc-arrow.vc-prev')))) break;
@@ -326,8 +352,20 @@ void (async () => {
       if (f.type === 'nuxt_date') {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
         if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) return false;
-        if (!el || el.readOnly) return chooseDate(f, value);
-        if (el?.type === 'text') value = value.split('-').reverse().join('/');
+        const control = dateControl(f);
+        if (!control) return false;
+        const expected = control.type === 'date' ? value : displayDate(value);
+        dateMatches = () => dateText(control.isConnected && visible(control) ? control : dateControl(f)) === expected;
+        if (dateMatches()) return true;
+        // Only a freshly opened queue form can replace the portal's initial date.
+        if (
+          dateText(control) &&
+          !/^(pilih tanggal( pelayanan)?|tanggal pelayanan)$/.test(dateText(control)) &&
+          (!automatic || !/^(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})$/.test(dateText(control)))
+        )
+          return false;
+        if (control.matches('input') && !control.readOnly) return write(control, expected, automatic);
+        return chooseDate(control, value);
       }
       return write(el, value);
     }
@@ -366,7 +404,7 @@ void (async () => {
       }
       await wait(70);
     }
-    if (active()) return { count, skipped, identity };
+    if (active()) return { count, skipped, identity, dateMatches };
   }
 
   // Keep the queue only in the initiating tab. A fresh form is opened in the
@@ -510,6 +548,7 @@ void (async () => {
           if (result.skipped.length) throw Error('Periksa kolom ' + result.skipped.join(', ') + '.');
           if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
             throw Error('Identitas formulir tidak cocok.');
+          if (!result.dateMatches?.()) throw Error('Tanggal pelayanan tidak sesuai Excel.');
           const buttons = () => [...doc.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled);
           const draft = buttons().filter((b) => /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()));
           const feedback = () =>

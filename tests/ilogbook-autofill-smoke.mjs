@@ -115,7 +115,7 @@ try {
       <button type="button" onclick="document.querySelector('section').hidden=false">Tanggal pelayanan</button>
       <section hidden><div class="vc-title">September 2026</div>
       <button type="button" class="vc-arrow vc-next" onclick="document.querySelector('.vc-title').textContent='Oktober 2026'">Next</button>
-      <div class="vc-day id-2026-10-04"><button type="button" class="vc-day-content" onclick="this.dataset.picked='yes'">4</button></div></section>`);
+      <div class="vc-day id-2026-10-04"><button type="button" class="vc-day-content" onclick="this.dataset.picked='yes';document.querySelector('button').textContent='04/10/2026'">4</button></div></section>`);
     const summary = await run(
       JSON.stringify({
         ...packet,

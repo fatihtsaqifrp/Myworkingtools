@@ -8,6 +8,13 @@ import { unknownLabels } from '../../utils/ilogbook';
 type Row = Record<string, string>;
 type Sheet = { name: string; numbers: number[]; required: string[] };
 type FloatingAPI = { requestWindow(options: { width: number; height: number }): Promise<Window> };
+const menus: Record<string, string> = {
+  RS_UKP: 'Logbook Rumah Sakit → UKP',
+  RS_TM: 'Logbook Rumah Sakit → Tindakan medis',
+  PKM_UKP: 'Logbook Puskesmas → UKP',
+  PKM_UKM: 'Logbook Puskesmas → UKM',
+  PKM_TM: 'Logbook Puskesmas → Tindakan medis',
+};
 const official = 'https://internsip-logbook.kemkes.go.id/peserta/';
 const button =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40';
@@ -70,7 +77,10 @@ function DraftQueue({
   }
   return (
     <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
-      <h2 className="font-semibold">Otomasi draf · {sheet.name}</h2>
+      <h2 className="font-semibold">
+        Otomasi draf · {menus[sheet.name]}
+        {sheet.name.endsWith('_UKP') && ' → Tambah data UKP'}
+      </h2>
       <p>
         Pilih baris yang sudah diperiksa dan belum pernah disimpan. Coba satu draf dahulu. Setiap formulir akan dibuka dan
         disimpan otomatis sebagai draf di akun aktif.
@@ -78,7 +88,7 @@ function DraftQueue({
       <p className="font-semibold">
         {link.id
           ? 'Terhubung · ' + link.id.slice(0, 6) + ' · Cocokkan kode dengan jendela koneksi.'
-          : 'Menunggu koneksi dari dashboard iLogbook'}
+          : 'Menunggu koneksi dari Beranda atau Progres kinerja'}
       </p>
       <fieldset disabled={busy || link.busy} className="flex flex-wrap items-end gap-3">
         {[
@@ -347,7 +357,7 @@ export function IlogbookEntryPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-64 text-sm leading-6 text-slate-600">
-          Masuk di situs Kemenkes jika diminta. Tetap di dashboard peserta setelah login.
+          Masuk di situs Kemenkes jika diminta. Tetap di Beranda atau Progres kinerja setelah login.
         </p>
         <a
           href={official}
@@ -371,14 +381,14 @@ export function IlogbookEntryPanel({
           draggable
           onClick={(e) => {
             e.preventDefault();
-            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu klik bookmark di dashboard peserta.');
+            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu klik bookmark di Beranda atau Progres kinerja.');
           }}
           className="inline-flex cursor-grab items-center gap-2 rounded-lg border border-dashed border-teal-700 bg-white px-4 py-2 font-semibold text-teal-800"
         >
           Isi iLogbook
         </a>
         <p>
-          Di dashboard peserta, klik bookmark <strong>Isi iLogbook</strong> sekali. Kembali ke sini dan pilih{' '}
+          Di Beranda atau Progres kinerja, klik bookmark <strong>Isi iLogbook</strong> sekali. Kembali ke sini dan pilih{' '}
           <strong>Simpan otomatis</strong>. Biarkan tab iLogbook dan jendela koneksi terbuka selama bekerja.
         </p>
         <p className="text-xs leading-5">
@@ -391,7 +401,7 @@ export function IlogbookEntryPanel({
         <select
           aria-label="Sheet Excel"
           disabled={link.busy}
-          className={button}
+          className={button + ' min-w-0 max-w-full'}
           value={sheet.name}
           onChange={(e) => {
             setName(e.target.value);
@@ -399,7 +409,9 @@ export function IlogbookEntryPanel({
           }}
         >
           {available.map((s) => (
-            <option key={s.name}>{s.name}</option>
+            <option key={s.name} value={s.name}>
+              {s.name} · {menus[s.name]}
+            </option>
           ))}
         </select>
       </label>

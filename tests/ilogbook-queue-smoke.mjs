@@ -21,6 +21,7 @@ try {
       buffer: XLSX.write(file, { type: 'buffer', bookType: 'xlsx' }),
     });
   await click('Buka panel isian');
+  await web.getByText(/Otomasi draf · Logbook Rumah Sakit → UKP → Tambah data UKP/).waitFor();
   const bookmark = await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).getAttribute('href');
   await click('Salin antrean · 3 baris');
   await web.getByText(/Periksa duplikat/).waitFor();
@@ -39,7 +40,14 @@ try {
     r.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body>
-    <input type="date"><input placeholder="Rekam Medis">
+    <h2>Tambah data UKP</h2>
+    <input placeholder="Masukkan no. Rekam Medis">
+    <div><label>Tanggal pelayanan</label>
+    <button id="date" type="button" onclick="document.querySelector('section').hidden=false">22/12/2026</button></div>
+    <section hidden><div class="vc-title">Januari 2026</div>
+      <div class="vc-day id-2026-01-01"><button type="button" class="vc-day-content"
+      onclick="document.querySelector('#date').textContent='${scenario === 'wrongDate' ? '02/01/2026' : '01/01/2026'}'; document.querySelector('section').hidden=true">1</button></div>
+    </section>
     <select name="jenis_tindakan"><option value="">Pilih</option><option>Medik</option></select>
     ${scenario === 'missing' ? '' : '<textarea name="diagnosis"></textarea>'}
     <button type="button" onclick="record('FINAL')">Kirim Data</button>
@@ -83,6 +91,8 @@ try {
   await page.getByText('Batal', { exact: true }).click();
   assert.deepEqual(saves, []);
   await run('success', /2 draf terkonfirmasi/);
+  assert.deepEqual(saves, ['000011', '000022']);
+  await run('wrongDate', /Periksa kolom tanggal_pelayanan/);
   assert.deepEqual(saves, ['000011', '000022']);
   await run('missing', /Periksa kolom diagnosis/);
   assert.deepEqual(saves, ['000011', '000022']);
