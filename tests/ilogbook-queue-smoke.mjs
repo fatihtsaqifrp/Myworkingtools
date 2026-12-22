@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import XLSX from 'xlsx';
 const browser = await chromium.launch();
 try {
-  const web = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const web = await (await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   const file = XLSX.utils.book_new();
   const row = { tanggal_pelayanan: '2026-01-01', jenis_tindakan: 'Medik', no_rekam_medis: '000011', diagnosis: 'Alpha' };
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022' }, row]), 'RS_UKP');
@@ -35,7 +35,7 @@ try {
   const saves = [];
   await fake.exposeFunction('record', (s) => saves.push(s));
   let scenario = 'success';
-  await fake.route('**/*', (r) =>
+  const simulate = (r) =>
     r.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body>
@@ -49,8 +49,8 @@ try {
     </dialog>
     <output role="status"></output>
     </body></html>`,
-    }),
-  );
+    });
+  await fake.route('**/*', simulate);
   const page = await fake.newPage();
   page.setDefaultTimeout(14000);
   page.on('pageerror', (e) => console.error(e.message));
@@ -88,6 +88,56 @@ try {
   assert.deepEqual(saves, ['000011', '000022']);
   await run('error', /Penyimpanan belum terkonfirmasi/);
   assert.deepEqual(saves, ['000011', '000022', '000011']);
+  // A separate origin with the same framing policy as the official portal.
+  const ctx = web.context();
+  await ctx.exposeFunction('record', (s) => saves.push(s));
+  const dashboard = 'https://internsip-logbook.kemkes.go.id/peserta/';
+  await ctx.route('https://internsip-logbook.kemkes.go.id/**', (r) =>
+    r.request().url() === dashboard
+      ? r.fulfill({
+          contentType: 'text/html',
+          headers: { 'Content-Security-Policy': "frame-src 'self'" },
+          body: '<main>Dashboard</main>',
+        })
+      : scenario === 'expired'
+        ? r.fulfill({ contentType: 'text/html', body: '<input type=password>' })
+        : simulate(r),
+  );
+  const home = await ctx.newPage();
+  home.on('pageerror', (e) => console.error(e.message));
+  await home.goto(dashboard);
+  const popup = home.waitForEvent('popup', { timeout: 5000 });
+  await home.evaluate((href) => {
+    location.href = href;
+  }, bookmark);
+  const connection = await popup;
+  connection.on('pageerror', (e) => console.error(e.message));
+  await connection.getByText(/Terhubung/).waitFor({ timeout: 5000 });
+  web.setDefaultTimeout(15000);
+  const initial = saves.length;
+  scenario = 'success';
+  await click('Simpan otomatis · 2 draf');
+  await web.getByText(/2 draf terkonfirmasi/).waitFor();
+  assert.deepEqual(saves.slice(initial), ['000011', '000022']);
+  await web.getByLabel('Dari baris').selectOption('4');
+  await web.getByLabel('Sampai baris').selectOption('4');
+  await click('Simpan otomatis · 1 draf');
+  await web.getByText(/1 draf terkonfirmasi/).waitFor();
+  assert.deepEqual(saves.slice(initial), ['000011', '000022', '000011']);
+  await web.getByLabel('Dari baris').selectOption('2');
+  await web.getByLabel('Sampai baris').selectOption('3');
+  scenario = 'expired';
+  await click('Simpan otomatis · 2 draf');
+  await web.getByText(/Sesi berakhir/).waitFor();
+  assert.equal(saves.length, initial + 3);
+  scenario = 'success';
+  await click('Simpan otomatis · 2 draf');
+  await click('Hentikan antrean');
+  await web.getByText(/Antrean dihentikan/).waitFor();
+  assert.equal(saves.length, initial + 3);
+  await connection.getByText('Putuskan koneksi').click();
+  await web.getByText('Koneksi ditutup.').waitFor();
+  console.log('Linked dashboard drafts, session expiry, cancellation and disconnect passed');
   console.log('Queue, cancellation, exact draft confirmation, duplicate prevention and safe stops passed');
 } finally {
   await browser.close();

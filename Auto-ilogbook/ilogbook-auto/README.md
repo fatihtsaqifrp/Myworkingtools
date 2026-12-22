@@ -1,5 +1,13 @@
 # iLogbook web
 
+## Connected dashboard
+
+On desktop, replace the old **Isi iLogbook** bookmark from the web panel. Sign in on the official site and click the bookmark once on the participant dashboard. Keep the dashboard and connection popup open. Check the connection code, select your reviewed rows and click **Simpan otomatis** in Fatih Working Tools. Start with one draft. Subsequent batches reuse this connection. Check the last draft before retrying an interrupted batch. Disconnect before switching accounts.
+
+The bookmark opens only the standalone /ilogbook-link page with a cross-origin opener. That page binds a MessagePort to the official opener and exchanges jobs with the app via BroadcastChannel. Linked drafts use a same-origin form inside the dashboard. No session or credentials are copied to the app. Closing the popup or navigating away ends the link. Session expiry requires normal sign-in and reconnection. The connection code identifies the window and is not authentication.
+
+## Clipboard fallback
+
 The web tool reads the workbook in the browser. On desktop, drag **Isi iLogbook** to the bookmarks bar once. After logging in on the official portal, open a new form for the matching sheet. Choose **Salin untuk isi otomatis** in the web panel, click the saved bookmark on the official form and paste the single row into the prompt. Review all fields and save manually. Per-field copy and the floating panel remain available.
 
 For multiple rows, select the sheet and range, use **Salin antrean**, paste once into the updated bookmark and check the confirmation. Start with one row. This mode opens a second window on the official site and clicks the draft action for each row. It stops on missing fields or unconfirmed saves. Check the last draft before resuming to avoid duplicates. Keep both windows open. No final submission is performed.

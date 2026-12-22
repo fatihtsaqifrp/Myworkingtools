@@ -661,6 +661,17 @@ const server = createServer(async (request, response) => {
       setHeaders(response, searchParams.has('godot') ? 'threaded' : 'standard');
       return await serveStatic(request, response);
     }
+    if (pathname === '/ilogbook-link' && request.method === 'GET') {
+      // Only this standalone bridge needs an opener on the official portal.
+      response.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
+      response.setHeader('Cross-Origin-Embedder-Policy', 'unsafe-none');
+      response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return response.end(`<!doctype html><html lang="id"><meta charset="utf-8"><title>Koneksi iLogbook</title>
+        <body style="font:16px/1.5 system-ui;color:#134e4a;padding:16px"><strong>Fatih Working Tools · iLogbook</strong>
+        <p>Menunggu koneksi dari bookmark di situs iLogbook…</p><button>Putuskan koneksi</button>
+        <script src="/ilogbook-link.js"></script></body></html>`);
+    }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
     if (pathname === '/api/theme') return await updateTheme(request, response);

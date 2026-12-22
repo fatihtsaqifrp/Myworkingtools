@@ -22,7 +22,10 @@ const definitions = JSON.stringify(forms, (key, value) =>
     ? undefined
     : value,
 );
-const script = source.replace(/^ +/gm, '').replace('__ILOGBOOK_FORMS__', () => definitions);
+const script = source
+  .replace(/^ +/gm, '')
+  .replace('__TOOLS_ORIGIN__', () => JSON.stringify(window.location.origin))
+  .replace('__ILOGBOOK_FORMS__', () => definitions);
 export const bookmark = 'javascript:' + encodeURIComponent(script);
 
 function supportedRow(sheet: string, values: Record<string, string>) {

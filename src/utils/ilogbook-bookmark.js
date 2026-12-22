@@ -1,11 +1,11 @@
 // Self-contained bookmark. Only fixed selectors from the shipped form definitions
-// are used. The user pastes data into a native prompt, never executable code.
+// are used. Only data travels through the port or prompt.
 void (async () => {
   'use strict';
   const forms = __ILOGBOOK_FORMS__;
   const original = location.href;
   const url = new URL(original);
-  const sheet = Object.keys(forms).find((name) => {
+  let sheet = Object.keys(forms).find((name) => {
     const target = new URL(forms[name].formUrl);
     return (
       target.origin === url.origin &&
@@ -13,16 +13,88 @@ void (async () => {
       target.searchParams.get('typeStase') === url.searchParams.get('typeStase')
     );
   });
-  if (!sheet || window !== top || document.querySelector('input[type=password]')) {
-    return alert('Login lalu buka formulir tambah data di iLogbook Kemenkes sebelum memakai bookmark.');
-  }
   const lock = 'data-fwt-filling';
+  let fields, packet;
+  if (
+    window !== top ||
+    url.origin !== 'https://internsip-logbook.kemkes.go.id' ||
+    (url.pathname !== '/peserta' && !url.pathname.startsWith('/peserta/')) ||
+    document.querySelector('input[type=password]')
+  ) {
+    return alert('Login lalu klik bookmark di dashboard peserta iLogbook Kemenkes.');
+  }
   if (document.documentElement.hasAttribute(lock)) return alert('Pengisian masih berjalan.');
+  if (!sheet) {
+    const tools = __TOOLS_ORIGIN__;
+    if (tools !== 'https://tools.luminaspace.id' && !/^http:\/\/localhost:\d+$/.test(tools))
+      return alert('Gunakan Fatih Working Tools resmi.');
+    const link = window.open(tools + '/ilogbook-link', '_blank', 'popup,width=420,height=250');
+    if (!link) return alert('Izinkan pop-up untuk menghubungkan iLogbook.');
+    document.documentElement.setAttribute(lock, '');
+    let channel, current, cancel;
+    const alive = () => !link.closed && location.href === original && !document.querySelector('input[type=password]');
+    function disconnect() {
+      cancel?.();
+      channel?.postMessage({ type: 'closed' });
+      channel?.close();
+      window.removeEventListener('message', connect);
+      window.removeEventListener('pagehide', disconnect);
+      clearInterval(timer);
+      document.documentElement.removeAttribute(lock);
+    }
+    const timer = setInterval(() => {
+      if (!alive()) disconnect();
+    }, 1500);
+    window.addEventListener('pagehide', disconnect);
+    window.addEventListener('message', connect);
+    function connect(event) {
+      if (event.origin !== tools || event.source !== link || event.data !== 'fwt-connect-1' || !event.ports[0] || !alive())
+        return;
+      window.removeEventListener('message', connect);
+      channel = event.ports[0];
+      channel.onmessage = async ({ data }) => {
+        if (!alive()) return disconnect();
+        if (data.type === 'ping') return channel.postMessage({ type: 'pong' });
+        if (data.type === 'stop') return cancel?.();
+        if (data.type !== 'start' || current || !data.job) return;
+        current = data.job;
+        const send = (type, message) => channel.postMessage({ type, job: current, message });
+        try {
+          packet = data.packet;
+          if (
+            packet?.format !== 'fwt-drafts-1' ||
+            !Object.hasOwn(forms, packet.sheet) ||
+            !Number.isFinite(packet.time) ||
+            Math.abs(Date.now() - packet.time) > 600000 ||
+            !Array.isArray(packet.items) ||
+            !packet.items.length
+          )
+            throw Error('Antrean tidak valid.');
+          sheet = packet.sheet;
+          fields = forms[sheet].fields;
+          const result = await runQueue(packet.items, {
+            progress: (message) => send('progress', message),
+            alive,
+            onStop: (fn) => {
+              cancel = fn;
+            },
+          });
+          send('done', result);
+        } catch (error) {
+          send('done', error.message || 'Antrean gagal. Periksa draf terakhir.');
+        } finally {
+          current = cancel = packet = null;
+        }
+      };
+      channel.postMessage({ type: 'ready' });
+    }
+    return;
+  }
   const raw = prompt(
     'Formulir ' + sheet + ' · Tempel salinan satu baris atau antrean draf dari Fatih Working Tools, lalu tekan OK.',
   );
   if (!raw) return;
-  let packet;
+
   try {
     packet = JSON.parse(raw);
   } catch {
@@ -44,7 +116,7 @@ void (async () => {
   }
   if (packet.sheet !== sheet)
     return alert('Sheet dan formulir berbeda. Buka formulir yang sesuai. Tidak ada isian yang diubah.');
-  const fields = forms[sheet].fields;
+  fields = forms[sheet].fields;
   document.documentElement.setAttribute(lock, '');
   try {
     if (batch) return await runQueue(packet.items);
@@ -299,7 +371,11 @@ void (async () => {
 
   // Keep the queue only in the initiating tab. A fresh form is opened in the
   // same secondary window per row so a navigation cannot mix two patients.
-  async function runQueue(items) {
+  async function runQueue(items, link) {
+    const reject = (message) => {
+      if (link) throw Error(message);
+      alert(message);
+    };
     const identity = fields.judul ? 'judul' : 'no_rekam_medis';
     const required = fields.judul
       ? ['judul', 'kategori', 'tipe_kegiatan', 'tanggal_pelayanan']
@@ -315,10 +391,10 @@ void (async () => {
         Object.keys(item.row).some((key) => !Object.hasOwn(fields, key) || typeof item.row[key] !== 'string') ||
         seen.has(item.number)
       ) {
-        return alert('Antrean tidak valid. Periksa data dan nomor baris, lalu salin lagi.');
+        return reject('Antrean tidak valid. Periksa data dan nomor baris, lalu salin lagi.');
       }
       const signature = JSON.stringify(Object.keys(fields).map((key) => item.row[key]?.trim() || ''));
-      if (signatures.has(signature)) return alert('Ada data duplikat dalam antrean. Periksa kembali.');
+      if (signatures.has(signature)) return reject('Ada data duplikat dalam antrean. Periksa kembali.');
       signatures.add(signature);
       seen.add(item.number);
     }
@@ -351,8 +427,15 @@ void (async () => {
     dialog.oncancel = () => {
       stopped = true;
     };
+    const update = (text) => {
+      message.textContent = text;
+      link?.progress(text);
+    };
     try {
-      if (
+      if (link) {
+        link.onStop(() => stop.click());
+        dialog.showModal();
+      } else if (
         !(await new Promise((resolve) => {
           dialog.onclose = () => resolve(false);
           start.onclick = () => resolve(true);
@@ -366,25 +449,36 @@ void (async () => {
       let attempted = false;
       const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       const check = () => {
-        if (stopped || !dialog.open || target.closed || location.href !== original) throw Error('Antrean dihentikan.');
+        if ((link && !link.alive()) || stopped || !dialog.open || target.closed || location.href !== original)
+          throw Error('Antrean dihentikan.');
       };
       start.remove();
       stop.textContent = 'Hentikan';
       try {
         if (Math.abs(Date.now() - packet.time) > 600000) throw Error('Salinan kedaluwarsa. Salin ulang antrean.');
-        target = window.open('about:blank', '_blank', 'popup,width=1100,height=850');
+        if (link) {
+          const frame = document.createElement('iframe');
+          frame.title = 'Formulir draf iLogbook';
+          frame.style.cssText = 'display:block;width:100%;height:60vh;margin-top:12px';
+          dialog.style.maxWidth = '94vw';
+          dialog.style.width = '1100px';
+          dialog.append(frame);
+          target = frame.contentWindow;
+        } else target = window.open('about:blank', '_blank', 'popup,width=1100,height=850');
         if (!target) throw Error('Izinkan jendela pop-up untuk iLogbook.');
         for (const item of items) {
           current = item.number;
           attempted = false;
           check();
-          message.textContent = done + ' dari ' + items.length + ' draf tersimpan. Menyiapkan baris ' + current + '.';
+          update(done + ' dari ' + items.length + ' draf tersimpan. Menyiapkan baris ' + current + '.');
           const previous = target.document;
           target.location.replace(forms[sheet].formUrl);
           const limit = Date.now() + 25000;
           let doc;
           while (Date.now() < limit) {
             check();
+            if (target.document !== previous && target.document.querySelector('input[type=password]'))
+              throw Error('Sesi berakhir. Login ulang dan hubungkan kembali iLogbook.');
             if (
               target.document !== previous &&
               target.location.href === forms[sheet].formUrl &&
@@ -403,6 +497,7 @@ void (async () => {
           await pause(350);
           check();
           const stillHere = () =>
+            (!link || link.alive()) &&
             !stopped &&
             dialog.open &&
             !target.closed &&
@@ -423,7 +518,7 @@ void (async () => {
             ].filter((el) => el.getClientRects().length);
           if (draft.length !== 1 || feedback().some((el) => /berhasil|gagal|sukses/i.test(el.textContent)))
             throw Error('Status awal formulir tidak jelas.');
-          message.textContent = 'Menunggu konfirmasi draf baris ' + current + '.';
+          update('Menunggu konfirmasi draf baris ' + current + '.');
           attempted = true;
           draft[0].click();
           const end = Date.now() + 15000;
@@ -478,8 +573,9 @@ void (async () => {
           detail +
           (attempted ? ' Periksa draf di iLogbook sebelum mengulang agar tidak ganda.' : '');
         message.textContent = report;
-        if (!dialog.open) alert(report);
+        if (!link && !dialog.open) alert(report);
       }
+      if (link) return message.textContent;
       stop.textContent = 'Tutup';
       if (dialog.open)
         await new Promise((resolve) => {

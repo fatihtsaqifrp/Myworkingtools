@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, PanelsTopLeft } from 'lucide-react';
 import { bookmark, draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
+import { useIlogbookLink } from './useIlogbookLink';
 import { unknownLabels } from '../../utils/ilogbook';
 
 type Row = Record<string, string>;
@@ -12,7 +13,15 @@ const button =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40';
 const fieldName = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, number: number) => Promise<Row> }) {
+function DraftQueue({
+  sheet,
+  read,
+  link,
+}: {
+  link: ReturnType<typeof useIlogbookLink>;
+  sheet: Sheet;
+  read: (sheet: string, number: number) => Promise<Row>;
+}) {
   const [start, setStart] = useState(sheet.numbers[0]);
   const [end, setEnd] = useState(sheet.numbers[sheet.numbers.length - 1]);
   const [busy, setBusy] = useState(false);
@@ -27,7 +36,7 @@ function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, numbe
   }, []);
   const selected = sheet.numbers.filter((n) => n >= start && n <= end);
 
-  async function prepare() {
+  async function prepare(direct = false) {
     setBusy(true);
     setMessage('Memeriksa baris…');
     setFallback('');
@@ -39,6 +48,11 @@ function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, numbe
         entries.push({ number, row });
       }
       const text = draftPacket(sheet.name, sheet.required, entries);
+      if (direct) {
+        link.start(text, link.id);
+        setMessage('');
+        return;
+      }
       try {
         await navigator.clipboard.writeText(text);
         setMessage(
@@ -58,10 +72,15 @@ function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, numbe
     <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
       <h2 className="font-semibold">Otomasi draf · {sheet.name}</h2>
       <p>
-        Pilih baris yang sudah diperiksa. Setelah kamu konfirmasi di situs Kemenkes, bookmark membuka satu jendela dan
-        menyimpan setiap baris sebagai draf. Biarkan kedua jendela terbuka.
+        Pilih baris yang sudah diperiksa dan belum pernah disimpan. Coba satu draf dahulu. Setiap formulir akan dibuka dan
+        disimpan otomatis sebagai draf di akun aktif.
       </p>
-      <fieldset disabled={busy} className="flex flex-wrap items-end gap-3">
+      <p className="font-semibold">
+        {link.id
+          ? 'Terhubung · ' + link.id.slice(0, 6) + ' · Cocokkan kode dengan jendela koneksi.'
+          : 'Menunggu koneksi dari dashboard iLogbook'}
+      </p>
+      <fieldset disabled={busy || link.busy} className="flex flex-wrap items-end gap-3">
         {[
           { label: 'Dari baris', value: start, set: setStart },
           { label: 'Sampai baris', value: end, set: setEnd },
@@ -83,14 +102,25 @@ function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, numbe
             </select>
           </label>
         ))}
-        <button
-          className="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
-          disabled={!selected.length}
-          onClick={() => void prepare()}
-        >
+        {link.id && (
+          <button
+            className="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
+            disabled={!selected.length}
+            onClick={() => void prepare(true)}
+          >
+            Simpan otomatis · {selected.length} draf
+          </button>
+        )}
+        <button className={button} disabled={!selected.length} onClick={() => void prepare()}>
           Salin antrean · {selected.length} baris
         </button>
       </fieldset>
+      {link.running && (
+        <button className={button} onClick={link.stop}>
+          Hentikan antrean
+        </button>
+      )}
+      {link.status && <p role="status">{link.status}</p>}
       {message && (
         <p role="status" className="font-semibold">
           {message}
@@ -106,8 +136,8 @@ function DraftQueue({ sheet, read }: { sheet: Sheet; read: (sheet: string, numbe
         />
       )}
       <p className="text-xs leading-5">
-        Salinan berisi data beberapa pasien atau kegiatan. Bersihkan papan klip setelah digunakan. Jika proses berhenti,
-        periksa draf terakhir sebelum melanjutkan dari baris berikutnya.
+        Jika memilih Salin antrean, salinan berisi data beberapa pasien atau kegiatan. Bersihkan papan klip setelah
+        digunakan. Jika proses berhenti, periksa draf terakhir sebelum melanjutkan dari baris berikutnya.
       </p>
     </section>
   );
@@ -124,6 +154,7 @@ export function IlogbookEntryPanel({
   diagnoses: string[];
   read: (sheet: string, number: number) => Promise<Row>;
 }) {
+  const link = useIlogbookLink();
   const available = sheets.filter((s) => s.numbers.length);
   const [name, setName] = useState(initial);
   const sheet = available.find((s) => s.name === name) ?? available[0];
@@ -316,7 +347,7 @@ export function IlogbookEntryPanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-64 text-sm leading-6 text-slate-600">
-          Login dan isi CAPTCHA di situs Kemenkes. Buka formulir tambah data sesuai sheet.
+          Masuk di situs Kemenkes jika diminta. Tetap di dashboard peserta setelah login.
         </p>
         <a
           href={official}
@@ -340,25 +371,26 @@ export function IlogbookEntryPanel({
           draggable
           onClick={(e) => {
             e.preventDefault();
-            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu gunakan dari formulir Kemenkes.');
+            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu klik bookmark di dashboard peserta.');
           }}
           className="inline-flex cursor-grab items-center gap-2 rounded-lg border border-dashed border-teal-700 bg-white px-4 py-2 font-semibold text-teal-800"
         >
           Isi iLogbook
         </a>
         <p>
-          Pilih <strong>Salin antrean</strong>. Di formulir tambah data, klik bookmark <strong>Isi iLogbook</strong>, tempel
-          sekali, lalu tekan OK. Pilih <strong>Mulai simpan</strong> hanya jika jumlah baris sudah benar.
+          Di dashboard peserta, klik bookmark <strong>Isi iLogbook</strong> sekali. Kembali ke sini dan pilih{' '}
+          <strong>Simpan otomatis</strong>. Biarkan tab iLogbook dan jendela koneksi terbuka selama bekerja.
         </p>
         <p className="text-xs leading-5">
-          Gunakan formulir baru. Coba satu draf dahulu. Bila browser memblokir jendela baru, izinkan pop-up hanya untuk situs
-          iLogbook.
+          Jika sesi berakhir, masuk dan hubungkan kembali. Bila pop-up diblokir, izinkan untuk iLogbook. Sebagai alternatif,
+          gunakan Salin antrean lalu klik bookmark di formulir baru dan tempel.
         </p>
       </div>
       <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
         Sheet Excel
         <select
           aria-label="Sheet Excel"
+          disabled={link.busy}
           className={button}
           value={sheet.name}
           onChange={(e) => {
@@ -371,7 +403,7 @@ export function IlogbookEntryPanel({
           ))}
         </select>
       </label>
-      <DraftQueue key={sheet.name} sheet={sheet} read={read} />
+      <DraftQueue link={link} key={sheet.name} sheet={sheet} read={read} />
       {floating ? (
         <>
           <button className={button} onClick={() => floating.close()}>
