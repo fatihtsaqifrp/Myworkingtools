@@ -176,8 +176,25 @@ void (async () => {
       el.click();
       return true;
     };
-    async function find(fn) {
-      for (let i = 0; i < 16 && active(); i++) {
+    let reason = '';
+    function fail(detail) {
+      reason = detail;
+      return false;
+    }
+    async function outside() {
+      if (!active()) return;
+      document.activeElement?.blur();
+      for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+        if (!active()) return;
+        document.body.dispatchEvent(
+          new document.defaultView.MouseEvent(type, { bubbles: true, cancelable: true, clientX: 8, clientY: 8 }),
+        );
+      }
+      await wait(150);
+    }
+    async function find(fn, timeout = 1800) {
+      const end = Date.now() + timeout;
+      while (active() && Date.now() < end) {
         const match = fn();
         if (match) return match;
         await wait(100);
@@ -220,7 +237,11 @@ void (async () => {
       return el.value === value;
     }
     const displayDate = (value) => value.split('-').reverse().join('/');
-    const dateText = (el) => norm(el?.value || el?.textContent);
+    const dateText = (el) =>
+      norm(el?.value || el?.innerText || el?.textContent).replace(
+        /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/,
+        (_, d, m, y) => d.padStart(2, '0') + '/' + m.padStart(2, '0') + '/' + y,
+      );
     let dateMatches;
     function dateControl(f) {
       const named = input('tanggal_pelayanan', f);
@@ -257,28 +278,40 @@ void (async () => {
     async function chooseDate(trigger, value) {
       if (!trigger || !safeClick(trigger)) return false;
       const title = () => norm(one(all('.vc-title'))?.textContent);
-      if (!(await find(title))) return false;
+      if (!(await find(title, 4000))) return fail('kalender tidak muncul');
       const [year, month] = value.split('-').map(Number);
       const months = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
       const english = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
       for (let step = 0; step <= 24 && active(); step++) {
-        const header = title();
+        const header = await find(title);
+        if (!header) break;
         const prefix = header.slice(0, 3);
         const shown = Math.max(months.indexOf(prefix), english.indexOf(prefix));
         const current = Number(header.match(/\d{4}/)?.[0]);
         if (!current || shown < 0) break;
         const offset = year * 12 + month - (current * 12 + shown + 1);
         if (!offset) {
-          const day = await find(() => one(all('.vc-day.id-' + value + ' .vc-day-content')));
-          if (day && !day.closest('.is-disabled,[aria-disabled=true]') && safeClick(day)) return !!(await find(dateMatches));
-          break;
+          const day = await find(
+            () =>
+              one(all('.vc-day.id-' + value + ' .vc-day-content')) ||
+              one(all('.vc-day.id-' + value + ' button')) ||
+              one(all('[data-date="' + value + '"]')),
+          );
+          if (!day || day.closest('.is-disabled,[aria-disabled=true],[disabled]') || !safeClick(day)) {
+            await outside();
+            return fail('tanggal tidak tersedia di kalender');
+          }
+          await wait(250);
+          if (title()) await outside();
+          if (title() && dateMatches()) safeClick(trigger);
+          return !!(await find(dateMatches, 2500)) || fail('tanggal belum berubah setelah kalender ditutup');
         }
         if (Math.abs(offset) > 24 || !safeClick(one(all(offset > 0 ? '.vc-arrow.vc-next' : '.vc-arrow.vc-prev')))) break;
-        if (!(await find(() => title() && title() !== header))) break;
+        if (!(await find(() => title() && title() !== header, 3000))) break;
         await wait(200);
       }
-      if (title()) safeClick(trigger);
-      return false;
+      if (title()) await outside();
+      return fail('bulan tujuan tidak dapat dibuka');
     }
     async function choose(f, value) {
       const labels = [...f.selector.matchAll(/:has-text\('([^']+)'\)/g)].map((m) => norm(m[1]));
@@ -293,40 +326,108 @@ void (async () => {
       if (trigger.getAttribute('aria-expanded') === 'true') safeClick(trigger);
       return false;
     }
+    function diagnosisField(key) {
+      const named = '.options-multi-' + key;
+      const title = key === 'diagnosis' ? /^diagnosis(\s*\/\s*masalah)?$/ : /^diagnosis banding$/;
+      const label = one(
+        all('label,span,p,div,strong').filter(
+          (el) =>
+            title.test(norm(el.textContent).replace(/\s*\*$/, '')) &&
+            ![...el.children].some((child) => title.test(norm(child.textContent))),
+        ),
+      );
+      let scope = label?.parentElement;
+      for (let depth = 0; scope && scope !== document.body && depth < 4; depth++, scope = scope.parentElement) {
+        if (scope.querySelector(key === 'diagnosis' ? '.options-multi-diagnosis_banding' : '.options-multi-diagnosis'))
+          break;
+        if (
+          scope.querySelector(named) ||
+          all('button,[role=combobox],span,div', scope).some((el) => norm(el.textContent) === 'pilih diagnosis')
+        )
+          return scope;
+      }
+      return one(all(named));
+    }
+    const diagnosisChecks = [];
     async function diagnosis(key, value) {
-      const box = one(all('.options-multi-' + key));
-      const placeholder = key === 'diagnosis' ? 'diagnosis' : 'diagnosis banding';
+      const box = diagnosisField(key);
       const direct = one(
         all('input[placeholder]').filter(
           (el) =>
-            norm(el.placeholder).includes(placeholder) && (key !== 'diagnosis' || !norm(el.placeholder).includes('banding')),
+            norm(el.placeholder).includes(key === 'diagnosis' ? 'diagnosis' : 'diagnosis banding') &&
+            (key !== 'diagnosis' || !norm(el.placeholder).includes('banding')),
         ),
       );
-      if (!box && !direct) return false;
-      if (box?.querySelector('[aria-selected=true],.chip,.tag') || direct?.value) return false;
-      for (const part of value
+      if (!box && !direct) return fail('menu diagnosis tidak ditemukan');
+      const scope = box || direct.parentElement;
+      const parts = value
         .split(';')
         .map((x) => x.trim())
-        .filter(Boolean)) {
-        if (box && !all('input', box).length && !safeClick(box)) return false;
-        const search = await find(() => (box ? one(all('input[placeholder="search" i]', box)) : direct));
-        if (!search || search.value || !write(search, part)) return false;
-        const option = await find(() =>
-          one(
-            (box ? all('.cursor-pointer,[role=option]', box) : all('[role=option],li')).filter(
-              (el) => norm(el.textContent) === norm(part),
-            ),
-          ),
+        .filter(Boolean);
+      if (!parts.length || new Set(parts.map(norm)).size !== parts.length) return fail('periksa label kosong atau ganda');
+      const searchBox = () => (box ? one(all('input[placeholder="search" i],input[type=search]', scope)) : direct);
+      const trigger = () => {
+        const triggers = all('button,[role=combobox],[role=button],span,p,div', scope).filter(
+          (el) => norm(el.textContent) === 'pilih diagnosis',
         );
-        if (!option || !safeClick(option)) {
-          if (search.value === part) {
-            search.value = '';
-            search.dispatchEvent(new Event('input', { bubbles: true }));
+        return (
+          one(triggers.filter((el) => !triggers.some((child) => child !== el && el.contains(child)))) ||
+          one(all('button[aria-expanded],[role=combobox]', scope)) ||
+          one(all('.options-multi-' + key, scope)) ||
+          box
+        );
+      };
+      if (all('[aria-selected=true],.chip,.tag', scope).length || direct?.value) return fail('kolom sudah berisi pilihan');
+      const clicked = new Set();
+      const selected = (part) => {
+        if (!box && norm(direct.value) === norm(part) && !all('[role=option],li', scope).length) return true;
+        const search = searchBox();
+        return all('span,div,p,button,li,[aria-selected=true]', scope).some(
+          (el) =>
+            norm(el.innerText) === norm(part) &&
+            (el.getAttribute('aria-selected') === 'true' ||
+              (!el.closest('[role=listbox],[role=option]') &&
+                ![...clicked].some((option) => option.contains(el) || el.contains(option)) &&
+                (!search || (!el.closest('.cursor-pointer,li') && !search.parentElement.contains(el))))),
+        );
+      };
+      for (const part of parts) {
+        if (!searchBox() && !safeClick(trigger())) return fail('menu tidak bisa dibuka');
+        const search = await find(searchBox, 4000);
+        if (!search) return fail('kotak pencarian tidak muncul');
+        search.focus();
+        if (search.value && !parts.includes(search.value)) return fail('pencarian sudah terisi');
+        search.value = '';
+        if (!write(search, part)) return fail('kata pencarian gagal diisi');
+        // Only notify this search control. Never dispatch Enter on the page or a submit button.
+        if (box && !selected(part)) {
+          for (const type of ['keydown', 'keyup']) {
+            if (!active() || !visible(search) || !search.isConnected) break;
+            search.dispatchEvent(
+              new document.defaultView.KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }),
+            );
           }
-          return false;
         }
+        await wait(300);
+        const option = await find(() => {
+          const list = document.getElementById(search.getAttribute('aria-controls')) || scope;
+          const matches = all('[role=option],li,.cursor-pointer,[role=listbox] > *', list).filter(
+            (el) =>
+              norm(el.textContent) === norm(part) && !el.closest('[aria-disabled=true],[aria-selected=true],.chip,.tag'),
+          );
+          return one(matches.filter((el) => !matches.some((child) => child !== el && el.contains(child))));
+        }, 5000);
+        if (!option) {
+          if (active()) await outside();
+          return fail('hasil persis tidak ditemukan. Periksa label di MASTER_ICD10');
+        }
+        clicked.add(option);
+        if (!safeClick(option)) return fail('hasil tidak bisa dipilih');
         await wait(200);
+        if (searchBox() && box) await outside();
+        if (!(await find(() => selected(part), 2000))) return fail('pilihan belum terkonfirmasi');
       }
+      diagnosisChecks.push(() => parts.every(selected));
       return true;
     }
     async function fill(key, f, value) {
@@ -360,10 +461,15 @@ void (async () => {
         return write(input(key, f), value);
       }
       if (f.type === 'nuxt_date') {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-        if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) return false;
+        value = value.replace(
+          /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
+          (_, d, m, y) => y + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0'),
+        );
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return fail('gunakan format DD/MM/YYYY atau YYYY-MM-DD');
+        if (!Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)
+          return fail('tanggal tidak valid');
         const control = dateControl(f);
-        if (!control) return false;
+        if (!control) return fail('tombol kalender tidak ditemukan');
         const expected = control.type === 'date' ? value : displayDate(value);
         dateMatches = () => dateText(control.isConnected && visible(control) ? control : dateControl(f)) === expected;
         if (dateMatches()) return true;
@@ -406,15 +512,16 @@ void (async () => {
       if (!active()) return;
       const value = row[key];
       if (typeof value !== 'string' || !value.trim() || value === '-') continue;
+      reason = '';
       try {
         if (await fill(key, f, value.trim())) count++;
-        else skipped.push(key);
+        else skipped.push(reason ? key + ' (' + reason + ')' : key);
       } catch {
         skipped.push(key);
       }
       await wait(70);
     }
-    if (active()) return { count, skipped, identity, dateMatches };
+    if (active()) return { count, skipped, identity, dateMatches, diagnosisChecks };
   }
 
   // Keep the queue only in the initiating tab. A fresh form is opened in the
@@ -653,6 +760,7 @@ void (async () => {
           if (result.skipped.length) throw Error('Periksa kolom ' + result.skipped.join(', ') + '.');
           if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
             throw Error('Identitas formulir tidak cocok.');
+          if (!result.diagnosisChecks.every((check) => check())) throw Error('Pilihan diagnosis berubah. Periksa kembali.');
           if (!result.dateMatches?.()) throw Error('Tanggal pelayanan tidak sesuai Excel.');
           const buttons = () => [...doc.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled);
           const draft = buttons().filter((b) => /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()));

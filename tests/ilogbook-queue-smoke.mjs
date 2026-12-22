@@ -5,7 +5,13 @@ const browser = await chromium.launch();
 try {
   const web = await (await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   const file = XLSX.utils.book_new();
-  const row = { tanggal_pelayanan: '2026-01-01', jenis_tindakan: 'Medik', no_rekam_medis: '000011', diagnosis: 'Alpha' };
+  const row = {
+    tanggal_pelayanan: '01/11/2026',
+    jenis_tindakan: 'Medik',
+    no_rekam_medis: '000011',
+    diagnosis: 'Alpha',
+    diagnosis_banding: 'Beta',
+  };
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([row, { ...row, no_rekam_medis: '000022' }, row]), 'RS_UKP');
   XLSX.utils.book_append_sheet(file, XLSX.utils.json_to_sheet([{ ...row, no_rekam_medis: '000033' }]), 'PKM_UKP');
   await web.goto(process.env.BASE_URL || 'http://localhost:17845');
@@ -38,6 +44,23 @@ try {
   const saves = [];
   await fake.exposeFunction('record', (s) => saves.push(s));
   let scenario = 'success';
+  const dropdown = (key, title) => `
+    <div><label>${title}</label>
+      <div class="options-multi-${key}">
+        <button type="button" onclick="this.nextElementSibling.hidden=false">Pilih diagnosis</button>
+        <div hidden><input placeholder="search" onkeyup="if(event.key==='Enter')setTimeout(()=>this.nextElementSibling.hidden=false,450)">
+        <div hidden><div class="cursor-pointer" onclick="record('WRONG')">Alpha other</div>
+        ${
+          scenario === 'similar' && key === 'diagnosis_banding'
+            ? ''
+            : `<div class="cursor-pointer" onclick="
+        const panel=this.parentElement.parentElement;
+        ${scenario === 'ignored' && key === 'diagnosis' ? '' : 'panel.previousElementSibling.textContent=this.textContent;'}
+        panel.hidden=true">${key === 'diagnosis' ? 'Alpha' : 'Beta'}</div>`
+        }
+        </div></div>
+      </div>
+    </div>`;
   const simulate = (r) =>
     r.fulfill({
       contentType: 'text/html',
@@ -46,12 +69,14 @@ try {
     <input placeholder="Masukkan no. Rekam Medis">
     <div><label>Tanggal pelayanan</label>
     <button id="date" type="button" onclick="document.querySelector('section').hidden=false">22/12/2026</button></div>
-    <section hidden><div class="vc-title">Januari 2026</div>
-      <div class="vc-day id-2026-01-01"><button type="button" class="vc-day-content"
-      onclick="document.querySelector('#date').textContent='${scenario === 'wrongDate' ? '02/01/2026' : '01/01/2026'}'; document.querySelector('section').hidden=true">1</button></div>
+    <section hidden><div class="vc-title">Desember 2026</div>
+    <button type="button" class="vc-arrow vc-prev" onclick="document.querySelector('.vc-title').textContent='November 2026'">Prev</button>
+      <div class="vc-day id-2026-11-01"><button type="button" class="vc-day-content"
+      onclick="document.body.onmousedown=()=>{document.querySelector('#date').textContent='${scenario === 'wrongDate' ? '02/11/2026' : '01/11/2026'}'; document.querySelector('section').hidden=true;document.body.onmousedown=null}">1</button></div>
     </section>
     <select name="jenis_tindakan"><option value="">Pilih</option><option>Medik</option></select>
-    ${scenario === 'missing' ? '' : '<textarea name="diagnosis"></textarea>'}
+    ${scenario === 'missing' ? '' : dropdown('diagnosis', 'Diagnosis / masalah')}
+    ${dropdown('diagnosis_banding', 'Diagnosis Banding')}
     <button type="button" onclick="record('FINAL')">Kirim Data</button>
     <button type="button" onclick="document.querySelector('dialog').showModal()">Simpan Sebagai Draf</button>
     <dialog role="dialog">Apakah Anda yakin menyimpan draf?
@@ -62,7 +87,7 @@ try {
     });
   await fake.route('**/*', simulate);
   const page = await fake.newPage();
-  page.setDefaultTimeout(14000);
+  page.setDefaultTimeout(30000);
   page.on('pageerror', (e) => console.error(e.message));
   const url = 'https://internsip-logbook.kemkes.go.id/peserta/ukpAdd?typeStase=RS';
   async function open() {
@@ -98,6 +123,11 @@ try {
   assert.deepEqual(saves, ['000011', '000022']);
   await run('missing', /Periksa kolom diagnosis/);
   assert.deepEqual(saves, ['000011', '000022']);
+  await run('ignored', /diagnosis .*pilihan belum terkonfirmasi/);
+  assert.deepEqual(saves, ['000011', '000022']);
+  await run('similar', /diagnosis_banding .*hasil persis tidak ditemukan/);
+  assert.deepEqual(saves, ['000011', '000022']);
+  console.log('Calendar outside click, Enter search, independent differential and no approximate selection passed');
   await run('error', /Penyimpanan belum terkonfirmasi/);
   assert.deepEqual(saves, ['000011', '000022', '000011']);
   // A separate origin with the same framing policy as the official portal.

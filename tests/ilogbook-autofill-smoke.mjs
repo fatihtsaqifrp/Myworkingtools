@@ -57,7 +57,7 @@ try {
     <select name="sumber_data"><option value="">Pilih</option><option>Rawat Jalan</option></select>
     <input type="radio" name="gender" id="FEMALE">
     <textarea placeholder="keluhan utama"></textarea>
-    <div class="options-multi-diagnosis"><input placeholder="search"><div role="option" onclick="this.dataset.picked='yes'">Alpha</div></div>
+    <div class="options-multi-diagnosis"><input placeholder="search"><div role="option" onclick="this.dataset.picked='yes';this.setAttribute('aria-selected','true')">Alpha</div></div>
     <button onclick="window.submitted=true">Kirim Data</button>
     </form>`,
     }),
