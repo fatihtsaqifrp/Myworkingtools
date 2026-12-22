@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/package-ilogbook.mjs",
+    "build": "tsc -b && vite build",
+    "package:ilogbook-laptop": "node scripts/package-ilogbook.mjs",
     "start": "node server/index.mjs",
     "preview": "vite preview",
     "setup:hooks": "node scripts/setup-git-hooks.mjs",

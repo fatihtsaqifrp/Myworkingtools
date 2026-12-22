@@ -1,10 +1,14 @@
-# iLogbook Laptop
+# iLogbook web
 
-The main website offers a local automation package at `/downloads/iLogbook-Laptop.zip`. Run `npm run build` from the repository root to generate it, or `node scripts/package-ilogbook.mjs` to rebuild just the ZIP. Only the files listed in that script enter the package.
+The web tool reads the workbook in the browser. The user opens the official portal separately and transfers fields by copying or dragging. The floating panel is optional. No installation is required. Run `node tests/ilogbook-web-smoke.mjs` with BASE_URL pointing to a running site.
+
+## Optional laptop package
+
+The website build no longer ships the laptop package. To test the standalone version separately, run `npm run package:ilogbook-laptop` from the repository root. Only the files listed in that script enter the package.
 
 Extract the ZIP and run `Mulai.cmd` on Windows, `Mulai.command` on macOS, or `node start.cjs` from the extracted folder. Install Node.js 22+ and Chrome or Edge first. The launcher installs locked dependencies on first use. It opens a dedicated browser with an authenticated panel on a random loopback port. The user signs in directly on the official site. Closing the panel closes the browser session. Reports remain in the output directory.
 
-Run `node tests/ilogbook-laptop-smoke.mjs` after building with the root and automation dependencies installed. It uses a simulated official page and synthetic workbook.
+Run `node tests/ilogbook-laptop-smoke.mjs` after packaging with the root and automation dependencies installed. It uses a simulated official page and synthetic workbook.
 
 ## Legacy hosted automation
 

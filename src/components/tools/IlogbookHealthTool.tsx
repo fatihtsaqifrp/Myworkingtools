@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Laptop,
   Plus,
   AlertTriangle,
   CheckCircle2,
@@ -12,9 +11,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { readTable, mapDraft, unknownLabels } from '../../utils/ilogbook';
+import { IlogbookEntryPanel } from './IlogbookEntryPanel';
 import { requestAi } from '../../utils/ai-request';
 
-type SheetInfo = { name: string; headers: string[]; entries: number; required: string[] };
+type SheetInfo = { name: string; headers: string[]; entries: number; numbers: number[]; required: string[] };
 type WorkerReply = { id: number; ok: boolean; result?: unknown; error?: string };
 type Draft = Record<string, string>;
 
@@ -48,7 +48,7 @@ const sheetNames: Record<string, string> = {
 const steps = [
   ['template', 'Catatan'],
   ['review', 'Tinjau'],
-  ['automation', 'Otomasi'],
+  ['entry', 'Isi iLogbook'],
 ] as const;
 type Step = (typeof steps)[number][0];
 const primary =
@@ -56,118 +56,6 @@ const primary =
 const secondary =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:border-teal-500 disabled:opacity-50';
 const panel = 'min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6';
-
-function ManualEntry({ sheets, read }: { sheets: SheetInfo[]; read: (sheet: string, number: number) => Promise<Draft> }) {
-  const [sheet, setSheet] = useState(sheets.find((item) => item.entries)?.name ?? '');
-  const [number, setNumber] = useState(2);
-  const [row, setRow] = useState<Draft | null>(null);
-  const [message, setMessage] = useState('');
-  const [pending, setPending] = useState(false);
-  const clear = () => {
-    setRow(null);
-    setMessage('');
-  };
-  async function preview() {
-    clear();
-    setPending(true);
-    try {
-      const result = await read(sheet, number);
-      if (!Object.keys(result).length) setMessage('Baris kosong. Pilih nomor baris lain.');
-      else setRow(result);
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Baris tidak dapat dibaca.');
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <details
-      className="rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-800"
-      onToggle={(event) => {
-        if (!event.currentTarget.open) clear();
-      }}
-    >
-      <summary className="cursor-pointer font-semibold text-teal-800">Salin isian dari Excel untuk input manual</summary>
-      <p className="my-3">
-        Buka iLogbook di tab lain dan login di sana. Pilih baris Excel, lalu salin tiap isian yang diperlukan. Data yang
-        disalin masuk ke papan klip perangkat.
-      </p>
-      <a
-        className="font-semibold text-teal-800 underline"
-        href="https://internsip-logbook.kemkes.go.id/peserta/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Buka iLogbook resmi
-      </a>
-      <fieldset className="mt-3 flex flex-wrap items-end gap-2" disabled={pending}>
-        <label>
-          Sheet Excel
-          <select
-            className="mt-1 block rounded-lg border p-2"
-            value={sheet}
-            onChange={(e) => {
-              clear();
-              setSheet(e.target.value);
-              setNumber(2);
-            }}
-          >
-            {sheets
-              .filter((item) => item.entries)
-              .map((item) => (
-                <option key={item.name}>{item.name}</option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Baris Excel
-          <input
-            type="number"
-            min={2}
-            value={number || ''}
-            onChange={(e) => {
-              clear();
-              setNumber(Number(e.target.value));
-            }}
-            className="mt-1 block w-24 rounded-lg border p-2"
-          />
-        </label>
-        <button className={secondary} disabled={!Number.isInteger(number) || number < 2} onClick={() => void preview()}>
-          Lihat isian
-        </button>
-      </fieldset>
-      <p role="status" className="mt-2">
-        {message}
-      </p>
-      {row && (
-        <div className="max-h-80 divide-y overflow-auto">
-          {Object.entries(row).map(([key, value]) => (
-            <div key={key} className="flex items-start justify-between gap-2 py-2">
-              <div className="min-w-0 break-words">
-                <strong>{key.replace(/_/g, ' ')}</strong>
-                <p className="whitespace-pre-wrap select-all">{value}</p>
-              </div>
-              <button
-                className="p-1 font-semibold text-teal-800"
-                aria-label={`Salin ${key}`}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(value);
-                    setMessage(`${key.replace(/_/g, ' ')} disalin.`);
-                  } catch {
-                    setMessage('Pilih teks lalu salin secara manual.');
-                  }
-                }}
-              >
-                Salin
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </details>
-  );
-}
 
 export function IlogbookHealthTool() {
   const workerRef = useRef<Worker | null>(null);
@@ -229,12 +117,19 @@ export function IlogbookHealthTool() {
     };
   }, []);
 
-  const workerCall = (message: Record<string, unknown>, transfer: Transferable[] = []) =>
-    new Promise<unknown>((resolve, reject) => {
-      const id = ++sequenceRef.current;
-      pendingRef.current.set(id, { resolve, reject });
-      workerRef.current?.postMessage({ ...message, id }, transfer);
-    });
+  const workerCall = useCallback(
+    (message: Record<string, unknown>, transfer: Transferable[] = []) =>
+      new Promise<unknown>((resolve, reject) => {
+        const id = ++sequenceRef.current;
+        pendingRef.current.set(id, { resolve, reject });
+        workerRef.current?.postMessage({ ...message, id }, transfer);
+      }),
+    [],
+  );
+  const readRow = useCallback(
+    (sheet: string, number: number) => workerCall({ type: 'preview', sheet, number }) as Promise<Draft>,
+    [workerCall],
+  );
 
   const loadFile = async (file?: File) => {
     if (!file) return false;
@@ -346,8 +241,12 @@ export function IlogbookHealthTool() {
     setBusy(true);
     setError('');
     try {
-      await workerCall({ type: 'append', sheet, row: draft });
-      setSheets((current) => current.map((item) => (item.name === sheet ? { ...item, entries: item.entries + 1 } : item)));
+      const { number } = (await workerCall({ type: 'append', sheet, row: draft })) as { number: number };
+      setSheets((current) =>
+        current.map((item) =>
+          item.name === sheet ? { ...item, entries: item.entries + 1, numbers: [...item.numbers, number] } : item,
+        ),
+      );
       setDraft(null);
       setConsent(false);
       setNote('');
@@ -377,12 +276,6 @@ export function IlogbookHealthTool() {
 
   const changeSource = () =>
     !draft || window.confirm('Mengubah sumber akan mengganti draf yang sedang ditinjau. Lanjutkan?');
-  const manualEntry = (
-    <ManualEntry
-      sheets={sheets}
-      read={(sheet, number) => workerCall({ type: 'preview', sheet, number }) as Promise<Draft>}
-    />
-  );
   const summary = (
     <section className={panel}>
       <div className="flex items-center gap-3">
@@ -412,9 +305,8 @@ export function IlogbookHealthTool() {
           Unduh workbook hasil
         </button>
       </div>
-      {manualEntry}
-      <button disabled={locked} className={primary + ' w-full'} onClick={() => go('automation')}>
-        Lanjut ke otomasi laptop <ArrowRight size={16} />
+      <button disabled={locked} className={primary + ' w-full'} onClick={() => go('entry')}>
+        Buka panel isian <ArrowRight size={16} />
       </button>
     </section>
   );
@@ -424,7 +316,7 @@ export function IlogbookHealthTool() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">iLogbook</h1>
-          <p className="mt-1 text-sm text-slate-600">Susun catatan, tinjau Excel, lalu kirim ke iLogbook.</p>
+          <p className="mt-1 text-sm text-slate-600">Susun catatan, tinjau Excel, lalu pindahkan isian ke situs resmi.</p>
         </div>
         {tab === 'template' && (
           <button disabled={locked} onClick={() => fileInput.current?.click()} className={secondary + ' lg:hidden'}>
@@ -432,7 +324,7 @@ export function IlogbookHealthTool() {
             Buka Excel
           </button>
         )}
-        {total > 0 && draft && (
+        {total > 0 && (draft || tab === 'entry') && (
           <button disabled={locked} onClick={() => void downloadWorkbook()} className={secondary}>
             <Download size={16} />
             Excel · {total} baris
@@ -445,7 +337,7 @@ export function IlogbookHealthTool() {
           return (
             <button
               key={key}
-              disabled={locked || (key === 'review' && !draft && !total) || (key === 'automation' && !!draft)}
+              disabled={locked || (key === 'review' && !draft && !total) || (key === 'entry' && (!!draft || !total))}
               onClick={() => go(key)}
               aria-current={current ? 'step' : undefined}
               className={`flex items-center justify-center gap-1.5 rounded-xl py-3 text-xs font-semibold sm:gap-3 sm:text-sm ${current ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 disabled:opacity-50'}`}
@@ -627,7 +519,7 @@ export function IlogbookHealthTool() {
               </button>
             </div>
             <p className="text-xs leading-5 text-slate-500">
-              Sudah punya Excel berisi data? Buka file untuk langsung meninjau jumlah baris sebelum otomasi.
+              Sudah punya Excel berisi data? Buka file untuk langsung meninjau jumlah baris sebelum membuka panel isian.
             </p>
           </aside>
         </div>
@@ -721,64 +613,9 @@ export function IlogbookHealthTool() {
         ) : (
           summary
         ))}
-      {tab === 'automation' && (
+      {tab === 'entry' && total > 0 && (
         <section className={panel}>
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <Laptop size={21} />
-              Otomasi di laptop
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Login dan CAPTCHA dibuka langsung di situs Kemenkes melalui koneksi laptop. Workbook untuk otomasi tetap di
-              perangkatmu.
-            </p>
-          </div>
-          {total > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-50 p-4">
-              <p className="min-w-0 break-words text-sm font-semibold text-teal-900">
-                {fileName} · {total} baris
-              </p>
-              <button className={secondary} disabled={locked} onClick={() => void downloadWorkbook()}>
-                <Download size={16} />
-                Simpan Excel ke laptop
-              </button>
-            </div>
-          )}
-          <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-700">
-            <li>
-              Gunakan Chrome atau Edge dan{' '}
-              <a
-                className="font-semibold text-teal-800 underline"
-                href="https://nodejs.org/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Node.js LTS
-              </a>{' '}
-              versi 22 atau lebih baru.
-            </li>
-            <li>
-              Unduh dan ekstrak paket sekali. Di Windows buka <strong>Mulai.cmd</strong>, di Mac buka{' '}
-              <strong>Mulai.command</strong>. Tunggu panel terbuka dan biarkan terminal berjalan.
-            </li>
-            <li>
-              Klik <strong>Buka iLogbook resmi</strong> di panel. Login dan isi CAPTCHA di jendela Kemenkes, lalu kembali ke
-              panel.
-            </li>
-            <li>
-              Pilih Excel yang sudah tersimpan, sheet, dan rentang baris. Coba satu baris sebagai draf dan periksa hasilnya
-              sebelum mengirim lebih banyak.
-            </li>
-          </ol>
-          <a href="/downloads/iLogbook-Laptop.zip" download="iLogbook-Laptop.zip" className={primary}>
-            <Download size={16} />
-            Unduh iLogbook Laptop (.zip)
-          </a>
-          <p className="text-xs leading-5 text-slate-500">
-            Sudah mengunduh paket? Jalankan lagi dari folder hasil ekstraksi. Kamu juga bisa menjalankan{' '}
-            <code>node start.cjs</code> dari terminal di folder tersebut. Pemasangan pertama memerlukan internet.
-          </p>
-          {total > 0 && manualEntry}
+          <IlogbookEntryPanel sheets={sheets} initial={sheet} diagnoses={diagnoses} read={readRow} />
         </section>
       )}
 

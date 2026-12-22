@@ -48,7 +48,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'engineering-workbook': { title: 'Open Excel and Create Charts', description: 'Read every sheet and create charts from Excel files.' },
   'engineering-suite': { title: 'Engineering Suite', description: 'Explore engineering calculators, reference tools, and visual workbooks.' },
   'clinical-calculator': { title: 'Clinical and Midwifery Calculator', description: 'Calculate basic clinical and midwifery parameters locally.' },
-  'ilogbook-health': { title: 'iLogbook · Notes & Automation', description: 'Paste notes or open Excel, review drafts and send to iLogbook.' },
+  'ilogbook-health': { title: 'iLogbook · Notes & Forms', description: 'Review notes or Excel drafts and copy fields to iLogbook in your browser.' },
   'menstrual-tracker': { title: 'Menstrual Cycle Tracker', description: 'Track symptoms and pad changes, view your cycle calendar, and get AI support.' },
   'finance-personal': { title: 'Personal Finance', description: 'Manage accounts, spending, investments, debt, and personal reports.' },
   'finance-business': { title: 'Business Finance', description: 'Track income, expenses, assets, debt, journals, and business reports.' },

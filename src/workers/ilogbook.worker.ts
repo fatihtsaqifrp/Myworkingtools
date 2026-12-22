@@ -83,8 +83,11 @@ function load(buffer: ArrayBuffer) {
   const sheets = Object.keys(REQUIRED).filter((name) => workbook?.Sheets[name]).map((name) => {
     const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook!.Sheets[name], { header: 1, defval: '' });
     const headers = (rows[0] ?? []).map((header) => String(header ?? '').trim());
-    const entries = rows.slice(1).filter((row) => headers.some((key, index) => key && String(row[index] ?? '').trim())).length;
-    return { name, headers: headers.filter(Boolean), entries, required: REQUIRED[name] };
+    const numbers: number[] = [];
+    rows.slice(1).forEach((row, index) => {
+      if (headers.some((key, col) => key && String(row[col] ?? '').trim())) numbers.push(index + 2);
+    });
+    return { name, headers: headers.filter(Boolean), numbers, entries: numbers.length, required: REQUIRED[name] };
   });
   return { sheets, codebook, diagnoses };
 }
@@ -139,7 +142,7 @@ self.onmessage = async (event: MessageEvent<RequestMessage>) => {
       const range = XLSX.utils.decode_range(ws['!ref']!);
       range.e.r = Math.max(range.e.r, lastDataRow + 1);
       ws['!ref'] = XLSX.utils.encode_range(range);
-      self.postMessage({ id, ok: true, result: { message: 'Draft ditambahkan ke workbook.' } });
+      self.postMessage({ id, ok: true, result: { number: lastDataRow + 2 } });
       return;
     }
     const data = await exportFile(workbook);
