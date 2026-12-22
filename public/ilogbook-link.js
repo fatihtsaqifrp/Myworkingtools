@@ -3,7 +3,14 @@
 (() => {
   const portal = 'https://internsip-logbook.kemkes.go.id';
   const status = document.querySelector('p');
-  if (!window.opener) return;
+  const close = document.querySelector('button');
+  function unavailable() {
+    status.textContent =
+      'Tab ini tidak terhubung. Tutup tab ini, lalu klik bookmark Isi iLogbook dari Beranda Kemenkes setelah login.';
+    close.textContent = 'Tutup tab';
+    close.onclick = () => window.close();
+  }
+  if (!window.opener || window.opener.closed) return unavailable();
   const id = crypto.randomUUID();
   const discovery = new BroadcastChannel('fwt-ilogbook-links');
   const channel = new BroadcastChannel(id);
@@ -16,12 +23,12 @@
   }
   function end() {
     discovery.postMessage({ id, closed: true });
-    port1.postMessage({ type: 'stop' });
+    port1.postMessage({ type: 'disconnect' });
     window.close();
   }
   window.addEventListener('pagehide', () => {
     discovery.postMessage({ id, closed: true });
-    port1.postMessage({ type: 'stop' });
+    port1.postMessage({ type: 'disconnect' });
   });
   discovery.onmessage = ({ data }) => {
     if (data === 'discover') announce();
@@ -32,7 +39,7 @@
     if (data.type === 'ready') {
       ready = true;
       status.textContent =
-        'Terhubung · ' + id.slice(0, 6) + '. Kembali ke Fatih Working Tools. Biarkan jendela ini dan tab iLogbook terbuka.';
+        'Terhubung · ' + id.slice(0, 6) + '. Kembali ke Fatih Working Tools. Biarkan tab ini dan tab iLogbook terbuka.';
       announce();
     }
     if (job && data.job === job && ['progress', 'done'].includes(data.type)) {
@@ -58,7 +65,13 @@
     } else if (data.type === 'stop' && job === data.job) port1.postMessage(data);
   };
   window.opener.postMessage('fwt-connect-1', portal, [port2]);
-  document.querySelector('button').onclick = end;
+  close.onclick = end;
+  setTimeout(() => {
+    if (!ready) {
+      port1.close();
+      unavailable();
+    }
+  }, 15000);
   setInterval(() => {
     if (window.opener?.closed || Date.now() - last > 90000) return end();
     port1.postMessage({ type: 'ping' });

@@ -668,8 +668,10 @@ const server = createServer(async (request, response) => {
       response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return response.end(`<!doctype html><html lang="id"><meta charset="utf-8"><title>Koneksi iLogbook</title>
-        <body style="font:16px/1.5 system-ui;color:#134e4a;padding:16px"><strong>Fatih Working Tools · iLogbook</strong>
-        <p>Menunggu koneksi dari bookmark di situs iLogbook…</p><button>Putuskan koneksi</button>
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <style>body{margin:0;background:#f0fdfa;color:#134e4a;font:16px/1.6 system-ui}main{max-width:440px;margin:12vh auto;padding:28px;background:white;border:1px solid #99f6e4;border-radius:20px}strong{font-size:20px}button{cursor:pointer;border:1px solid #cbd5e1;background:white;color:#115e59;border-radius:10px;font:inherit;padding:8px 14px}</style>
+        <body><main><strong>Fatih Working Tools · iLogbook</strong>
+        <p role="status">Menunggu koneksi dari bookmark di situs iLogbook…</p><button>Putuskan koneksi</button></main>
         <script src="/ilogbook-link.js"></script></body></html>`);
     }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });

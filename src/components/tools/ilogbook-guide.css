@@ -1,0 +1,87 @@
+.ilog-demo-0 {
+  animation: ilog-drag 4s ease-in-out both;
+}
+.ilog-ghost {
+  animation: ilog-carry 4s ease both;
+}
+.ilog-demo-1 {
+  animation: ilog-click 4s ease-in-out both;
+}
+.ilog-demo-2 {
+  animation: ilog-return 4s ease-in-out both;
+}
+@keyframes ilog-drag {
+  0% {
+    transform: translate(319px, 162px);
+  }
+  18%,
+  32% {
+    transform: translate(273px, 141px);
+  }
+  75%,
+  88% {
+    transform: translate(88px, 64px);
+  }
+  100% {
+    transform: translate(114px, 91px);
+  }
+}
+@keyframes ilog-carry {
+  0%,
+  27% {
+    opacity: 0;
+  }
+  34%,
+  84% {
+    opacity: 1;
+  }
+  89%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ilog-click {
+  0% {
+    transform: translate(260px, 132px);
+  }
+  48%,
+  66%,
+  85%,
+  100% {
+    transform: translate(84px, 65px);
+  }
+  57%,
+  76% {
+    transform: translate(84px, 65px) scale(0.76);
+  }
+}
+@keyframes ilog-return {
+  0%,
+  22% {
+    transform: translate(99px, 16px);
+  }
+  67%,
+  100% {
+    transform: translate(142px, 151px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ilog-demo-0,
+  .ilog-demo-1,
+  .ilog-demo-2,
+  .ilog-ghost {
+    animation: none;
+  }
+  .ilog-demo-0 {
+    transform: translate(273px, 141px);
+  }
+  .ilog-demo-1 {
+    transform: translate(84px, 65px);
+  }
+  .ilog-demo-2 {
+    transform: translate(142px, 151px);
+  }
+  .ilog-ghost {
+    opacity: 0;
+  }
+}

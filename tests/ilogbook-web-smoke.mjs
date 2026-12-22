@@ -36,6 +36,27 @@ try {
       buffer: XLSX.write(book, { bookType: 'xlsx', type: 'buffer' }),
     });
   await click('Buka panel isian');
+  const guide = p
+    .locator('section')
+    .filter({ has: p.getByRole('heading', { name: 'Hubungkan iLogbook tanpa instalasi' }) })
+    .last();
+  await guide.scrollIntoViewIfNeeded();
+  await p.getByRole('link', { name: 'Isi iLogbook', exact: true }).click();
+  await p.getByText(/Klik dan tahan tombol/).waitFor();
+  await p.waitForFunction(() => document.querySelector('.ilog-demo-0')?.getAnimations()[0]?.currentTime > 1250);
+  await click('Jeda');
+  if (process.env.GUIDE_IMAGE) await guide.screenshot({ path: '/tmp/ilogguide.png' });
+  await click('Putar');
+  await p.getByText('Ulangi', { exact: true }).waitFor({ timeout: 17000 });
+  await click('Ulangi');
+  await p.locator('.ilog-demo-0').waitFor();
+  await click('2. Buka iLogbook');
+  await p.locator('.ilog-demo-1').waitFor();
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await p.locator('.ilog-demo-1').evaluate((el) => el.getAnimations().length), 0);
+  await click('3. Kembali ke Tools');
+  await p.locator('.ilog-demo-2').waitFor();
+  console.log('Bookmark demo, replay, pause, manual steps and reduced motion passed');
   await p.getByLabel('Salin no_rekam_medis').click();
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '000001');
   await p.getByLabel('Baris berikutnya').click();

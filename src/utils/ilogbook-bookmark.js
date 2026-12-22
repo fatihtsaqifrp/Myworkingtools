@@ -23,13 +23,16 @@ void (async () => {
   ) {
     return alert('Login lalu klik bookmark di dashboard peserta iLogbook Kemenkes.');
   }
-  if (document.documentElement.hasAttribute(lock)) return alert('Pengisian masih berjalan.');
+  if (url.pathname.replace(/\/$/, '') === '/peserta/loading' || document.readyState === 'loading')
+    return alert('Tunggu sampai Beranda atau Progres kinerja tampil, lalu klik bookmark lagi.');
+  if (document.documentElement.hasAttribute(lock))
+    return alert('Koneksi atau pengisian sudah aktif. Kembali ke tab Fatih Working Tools.');
   if (!sheet) {
     const tools = __TOOLS_ORIGIN__;
     if (tools !== 'https://tools.luminaspace.id' && !/^http:\/\/localhost:\d+$/.test(tools))
       return alert('Gunakan Fatih Working Tools resmi.');
-    const link = window.open(tools + '/ilogbook-link', '_blank', 'popup,width=420,height=250');
-    if (!link) return alert('Izinkan pop-up untuk menghubungkan iLogbook.');
+    const link = window.open(tools + '/ilogbook-link', '_blank');
+    if (!link) return alert('Tab koneksi diblokir. Izinkan pop-up untuk situs iLogbook Kemenkes lalu klik bookmark lagi.');
     document.documentElement.setAttribute(lock, '');
     let channel, current, cancel;
     const alive = () => !link.closed && location.href === original && !document.querySelector('input[type=password]');
@@ -42,8 +45,15 @@ void (async () => {
       clearInterval(timer);
       document.documentElement.removeAttribute(lock);
     }
+    const deadline = Date.now() + 30000;
     const timer = setInterval(() => {
       if (!alive()) disconnect();
+      else if (!channel && Date.now() > deadline) {
+        disconnect();
+        alert(
+          'Tab koneksi belum merespons. Tutup tab koneksi, pastikan Fatih Working Tools dapat dibuka, lalu klik bookmark lagi.',
+        );
+      }
     }, 1500);
     window.addEventListener('pagehide', disconnect);
     window.addEventListener('message', connect);
@@ -53,7 +63,7 @@ void (async () => {
       window.removeEventListener('message', connect);
       channel = event.ports[0];
       channel.onmessage = async ({ data }) => {
-        if (!alive()) return disconnect();
+        if (!alive() || data.type === 'disconnect') return disconnect();
         if (data.type === 'ping') return channel.postMessage({ type: 'pong' });
         if (data.type === 'stop') return cancel?.();
         if (data.type !== 'start' || current || !data.job) return;
@@ -531,6 +541,10 @@ void (async () => {
             }
             await pause(200);
           }
+          if (!doc && ['/peserta/home', '/peserta/loading'].includes(target.location.pathname.replace(/\/$/, '')))
+            throw Error(
+              'iLogbook mengalihkan formulir ke Beranda atau halaman pemuatan. Buka menu logbook sesuai sheet dan periksa akses Tambah data. Belum ada penyimpanan untuk baris ini.',
+            );
           if (!doc) throw Error('Formulir draf belum siap. Periksa sesi login dan jenis formulir.');
           await pause(350);
           check();

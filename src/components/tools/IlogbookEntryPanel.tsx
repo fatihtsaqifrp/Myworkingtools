@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink, PanelsTopLeft } from 'lucide-react';
-import { bookmark, draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
+import { ArrowLeft, ArrowRight, Check, Copy, PanelsTopLeft } from 'lucide-react';
+import { IlogbookBookmarkGuide } from './IlogbookBookmarkGuide';
+import { draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
 import { useIlogbookLink } from './useIlogbookLink';
 import { unknownLabels } from '../../utils/ilogbook';
 
@@ -15,7 +16,7 @@ const menus: Record<string, string> = {
   PKM_UKM: 'Logbook Puskesmas → UKM',
   PKM_TM: 'Logbook Puskesmas → Tindakan medis',
 };
-const official = 'https://internsip-logbook.kemkes.go.id/peserta/';
+
 const button =
   'inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40';
 const fieldName = (key: string) => key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -87,7 +88,7 @@ function DraftQueue({
       </p>
       <p className="font-semibold">
         {link.id
-          ? 'Terhubung · ' + link.id.slice(0, 6) + ' · Cocokkan kode dengan jendela koneksi.'
+          ? 'Terhubung · ' + link.id.slice(0, 6) + ' · Cocokkan kode dengan tab koneksi.'
           : 'Menunggu koneksi dari Beranda atau Progres kinerja'}
       </p>
       <fieldset disabled={busy || link.busy} className="flex flex-wrap items-end gap-3">
@@ -355,47 +356,7 @@ export function IlogbookEntryPanel({
   );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 basis-64 text-sm leading-6 text-slate-600">
-          Masuk di situs Kemenkes jika diminta. Tetap di Beranda atau Progres kinerja setelah login.
-        </p>
-        <a
-          href={official}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white"
-        >
-          Buka iLogbook resmi <ExternalLink size={16} />
-        </a>
-      </div>
-      <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm leading-6 text-teal-950">
-        <h2 className="font-semibold">Otomasi tanpa instalasi</h2>
-        <p>
-          Seret tombol ini ke bilah bookmark komputer. Jika sudah punya versi lama, ganti dengan versi ini. Tampilkan bilah
-          dengan Ctrl + Shift + B atau ⌘ + Shift + B.
-        </p>
-        <a
-          ref={(el) => {
-            if (el) el.setAttribute('href', bookmark);
-          }}
-          draggable
-          onClick={(e) => {
-            e.preventDefault();
-            setMessage('Seret tombol Isi iLogbook ke bilah bookmark, lalu klik bookmark di Beranda atau Progres kinerja.');
-          }}
-          className="inline-flex cursor-grab items-center gap-2 rounded-lg border border-dashed border-teal-700 bg-white px-4 py-2 font-semibold text-teal-800"
-        >
-          Isi iLogbook
-        </a>
-        <p>
-          Di Beranda atau Progres kinerja, klik bookmark <strong>Isi iLogbook</strong> sekali. Kembali ke sini dan pilih{' '}
-          <strong>Simpan otomatis</strong>. Biarkan tab iLogbook dan jendela koneksi terbuka selama bekerja.
-        </p>
-        <p className="text-xs leading-5">
-          Jika sesi berakhir, masuk dan hubungkan kembali. Bila pop-up diblokir, izinkan untuk iLogbook. Sebagai alternatif,
-          gunakan Salin antrean lalu klik bookmark di formulir baru dan tempel.
-        </p>
-      </div>
+      <IlogbookBookmarkGuide connected={!!link.id} />
       <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
         Sheet Excel
         <select

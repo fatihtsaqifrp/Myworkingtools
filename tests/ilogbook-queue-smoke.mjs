@@ -101,9 +101,9 @@ try {
   // A separate origin with the same framing policy as the official portal.
   const ctx = web.context();
   await ctx.exposeFunction('record', (s) => saves.push(s));
-  const dashboard = 'https://internsip-logbook.kemkes.go.id/peserta/';
+  const dashboard = 'https://internsip-logbook.kemkes.go.id/peserta/home';
   await ctx.route('https://internsip-logbook.kemkes.go.id/**', (r) =>
-    r.request().url() === dashboard
+    [dashboard, dashboard.replace('/home', '/loading')].includes(r.request().url())
       ? r.fulfill({
           contentType: 'text/html',
           headers: { 'Content-Security-Policy': "frame-src 'self'" },
@@ -115,7 +115,31 @@ try {
   );
   const home = await ctx.newPage();
   home.on('pageerror', (e) => console.error(e.message));
+  const standalone = await ctx.newPage();
+  await standalone.goto(new URL('/ilogbook-link', web.url()).href);
+  await standalone.getByText(/Tab ini tidak terhubung/).waitFor({ timeout: 5000 });
+  await standalone.close();
+  async function checkWarning(pattern) {
+    const warning = home.waitForEvent('dialog', { timeout: 4000 });
+    const run = home.evaluate((href) => {
+      location.href = href;
+    }, bookmark);
+    const dialog = await warning;
+    const message = dialog.message();
+    await dialog.dismiss();
+    await run;
+    assert.match(message, pattern);
+    assert.equal(await home.locator('html[data-fwt-filling]').count(), 0);
+  }
+  await home.goto(dashboard.replace('/home', '/loading'));
+  await checkWarning(/Tunggu sampai Beranda/);
   await home.goto(dashboard);
+  await home.evaluate(() => {
+    window.open = () => null;
+  });
+  await checkWarning(/Tab koneksi diblokir/);
+  await home.reload();
+  console.log('Loading page, blocked tabs and missing opener handled');
   const popup = home.waitForEvent('popup', { timeout: 5000 });
   await home.evaluate((href) => {
     location.href = href;
@@ -147,6 +171,7 @@ try {
   assert.equal(saves.length, initial + 3);
   await connection.getByText('Putuskan koneksi').click();
   await web.getByText('Koneksi ditutup.').waitFor();
+  await home.locator('html[data-fwt-filling]').waitFor({ state: 'detached', timeout: 4000 });
   console.log('Linked dashboard drafts, session expiry, cancellation and disconnect passed');
   console.log('Queue, cancellation, exact draft confirmation, duplicate prevention and safe stops passed');
 } finally {
