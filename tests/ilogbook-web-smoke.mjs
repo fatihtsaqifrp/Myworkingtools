@@ -7,9 +7,9 @@ XLSX.utils.book_append_sheet(
   book,
   XLSX.utils.aoa_to_sheet([
     ['tanggal_pelayanan', 'jenis_tindakan', 'no_rekam_medis', 'diagnosis'],
-    ['2026-05-01', 'Medik', '000001', 'Alpha'],
+    ['2026-05-01', 'Medik', '000001', 'Dyspepsia'],
     [],
-    ['2026-05-02', 'Medik', '000002', 'Beta'],
+    ['2026-05-02', 'Medik', '000002', 'Acute appendicitis'],
   ]),
   'RS_UKP',
 );
@@ -96,7 +96,7 @@ try {
   await p
     .locator('#ilog-note')
     .fill(
-      '| tanggal_pelayanan | jenis_tindakan | no_rekam_medis | diagnosis |\n| --- | --- | --- | --- |\n| 2026-05-03 | Medik | 000003 | Gamma |',
+      '| tanggal_pelayanan | jenis_tindakan | no_rekam_medis | diagnosis |\n| --- | --- | --- | --- |\n| 2026-05-03 | Medik | 000003 | Typhoid fever |',
     );
   await click('Isi dari tabel');
   await click('Tambahkan draf ke Excel');
@@ -111,6 +111,22 @@ try {
   });
   assert.equal(dragged, '000003');
   assert.equal(await p.getByText(/Node.js|Mulai.command|iLogbook Laptop/).count(), 0);
+  p.once('dialog', dialog => dialog.accept());
+  book.Sheets.RS_UKP.D2 = { t: 's', v: 'Outside master' };
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Diagnosis'], ['Outside master']]), 'MASTER_ICD10');
+  await p.locator('main input[type=file]').last().setInputFiles({
+    name: 'invalid.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: XLSX.write(book, { bookType: 'xlsx', type: 'buffer' }),
+  });
+  await p.getByText('Simpan draf · RS_UKP', { exact: true }).waitFor();
+  await click('Alternatif · Salin antrean manual');
+  await p.getByRole('button', { name: /Salin antrean ·/ }).click();
+  await p.getByText(/Baris 2 · Di luar MASTER_ICD10/).waitFor();
+  await click('Pratinjau dan salin per baris');
+  await p.getByText(/Perbaiki di Excel lalu unggah ulang/).waitFor();
+  assert(await p.getByRole('button', { name: 'Salin untuk isi otomatis' }).isDisabled());
+  assert(await p.getByLabel('Salin diagnosis', { exact: true }).isDisabled());
   assert.deepEqual(calls, []);
   console.log('Browser entry, clipboard, sparse rows, mobile width and local data checks passed');
 } finally {

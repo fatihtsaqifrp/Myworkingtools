@@ -1,3 +1,4 @@
+import { requireMaster, diagnosisFields } from '../utils/ilogbook-master';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 const workerScope = self as unknown as { postMessage(message: unknown, transfer?: Transferable[]): void };
@@ -76,10 +77,8 @@ function load(buffer: ArrayBuffer) {
     jenis_iks: 'Jenis IKS', jenis_ukbm: 'Jenis UKBM', tema_penyuluhan: 'Tema penyuluhan', sasaran: 'Sasaran',
   };
   for (const [field, label] of Object.entries(aliases)) if (codebook[label]) codebook[field] = codebook[label];
-  const diagnoses = workbook.Sheets.MASTER_ICD10
-    ? XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets.MASTER_ICD10, { header: 1, defval: '' })
-      .slice(workbook.Sheets.MASTER_ICD10.A4?.v === 'Diagnosis' ? 4 : 1).map((row) => String(row[0] ?? '').trim()).filter(Boolean)
-    : [];
+  delete codebook.diagnosis;
+  delete codebook.diagnosis_banding;
   const sheets = Object.keys(REQUIRED).filter((name) => workbook?.Sheets[name]).map((name) => {
     const rows = XLSX.utils.sheet_to_json<unknown[]>(workbook!.Sheets[name], { header: 1, defval: '' });
     const headers = (rows[0] ?? []).map((header) => String(header ?? '').trim());
@@ -89,7 +88,7 @@ function load(buffer: ArrayBuffer) {
     });
     return { name, headers: headers.filter(Boolean), numbers, entries: numbers.length, required: REQUIRED[name] };
   });
-  return { sheets, codebook, diagnoses };
+  return { sheets, codebook };
 }
 
 self.onmessage = async (event: MessageEvent<RequestMessage>) => {
@@ -123,7 +122,8 @@ self.onmessage = async (event: MessageEvent<RequestMessage>) => {
       const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
       const headers = (rows[0] ?? []).map((value) => String(value ?? '').trim());
       if (!headers.length) throw new Error('Header sheet kosong.');
-      const outputs = drafts.map(row => {
+      const outputs = drafts.map((draft, i) => {
+        const row = requireMaster(draft, 'Draf ' + (i + 1));
         const missing = REQUIRED[sheet].filter((key) => !String(row[key] ?? '').trim());
         if (missing.length) throw new Error(`Field wajib belum terisi: ${missing.join(', ')}.`);
         const date = row.tanggal_pelayanan;
@@ -150,6 +150,18 @@ self.onmessage = async (event: MessageEvent<RequestMessage>) => {
       ws['!ref'] = XLSX.utils.encode_range(range);
       self.postMessage({ id, ok: true, result: { numbers } });
       return;
+    }
+    for (const name of Object.keys(REQUIRED)) {
+      const sheet = workbook.Sheets[name];
+      if (!sheet) continue;
+      const [headers = [], ...rows] = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+      headers.forEach((header, col) => {
+        const key = String(header).trim();
+        if (!diagnosisFields.some(field => field === key)) return;
+        rows.forEach((values, i) => {
+          if (values[col]) requireMaster({ [key]: String(values[col]) }, name + ' · Baris ' + (i + 2));
+        });
+      });
     }
     const data = await exportFile(workbook);
     workerScope.postMessage({ id, ok: true, result: data }, [data]);

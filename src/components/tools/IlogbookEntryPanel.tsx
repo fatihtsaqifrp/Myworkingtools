@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Copy, PanelsTopLeft } from 'lucide-react'
 import { IlogbookBookmarkGuide } from './IlogbookBookmarkGuide';
 import { draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
 import { useIlogbookLink } from './useIlogbookLink';
-import { unknownLabels } from '../../utils/ilogbook';
+import { checkLabels, requireMaster } from '../../utils/ilogbook-master';
 
 type Row = Record<string, string>;
 type Sheet = { name: string; numbers: number[]; required: string[] };
@@ -69,7 +69,7 @@ function DraftQueue({
       for (const number of selected) {
         const row = await read(sheet.name, number);
         if (!mounted.current) return;
-        entries.push({ number, row });
+        entries.push({ number, row: requireMaster(row, 'Baris ' + number) });
       }
       if (sheet.name.endsWith('_UKP')) {
         const missing = entries.filter(({ row }) => !row.status_rujukan?.trim() || row.status_rujukan.trim() === '-');
@@ -212,14 +212,12 @@ function DraftQueue({
 }
 
 type SheetData = {
-  diagnoses: string[];
   read: (sheet: string, number: number) => Promise<Row>;
 };
 
 export function IlogbookEntryPanel({
   sheets,
   initial,
-  diagnoses,
   read,
   openFile,
   addNote,
@@ -301,19 +299,14 @@ export function IlogbookEntryPanel({
             <IlogbookBookmarkGuide />
           )}
 
-          <FilledSheet key={name} sheet={sheet} diagnoses={diagnoses} read={read} link={link} />
+          <FilledSheet key={name} sheet={sheet} read={read} link={link} />
         </>
       )}
     </div>
   );
 }
 
-function FilledSheet({
-  sheet,
-  diagnoses,
-  read,
-  link,
-}: SheetData & { sheet: Sheet; link: ReturnType<typeof useIlogbookLink> }) {
+function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: ReturnType<typeof useIlogbookLink> }) {
   const [index, setIndex] = useState(0);
   const number = sheet.numbers[index];
   const [row, setRow] = useState<Row | null>(null);
@@ -399,7 +392,7 @@ function FilledSheet({
 
   const fields = Object.entries(row ?? {});
   const missing = row ? sheet.required.filter((key) => !row[key] || row[key] === '-') : [];
-  const unknown = row ? unknownLabels(row, diagnoses) : [];
+  const unknown = row ? checkLabels(row).rejected : [];
   const identity = sheet.name === 'PKM_UKM' ? 'judul' : 'no_rekam_medis';
   const content = (
     <div className="min-w-0 space-y-3 text-sm text-slate-800">
@@ -446,7 +439,7 @@ function FilledSheet({
       </div>
       <button
         className="w-full rounded-xl bg-teal-700 px-4 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-        disabled={!row || !fields.length || missing.includes(identity)}
+        disabled={!row || !fields.length || unknown.length > 0 || missing.includes(identity)}
         onClick={() => void copyRow()}
       >
         Salin untuk isi otomatis
@@ -473,14 +466,16 @@ function FilledSheet({
       <div ref={list} className="max-h-[55vh] divide-y divide-slate-100 overflow-y-auto overscroll-contain">
         {missing.length > 0 && <p className="py-2 text-amber-800">Belum diisi: {missing.map(fieldName).join(', ')}</p>}
         {unknown.length > 0 && (
-          <p className="py-2 text-amber-800">Periksa label di luar MASTER_ICD10: {unknown.join(' · ')}</p>
+          <p className="py-2 text-amber-800">
+            Perbaiki di Excel lalu unggah ulang. Di luar MASTER_ICD10 — {unknown.join(' · ')}
+          </p>
         )}
         {fields.map(([key, value]) => (
           <div key={key} className="flex items-start gap-2 py-3">
             <div className="min-w-0 flex-1">
               <p className="mb-1 text-xs font-semibold text-slate-500">{fieldName(key)}</p>
               <p
-                draggable
+                draggable={!checkLabels({ [key]: value }).rejected.length}
                 onDragStart={(event) => {
                   event.dataTransfer.clearData();
                   event.dataTransfer.setData('text/plain', value);
@@ -491,7 +486,12 @@ function FilledSheet({
                 {value}
               </p>
             </div>
-            <button className={button} aria-label={'Salin ' + key} onClick={() => void copy(key, value)}>
+            <button
+              disabled={!!checkLabels({ [key]: value }).rejected.length}
+              className={button}
+              aria-label={'Salin ' + key}
+              onClick={() => void copy(key, value)}
+            >
               {copied.includes(key) ? <Check size={15} /> : <Copy size={15} />}Salin
             </button>
           </div>

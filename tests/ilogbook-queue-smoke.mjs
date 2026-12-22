@@ -9,8 +9,8 @@ try {
     tanggal_pelayanan: '01/11/2026',
     jenis_tindakan: 'Medik',
     no_rekam_medis: '000011',
-    diagnosis: 'Alpha',
-    diagnosis_banding: 'Beta',
+    diagnosis: 'Dyspepsia',
+    diagnosis_banding: 'Acute appendicitis',
     status_rujukan: 'Rujuk',
   };
   XLSX.utils.book_append_sheet(
@@ -23,7 +23,7 @@ try {
     const tm = {
       tanggal_pelayanan: '2026-11-01',
       no_rekam_medis: name,
-      diagnosis: 'Alpha',
+      diagnosis: 'Dyspepsia',
       tindakan_medis: 'Simulasi',
       nama_dpjp: 'Dokter Uji',
       inisial_pasien: 'ASD',
@@ -80,14 +80,14 @@ try {
       <div class="options-multi-${key}">
         <div class="flex flex-wrap relative" onclick="if(event.target===this)this.nextElementSibling.hidden=false"><div class="mb-2">Pilih diagnosis</div><div class="bg-arrow-down"></div></div>
         <div class="absolute" hidden><div><input placeholder="search" onkeyup="if(event.key==='Enter')setTimeout(()=>this.nextElementSibling.hidden=false,450)">
-        <div class="overflow-y-auto" hidden><div class="cursor-pointer" onclick="record('WRONG')">Alpha other</div>
+        <div class="overflow-y-auto" hidden><div class="cursor-pointer" onclick="record('WRONG')">Dyspepsia other</div>
         ${
           scenario === 'similar' && key === 'diagnosis_banding'
             ? ''
             : `<div class="cursor-pointer" onclick="
         const panel=this.parentElement.parentElement.parentElement;
         ${scenario === 'ignored' && key === 'diagnosis' ? '' : 'panel.previousElementSibling.textContent=this.textContent;'}
-        panel.hidden=true">${key === 'diagnosis' ? 'Alpha' : 'Beta'}</div>`
+        panel.hidden=true">${key === 'diagnosis' ? 'Dyspepsia' : 'Acute appendicitis'}</div>`
         }
         </div></div></div>
       </div>

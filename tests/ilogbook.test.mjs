@@ -1,6 +1,7 @@
+import { requireMaster } from '../src/utils/ilogbook-master.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readTable, mapDraft, unknownLabels, readIlogbookResponse } from '../src/utils/ilogbook.ts';
+import { readTable, mapDraft, readIlogbookResponse } from '../src/utils/ilogbook.ts';
 
 const table = `[01/01/26] Pengirim: percakapan yang diabaikan
 | tanggal_pelayanan | no_rekam_medis | kategori_pasien | anamnesis | status_rujukan |
@@ -28,9 +29,12 @@ test('free text and malformed or multiple patient rows are distinct', () => {
 });
 
 test('flags only labels absent from the master and never substitutes a similar diagnosis', () => {
-  const row = { diagnosis: 'Alpha ; Beta', diagnosis_banding: 'Gamma' };
-  assert.deepEqual(unknownLabels(row, ['alpha', 'Beta 1', 'Gamma']), ['Beta']);
-  assert.equal(row.diagnosis, 'Alpha ; Beta');
+  const input = { diagnosis: 'dyspepsia ; Fever, unspecified', diagnosis_banding: 'Functional dyspepsia ; Typhoid fever' };
+  const { row, rejected } = mapDraft(input, Object.keys(input), { diagnosis: ['Fever, unspecified'] });
+  assert.deepEqual(row, { diagnosis: 'Dyspepsia', diagnosis_banding: 'Typhoid fever' });
+  assert.deepEqual(rejected, ['diagnosis · Fever, unspecified', 'diagnosis_banding · Functional dyspepsia']);
+  assert.throws(() => requireMaster(input, 'Baris 2'), /Baris 2 .*MASTER_ICD10.*diagnosis_banding/);
+  assert.deepEqual(requireMaster(row, 'Baris 2'), row);
 });
 
 test('HTML from a proxy never exposes a JSON parse error', async () => {

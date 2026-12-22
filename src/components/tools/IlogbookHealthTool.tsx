@@ -11,7 +11,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { planNotes, prepareNotes, type NoteDraft } from '../../utils/ilogbook-notes';
-import { unknownLabels } from '../../utils/ilogbook';
+import { checkLabels, diagnoses, diagnosisFields } from '../../utils/ilogbook-master';
 import { IlogbookEntryPanel } from './IlogbookEntryPanel';
 import { requestAi } from '../../utils/ai-request';
 
@@ -65,7 +65,6 @@ export function IlogbookHealthTool() {
   const aiAbortRef = useRef<AbortController | null>(null);
   const [sheets, setSheets] = useState<SheetInfo[]>([]);
   const [codebook, setCodebook] = useState<Record<string, string[]>>({});
-  const [diagnoses, setDiagnoses] = useState<string[]>([]);
   const [sheet, setSheet] = useState('');
   const [fileName, setFileName] = useState('');
   const [note, setNote] = useState('');
@@ -88,7 +87,7 @@ export function IlogbookHealthTool() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const unmatched = draft ? unknownLabels(draft, diagnoses) : [];
+  const unmatched = draft ? checkLabels(draft).rejected : [];
   const templateRequest = useRef<AbortController | null>(null);
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState<Step>('template');
@@ -162,12 +161,10 @@ export function IlogbookHealthTool() {
       const result = (await workerCall({ type: 'load', buffer }, [buffer])) as {
         sheets: SheetInfo[];
         codebook: Record<string, string[]>;
-        diagnoses: string[];
       };
       if (!result.sheets.length) throw new Error('Workbook tidak berisi sheet logbook yang dikenali.');
       setSheets(result.sheets);
       setCodebook(result.codebook);
-      setDiagnoses(result.diagnoses);
       const populated = result.sheets.find((item) => item.entries);
       const preferred = result.sheets.find((item) => item.name === requestedSheet && item.entries);
       setSheet((preferred ?? populated ?? result.sheets[0]).name);
@@ -243,7 +240,13 @@ export function IlogbookHealthTool() {
     setError('');
     try {
       const seen = new Map<string, number>();
-      for (const [i, { row }] of drafts.entries()) {
+      for (const [i, item] of drafts.entries()) {
+        const { row, rejected } = checkLabels(item.row);
+        if (item.rejected.length || rejected.length) {
+          setCursor(i);
+          setSearch('');
+          throw Error('Draf ' + (i + 1) + ' · Tinjau label di luar MASTER_ICD10.');
+        }
         const missing = active.required.filter((k) => !row[k]?.trim() || row[k].trim() === '-');
         const date = row.tanggal_pelayanan;
         const signature = JSON.stringify(row);
@@ -627,7 +630,12 @@ export function IlogbookHealthTool() {
                   {drafts.map((d, i) => (
                     <option key={i} value={i}>
                       Draf {i + 1} dari {drafts.length}{' '}
-                      {d.warnings.length || active.required.some((k) => !d.row[k]?.trim()) ? '· Periksa' : ''}
+                      {d.rejected.length ||
+                      checkLabels(d.row).rejected.length ||
+                      d.warnings.length ||
+                      active.required.some((k) => !d.row[k]?.trim())
+                        ? '· Periksa'
+                        : ''}
                     </option>
                   ))}
                 </select>
@@ -653,6 +661,22 @@ export function IlogbookHealthTool() {
                 {message}
               </p>
             ))}
+            {drafts[cursor].rejected.length > 0 && (
+              <div role="alert" className="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                <strong>Label di luar MASTER_ICD10 tidak dimasukkan</strong>
+                {drafts[cursor].rejected.map((label, i) => (
+                  <p key={i}>{label}</p>
+                ))}
+                <p>Periksa catatan asli dan pilih label yang sesuai lewat pencarian di bawah.</p>
+                <button
+                  type="button"
+                  className="rounded-lg border border-amber-700 px-3 py-2 font-semibold"
+                  onClick={() => setDrafts((prev) => prev.map((d, i) => (i === cursor ? { ...d, rejected: [] } : d)))}
+                >
+                  Sudah saya tinjau, abaikan label yang ditolak
+                </button>
+              </div>
+            )}
             {diagnoses.length > 0 && 'diagnosis' in draft && (
               <details className="rounded-lg bg-white p-3 text-sm">
                 <summary className="cursor-pointer font-semibold text-teal-800">Cari label di MASTER_ICD10</summary>
@@ -670,18 +694,30 @@ export function IlogbookHealthTool() {
                     .map((label) => (
                       <p key={label} className="py-1 select-all">
                         {label}
+                        {diagnosisFields
+                          .filter((field) => field in draft)
+                          .map((field) => (
+                            <button
+                              key={field}
+                              type="button"
+                              className="ml-2 rounded border px-2 py-1 text-teal-800"
+                              onClick={() =>
+                                setDraft({ ...draft, [field]: [draft[field], label].filter(Boolean).join(' ; ') })
+                              }
+                            >
+                              + {field.replace('_', ' ')}
+                            </button>
+                          ))}
                       </p>
                     ))}
                 <p className="text-xs">
-                  Salin label yang sesuai ke kolom diagnosis atau diagnosis banding. Pisahkan beberapa label dengan titik
-                  koma.
+                  Klik untuk menambahkan label ke kolom tujuan. Pisahkan beberapa label dengan titik koma.
                 </p>
               </details>
             )}
             {unmatched.length > 0 && (
               <p role="alert" className="text-sm text-amber-800">
-                Belum cocok dengan MASTER_ICD10. Draf tetap bisa disimpan. Perbaiki label sebelum submit final.{' '}
-                {unmatched.join(' · ')}
+                Perbaiki label di luar MASTER_ICD10 sebelum menyimpan. {unmatched.join(' · ')}
               </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -732,7 +768,6 @@ export function IlogbookHealthTool() {
           <IlogbookEntryPanel
             sheets={sheets}
             initial={sheet}
-            diagnoses={diagnoses}
             read={readRow}
             openFile={(name) => {
               preferredSheet.current = name;

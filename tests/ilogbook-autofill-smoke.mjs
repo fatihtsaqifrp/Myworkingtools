@@ -14,7 +14,7 @@ try {
     jenis_tindakan: 'Medik',
     jenis_kelamin: 'Perempuan',
     anamnesis: 'Contoh <b>teks</b>\nbaris kedua',
-    diagnosis: 'Alpha',
+    diagnosis: 'Dyspepsia',
     sumber_data: 'Rawat Jalan',
     rahasia: 'IGNORED',
   };
@@ -57,7 +57,7 @@ try {
     <select name="sumber_data"><option value="">Pilih</option><option>Rawat Jalan</option></select>
     <input type="radio" name="gender" id="FEMALE">
     <textarea placeholder="keluhan utama"></textarea>
-    <div class="options-multi-diagnosis"><input placeholder="search"><div role="option" onclick="this.dataset.picked='yes';this.setAttribute('aria-selected','true')">Alpha</div></div>
+    <div class="options-multi-diagnosis"><input placeholder="search"><div role="option" onclick="this.dataset.picked='yes';this.setAttribute('aria-selected','true')">Dyspepsia</div></div>
     <button onclick="window.submitted=true">Kirim Data</button>
     </form>`,
     }),

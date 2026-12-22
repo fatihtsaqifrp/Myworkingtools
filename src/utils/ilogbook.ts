@@ -1,3 +1,5 @@
+import { checkLabels, diagnosisFields } from './ilogbook-master.ts';
+
 type Row = Record<string, string>;
 type Options = Record<string, string[]>;
 
@@ -79,19 +81,12 @@ export function mapDraft(source: Record<string, unknown>, headers: string[], opt
     warnings.push('Keterangan perawatan dipindahkan ke status_perawatan. Periksa status rujukan.');
   }
   for (const key of headers) {
-    if (!row[key] || !options[key]?.length) continue;
+    if (diagnosisFields.some(field => field === key) || !row[key] || !options[key]?.length) continue;
     const match = options[key].find(option => normalize(option) === normalize(row[key]));
     if (!match) warnings.push(`${key} “${row[key]}” tidak tersedia. Pilih nilai yang sesuai.`);
     row[key] = match ?? '';
   }
-  return { row, warnings };
-}
-
-export function unknownLabels(row: Row, master: string[]) {
-  if (!master.length) return [];
-  const known = new Set(master.map(label => label.toLowerCase()));
-  return [row.diagnosis, row.diagnosis_banding].filter(Boolean).join(';').split(';')
-    .map(label => label.trim()).filter(label => label && !known.has(label.toLowerCase()));
+  return { ...checkLabels(row), warnings };
 }
 
 // Reverse proxies may replace an upstream failure with a branded HTML page.
