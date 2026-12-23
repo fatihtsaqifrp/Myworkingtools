@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-23
 
+- 2026-12-23 · `050fde7` · `v1.0.58.73` — fix(ilogbook): prevent default submission and cancel non-draft confirmations
 - 2026-12-23 · `dd740fb` · `v1.0.58.71` — fix(ilogbook): enforce bundled master labels across Gemini, Excel and automation
 
 ## 2026-12-22
