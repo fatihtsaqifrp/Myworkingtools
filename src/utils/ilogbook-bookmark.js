@@ -419,7 +419,12 @@ void (async () => {
           for (const type of ['keydown', 'keyup']) {
             if (!active() || !visible(search) || !search.isConnected) break;
             search.dispatchEvent(
-              new document.defaultView.KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }),
+              new document.defaultView.KeyboardEvent(type, {
+                key: 'Enter',
+                code: 'Enter',
+                bubbles: false,
+                cancelable: true,
+              }),
             );
           }
         }
@@ -827,47 +832,68 @@ void (async () => {
           if (!result.diagnosisChecks.every((check) => check())) throw Error('Pilihan diagnosis berubah. Periksa kembali.');
           if (fields.status_rujukan && !result.referralMatches?.()) throw Error('Status rujukan berubah sebelum disimpan.');
           if (!result.dateMatches?.()) throw Error('Tanggal pelayanan tidak sesuai Excel.');
-          const buttons = () => [...doc.querySelectorAll('button')].filter((b) => b.getClientRects().length && !b.disabled);
-          const draft = buttons().filter((b) => /^simpan sebagai dra(f|ft)$/i.test(b.textContent.trim()));
+          const visible = (el) => el.getClientRects().length && target.getComputedStyle(el).visibility !== 'hidden';
+          const buttons = (root) =>
+            [...root.querySelectorAll('button')].filter(
+              (b) => visible(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true',
+            );
+          const label = (b) => b.textContent.trim().replace(/\s+/g, ' ');
+          const save = /^simpan (?:sebagai )?draft?$/i;
+          // Keep the site's click handler, but never trigger the form's default submit action.
+          const press = (b) => {
+            check();
+            if (!stillHere()) throw Error('Formulir berubah.');
+            b.addEventListener('click', (e) => e.preventDefault(), { once: true, capture: true });
+            b.click();
+          };
+          const boxes = () =>
+            [...doc.querySelectorAll('dialog,[role=dialog],[role=alertdialog],[aria-modal=true],.swal2-popup')].filter(
+              visible,
+            );
           const feedback = () =>
-            [
-              ...doc.querySelectorAll('[role=alert],[role=status],[role=dialog],.swal2-popup,.toast-success,.toast-error'),
-            ].filter((el) => el.getClientRects().length);
-          if (draft.length !== 1 || feedback().some((el) => /berhasil|gagal|sukses/i.test(el.textContent)))
+            [...doc.querySelectorAll('[role=alert],[role=status],.toast-success,.toast-error')].filter(visible);
+          const draft = buttons(doc).filter((b) => save.test(label(b)));
+          if (draft.length !== 1 || boxes().length || feedback().some((el) => /berhasil|gagal|sukses/i.test(label(el))))
             throw Error('Status awal formulir tidak jelas.');
           update('Menunggu konfirmasi draf baris ' + current + '.');
           attempted = true;
-          draft[0].click();
+          press(draft[0]);
           const end = Date.now() + 15000;
           let verified = false,
             confirmed = false;
           while (Date.now() < end) {
             check();
             if (target.document !== doc) break;
-            const responses = feedback();
-            if (responses.some((el) => /gagal|tidak berhasil|kesalahan/i.test(el.textContent))) break;
+            const dialogs = boxes();
+            const responses = [...dialogs, ...feedback()];
+            const unsafe = /kirim|final|ajukan|publikasi|submit|hapus|buang|tambah data/i;
+            const blocked = dialogs.find(
+              (el) => unsafe.test(label(el)) || buttons(el).some((b) => /^tambah$/i.test(label(b))),
+            );
+            if (blocked) {
+              const cancel = buttons(blocked).filter((b) => /^batal$/i.test(label(b)));
+              if (cancel.length === 1 && stillHere()) press(cancel[0]);
+              throw Error('Konfirmasi bukan khusus draf. Otomasi tidak menekan Tambah atau Kirim.');
+            }
+            if (responses.some((el) => /gagal|tidak berhasil|kesalahan|belum berhasil/i.test(label(el)))) break;
             if (
               responses.some(
-                (el) =>
-                  /berhasil|sukses/i.test(el.textContent) &&
-                  /draf|simpan/i.test(el.textContent) &&
-                  !/kirim|gagal|tidak berhasil/i.test(el.textContent),
+                (el) => /berhasil|sukses/i.test(label(el)) && /draf/i.test(label(el)) && !unsafe.test(label(el)),
               )
             ) {
               verified = true;
               break;
             }
-            const confirmBox = responses.find(
-              (el) =>
-                /yakin/i.test(el.textContent) && /dra(f|ft)/i.test(el.textContent) && !/kirim|final/i.test(el.textContent),
-            );
-            if (!confirmed && confirmBox && stillHere()) {
-              const ok = buttons().filter(
-                (b) => confirmBox.contains(b) && /^(ya|simpan|simpan sebagai draf)$/i.test(b.textContent.trim()),
-              );
-              if (ok.length === 1 && !(ok[0].type === 'submit' && ok[0].form)) {
+            if (!confirmed && dialogs.length === 1 && stillHere()) {
+              const box = dialogs[0];
+              const ok = buttons(box).filter((b) => save.test(label(b)) || /^(ya|simpan)$/i.test(label(b)));
+              if (
+                ok.length === 1 &&
+                /draf/i.test(label(box)) &&
+                ((/yakin|konfirmasi/i.test(label(box)) && /simpan|menyimpan/i.test(label(box))) || save.test(label(ok[0])))
+              ) {
                 confirmed = true;
-                ok[0].click();
+                press(ok[0]);
               }
             }
             await pause(150);

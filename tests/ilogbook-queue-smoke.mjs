@@ -96,6 +96,7 @@ try {
     r.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body>
+    <script>document.addEventListener('keydown', e => { if(e.key==='Enter')record('FINAL') })</script>
     <h2>Tambah data</h2>
     ${r.request().url().includes('ukmAdd') ? '<input placeholder="Masukkan judul"><select name="kategori"><option value=""></option><option>Tes</option></select><select name="tipe_kegiatan"><option value=""></option><option>Demo</option></select>' : ''}
     <input placeholder="Masukkan no. Rekam Medis">
@@ -116,9 +117,14 @@ try {
     <label><input type="radio" hidden checked name="rujukan" value="false">Tidak rujuk</label>`
         : ''
     }
-    <button type="button" onclick="record('FINAL')">Kirim Data</button>
-    <button type="button" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('dialog').showModal()">Simpan Sebagai Draf</button>
-    <dialog role="dialog">Apakah Anda yakin menyimpan draf?
+    <form id="entry" onsubmit="event.preventDefault();record('FINAL');document.querySelector('#addFinal').showModal()">
+    <button type="submit">Kirim Data</button></form>
+    <dialog id="addFinal"><h2>Tambah data UKP</h2>Apakah Anda yakin ingin menambah data UKP baru ke logbook ?
+      <button onclick="record('CANCEL');this.parentNode.close()">Batal</button>
+      <button onclick="record('FINAL')">Tambah</button>
+    </dialog>
+    <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${scenario === 'addFinal' ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
+    <dialog id="draft" role="dialog">Apakah Anda yakin menyimpan draf?
       <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
     </dialog>
     <output role="status"></output>
@@ -154,8 +160,10 @@ try {
     await page.getByText('Tutup', { exact: true }).click();
   }
   await open();
-  await page.getByText('Batal', { exact: true }).click();
+  await page.getByRole('button', { name: 'Batal', exact: true }).click();
   assert.deepEqual(saves, []);
+  await run('addFinal', /Otomasi tidak menekan Tambah/);
+  assert.deepEqual(saves.splice(0), ['CANCEL']);
   await run('success', /2 draf terkonfirmasi/);
   assert.deepEqual(saves, ['000011', '000022']);
   await run('wrongDate', /Periksa kolom tanggal_pelayanan/);
