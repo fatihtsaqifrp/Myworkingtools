@@ -119,11 +119,11 @@ try {
     }
     <form id="entry" onsubmit="event.preventDefault();record('FINAL');document.querySelector('#addFinal').showModal()">
     <button type="submit">Kirim Data</button></form>
-    <dialog id="addFinal"><h2>Tambah data UKP</h2>Apakah Anda yakin ingin menambah data UKP baru ke logbook ?
+    <dialog id="addFinal"><h2>Tambah data UKP</h2>Apakah Anda yakin ingin menambah data UKP baru ke logbook ?${scenario === 'addFinal' ? ' Kirim final' : ''}
       <button onclick="record('CANCEL');this.parentNode.close()">Batal</button>
-      <button onclick="record('FINAL')">Tambah</button>
+      <button onclick="record(document.querySelector('[placeholder]').value);setTimeout(()=>{this.parentNode.close();document.querySelector('output').textContent='Draf berhasil disimpan'},400)">Tambah</button>
     </dialog>
-    <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${scenario === 'addFinal' ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
+    <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${['addFinal','addDraft'].includes(scenario) ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
     <dialog id="draft" role="dialog">Apakah Anda yakin menyimpan draf?
       <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
     </dialog>
@@ -241,10 +241,11 @@ try {
   await connection.getByText(/Terhubung/).waitFor({ timeout: 5000 });
   web.setDefaultTimeout(30000);
   const initial = saves.length;
-  scenario = 'success';
+  scenario = 'addDraft';
   await click('Simpan otomatis · 2 draf');
   await web.getByText(/2 draf terkonfirmasi/).waitFor();
   assert.deepEqual(saves.slice(initial), ['000011', '000022']);
+  scenario = 'success';
   assert.deepEqual(navigation, ['RS', 'UKP', 'Add', 'RS', 'UKP', 'Add']);
   assert.equal(home.url(), dashboard);
   assert.equal(await web.getByRole('link', { name: 'Isi iLogbook', exact: true }).count(), 0);
@@ -259,7 +260,7 @@ try {
   await click('Simpan otomatis · 2 draf');
   await web.getByText(/Sesi berakhir/).waitFor();
   assert.equal(saves.length, initial + 3);
-  scenario = 'success';
+  scenario = 'addDraft';
   await click('Simpan otomatis · 2 draf');
   await click('Hentikan antrean');
   await web.getByText(/Antrean dihentikan/).waitFor();
@@ -269,6 +270,7 @@ try {
   await web.getByText(/1 draf terkonfirmasi/).waitFor();
   assert.deepEqual(navigation.slice(-2), ['PKM-UKP', 'AddPKM']);
   assert.equal(saves.at(-1), '000033');
+  scenario = 'success';
   for (const code of ['RS_TM', 'PKM_TM', 'PKM_UKM']) {
     await click(code);
     assert.equal(await web.getByText(/1 draf terkonfirmasi/).count(), 0);

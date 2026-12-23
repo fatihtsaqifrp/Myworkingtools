@@ -858,6 +858,19 @@ void (async () => {
           update('Menunggu konfirmasi draf baris ' + current + '.');
           attempted = true;
           press(draft[0]);
+          // UKP reuses the generic Tambah dialog after Simpan Sebagai Draf.
+          // Accept only the observed prompt in this save cycle, never a page-level Tambah.
+          const compact = (text) => text.replace(/\s+/g, '').toLowerCase();
+          const ukpAdd = (box) => {
+            if (!sheet.endsWith('_UKP') || !box) return;
+            const actions = buttons(box);
+            if (actions.length !== 2 || !/^batal$/i.test(label(actions[0])) || !/^tambah$/i.test(label(actions[1]))) return;
+            if (
+              compact(box.innerText) ===
+              compact('Tambah data UKP Apakah Anda yakin ingin menambah data UKP baru ke logbook ? Batal Tambah')
+            )
+              return actions[1];
+          };
           const end = Date.now() + 15000;
           let verified = false,
             confirmed = false;
@@ -867,6 +880,16 @@ void (async () => {
             const dialogs = boxes();
             const responses = [...dialogs, ...feedback()];
             const unsafe = /kirim|final|ajukan|publikasi|submit|hapus|buang|tambah data/i;
+            if (responses.some((el) => /gagal|tidak berhasil|kesalahan|belum berhasil/i.test(label(el)))) break;
+            const add = dialogs.length === 1 && ukpAdd(dialogs[0]);
+            if (add) {
+              if (!confirmed && stillHere()) {
+                confirmed = true;
+                press(add);
+              }
+              await pause(150);
+              continue;
+            }
             const blocked = dialogs.find(
               (el) => unsafe.test(label(el)) || buttons(el).some((b) => /^tambah$/i.test(label(b))),
             );
@@ -875,7 +898,6 @@ void (async () => {
               if (cancel.length === 1 && stillHere()) press(cancel[0]);
               throw Error('Konfirmasi bukan khusus draf. Otomasi tidak menekan Tambah atau Kirim.');
             }
-            if (responses.some((el) => /gagal|tidak berhasil|kesalahan|belum berhasil/i.test(label(el)))) break;
             if (
               responses.some(
                 (el) => /berhasil|sukses/i.test(label(el)) && /draf/i.test(label(el)) && !unsafe.test(label(el)),
