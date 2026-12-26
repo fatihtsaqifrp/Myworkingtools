@@ -98,6 +98,8 @@ try {
       body: `<!doctype html><html><body>
     <script>document.addEventListener('keydown', e => { if(e.key==='Enter')record('FINAL') })</script>
     <h2>Tambah data</h2>
+    <div hidden>Data UKP berhasil tersimpan</div>
+    ${scenario === 'timeout' ? '<div>Data TM berhasil tersimpan</div><span>Draf</span>' : ''}
     ${r.request().url().includes('ukmAdd') ? '<input placeholder="Masukkan judul"><select name="kategori"><option value=""></option><option>Tes</option></select><select name="tipe_kegiatan"><option value=""></option><option>Demo</option></select>' : ''}
     <input placeholder="Masukkan no. Rekam Medis">
     ${r.request().url().includes('medicalTreatmentAdd') ? '<input placeholder="Masukkan nama DPJP"><input placeholder="Contoh: Agus Salim Drian, ditulis ASD"><select name="tindakan_medis"><option value=""></option><option>Simulasi</option></select>' : ''}
@@ -121,7 +123,7 @@ try {
     <button type="submit">Kirim Data</button></form>
     <dialog id="addFinal"><h2>Tambah data UKP</h2>Apakah Anda yakin ingin menambah data UKP baru ke logbook ?${scenario === 'addFinal' ? ' Kirim final' : ''}
       <button onclick="record('CANCEL');this.parentNode.close()">Batal</button>
-      <button onclick="record(document.querySelector('[placeholder]').value);setTimeout(()=>{this.parentNode.close();document.querySelector('output').textContent='Draf berhasil disimpan'},400)">Tambah</button>
+      <button onclick="record(document.querySelector('[placeholder]').value);setTimeout(()=>{this.parentNode.close();if(document.querySelector('[placeholder]').value==='000022'){location.href='/peserta/ukpRs';return}history.pushState({},'', '/peserta/ukpPkm');document.body.innerHTML='<div><span>Data UKP berhasil tersimpan</span><button>×</button></div><table><tr><td>Draf</td></tr></table>'},400)">Tambah</button>
     </dialog>
     <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${['addFinal','addDraft'].includes(scenario) ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
     <dialog id="draft" role="dialog">Apakah Anda yakin menyimpan draf?
@@ -206,6 +208,8 @@ try {
             <button hidden id="pkm" onclick="trackMenu('AddPKM');location.href='/peserta/ukpAdd?typeStase=PKM'">Tambah data UKP</button>
             <button hidden id="add" onclick="trackMenu('Add');location.href='/peserta/ukpAdd?typeStase=RS'">Tambah data UKP</button>`,
         })
+      : r.request().url().endsWith('/peserta/ukpRs')
+        ? r.fulfill({contentType:'text/html',body:'<h1>UKP</h1><div>Data UKP berhasil tersimpan</div><table><tr><td>Draf</td></tr></table>'})
       : scenario === 'expired'
         ? r.fulfill({ contentType: 'text/html', body: '<input type=password>' })
         : simulate(r),
@@ -250,6 +254,7 @@ try {
   await click('Simpan otomatis · 2 draf');
   await web.getByText(/2 draf terkonfirmasi/).waitFor();
   assert.deepEqual(saves.slice(initial), ['000011', '000022']);
+  console.log('UKP save toast recognized on navigation and full reload');
   const logDownload = web.waitForEvent('download');
   await click('Unduh log iLogbook');
   const report = await (await import('node:fs/promises')).readFile(await (await logDownload).path(), 'utf8');

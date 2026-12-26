@@ -869,10 +869,24 @@ void (async () => {
               );
             const feedback = () =>
               [...doc.querySelectorAll('[role=alert],[role=status],.toast-success,.toast-error')].filter(visible);
+            // The portal returns to the list and shows plain text without a toast role or the word "draf".
+            const receipt = 'data ' + sheet.split('_')[1].toLowerCase() + ' berhasil tersimpan';
+            const saved = (page) =>
+              [...page.querySelectorAll('div,span,p,strong,output,[role=alert],[role=status]')].some(
+                (el) =>
+                  label(el).toLowerCase().replace(/[.!]$/, '') === receipt &&
+                  visible(el) &&
+                  !el.closest('form,textarea,[contenteditable=true]'),
+              );
             const draft = buttons(doc).filter((b) => save.test(label(b)));
-            if (draft.length !== 1 || boxes().length || feedback().some((el) => /berhasil|gagal|sukses/i.test(label(el))))
+            if (
+              draft.length !== 1 ||
+              boxes().length ||
+              saved(doc) ||
+              feedback().some((el) => /berhasil|gagal|sukses/i.test(label(el)))
+            )
               throw Error('Status awal formulir tidak jelas.');
-            update('Menunggu konfirmasi draf baris ' + current + '.');
+            update('Menyimpan draf baris ' + current + ' · Memeriksa notifikasi iLogbook…');
             attempted = true;
             press(draft[0]);
             // UKP reuses the generic Tambah dialog after Simpan Sebagai Draf.
@@ -894,7 +908,16 @@ void (async () => {
               confirmed = false;
             while (Date.now() < end) {
               check();
-              if (target.document !== doc) break;
+              const page = target.document;
+              if (page !== doc) {
+                if (!target.location.pathname.startsWith('/peserta/') || page.querySelector('input[type=password]')) break;
+                if (saved(page)) {
+                  verified = true;
+                  break;
+                }
+                await pause(150);
+                continue;
+              }
               const dialogs = boxes();
               const responses = [...dialogs, ...feedback()];
               const unsafe = /kirim|final|ajukan|publikasi|submit|hapus|buang|tambah data/i;
@@ -918,6 +941,7 @@ void (async () => {
                 throw Error('Konfirmasi bukan khusus draf. Otomasi tidak menekan Tambah atau Kirim.');
               }
               if (
+                saved(doc) ||
                 responses.some(
                   (el) => /berhasil|sukses/i.test(label(el)) && /draf/i.test(label(el)) && !unsafe.test(label(el)),
                 )
