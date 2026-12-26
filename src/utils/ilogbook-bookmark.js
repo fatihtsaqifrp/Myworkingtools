@@ -407,7 +407,7 @@ void (async () => {
                 (!search || (!el.closest('.cursor-pointer,li') && !search.parentElement.contains(el))))),
         );
       };
-      for (const part of parts) {
+      for (const [index, part] of parts.entries()) {
         const search = await openSearch();
         if (!search) return fail('kotak pencarian tidak muncul');
         search.focus();
@@ -442,15 +442,18 @@ void (async () => {
         }, 5000);
         if (!option) {
           if (active()) await outside();
-          return fail('hasil persis tidak ditemukan. Periksa label di MASTER_ICD10');
+          skipped.push(key + ' (label ' + (index + 1) + ' · hasil persis tidak ditemukan)');
+          continue;
         }
         clicked.add(option);
         if (!safeClick(option)) return fail('hasil tidak bisa dipilih');
         await wait(200);
         if (searchBox() && box) await outside();
-        if (!(await find(() => selected(part), 2000))) return fail('pilihan belum terkonfirmasi');
+        if (!(await find(() => selected(part), 2000)))
+          skipped.push(key + ' (label ' + (index + 1) + ' · pilihan belum terkonfirmasi)');
+        else diagnosisChecks.push(() => selected(part));
       }
-      diagnosisChecks.push(() => parts.every(selected));
+
       return true;
     }
     let referralMatches;
@@ -461,7 +464,7 @@ void (async () => {
         if (['tidak rujuk', 'tidak dirujuk', 'tidak', 'false', '0'].includes(key)) return false;
       };
       const wanted = meaning(value);
-      if (wanted === undefined) return fail('isi Rujuk atau Tidak rujuk di Excel');
+
       const controls = () => {
         const matches = [];
         for (const radio of document.querySelectorAll('input[type=radio],[role=radio]')) {
@@ -479,6 +482,10 @@ void (async () => {
         }
         return matches;
       };
+      if (wanted === undefined) {
+        referralMatches = () => !controls().some((c) => c.checked);
+        return fail('kosong atau tidak dikenali');
+      }
       const readChoice = () => one(controls().filter((c) => c.state === wanted));
       const choice = await find(readChoice);
       if (!choice) return fail('pilihan rujukan tidak ditemukan atau ambigu');
@@ -577,16 +584,17 @@ void (async () => {
       if (!active()) return;
       const value = row[key];
       if (key === 'status_rujukan' && automatic && (!value?.trim() || value.trim() === '-')) {
-        skipped.push('status_rujukan (pilih Rujuk atau Tidak rujuk)');
+        await referral('');
+        skipped.push('status_rujukan (kosong)');
         continue;
       }
       if (typeof value !== 'string' || !value.trim() || value === '-') continue;
       reason = '';
       try {
         if (await fill(key, f, value.trim())) count++;
-        else skipped.push(reason ? key + ' (' + reason + ')' : key);
+        else skipped.push(key + ' (' + (reason || 'kolom atau pilihan tidak cocok') + ')');
       } catch {
-        skipped.push(key);
+        skipped.push(key + ' (kontrol gagal diisi)');
       }
       await wait(70);
     }
@@ -601,9 +609,7 @@ void (async () => {
       alert(message);
     };
     const identity = fields.judul ? 'judul' : 'no_rekam_medis';
-    const required = fields.judul
-      ? ['judul', 'kategori', 'tipe_kegiatan', 'tanggal_pelayanan']
-      : ['no_rekam_medis', 'tanggal_pelayanan', 'diagnosis', fields.jenis_tindakan ? 'jenis_tindakan' : 'tindakan_medis'];
+    const required = [identity, 'tanggal_pelayanan'];
     const seen = new Set();
     const signatures = new Set();
     for (const item of items) {
@@ -651,7 +657,11 @@ void (async () => {
     dialog.oncancel = () => {
       stopped = true;
     };
+    const log = [];
+    const report = (text) => [text, ...log].join('\n');
+    message.style.whiteSpace = 'pre-wrap';
     const update = (text) => {
+      text = report(text);
       message.textContent = text;
       link?.progress(text);
     };
@@ -812,7 +822,10 @@ void (async () => {
             throw Error(
               'iLogbook mengalihkan formulir ke Beranda atau halaman pemuatan. Buka menu logbook sesuai sheet dan periksa akses Tambah data. Belum ada penyimpanan untuk baris ini.',
             );
-          if (!doc) throw Error('Formulir draf belum siap. Periksa sesi login dan jenis formulir.');
+          if (!doc) {
+            log.push('Baris ' + current + ' · Dilewati · Formulir belum siap setelah 25 detik.');
+            continue;
+          }
           await pause(350);
           check();
           const stillHere = () =>
@@ -823,109 +836,133 @@ void (async () => {
             location.href === original &&
             target.document === doc &&
             target.location.href === forms[sheet].formUrl;
-          const result = await processRow(doc, item, stillHere, true);
-          check();
-          if (!result || !stillHere()) throw Error('Formulir berubah. Periksa baris ini.');
-          if (result.skipped.length) throw Error('Periksa kolom ' + result.skipped.join(', ') + '.');
-          if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
-            throw Error('Identitas formulir tidak cocok.');
-          if (!result.diagnosisChecks.every((check) => check())) throw Error('Pilihan diagnosis berubah. Periksa kembali.');
-          if (fields.status_rujukan && !result.referralMatches?.()) throw Error('Status rujukan berubah sebelum disimpan.');
-          if (!result.dateMatches?.()) throw Error('Tanggal pelayanan tidak sesuai Excel.');
-          const visible = (el) => el.getClientRects().length && target.getComputedStyle(el).visibility !== 'hidden';
-          const buttons = (root) =>
-            [...root.querySelectorAll('button')].filter(
-              (b) => visible(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true',
-            );
-          const label = (b) => b.textContent.trim().replace(/\s+/g, ' ');
-          const save = /^simpan (?:sebagai )?draft?$/i;
-          // Keep the site's click handler, but never trigger the form's default submit action.
-          const press = (b) => {
+          const notes = [];
+          async function saveRow() {
+            const result = await processRow(doc, item, stillHere, true);
             check();
-            if (!stillHere()) throw Error('Formulir berubah.');
-            b.addEventListener('click', (e) => e.preventDefault(), { once: true, capture: true });
-            b.click();
-          };
-          const boxes = () =>
-            [...doc.querySelectorAll('dialog,[role=dialog],[role=alertdialog],[aria-modal=true],.swal2-popup')].filter(
-              visible,
-            );
-          const feedback = () =>
-            [...doc.querySelectorAll('[role=alert],[role=status],.toast-success,.toast-error')].filter(visible);
-          const draft = buttons(doc).filter((b) => save.test(label(b)));
-          if (draft.length !== 1 || boxes().length || feedback().some((el) => /berhasil|gagal|sukses/i.test(label(el))))
-            throw Error('Status awal formulir tidak jelas.');
-          update('Menunggu konfirmasi draf baris ' + current + '.');
-          attempted = true;
-          press(draft[0]);
-          // UKP reuses the generic Tambah dialog after Simpan Sebagai Draf.
-          // Accept only the observed prompt in this save cycle, never a page-level Tambah.
-          const compact = (text) => text.replace(/\s+/g, '').toLowerCase();
-          const ukpAdd = (box) => {
-            if (!sheet.endsWith('_UKP') || !box) return;
-            const actions = buttons(box);
-            if (actions.length !== 2 || !/^batal$/i.test(label(actions[0])) || !/^tambah$/i.test(label(actions[1]))) return;
-            if (
-              compact(box.innerText) ===
-              compact('Tambah data UKP Apakah Anda yakin ingin menambah data UKP baru ke logbook ? Batal Tambah')
-            )
-              return actions[1];
-          };
-          const end = Date.now() + 15000;
-          let verified = false,
-            confirmed = false;
-          while (Date.now() < end) {
-            check();
-            if (target.document !== doc) break;
-            const dialogs = boxes();
-            const responses = [...dialogs, ...feedback()];
-            const unsafe = /kirim|final|ajukan|publikasi|submit|hapus|buang|tambah data/i;
-            if (responses.some((el) => /gagal|tidak berhasil|kesalahan|belum berhasil/i.test(label(el)))) break;
-            const add = dialogs.length === 1 && ukpAdd(dialogs[0]);
-            if (add) {
-              if (!confirmed && stillHere()) {
-                confirmed = true;
-                press(add);
+            if (!result || !stillHere()) throw Error('Formulir berubah. Periksa baris ini.');
+            notes.push(...result.skipped);
+            if (fields.diagnosis && !item.row.diagnosis) notes.push('diagnosis (kosong)');
+            if (!result.identity?.isConnected || result.identity.value.trim() !== item.row[identity].trim())
+              throw Error('Identitas formulir tidak cocok.');
+            if (!result.diagnosisChecks.every((check) => check()))
+              throw Error('Pilihan diagnosis berubah. Periksa kembali.');
+            if (fields.status_rujukan && !result.referralMatches?.()) throw Error('status_rujukan tidak dapat dipastikan.');
+            if (!result.dateMatches?.()) throw Error('tanggal_pelayanan tidak sesuai Excel.');
+            const visible = (el) => el.getClientRects().length && target.getComputedStyle(el).visibility !== 'hidden';
+            const buttons = (root) =>
+              [...root.querySelectorAll('button')].filter(
+                (b) => visible(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true',
+              );
+            const label = (b) => b.textContent.trim().replace(/\s+/g, ' ');
+            const save = /^simpan (?:sebagai )?draft?$/i;
+            // Keep the site's click handler, but never trigger the form's default submit action.
+            const press = (b) => {
+              check();
+              if (!stillHere()) throw Error('Formulir berubah.');
+              b.addEventListener('click', (e) => e.preventDefault(), { once: true, capture: true });
+              b.click();
+            };
+            const boxes = () =>
+              [...doc.querySelectorAll('dialog,[role=dialog],[role=alertdialog],[aria-modal=true],.swal2-popup')].filter(
+                visible,
+              );
+            const feedback = () =>
+              [...doc.querySelectorAll('[role=alert],[role=status],.toast-success,.toast-error')].filter(visible);
+            const draft = buttons(doc).filter((b) => save.test(label(b)));
+            if (draft.length !== 1 || boxes().length || feedback().some((el) => /berhasil|gagal|sukses/i.test(label(el))))
+              throw Error('Status awal formulir tidak jelas.');
+            update('Menunggu konfirmasi draf baris ' + current + '.');
+            attempted = true;
+            press(draft[0]);
+            // UKP reuses the generic Tambah dialog after Simpan Sebagai Draf.
+            // Accept only the observed prompt in this save cycle, never a page-level Tambah.
+            const compact = (text) => text.replace(/\s+/g, '').toLowerCase();
+            const ukpAdd = (box) => {
+              if (!sheet.endsWith('_UKP') || !box) return;
+              const actions = buttons(box);
+              if (actions.length !== 2 || !/^batal$/i.test(label(actions[0])) || !/^tambah$/i.test(label(actions[1])))
+                return;
+              if (
+                compact(box.innerText) ===
+                compact('Tambah data UKP Apakah Anda yakin ingin menambah data UKP baru ke logbook ? Batal Tambah')
+              )
+                return actions[1];
+            };
+            const end = Date.now() + 15000;
+            let verified = false,
+              confirmed = false;
+            while (Date.now() < end) {
+              check();
+              if (target.document !== doc) break;
+              const dialogs = boxes();
+              const responses = [...dialogs, ...feedback()];
+              const unsafe = /kirim|final|ajukan|publikasi|submit|hapus|buang|tambah data/i;
+              if (responses.some((el) => /gagal|tidak berhasil|kesalahan|belum berhasil/i.test(label(el))))
+                throw Error('Penyimpanan belum terkonfirmasi. iLogbook menampilkan pesan gagal.');
+              const add = dialogs.length === 1 && ukpAdd(dialogs[0]);
+              if (add) {
+                if (!confirmed && stillHere()) {
+                  confirmed = true;
+                  press(add);
+                }
+                await pause(150);
+                continue;
+              }
+              const blocked = dialogs.find(
+                (el) => unsafe.test(label(el)) || buttons(el).some((b) => /^tambah$/i.test(label(b))),
+              );
+              if (blocked) {
+                const cancel = buttons(blocked).filter((b) => /^batal$/i.test(label(b)));
+                if (cancel.length === 1 && stillHere()) press(cancel[0]);
+                throw Error('Konfirmasi bukan khusus draf. Otomasi tidak menekan Tambah atau Kirim.');
+              }
+              if (
+                responses.some(
+                  (el) => /berhasil|sukses/i.test(label(el)) && /draf/i.test(label(el)) && !unsafe.test(label(el)),
+                )
+              ) {
+                verified = true;
+                break;
+              }
+              if (!confirmed && dialogs.length === 1 && stillHere()) {
+                const box = dialogs[0];
+                const ok = buttons(box).filter((b) => save.test(label(b)) || /^(ya|simpan)$/i.test(label(b)));
+                if (
+                  ok.length === 1 &&
+                  /draf/i.test(label(box)) &&
+                  ((/yakin|konfirmasi/i.test(label(box)) && /simpan|menyimpan/i.test(label(box))) || save.test(label(ok[0])))
+                ) {
+                  confirmed = true;
+                  press(ok[0]);
+                }
               }
               await pause(150);
-              continue;
             }
-            const blocked = dialogs.find(
-              (el) => unsafe.test(label(el)) || buttons(el).some((b) => /^tambah$/i.test(label(b))),
-            );
-            if (blocked) {
-              const cancel = buttons(blocked).filter((b) => /^batal$/i.test(label(b)));
-              if (cancel.length === 1 && stillHere()) press(cancel[0]);
-              throw Error('Konfirmasi bukan khusus draf. Otomasi tidak menekan Tambah atau Kirim.');
-            }
-            if (
-              responses.some(
-                (el) => /berhasil|sukses/i.test(label(el)) && /draf/i.test(label(el)) && !unsafe.test(label(el)),
-              )
-            ) {
-              verified = true;
-              break;
-            }
-            if (!confirmed && dialogs.length === 1 && stillHere()) {
-              const box = dialogs[0];
-              const ok = buttons(box).filter((b) => save.test(label(b)) || /^(ya|simpan)$/i.test(label(b)));
-              if (
-                ok.length === 1 &&
-                /draf/i.test(label(box)) &&
-                ((/yakin|konfirmasi/i.test(label(box)) && /simpan|menyimpan/i.test(label(box))) || save.test(label(ok[0])))
-              ) {
-                confirmed = true;
-                press(ok[0]);
-              }
-            }
-            await pause(150);
+            if (!verified) throw Error('Penyimpanan belum terkonfirmasi.');
           }
-          if (!verified) throw Error('Penyimpanan belum terkonfirmasi.');
-          done++;
-          attempted = false;
-          if (done < items.length) await pause(900);
+          try {
+            await saveRow();
+            done++;
+            attempted = false;
+            if (notes.length) log.push('Baris ' + current + ' · Draf tersimpan, periksa ' + notes.join(', '));
+          } catch (error) {
+            check();
+            if (target.document.querySelector('input[type=password]')) throw Error('Sesi berakhir. Login ulang.');
+            log.push(
+              'Baris ' +
+                current +
+                (attempted ? ' · Belum terkonfirmasi, cek sebelum mengulang' : ' · Dilewati') +
+                ' · ' +
+                [...notes, error.message].join(' · '),
+            );
+            attempted = false;
+          }
+          if (item !== items[items.length - 1]) await pause(900);
         }
-        message.textContent = done + ' draf terkonfirmasi. Periksa hasil di iLogbook. Tidak ada pengiriman final.';
+        message.textContent = report(
+          done + ' draf terkonfirmasi dari ' + items.length + ' baris. Periksa hasil di iLogbook.',
+        );
       } catch (error) {
         const detail = error instanceof DOMException ? 'Jendela formulir tidak dapat diakses.' : error.message;
         const report =
@@ -937,8 +974,8 @@ void (async () => {
           '. ' +
           detail +
           (attempted ? ' Periksa draf di iLogbook sebelum mengulang agar tidak ganda.' : '');
-        message.textContent = report;
-        if (!link && !dialog.open) alert(report);
+        message.textContent = [report, ...log].join('\n');
+        if (!link && !dialog.open) alert(message.textContent);
       }
       if (link) return message.textContent;
       stop.textContent = 'Tutup';

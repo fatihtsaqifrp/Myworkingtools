@@ -112,7 +112,7 @@ try {
   assert.equal(dragged, '000003');
   assert.equal(await p.getByText(/Node.js|Mulai.command|iLogbook Laptop/).count(), 0);
   p.once('dialog', dialog => dialog.accept());
-  book.Sheets.RS_UKP.D2 = { t: 's', v: 'Outside master' };
+  book.Sheets.RS_UKP.D2 = { t: 's', v: 'Outside master ; Dyspepsia' };
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Diagnosis'], ['Outside master']]), 'MASTER_ICD10');
   await p.locator('main input[type=file]').last().setInputFiles({
     name: 'invalid.xlsx',
@@ -122,11 +122,21 @@ try {
   await p.getByText('Simpan draf · RS_UKP', { exact: true }).waitFor();
   await click('Alternatif · Salin antrean manual');
   await p.getByRole('button', { name: /Salin antrean ·/ }).click();
-  await p.getByText(/Baris 2 · Di luar MASTER_ICD10/).waitFor();
+  await p.getByText(/2 baris disalin/).waitFor();
+  await p.getByText(/Log Excel · 1 catatan/).click();
+  await p.getByText(/Baris 2 · diagnosis · Outside master dilewati/).waitFor();
+  const packet = JSON.parse(await p.evaluate(() => navigator.clipboard.readText()));
+  assert.equal(packet.items[0].row.diagnosis, 'Dyspepsia');
+  assert.equal(packet.items.length, 2);
   await click('Pratinjau dan salin per baris');
-  await p.getByText(/Perbaiki di Excel lalu unggah ulang/).waitFor();
-  assert(await p.getByRole('button', { name: 'Salin untuk isi otomatis' }).isDisabled());
-  assert(await p.getByLabel('Salin diagnosis', { exact: true }).isDisabled());
+  await p.getByText('Dyspepsia', { exact: true }).waitFor();
+  assert(await p.getByRole('button', { name: 'Salin untuk isi otomatis' }).isEnabled());
+  await p.getByRole('navigation', { name: 'Alur iLogbook' }).getByText('Tinjau').click();
+  const downloading = p.waitForEvent('download');
+  await click('Unduh workbook hasil');
+  const cleaned = XLSX.read(await (await import('node:fs/promises')).readFile(await (await downloading).path()), {type: 'buffer'});
+  assert.equal(cleaned.Sheets.RS_UKP.D2.v, 'Dyspepsia');
+  assert.equal(cleaned.Sheets.RS_UKP.D4.v, 'Acute appendicitis');
   assert.deepEqual(calls, []);
   console.log('Browser entry, clipboard, sparse rows, mobile width and local data checks passed');
 } finally {

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function useIlogbookLink() {
+export function useIlogbookLink(report: (text: string) => void) {
+  const latest = useRef(report);
+  latest.current = report;
+  const sheet = useRef('');
   const [id, setId] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -36,6 +39,7 @@ export function useIlogbookLink() {
         port.onmessage = ({ data }) => {
           if (!job.current || data.job !== job.current || !['progress', 'done', 'rejected'].includes(data.type)) return;
           setStatus(data.message);
+          if (data.type === 'done') latest.current(sheet.current + ' · ' + data.message);
           if (data.type === 'done' || data.type === 'rejected') {
             job.current = '';
             setBusy(data.type === 'rejected');
@@ -57,10 +61,12 @@ export function useIlogbookLink() {
 
   function start(text: string, expected: string) {
     if (!channel.current || channel.current.name !== expected || job.current) throw Error('Periksa koneksi iLogbook.');
+    const packet = JSON.parse(text);
+    sheet.current = packet.sheet;
     job.current = crypto.randomUUID();
     setStatus('Menunggu iLogbook…');
     setBusy(true);
-    channel.current.postMessage({ type: 'start', job: job.current, packet: JSON.parse(text) });
+    channel.current.postMessage({ type: 'start', job: job.current, packet });
   }
   function stop() {
     if (job.current) channel.current?.postMessage({ type: 'stop', job: job.current });
@@ -68,5 +74,5 @@ export function useIlogbookLink() {
   function clearStatus() {
     if (!job.current) setStatus('');
   }
-  return { id, busy, status, start, stop, clearStatus, running: !!job.current };
+  return { id, busy, status, start, stop, clearStatus, report, running: !!job.current };
 }

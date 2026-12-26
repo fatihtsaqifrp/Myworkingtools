@@ -6,7 +6,7 @@ const normalize = (label: string) => label.trim().replace(/\s+/g, ' ').toLowerCa
 const index = (labels: string[]) => new Map(labels.map((label) => [normalize(label), label]));
 const master = { diagnosis: index(diagnoses), diagnosis_banding: index(catalog.diagnosisBanding) };
 
-// Keep rejected candidates separate from the editable row until explicitly reviewed.
+// Keep rejected candidates separate from the editable row.
 export function checkLabels(input: Record<string, string>) {
   const row = { ...input };
   const rejected: string[] = [];

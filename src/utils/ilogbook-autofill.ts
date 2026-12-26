@@ -1,4 +1,4 @@
-import { requireMaster } from './ilogbook-master';
+import { checkLabels } from './ilogbook-master';
 import source from './ilogbook-bookmark.js?raw';
 import settings from '../../Auto-ilogbook/ilogbook-auto/config/selectors.json';
 
@@ -24,6 +24,7 @@ const definitions = JSON.stringify(forms, (key, value) =>
     : value,
 );
 const script = source
+  .replace(/^ *\/\/.*$/gm, '')
   .replace(/^ +/gm, '')
   .replace('__TOOLS_ORIGIN__', () => JSON.stringify(window.location.origin))
   .replace('__ILOGBOOK_FORMS__', () => definitions);
@@ -34,22 +35,28 @@ function supportedRow(sheet: string, values: Record<string, string>) {
   return Object.fromEntries(keys.filter((key) => values[key]?.trim()).map((key) => [key, values[key]]));
 }
 export function rowPacket(sheet: string, number: number, values: Record<string, string>) {
-  const row = supportedRow(sheet, requireMaster(values, 'Baris ' + number));
+  const row = supportedRow(sheet, checkLabels(values).row);
   return JSON.stringify({ format: 'fwt-ilogbook-1', sheet, number, time: Date.now(), row });
 }
 
 export function draftPacket(sheet: string, required: string[], entries: { number: number; row: Record<string, string> }[]) {
   const seen = new Map<string, number>();
-  const items = entries.map(({ number, row: input }) => {
-    const row = requireMaster(input, 'Baris ' + number);
+  const log: string[] = [];
+  const items = [];
+  for (const { number, row: input } of entries) {
+    const { row, rejected } = checkLabels(input);
+    for (const label of rejected) log.push(`Baris ${number} · ${label} dilewati (di luar MASTER_ICD10)`);
     const missing = required.filter((key) => !row[key]?.trim() || row[key].trim() === '-');
-    if (missing.length) throw new Error(`Baris ${number} belum lengkap. Periksa ${missing.join(', ')}.`);
     const selected = supportedRow(sheet, row);
     const signature = JSON.stringify(selected);
-    if (seen.has(signature))
-      throw new Error(`Baris ${number} sama dengan baris ${seen.get(signature)}. Periksa duplikat sebelum melanjutkan.`);
+    if (missing.length || seen.has(signature)) {
+      const reason = missing.length ? 'belum diisi · ' + missing.join(', ') : 'duplikat baris ' + seen.get(signature);
+      log.push(`Baris ${number} dilewati · ${reason}`);
+      continue;
+    }
     seen.set(signature, number);
-    return { number, row: selected };
-  });
-  return JSON.stringify({ format: 'fwt-drafts-1', sheet, time: Date.now(), items });
+    items.push({ number, row: selected });
+  }
+  const text = JSON.stringify({ format: 'fwt-drafts-1', sheet, time: Date.now(), items });
+  return { text, log, count: items.length };
 }

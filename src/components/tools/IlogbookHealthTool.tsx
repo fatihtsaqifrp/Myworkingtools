@@ -15,7 +15,14 @@ import { checkLabels, diagnoses, diagnosisFields } from '../../utils/ilogbook-ma
 import { IlogbookEntryPanel } from './IlogbookEntryPanel';
 import { requestAi } from '../../utils/ai-request';
 
-type SheetInfo = { name: string; headers: string[]; entries: number; numbers: number[]; required: string[] };
+type SheetInfo = {
+  missingReferrals: number[];
+  name: string;
+  headers: string[];
+  entries: number;
+  numbers: number[];
+  required: string[];
+};
 type WorkerReply = { id: number; ok: boolean; result?: unknown; error?: string };
 type Draft = Record<string, string>;
 
@@ -84,6 +91,8 @@ export function IlogbookHealthTool() {
   };
   const setDraft = (row: Draft) => setDrafts((prev) => prev.map((d, i) => (i === cursor ? { ...d, row } : d)));
   const [busy, setBusy] = useState(false);
+  const [runs, setRuns] = useState<string[]>([]);
+  const [log, setLog] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -153,6 +162,8 @@ export function IlogbookHealthTool() {
     setError('');
     setStatus('Membaca workbook di browser…');
     setSheets([]);
+    setLog([]);
+    setRuns([]);
     resetDrafts();
     cache.current.clear();
     setFileName(file.name);
@@ -160,10 +171,12 @@ export function IlogbookHealthTool() {
       const buffer = await file.arrayBuffer();
       const result = (await workerCall({ type: 'load', buffer }, [buffer])) as {
         sheets: SheetInfo[];
+        log: string[];
         codebook: Record<string, string[]>;
       };
       if (!result.sheets.length) throw new Error('Workbook tidak berisi sheet logbook yang dikenali.');
       setSheets(result.sheets);
+      setLog(result.log);
       setCodebook(result.codebook);
       const populated = result.sheets.find((item) => item.entries);
       const preferred = result.sheets.find((item) => item.name === requestedSheet && item.entries);
@@ -240,13 +253,9 @@ export function IlogbookHealthTool() {
     setError('');
     try {
       const seen = new Map<string, number>();
-      for (const [i, item] of drafts.entries()) {
+      const skipped: string[] = [];
+      const cleaned = drafts.flatMap((item, i) => {
         const { row, rejected } = checkLabels(item.row);
-        if (item.rejected.length || rejected.length) {
-          setCursor(i);
-          setSearch('');
-          throw Error('Draf ' + (i + 1) + ' · Tinjau label di luar MASTER_ICD10.');
-        }
         const missing = active.required.filter((k) => !row[k]?.trim() || row[k].trim() === '-');
         const date = row.tanggal_pelayanan;
         const signature = JSON.stringify(row);
@@ -260,25 +269,45 @@ export function IlogbookHealthTool() {
               ? 'Isian identik dengan draf ' + seen.get(signature)
               : '';
         if (issue) {
-          setCursor(i);
-          setSearch('');
-          throw Error('Draf ' + (i + 1) + ' · ' + issue + '.');
+          skipped.push(`${sheet} · Draf ${i + 1} dilewati · ${issue}`);
+          return [];
         }
         seen.set(signature, i + 1);
-      }
-      const { numbers } = (await workerCall({ type: 'appendMany', sheet, rows: drafts.map((d) => d.row) })) as {
+        const warnings = [
+          ...item.warnings,
+          ...[...item.rejected, ...rejected].map((label) => label + ' dilewati (di luar MASTER_ICD10)'),
+        ];
+        return [{ row, warnings }];
+      });
+      if (!cleaned.length) throw Error(skipped.join(' · '));
+      const { numbers } = (await workerCall({ type: 'appendMany', sheet, rows: cleaned.map((d) => d.row) })) as {
         numbers: number[];
       };
+      setLog((previous) => [
+        ...previous,
+        ...skipped,
+        ...cleaned.flatMap(({ warnings }, i) => warnings.map((warning) => `${sheet} · Baris ${numbers[i]} · ${warning}`)),
+      ]);
       setSheets((current) =>
         current.map((item) =>
           item.name === sheet
-            ? { ...item, entries: item.entries + numbers.length, numbers: [...item.numbers, ...numbers] }
+            ? {
+                ...item,
+                entries: item.entries + numbers.length,
+                missingReferrals: sheet.endsWith('_UKP')
+                  ? [
+                      ...item.missingReferrals,
+                      ...numbers.filter((_, i) => /^-?$/.test(cleaned[i].row.status_rujukan?.trim() ?? '')),
+                    ]
+                  : [],
+                numbers: [...item.numbers, ...numbers],
+              }
             : item,
         ),
       );
       resetDrafts();
       setConsent(false);
-      setNote('');
+      if (!skipped.length) setNote('');
       go('review');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Draf tidak dapat ditambahkan.');
@@ -407,6 +436,22 @@ export function IlogbookHealthTool() {
         </p>
       )}
 
+      {(log.length > 0 || runs.length > 0) && (
+        <button
+          className={secondary}
+          onClick={() =>
+            saveFile(new Blob([[...log, ...runs].join('\n')], { type: 'text/plain;charset=utf-8' }), 'Log-iLogbook.txt')
+          }
+        >
+          <Download size={16} /> Unduh log iLogbook
+        </button>
+      )}
+      {log.length > 0 && (
+        <details className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          <summary className="cursor-pointer font-semibold">Log Excel · {log.length} catatan</summary>
+          <div className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-words">{log.join('\n')}</div>
+        </details>
+      )}
       {tab === 'template' && (
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_18rem]">
           {active && (
@@ -667,14 +712,6 @@ export function IlogbookHealthTool() {
                 {drafts[cursor].rejected.map((label, i) => (
                   <p key={i}>{label}</p>
                 ))}
-                <p>Periksa catatan asli dan pilih label yang sesuai lewat pencarian di bawah.</p>
-                <button
-                  type="button"
-                  className="rounded-lg border border-amber-700 px-3 py-2 font-semibold"
-                  onClick={() => setDrafts((prev) => prev.map((d, i) => (i === cursor ? { ...d, rejected: [] } : d)))}
-                >
-                  Sudah saya tinjau, abaikan label yang ditolak
-                </button>
               </div>
             )}
             {diagnoses.length > 0 && 'diagnosis' in draft && (
@@ -717,7 +754,7 @@ export function IlogbookHealthTool() {
             )}
             {unmatched.length > 0 && (
               <p role="alert" className="text-sm text-amber-800">
-                Perbaiki label di luar MASTER_ICD10 sebelum menyimpan. {unmatched.join(' · ')}
+                Label di luar MASTER_ICD10 otomatis dilewati. {unmatched.join(' · ')}
               </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -769,6 +806,7 @@ export function IlogbookHealthTool() {
             sheets={sheets}
             initial={sheet}
             read={readRow}
+            onReport={(report) => setRuns((prev) => [...prev, report])}
             openFile={(name) => {
               preferredSheet.current = name;
               fileInput.current?.click();

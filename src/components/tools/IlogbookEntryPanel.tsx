@@ -4,10 +4,9 @@ import { ArrowLeft, ArrowRight, Check, Copy, PanelsTopLeft } from 'lucide-react'
 import { IlogbookBookmarkGuide } from './IlogbookBookmarkGuide';
 import { draftPacket, rowPacket } from '../../utils/ilogbook-autofill';
 import { useIlogbookLink } from './useIlogbookLink';
-import { checkLabels, requireMaster } from '../../utils/ilogbook-master';
 
 type Row = Record<string, string>;
-type Sheet = { name: string; numbers: number[]; required: string[] };
+type Sheet = { missingReferrals?: number[]; name: string; numbers: number[]; required: string[] };
 type FloatingAPI = { requestWindow(options: { width: number; height: number }): Promise<Window> };
 const facilities = [
   {
@@ -45,7 +44,7 @@ function DraftQueue({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [fallback, setFallback] = useState('');
-  const [missingReferrals, setMissingReferrals] = useState<number[]>([]);
+  const [preflight, setPreflight] = useState<string[]>([]);
   const [referrals, setReferrals] = useState<Record<number, string>>({});
   const mounted = useRef(true);
   useEffect(() => {
@@ -60,7 +59,10 @@ function DraftQueue({
   }, [link.id]);
   const selected = sheet.numbers.filter((n) => n >= start && n <= end);
 
+  const missingReferrals = selected.filter((n) => sheet.missingReferrals?.includes(n));
+
   async function prepare(direct = false) {
+    setPreflight([]);
     setBusy(true);
     setMessage('Memeriksa baris…');
     setFallback('');
@@ -69,18 +71,16 @@ function DraftQueue({
       for (const number of selected) {
         const row = await read(sheet.name, number);
         if (!mounted.current) return;
-        entries.push({ number, row: requireMaster(row, 'Baris ' + number) });
+        if (missingReferrals.includes(number) && referrals[number]) row.status_rujukan = referrals[number];
+        entries.push({ number, row });
       }
-      if (sheet.name.endsWith('_UKP')) {
-        const missing = entries.filter(({ row }) => !row.status_rujukan?.trim() || row.status_rujukan.trim() === '-');
-        setMissingReferrals(missing.map((e) => e.number));
-        if (missing.some((e) => !referrals[e.number])) {
-          setMessage('Lengkapi status rujukan di bawah, lalu tekan tombol yang sama lagi.');
-          return;
-        }
-        for (const entry of missing) entry.row = { ...entry.row, status_rujukan: referrals[entry.number] };
+      const { text, log, count } = draftPacket(sheet.name, sheet.required, entries);
+      setPreflight(log);
+      if (log.length) link.report(sheet.name + ' · Pemeriksaan antrean\n' + log.join('\n'));
+      if (!count) {
+        setMessage('Tidak ada baris yang bisa diproses.');
+        return;
       }
-      const text = draftPacket(sheet.name, sheet.required, entries);
       if (direct) {
         link.start(text, link.id);
         setMessage('');
@@ -89,7 +89,7 @@ function DraftQueue({
       try {
         await navigator.clipboard.writeText(text);
         setMessage(
-          `${selected.length} baris disalin. Di formulir ${sheet.name}, klik bookmark Isi iLogbook, tempel, tekan OK, lalu periksa jumlah draf sebelum memulai.`,
+          `${count} baris disalin. Di formulir ${sheet.name}, klik bookmark Isi iLogbook, tempel, tekan OK, lalu periksa jumlah draf sebelum memulai.`,
         );
       } catch {
         setMessage('Salin teks berikut lalu tempel satu kali di bookmark. Salinan berlaku 10 menit.');
@@ -115,7 +115,7 @@ function DraftQueue({
               value={value}
               onChange={(e) => {
                 set(+e.target.value);
-                setMissingReferrals([]);
+                setPreflight([]);
                 setMessage('');
                 setFallback('');
               }}
@@ -149,8 +149,7 @@ function DraftQueue({
         <fieldset disabled={busy || link.busy} className="space-y-2 rounded-xl bg-amber-50 p-3">
           <h3 className="font-semibold">Status rujukan kosong di Excel</h3>
           <p className="text-xs">
-            Pilih sesuai catatan masing-masing pasien. Pilihan ini hanya berlaku untuk antrean di panel ini dan tidak
-            mengubah Excel.
+            Opsional. Jika kosong, otomasi tidak memilih status. Baris dilewati bila formulir sudah memilih status otomatis.
           </p>
           {missingReferrals.map((number) => (
             <label key={number} className="flex flex-wrap items-center justify-between gap-2">
@@ -178,8 +177,14 @@ function DraftQueue({
           Hentikan antrean
         </button>
       )}
+      {preflight.length > 0 && (
+        <div className="max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-amber-50 p-3">{preflight.join('\n')}</div>
+      )}
       {link.status && (
-        <p role="status" className="rounded-xl bg-slate-100 p-3 font-medium">
+        <p
+          role="status"
+          className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-100 p-3 font-medium"
+        >
           {link.status}
         </p>
       )}
@@ -221,13 +226,15 @@ export function IlogbookEntryPanel({
   read,
   openFile,
   addNote,
+  onReport,
 }: SheetData & {
   sheets: Sheet[];
   initial: string;
   openFile: (name: string) => void;
   addNote: (name: string) => void;
+  onReport: (report: string) => void;
 }) {
-  const link = useIlogbookLink();
+  const link = useIlogbookLink(onReport);
   const [name, setName] = useState(initial || 'RS_UKP');
   const sheet = sheets.find((s) => s.name === name);
   return (
@@ -392,7 +399,7 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
 
   const fields = Object.entries(row ?? {});
   const missing = row ? sheet.required.filter((key) => !row[key] || row[key] === '-') : [];
-  const unknown = row ? checkLabels(row).rejected : [];
+
   const identity = sheet.name === 'PKM_UKM' ? 'judul' : 'no_rekam_medis';
   const content = (
     <div className="min-w-0 space-y-3 text-sm text-slate-800">
@@ -439,7 +446,7 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
       </div>
       <button
         className="w-full rounded-xl bg-teal-700 px-4 py-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-        disabled={!row || !fields.length || unknown.length > 0 || missing.includes(identity)}
+        disabled={!row || !fields.length || missing.includes(identity)}
         onClick={() => void copyRow()}
       >
         Salin untuk isi otomatis
@@ -465,17 +472,12 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
       </div>
       <div ref={list} className="max-h-[55vh] divide-y divide-slate-100 overflow-y-auto overscroll-contain">
         {missing.length > 0 && <p className="py-2 text-amber-800">Belum diisi: {missing.map(fieldName).join(', ')}</p>}
-        {unknown.length > 0 && (
-          <p className="py-2 text-amber-800">
-            Perbaiki di Excel lalu unggah ulang. Di luar MASTER_ICD10 — {unknown.join(' · ')}
-          </p>
-        )}
         {fields.map(([key, value]) => (
           <div key={key} className="flex items-start gap-2 py-3">
             <div className="min-w-0 flex-1">
               <p className="mb-1 text-xs font-semibold text-slate-500">{fieldName(key)}</p>
               <p
-                draggable={!checkLabels({ [key]: value }).rejected.length}
+                draggable
                 onDragStart={(event) => {
                   event.dataTransfer.clearData();
                   event.dataTransfer.setData('text/plain', value);
@@ -486,12 +488,7 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
                 {value}
               </p>
             </div>
-            <button
-              disabled={!!checkLabels({ [key]: value }).rejected.length}
-              className={button}
-              aria-label={'Salin ' + key}
-              onClick={() => void copy(key, value)}
-            >
+            <button className={button} aria-label={'Salin ' + key} onClick={() => void copy(key, value)}>
               {copied.includes(key) ? <Check size={15} /> : <Copy size={15} />}Salin
             </button>
           </div>

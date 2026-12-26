@@ -60,7 +60,7 @@ try {
   assert.equal(await referral.inputValue(), '');
   await referral.selectOption({ label: 'Tidak rujuk' });
   await click('Salin antrean · 3 baris');
-  await web.getByText(/Periksa duplikat/).waitFor();
+  await web.getByText(/Baris 4 dilewati · duplikat baris 2/).waitFor();
   await web.getByLabel('Sampai baris').selectOption('3');
   await click('Salin antrean · 2 baris');
   await web.getByText(/2 baris disalin/).waitFor();
@@ -125,7 +125,7 @@ try {
     </dialog>
     <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${['addFinal','addDraft'].includes(scenario) ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
     <dialog id="draft" role="dialog">Apakah Anda yakin menyimpan draf?
-      <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent='${scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}'">Ya</button>
+      <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent=('${scenario}'==='error' && document.querySelector('[placeholder]').value==='000011'?'Gagal menyimpan':'Draf berhasil disimpan')">Ya</button>
     </dialog>
     <output role="status"></output>
     </body></html>`,
@@ -150,6 +150,7 @@ try {
     await page.getByText('Mulai simpan 2 draf').click();
     const worker = await popup;
     try {
+      await page.getByText(/draf terkonfirmasi dari 2 baris/).waitFor();
       await page.getByText(expect).waitFor();
     } catch (err) {
       console.error(await page.locator('dialog:visible').textContent());
@@ -163,20 +164,21 @@ try {
   await page.getByRole('button', { name: 'Batal', exact: true }).click();
   assert.deepEqual(saves, []);
   await run('addFinal', /Otomasi tidak menekan Tambah/);
-  assert.deepEqual(saves.splice(0), ['CANCEL']);
+  assert.deepEqual(saves.splice(0), ['CANCEL', 'CANCEL']);
   await run('success', /2 draf terkonfirmasi/);
   assert.deepEqual(saves, ['000011', '000022']);
-  await run('wrongDate', /Periksa kolom tanggal_pelayanan/);
-  assert.deepEqual(saves, ['000011', '000022']);
-  await run('missing', /Periksa kolom diagnosis/);
-  assert.deepEqual(saves, ['000011', '000022']);
+  saves.length = 0;
+  await run('wrongDate', /Baris 3 · Dilewati .*tanggal_pelayanan/);
+  assert.deepEqual(saves, []);
+  await run('missing', /Baris 2 · Draf tersimpan, periksa diagnosis/);
+  assert.deepEqual(saves.splice(0), ['000011', '000022']);
   await run('ignored', /diagnosis .*pilihan belum terkonfirmasi/);
-  assert.deepEqual(saves, ['000011', '000022']);
+  assert.deepEqual(saves.splice(0), ['000011', '000022']);
   await run('similar', /diagnosis_banding .*hasil persis tidak ditemukan/);
+  assert.deepEqual(saves.splice(0), ['000011', '000022']);
+  console.log('Partial drafts continue after unavailable fields without approximate matches');
+  await run('error', /1 draf terkonfirmasi dari 2 baris.*Baris 2 .*Penyimpanan belum terkonfirmasi/s);
   assert.deepEqual(saves, ['000011', '000022']);
-  console.log('Calendar outside click, Enter search, independent differential and no approximate selection passed');
-  await run('error', /Penyimpanan belum terkonfirmasi/);
-  assert.deepEqual(saves, ['000011', '000022', '000011']);
   // A separate origin with the same framing policy as the official portal.
   const ctx = web.context();
   await ctx.exposeFunction('record', (s) => saves.push(s));
@@ -245,6 +247,11 @@ try {
   await click('Simpan otomatis · 2 draf');
   await web.getByText(/2 draf terkonfirmasi/).waitFor();
   assert.deepEqual(saves.slice(initial), ['000011', '000022']);
+  const logDownload = web.waitForEvent('download');
+  await click('Unduh log iLogbook');
+  const report = await (await import('node:fs/promises')).readFile(await (await logDownload).path(), 'utf8');
+  assert.match(report, /Baris 4 dilewati · duplikat baris 2/);
+  assert.match(report, /RS_UKP · 2 draf terkonfirmasi dari 2 baris/);
   scenario = 'success';
   assert.deepEqual(navigation, ['RS', 'UKP', 'Add', 'RS', 'UKP', 'Add']);
   assert.equal(home.url(), dashboard);
