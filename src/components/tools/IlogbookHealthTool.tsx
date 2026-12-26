@@ -26,7 +26,7 @@ type SheetInfo = {
 type WorkerReply = { id: number; ok: boolean; result?: unknown; error?: string };
 type Draft = Record<string, string>;
 
-const templateUrl = '/templates/ilogbook/TEMPLATE_iLOGBOOK.xlsx';
+const templateUrl = '/templates/ilogbook/TEMPLATE_iLOGBOOK.xlsx?v=1.0.58.84';
 async function fetchTemplate(signal?: AbortSignal) {
   const response = await fetch(templateUrl, { signal, cache: 'no-store' });
   const data = await response.arrayBuffer();
