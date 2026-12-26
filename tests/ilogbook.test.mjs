@@ -29,10 +29,10 @@ test('free text and malformed or multiple patient rows are distinct', () => {
 });
 
 test('flags only labels absent from the master and never substitutes a similar diagnosis', () => {
-  const input = { diagnosis: 'dyspepsia ; Fever, unspecified', diagnosis_banding: 'Functional dyspepsia ; Typhoid fever' };
-  const { row, rejected } = mapDraft(input, Object.keys(input), { diagnosis: ['Fever, unspecified'] });
+  const input = { diagnosis: 'dyspepsia ; Nonexistent test label', diagnosis_banding: 'Functional dyspepsia ; Typhoid fever' };
+  const { row, rejected } = mapDraft(input, Object.keys(input), { diagnosis: ['Nonexistent test label'] });
   assert.deepEqual(row, { diagnosis: 'Dyspepsia', diagnosis_banding: 'Typhoid fever' });
-  assert.deepEqual(rejected, ['diagnosis · Fever, unspecified', 'diagnosis_banding · Functional dyspepsia']);
+  assert.deepEqual(rejected, ['diagnosis · Nonexistent test label', 'diagnosis_banding · Functional dyspepsia']);
   assert.throws(() => requireMaster(input, 'Baris 2'), /Baris 2 .*MASTER_ICD10.*diagnosis_banding/);
   assert.deepEqual(requireMaster(row, 'Baris 2'), row);
 });
@@ -49,4 +49,13 @@ test('preserves structured errors and CAPTCHA payloads', async () => {
   assert.deepEqual(await readIlogbookResponse(Response.json(failure, {status: 424})), failure);
   const success = {ok: true, captcha: 'example'};
   assert.deepEqual(await readIlogbookResponse(Response.json(success)), success);
+});
+
+test('portal fever labels survive Gemini mapping and master checks in both fields', () => {
+  for (const label of ['Other specified fever', 'Fever, unspecified']) {
+    const input = { diagnosis: label, diagnosis_banding: label };
+    const { row, rejected } = mapDraft(input, Object.keys(input), {});
+    assert.deepEqual(rejected, []);
+    assert.deepEqual(requireMaster(row, 'Baris 4'), input);
+  }
 });
