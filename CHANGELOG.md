@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-26
 
+- 2026-12-26 · `a0751c8` · `v1.0.58.79` — fix(ilogbook): continue remaining rows after legacy bookmark confirmation timeout
 - 2026-12-26 · `48c259b` · `v1.0.58.77` — fix(ilogbook): omit unsupported diagnoses, continue draft queue and report skipped fields and rows
 
 ## 2026-12-23
