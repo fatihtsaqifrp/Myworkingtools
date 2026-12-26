@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-26
+
+- 2026-12-26 · `48c259b` · `v1.0.58.77` — fix(ilogbook): omit unsupported diagnoses, continue draft queue and report skipped fields and rows
+
 ## 2026-12-23
 
 - 2026-12-23 · `d008894` · `v1.0.58.75` — fix(ilogbook): confirm UKP Tambah once after choosing save as draft
