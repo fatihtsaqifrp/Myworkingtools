@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-26
 
+- 2026-12-26 · `1aab24b` · `v1.0.58.85` — fix(ilogbook): refresh cached template after updating diagnosis lists
 - 2026-12-26 · `98fb960` · `v1.0.58.83` — fix(ilogbook): include both portal fever labels in master and Excel dropdowns
 - 2026-12-26 · `b5ccda0` · `v1.0.58.81` — fix(ilogbook): recognize portal save notification after returning to the list
 - 2026-12-26 · `a0751c8` · `v1.0.58.79` — fix(ilogbook): continue remaining rows after legacy bookmark confirmation timeout
