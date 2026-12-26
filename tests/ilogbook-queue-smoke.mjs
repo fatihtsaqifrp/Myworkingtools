@@ -125,7 +125,7 @@ try {
     </dialog>
     <button form="entry" onclick="if(location.pathname.endsWith('ukpAdd') && document.querySelector('[name=rujukan]:checked')?.value !== (document.querySelector('[placeholder]').value==='000022'?'false':'true'))record('WRONG REFERRAL');document.querySelector('${['addFinal','addDraft'].includes(scenario) ? '#addFinal' : '#draft'}').showModal()">Simpan Sebagai Draf</button>
     <dialog id="draft" role="dialog">Apakah Anda yakin menyimpan draf?
-      <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent=('${scenario}'==='error' && document.querySelector('[placeholder]').value==='000011'?'Gagal menyimpan':'Draf berhasil disimpan')">Ya</button>
+      <button type="button" onclick="record(Array.from(document.querySelectorAll('input[placeholder]:not([placeholder=search]),select[name=tindakan_medis],select[name=kategori],select[name=tipe_kegiatan]')).map(el=>el.value).filter(Boolean).join('|'));this.parentNode.close();document.querySelector('output').textContent=(document.querySelector('[placeholder]').value==='000011' ? '${scenario === 'timeout' ? '' : scenario === 'error' ? 'Gagal menyimpan' : 'Draf berhasil disimpan'}' : 'Draf berhasil disimpan')">Ya</button>
     </dialog>
     <output role="status"></output>
     </body></html>`,
@@ -150,7 +150,7 @@ try {
     await page.getByText('Mulai simpan 2 draf').click();
     const worker = await popup;
     try {
-      await page.getByText(/draf terkonfirmasi dari 2 baris/).waitFor();
+      await page.getByText(/draf terkonfirmasi dari 2 baris/).waitFor({timeout: 45000});
       await page.getByText(expect).waitFor();
     } catch (err) {
       console.error(await page.locator('dialog:visible').textContent());
@@ -177,6 +177,9 @@ try {
   await run('similar', /diagnosis_banding .*hasil persis tidak ditemukan/);
   assert.deepEqual(saves.splice(0), ['000011', '000022']);
   console.log('Partial drafts continue after unavailable fields without approximate matches');
+  await run('timeout', /1 draf terkonfirmasi dari 2 baris.*Baris 2 · Belum terkonfirmasi/s);
+  assert.deepEqual(saves.splice(0), ['000011', '000022']);
+  console.log('No confirmation on first row, next draft saved exactly once');
   await run('error', /1 draf terkonfirmasi dari 2 baris.*Baris 2 .*Penyimpanan belum terkonfirmasi/s);
   assert.deepEqual(saves, ['000011', '000022']);
   // A separate origin with the same framing policy as the official portal.
