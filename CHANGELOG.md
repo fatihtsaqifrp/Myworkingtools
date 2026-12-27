@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-27
+
+- 2026-12-27 · `ea09c64` · `v1.0.58.87` — feat(ocr): add optional Baidu Unlimited-OCR for structured scans and PDFs
+
 ## 2026-12-26
 
 - 2026-12-26 · `1aab24b` · `v1.0.58.85` — fix(ilogbook): refresh cached template after updating diagnosis lists
