@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-27
 
+- 2026-12-27 · `1ec3450` · `v1.0.58.89` — feat(ocr): replace Unlimited-OCR with local PaddleOCR and keep OCR.space opt-in
 - 2026-12-27 · `ea09c64` · `v1.0.58.87` — feat(ocr): add optional Baidu Unlimited-OCR for structured scans and PDFs
 
 ## 2026-12-26
