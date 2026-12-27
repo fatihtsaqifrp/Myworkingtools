@@ -1,4 +1,3 @@
-import { MAX_SCAN_BYTES, parseScan, scanCapabilities } from '../../server/unlimited-ocr.mjs';
 const OCR_SPACE_URL = 'https://api.ocr.space/parse/image';
 const MAX_FILE_SIZE = 1024 * 1024;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -48,9 +47,6 @@ function hasSameOrigin(request) {
 }
 
 export default async (request, context) => {
-  const engine = new URL(request.url, 'http://localhost').searchParams.get('engine');
-  if (request.method === 'GET' && engine === 'capabilities') return jsonResponse(scanCapabilities());
-  const scan = engine === 'unlimited';
   if (request.method !== 'POST') {
     return jsonResponse({ error: 'Metode request tidak didukung.' }, 405);
   }
@@ -60,8 +56,8 @@ export default async (request, context) => {
   }
 
   const contentLength = Number(request.headers.get('content-length'));
-  if (Number.isFinite(contentLength) && contentLength > (scan ? MAX_SCAN_BYTES : MAX_FILE_SIZE) + 128 * 1024) {
-    return jsonResponse({ error: scan ? 'Total gambar halaman melebihi 4 MB.' : 'Paket gratis OCR.space membatasi ukuran file hingga 1 MB.' }, 413);
+  if (Number.isFinite(contentLength) && contentLength > MAX_FILE_SIZE + 128 * 1024) {
+    return jsonResponse({ error: 'Paket gratis OCR.space membatasi ukuran file hingga 1 MB.' }, 413);
   }
 
   const ip = context?.ip ?? 'unknown';
@@ -69,8 +65,12 @@ export default async (request, context) => {
     return jsonResponse({ error: 'Terlalu banyak permintaan. Coba lagi satu menit lagi.' }, 429);
   }
 
+  // Never forward requests intended for a different engine to OCR.space.
+  if (new URL(request.url, 'http://localhost').searchParams.has('engine')) {
+    return jsonResponse({ error: 'Mesin OCR tidak didukung.' }, 400);
+  }
   const apiKey = process.env.OCR_SPACE_API_KEY;
-  if (!scan && !apiKey) {
+  if (!apiKey) {
     return jsonResponse({ error: 'OCR.space belum dikonfigurasi. Admin perlu mengatur OCR_SPACE_API_KEY di Netlify.' }, 503);
   }
 
@@ -81,10 +81,6 @@ export default async (request, context) => {
     return jsonResponse({ error: 'Format upload tidak valid.' }, 400);
   }
 
-  if (scan) {
-    const { status, body } = await parseScan(input);
-    return jsonResponse(body, status);
-  }
   const file = input.get('file');
   if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
     return jsonResponse({ error: 'Pilih file PDF atau gambar terlebih dahulu.' }, 400);

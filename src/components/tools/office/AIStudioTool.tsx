@@ -1,3 +1,4 @@
+import { OcrEnginePicker } from '../OcrEnginePicker';
 import { useEffect, useRef, useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
@@ -31,6 +32,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const [cloudCreditState, setCloudCreditState] = useState<CloudCreditState>({ credit: null, expirationDate: null, loading: false, error: null });
   const [creditRefreshKey, setCreditRefreshKey] = useState(0);
   const [language, setLanguage] = useState<'eng' | 'ind'>('ind');
+  const [localOcr, setLocalOcr] = useState(true);
   const [consentToOcr, setConsentToOcr] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
@@ -93,7 +95,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
 
   const runOcr = async () => {
     if (!files.length) return;
-    if (!consentToOcr) {
+    if (!localOcr && !consentToOcr) {
       setOcrError('Setujui pengiriman gambar ke OCR.space terlebih dahulu.');
       return;
     }
@@ -109,37 +111,49 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
     const controller = new AbortController();
     ocrAbortControllerRef.current = controller;
     try {
-      if (files.length > 10) throw new Error('Maksimal 10 gambar OCR per batch (batas 10 request per menit).');
-      if (files.some((file) => file.size > 1024 * 1024)) {
+      if (files.length > 10) throw new Error('Maksimal 10 gambar OCR per batch.');
+      if (!localOcr && files.some((file) => file.size > 1024 * 1024)) {
         throw new Error('Paket gratis OCR.space membatasi ukuran setiap gambar hingga 1 MB.');
       }
-      if (files.some((file) => !/\.(png|jpe?g|gif|tif|tiff|bmp)$/i.test(file.name))) {
-        throw new Error('Format tidak didukung. Gunakan PNG, JPG, GIF, TIFF, atau BMP.');
-      }
-
       const textResults: string[] = [];
-      for (let index = 0; index < files.length; index += 1) {
-        if (cancelOcrRef.current) break;
-        setOcrDetail(`Mengirim ${index + 1}/${files.length} ke OCR.space: ${files[index].name}`);
-        const form = new FormData();
-        form.append('file', files[index], files[index].name);
-        form.append('language', language);
-        const response = await fetch('/api/ocr', { method: 'POST', body: form, signal: controller.signal });
-        let result: { text?: unknown; error?: unknown };
-        try {
-          result = await response.json() as { text?: unknown; error?: unknown };
-        } catch {
-          throw new Error('Layanan OCR tidak mengirim respons yang valid.');
+      if (localOcr) {
+        if (files.some(file => !/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name))) {
+          throw new Error('Gunakan PNG, JPG, WebP, GIF atau BMP untuk PaddleOCR.');
         }
-        if (!response.ok) {
-          throw new Error(typeof result.error === 'string' ? `${files[index].name}: ${result.error}` : `OCR gagal (HTTP ${response.status}).`);
+        setOcrDetail('Memuat PaddleOCR…');
+        const { readLocalFiles } = await import('../../../utils/paddle-ocr');
+        const texts = await readLocalFiles(files, controller.signal, setOcrDetail);
+        controller.signal.throwIfAborted();
+        texts.forEach((text, index) => textResults.push(`--- ${files[index].name} ---\n${text || '[Tidak ada teks]'}`));
+        setOcrProgress(1);
+      } else {
+        if (files.some((file) => !/\.(png|jpe?g|gif|tif|tiff|bmp)$/i.test(file.name))) {
+          throw new Error('Format tidak didukung. Gunakan PNG, JPG, GIF, TIFF, atau BMP.');
         }
-        if (typeof result.text !== 'string') throw new Error(`OCR tidak mengirim teks untuk ${files[index].name}.`);
-        textResults.push(`--- ${files[index].name} ---\n${result.text.trim()}`);
-        setOcrProgress((index + 1) / files.length);
-        setOcrDetail(`Selesai membaca ${files[index].name}`);
-      }
 
+        for (let index = 0; index < files.length; index += 1) {
+          controller.signal.throwIfAborted();
+          setOcrDetail(`Mengirim ${index + 1}/${files.length} ke OCR.space: ${files[index].name}`);
+          const form = new FormData();
+          form.append('file', files[index], files[index].name);
+          form.append('language', language);
+          const response = await fetch('/api/ocr', { method: 'POST', body: form, signal: controller.signal });
+          let result: { text?: unknown; error?: unknown };
+          try {
+            result = await response.json() as { text?: unknown; error?: unknown };
+          } catch {
+            throw new Error('Layanan OCR tidak mengirim respons yang valid.');
+          }
+          if (!response.ok) {
+            throw new Error(typeof result.error === 'string' ? `${files[index].name}: ${result.error}` : `OCR gagal (HTTP ${response.status}).`);
+          }
+          if (typeof result.text !== 'string') throw new Error(`OCR tidak mengirim teks untuk ${files[index].name}.`);
+          textResults.push(`--- ${files[index].name} ---\n${result.text.trim()}`);
+          setOcrProgress((index + 1) / files.length);
+          setOcrDetail(`Selesai membaca ${files[index].name}`);
+        }
+
+      }
       const resultText = textResults.join('\n\n');
       if (resultText && !cancelOcrRef.current) {
         setOcrText(resultText);
@@ -153,12 +167,14 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       }
     } catch (error) {
-      if (!cancelOcrRef.current && !(error instanceof Error && error.name === 'AbortError')) {
+      if (!controller.signal.aborted && !(error instanceof Error && error.name === 'AbortError')) {
         setOcrError(getErrorMessage(error, 'OCR gagal. Coba gambar lain.'));
       }
     } finally {
-      if (ocrAbortControllerRef.current === controller) ocrAbortControllerRef.current = null;
-      setOcrBusy(false);
+      if (ocrAbortControllerRef.current === controller) {
+        ocrAbortControllerRef.current = null;
+        setOcrBusy(false);
+      }
     }
   };
 
@@ -331,31 +347,39 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
     <div className="space-y-4">
       <OfficeToolFrame
         title="Bulk Image OCR"
-        description="Kirim gambar ke OCR.space untuk ekstraksi teks Bahasa Indonesia atau English; hasil dapat disalin dan diunduh."
+        description="Baca hingga 10 gambar sekaligus, lalu salin atau unduh hasilnya."
         actionLabel="Ekstrak teks dan unduh TXT"
         status={ocrStatus}
         onSubmit={runOcr}
         onCancel={cancelOcr}
       >
+        <OcrEnginePicker local={localOcr} disabled={ocrBusy} onChange={value => {
+          setLocalOcr(value);
+          setConsentToOcr(false);
+          setOcrError(null);
+          setOcrText('');
+        }} />
         <label className="block space-y-2 text-sm font-medium text-gray-700">
           Pilih gambar untuk OCR
-          <input required type="file" accept="image/*" multiple onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setConsentToOcr(false); setOcrText(''); setOcrError(null); }} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+          <input required disabled={ocrBusy} type="file" accept={localOcr ? ".png,.jpg,.jpeg,.webp,.gif,.bmp" : ".png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff"} multiple onChange={(event) => { setFiles(Array.from(event.target.files ?? [])); setConsentToOcr(false); setOcrText(''); setOcrError(null); }} className="block w-full rounded-xl border border-gray-200 p-3 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
         </label>
-        <label className="block space-y-1.5 text-xs font-semibold text-gray-600">
-          Bahasa utama
-          <select value={language} onChange={(event) => setLanguage(event.target.value as 'eng' | 'ind')} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800">
-            <option value="ind">Bahasa Indonesia</option>
-            <option value="eng">English</option>
-          </select>
-        </label>
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-          Gambar dikirim ke OCR.space untuk diproses. Batas paket gratis: 1 MB per gambar, maksimal 10 gambar per batch, dan 1.000 konversi per bulan. Hindari dokumen sensitif.
-        </p>
-        <label className="flex items-start gap-2 text-xs text-gray-700">
-          <input type="checkbox" required checked={consentToOcr} onChange={(event) => setConsentToOcr(event.target.checked)} className="mt-0.5" />
-          <span>Saya setuju mengirim gambar pilihan ke OCR.space dan telah memastikan gambar tidak berisi data rahasia atau informasi pribadi yang tidak perlu.</span>
-        </label>
-        {ocrBusy && <p className="text-xs text-gray-500">Diproses OCR.space · {formatDuration((performance.now() - ocrStartedRef.current) / 1000)}</p>}
+        {!localOcr && <>
+          <label className="block space-y-1.5 text-xs font-semibold text-gray-600">
+            Bahasa utama
+            <select value={language} onChange={(event) => setLanguage(event.target.value as 'eng' | 'ind')} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-normal text-gray-800">
+              <option value="ind">Bahasa Indonesia</option>
+              <option value="eng">English</option>
+            </select>
+          </label>
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+            Gambar dikirim ke OCR.space untuk diproses. Batas paket gratis: 1 MB per gambar, maksimal 10 gambar per batch, dan 1.000 konversi per bulan. Hindari dokumen sensitif.
+          </p>
+          <label className="flex items-start gap-2 text-xs text-gray-700">
+            <input type="checkbox" required checked={consentToOcr} onChange={(event) => setConsentToOcr(event.target.checked)} className="mt-0.5" />
+            <span>Saya setuju mengirim gambar pilihan ke OCR.space dan telah memastikan gambar tidak berisi data rahasia atau informasi pribadi yang tidak perlu.</span>
+          </label>
+        </>}
+        {ocrBusy && <p className="text-xs text-gray-500">Diproses {localOcr ? 'PaddleOCR' : 'OCR.space'} · {formatDuration((performance.now() - ocrStartedRef.current) / 1000)}</p>}
         {ocrText && (
           <div className="space-y-2">
             <p className="text-xs text-gray-500">Selesai dalam {formatDuration(ocrElapsed ?? 0)}.</p>

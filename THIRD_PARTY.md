@@ -8,6 +8,10 @@
 | [@ffmpeg/ffmpeg dan @ffmpeg/util](https://github.com/ffmpegwasm/ffmpeg.wasm) | Antarmuka JavaScript untuk pemrosesan media | MIT |
 | [Noto Sans](public/fonts/smart-mailing/NotoSans-Regular.ttf) | Dokumen PDF Smart Mailing | [SIL Open Font License 1.1](public/fonts/smart-mailing/OFL.txt) · © 2018 The Noto Project Authors |
 
+## PaddleOCR lokal
+
+Worker [PaddleOCR.js 0.4.2](https://github.com/PaddlePaddle/PaddleOCR/tree/main/paddleocr-js) menggunakan OpenCV.js dan ONNX Runtime Web 1.24.3. [Lisensi Apache 2.0 dan MIT](public/licenses/paddle-ocr.txt). Arsip model [deteksi](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_det_onnx_infer.tar) dan [pengenalan Latin](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/latin_PP-OCRv5_mobile_rec_onnx_infer.tar) dikemas ulang dalam format ustar dengan hanya `inference.onnx` dan `inference.yml` asli. Saat memperbarui SDK, cocokkan versi worker, runtime WASM, jalur aset dan protokol pesan, lalu jalankan pengujian browser produksi.
+
 ## Sebelum mendistribusikan ulang
 
 Periksa versi dan lisensi dependensi di [package-lock.json](package-lock.json). Build produksi menghasilkan [daftar lisensi bundel web](https://tools.luminaspace.id/third-party-licenses.txt) di `dist/third-party-licenses.txt`. Daftar ini mencakup modul yang terdeteksi Vite di bundel utama. Worker, berkas WASM, aset terpisah, layanan eksternal dan paket server perlu ditinjau tersendiri.

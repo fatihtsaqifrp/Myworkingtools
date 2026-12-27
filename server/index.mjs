@@ -1,4 +1,3 @@
-import { MAX_SCAN_BYTES, parseScan, scanCapabilities } from './unlimited-ocr.mjs';
 import { searchPublicAddresses, validatePublicAddressQuery } from './address-search.mjs';
 import { handleLiveRooms } from './live-rooms.mjs';
 import { createServer, request as httpRequest } from 'node:http';
@@ -250,22 +249,19 @@ async function getWithoutBgCredits(request, response) {
 }
 
 async function runOcr(request, response) {
-  const engine = new URL(request.url, 'http://localhost').searchParams.get('engine');
-  if (request.method === 'GET' && engine === 'capabilities') return json(response, 200, scanCapabilities());
-  const scan = engine === 'unlimited';
   if (request.method !== 'POST') return json(response, 405, { error: 'Metode request tidak didukung.' });
   if (!isSameOrigin(request)) return json(response, 403, { error: 'Request harus berasal dari aplikasi ini.' });
   if (isRateLimited(getClientIp(request))) {
     return json(response, 429, { error: 'Terlalu banyak permintaan. Coba lagi satu menit lagi.' });
   }
-  const apiKey = process.env.OCR_SPACE_API_KEY;
-  if (!scan && !apiKey) return json(response, 503, { error: 'OCR.space belum dikonfigurasi. Atur OCR_SPACE_API_KEY di Render.' });
-  const form = await parseForm(request, response, scan ? MAX_SCAN_BYTES : MAX_OCR_BYTES);
-  if (!form) return;
-  if (scan) {
-    const { status, body } = await parseScan(form);
-    return json(response, status, body);
+  // Never forward requests intended for a different engine to OCR.space.
+  if (new URL(request.url, 'http://localhost').searchParams.has('engine')) {
+    return json(response, 400, { error: 'Mesin OCR tidak didukung.' });
   }
+  const apiKey = process.env.OCR_SPACE_API_KEY;
+  if (!apiKey) return json(response, 503, { error: 'OCR.space belum dikonfigurasi. Atur OCR_SPACE_API_KEY di Render.' });
+  const form = await parseForm(request, response, MAX_OCR_BYTES);
+  if (!form) return;
   const file = form.get('file');
   if (!file || typeof file === 'string' || !file.size) return json(response, 400, { error: 'Pilih file PDF atau gambar terlebih dahulu.' });
   if (file.size > MAX_OCR_BYTES) return json(response, 413, { error: 'Paket gratis OCR.space membatasi ukuran file hingga 1 MB.' });
@@ -618,6 +614,10 @@ async function serveStatic(request, response) {
     const extension = extname(filePath).toLowerCase();
     const immutable = pathname.startsWith('/assets/') && /\.[a-f0-9]{8,}\./i.test(pathname);
     const workerAsset = pathname.startsWith('/assets/') && /(?:^|\/)[^/]*worker-[^/]*\.(?:js|mjs)$|(?:^|\/)ffmpeg-core-[^/]*\.js$/i.test(pathname);
+    // OpenCV's generated bindings need dynamic functions only inside this worker.
+    if (pathname === '/assets/paddle-ort-1.24.3/paddle-0.4.2.js') {
+      response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'");
+    }
     const serviceWorkerAsset = /^\/(?:sw[^/]*\.js|registerSW\.js|workbox-[^/]+\.js)$/.test(pathname);
     const manifestAsset = pathname === '/manifest.webmanifest';
     response.writeHead(200, {

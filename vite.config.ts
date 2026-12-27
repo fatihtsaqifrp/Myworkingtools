@@ -1,3 +1,4 @@
+import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,6 +12,15 @@ export default defineConfig({
     },
   },
   plugins: [
+    // Match the ONNX runtime embedded in PaddleOCR.js's prebuilt worker.
+    viteStaticCopy({ targets: [{
+      src: 'node_modules/@paddleocr/paddleocr-js/dist/assets/worker-entry-*.js',
+      dest: 'assets/paddle-ort-1.24.3',
+      rename: { stripBase: true, name: 'paddle-0.4.2.js' },
+    }, {
+      rename: { stripBase: true }, src: 'node_modules/paddle-ort/dist/ort-wasm-simd-threaded.jsep.{mjs,wasm}',
+      dest: 'assets/paddle-ort-1.24.3',
+    }] }),
     react(),
     tailwindcss(),
     VitePWA({
@@ -54,7 +64,7 @@ export default defineConfig({
             handler: 'NetworkOnly',
           },
           {
-            urlPattern: /\/assets\/.+\.(?:js|mjs|wasm|gz)$/,
+            urlPattern: /\/assets\/.+\.(?:js|mjs|wasm|tar|gz)$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'on-demand-tool-assets',
