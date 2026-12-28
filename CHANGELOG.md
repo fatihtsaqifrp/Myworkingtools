@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-28
+
+- 2026-12-28 · `1a73b63` · `v1.0.59.0` — feat(itinerary): plan daily routes, flag overlaps and track trip budgets
+
 ## 2026-12-27
 
 - 2026-12-27 · `1ec3450` · `v1.0.58.89` — feat(ocr): replace Unlimited-OCR with local PaddleOCR and keep OCR.space opt-in
