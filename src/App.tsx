@@ -57,6 +57,7 @@ const TerbilangTool = lazy(() => import('./components/tools/TerbilangTool').then
 const DevUtilitiesTool = lazy(() => import('./components/tools/DevUtilitiesTool').then((module) => ({ default: module.DevUtilitiesTool })));
 const WorldClockTool = lazy(() => import('./components/tools/WorldClockTool').then((module) => ({ default: module.WorldClockTool })));
 const TodoHabitsTool = lazy(() => import('./components/tools/TodoHabitsTool').then((module) => ({ default: module.TodoHabitsTool })));
+const ItineraryTool = lazy(() => import('./components/tools/ItineraryTool'));
 const SmartMailingTool = lazy(() => import('./components/tools/smart-mailing/SmartMailingTool'));
 const QuickNotesTool = lazy(() => import('./components/tools/QuickNotesTool').then((module) => ({ default: module.QuickNotesTool })));
 const TimerStopwatchTool = lazy(() => import('./components/tools/TimerStopwatchTool').then((module) => ({ default: module.TimerStopwatchTool })));
@@ -316,6 +317,7 @@ function AppContent() {
               {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" />}
               {activeTool === 'office-suite' && <OfficeSuiteTool />}
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
+              {activeTool === 'itinerary' && <ItineraryTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}

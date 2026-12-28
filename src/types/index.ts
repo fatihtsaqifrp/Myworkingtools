@@ -50,6 +50,7 @@ export type ToolId =
   | 'finance'
   | 'finance-personal'
   | 'finance-business'
+  | 'itinerary'
   | 'split-bill'
   | 'friendship-tracker'
   | 'site-backup'

@@ -1,0 +1,224 @@
+.journey {
+  color: #172f45;
+  font-size: 14px;
+  & header,
+  & h1,
+  & h3,
+  & button,
+  & a,
+  & strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  & header {
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  & h1,
+  & h3 {
+    font-weight: 700;
+    margin-right: auto;
+    font-size: 17px;
+  }
+  & h1 {
+    font-size: 22px;
+  }
+  & button,
+  & input,
+  & select,
+  & textarea {
+    background: white;
+    border: 1px solid #d6e0e8;
+    border-radius: 10px;
+    padding: 9px 12px;
+    max-width: 100%;
+    min-height: 40px;
+  }
+  & button {
+    font-weight: 600;
+    font-size: 13px;
+    justify-content: center;
+  }
+  & button:hover {
+    background: #ecf6fa;
+  }
+  & button.primary,
+  & button[aria-pressed='true'] {
+    background: #106761;
+    color: white;
+    border-color: #106761;
+  }
+  & button.primary:hover {
+    background: #094e4c;
+  }
+  & header select {
+    max-width: min(100%, 280px);
+  }
+  & :is(button, a, strong, h3) svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  & h2 {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-size: 26px;
+    overflow-wrap: anywhere;
+  }
+  & small {
+    font-size: 13px;
+    display: block;
+  }
+  & p,
+  & article small {
+    color: #52657a;
+  }
+  & strong,
+  & [role='alert'],
+  & p.text-red-700 {
+    color: #b33116;
+  }
+  & p.text-teal-700 {
+    color: #106761;
+  }
+  & dialog {
+    margin: auto;
+    border-radius: 18px;
+    width: min(420px, 94vw);
+    color: inherit;
+    padding: 22px;
+  }
+  & dialog::backdrop {
+    background: #0a22366b;
+  }
+  & label {
+    display: block;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  & label :is(input, textarea, select) {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-weight: 400;
+    min-width: 0;
+  }
+  & footer {
+    margin-top: 18px;
+  }
+}
+.journey-cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(105deg, #10384d, #157575 60%, #87dace);
+  color: white;
+  & svg[aria-hidden]:first-child:not(.lucide) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 52%;
+    height: 100%;
+  }
+  & > div {
+    position: relative;
+    padding: 28px;
+    width: 65%;
+  }
+  & h2 {
+    font-size: clamp(24px, 4vw, 36px);
+    margin: 4px 0 18px;
+    line-height: 1.2;
+  }
+  & button {
+    color: #10384d;
+  }
+}
+.journey-days {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  padding: 5px;
+  margin: 14px 0;
+  & button {
+    flex-direction: column;
+    min-width: 96px;
+    gap: 1px;
+    font-weight: 400;
+  }
+}
+.journey-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+  & > div,
+  & aside {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #dde5ed;
+    padding: 20px;
+  }
+  & article {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 0;
+    border-top: 1px solid #e4edf3;
+    overflow-wrap: anywhere;
+  }
+  & article b {
+    font-size: 16px;
+  }
+  & article a {
+    color: #146466;
+    margin: 5px 0;
+    width: fit-content;
+  }
+  & a:hover {
+    text-decoration: underline;
+  }
+  & progress {
+    width: 100%;
+    accent-color: #106761;
+    margin: 8px 0;
+  }
+  & progress:indeterminate {
+    display: none;
+  }
+}
+.journey-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  border-right: 3px solid #8bd3c9;
+  padding-right: 12px;
+  flex: none;
+}
+@media (max-width: 720px) {
+  .journey-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journey-grid > div {
+    padding: 14px;
+  }
+  .journey-cover > div {
+    width: 100%;
+    padding: 20px;
+    background: linear-gradient(90deg, #10384ddd, transparent);
+  }
+  .journey-cover svg[aria-hidden]:first-child:not(.lucide) {
+    width: 65%;
+    height: 70%;
+  }
+  .journey h1 {
+    width: 100%;
+  }
+  .journey header select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .journey label :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}

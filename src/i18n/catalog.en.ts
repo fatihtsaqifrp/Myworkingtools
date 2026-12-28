@@ -53,6 +53,7 @@ export const toolCatalogEN: Record<ToolId, { title: string; description: string 
   'finance-personal': { title: 'Personal Finance', description: 'Manage accounts, spending, investments, debt, and personal reports.' },
   'finance-business': { title: 'Business Finance', description: 'Track income, expenses, assets, debt, journals, and business reports.' },
   finance: { title: 'Finance', description: 'Manage personal or business finances, transactions, and reports.' },
+  'itinerary': { title: 'Itinerary Planner', description: 'Plan a trip by day, spot schedule conflicts, open routes and track your budget.' },
   'split-bill': { title: 'Split a Bill', description: 'Split items, calculate tax and tip, then share each person’s total.' },
   'friendship-tracker': { title: 'Relationship Journal', description: 'Reflect on relationships and keep private notes on your device.' },
   'password-generator': { title: 'Password Generator', description: 'Create a secure random password locally and copy or download it.' },

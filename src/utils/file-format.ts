@@ -57,6 +57,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   finance: { label: 'IDR / PDF', color: 'spreadsheet' },
   'finance-personal': { label: 'IDR / PDF', color: 'spreadsheet' },
   'finance-business': { label: 'IDR / PDF', color: 'spreadsheet' },
+  'itinerary': { label: 'IDR / TXT', color: 'spreadsheet' },
   'split-bill': { label: 'IDR / PDF', color: 'spreadsheet' },
   'friendship-tracker': { label: 'PERSONAL', color: 'text' },
   'site-backup': { label: 'DRIVE', color: 'text' },
