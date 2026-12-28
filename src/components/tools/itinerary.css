@@ -222,3 +222,42 @@
     font-size: 16px;
   }
 }
+.plan-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 16px;
+  align-items: start;
+  & section {
+    background: white;
+    border: 1px solid #dde5ed;
+    border-radius: 16px;
+    padding: 18px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .plan-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px solid #e4edf3;
+    padding: 12px 8px;
+  }
+  & label:has(input[type='checkbox']) {
+    margin: 0;
+    cursor: pointer;
+  }
+  & input[type='checkbox'] {
+    min-height: 18px;
+    width: 18px;
+    flex: none;
+    margin: 0;
+    accent-color: #106761;
+  }
+  & small {
+    color: #52657a;
+  }
+  & button:disabled {
+    opacity: 0.5;
+  }
+}

@@ -12,15 +12,24 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
-import { newId, schedule, dateAt, total, example, type Trip, type Stop } from '../../utils/itinerary';
+import {
+  breakdown,
+  budgetRows,
+  categoryName,
+  categoryKeys,
+  type Category,
+  newId,
+  schedule,
+  dateAt,
+  example,
+  type Trip,
+  type Stop,
+} from '../../utils/itinerary';
 import './itinerary.css';
 
+import { Preparation, BudgetPlan, money } from './TripPlanning';
+
 const key = 'fwt-itinerary-v1';
-const money = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-}).format;
 function load(): Trip[] | null {
   try {
     const trips = JSON.parse(localStorage.getItem(key) ?? '[]');
@@ -39,14 +48,16 @@ function load(): Trip[] | null {
     return null;
   }
 }
-type Editor = { type: 'trip'; value?: Trip } | { type: 'stop'; value?: Stop };
+type Editor = { type: 'trip'; value?: Trip } | { type: 'stop'; general?: boolean; value?: Stop };
 
 export default function ItineraryTool() {
   const en = useLanguage().language === 'en';
   const t = (id: string, english: string) => (en ? english : id);
   const [trips, setTrips] = useState(load);
+  const [view, setView] = useState<'prep' | 'agenda' | 'budget'>('agenda');
   const [day, setDay] = useState(1);
   const [editor, edit] = useState<Editor | null>(null);
+  const general = editor?.type === 'stop' && editor.general;
   const [error, setError] = useState('');
   const [failed, setFailed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -82,7 +93,7 @@ export default function ItineraryTool() {
     });
   const days = Array.from({ length: trip?.days || 0 }, (_, i) => i + 1);
   const { items, clashes } = schedule(trip?.stops ?? [], day);
-  const spent = total(trip?.stops ?? []);
+  const { forecast: spent, actual, estimated } = breakdown(trip?.stops ?? []);
   const remaining = (trip?.budget ?? 0) - spent;
   function save(next: Trip[], selected = 1) {
     setTrips(next);
@@ -116,13 +127,21 @@ export default function ItineraryTool() {
           ),
         );
       select(
-        { id, title, date: field('date'), days: count, budget: Number(field('budget')), stops },
+        {
+          ...editor.value,
+          id,
+          title,
+          date: field('date'),
+          days: count,
+          budget: Number(field('budget')),
+          stops,
+        },
         editor.value ? Math.min(day, count) : 1,
       );
     } else if (trip) {
       const start = field('start'),
         end = field('end');
-      if (end <= start)
+      if (!general && end <= start)
         return setError(
           t(
             'Jam selesai harus setelah jam mulai pada hari yang sama.',
@@ -134,29 +153,47 @@ export default function ItineraryTool() {
         title,
         start,
         end,
-        day: Number(field('day')),
+        day: general ? 0 : Number(field('day')),
+        category: field('category') as Category,
+        actual: field('actual') === '' ? undefined : Number(field('actual')),
         place: field('place'),
         cost: Number(field('cost')),
         note: field('note'),
       };
-      select({ ...trip, stops: [...trip.stops.filter((s) => s.id !== id), stop] }, stop.day);
+      select({ ...trip, stops: [...trip.stops.filter((s) => s.id !== id), stop] }, stop.day || day);
     }
   }
   function download() {
     if (!trip) return;
     const lines = [
       trip.title,
+      ...(trip.tasks ?? []).map((x) => (x.done ? '[x] ' : '[ ] ') + x.title),
+      ...trip.stops
+        .filter((s) => !s.day)
+        .map((s) =>
+          [
+            s.title,
+            categoryName(s.category, en),
+            money(s.cost),
+            s.actual === undefined ? '' : t('Aktual ', 'Actual ') + money(s.actual),
+            s.note,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        ),
       ...days.flatMap((n) => {
         const { items, clashes } = schedule(trip.stops, n);
         return [
           '',
-          date(n) + ' · ' + money(total(items)),
+          date(n) + ' · ' + money(breakdown(items).forecast),
           ...items.map((s) =>
             [
               s.start + '–' + s.end,
               s.title,
               s.place,
+              categoryName(s.category, en),
               money(s.cost),
+              s.actual === undefined ? '' : t('Aktual ', 'Actual ') + money(s.actual),
               s.note,
               clashes.has(s.id) ? t('Bentrok', 'Overlap') : '',
             ]
@@ -166,7 +203,17 @@ export default function ItineraryTool() {
         ];
       }),
       '',
-      'Total ' + money(spent),
+      t('Estimasi ', 'Estimate ') + money(estimated),
+      t('Aktual ', 'Actual ') + money(actual),
+      t('Proyeksi total ', 'Total forecast ') + money(spent),
+      t('Per orang ', 'Per person ') + money(spent / (trip.people ?? 1)),
+      ...budgetRows(trip).map(
+        (r) =>
+          categoryName(r.category, en) +
+          ' · ' +
+          money(r.forecast) +
+          (r.limit === undefined ? '' : ' / ' + money(r.limit)),
+      ),
     ];
     if (trip.budget) lines.push(t('Anggaran ', 'Budget ') + money(trip.budget));
     const link = document.createElement('a');
@@ -255,119 +302,162 @@ export default function ItineraryTool() {
       </div>
       {trip && (
         <>
-          <div className="journey-days" ref={tabs}>
-            {days.map((n) => (
-              <button key={n} aria-pressed={day === n} onClick={() => setDay(n)}>
-                <b>
-                  {labelDay} {n}
-                </b>
-                {date(n, true)}
+          <nav className="flex flex-wrap gap-2 mt-4 mb-4">
+            {(['prep', 'agenda', 'budget'] as const).map((k) => (
+              <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>
+                {k === 'prep'
+                  ? t('Persiapan', 'Preparation')
+                  : k === 'agenda'
+                    ? t('Agenda', 'Schedule')
+                    : budget}
               </button>
             ))}
-          </div>
-          <div className="journey-grid">
-            <div>
-              <header>
-                <h3>
-                  <CalendarDays />
-                  {date(day)}
-                </h3>
-                <button className="primary" onClick={() => edit({ type: 'stop' })}>
-                  <Plus />
-                  {addStop}
-                </button>
-              </header>
-              {!items.length && (
-                <p className="p-8 text-center">
-                  {t('Belum ada kegiatan untuk hari ini.', 'No activities for this day yet.')}
-                </p>
-              )}
-              {items.map((s, i) => {
-                const prev = items[i - 1];
-                return (
-                  <article key={s.id}>
-                    <div className="journey-time">
-                      {s.start}
-                      <small>{s.end}</small>
-                    </div>
-                    <div className="min-w-0 grow">
-                      <b>{s.title}</b>
-                      {clashes.has(s.id) && (
-                        <strong>
-                          <TriangleAlert />
-                          {t('Jadwal bentrok', 'Time conflict')}
-                        </strong>
-                      )}
-                      {s.place && (
-                        <div>
-                          <a
-                            target="_blank"
-                            rel="noreferrer"
-                            href={
-                              'https://www.google.com/maps/search/?api=1&query=' +
-                              encodeURIComponent(s.place)
-                            }
-                          >
-                            <MapPin />
-                            {s.place}
-                          </a>
-                          {prev?.place && (
-                            <a
-                              target="_blank"
-                              rel="noreferrer"
-                              href={
-                                'https://www.google.com/maps/dir/?api=1&origin=' +
-                                encodeURIComponent(prev.place) +
-                                '&destination=' +
-                                encodeURIComponent(s.place)
-                              }
-                            >
-                              <Route />
-                              {t('Rute dari sebelumnya', 'Route from previous stop')}
-                            </a>
-                          )}
-                        </div>
-                      )}
-                      {s.note && <p className="whitespace-pre-wrap">{s.note}</p>}
-                      <small>{money(s.cost)}</small>
-                    </div>
-                    <button
-                      aria-label={editStop + ' ' + s.title}
-                      onClick={() => edit({ type: 'stop', value: s })}
-                    >
-                      <Pencil />
+          </nav>
+          {view === 'prep' ? (
+            <Preparation
+              trip={trip}
+              en={en}
+              update={(v) => select(v, day)}
+              date={date}
+              go={(n) => {
+                setDay(n);
+                setView('agenda');
+              }}
+            />
+          ) : view === 'budget' ? (
+            <BudgetPlan
+              key={trip.id}
+              trip={trip}
+              en={en}
+              update={(v) => select(v, day)}
+              edit={(value) => edit({ type: 'stop', value, general: !value?.day })}
+            />
+          ) : (
+            <>
+              <div className="journey-days" ref={tabs}>
+                {days.map((n) => (
+                  <button key={n} aria-pressed={day === n} onClick={() => setDay(n)}>
+                    <b>
+                      {labelDay} {n}
+                    </b>
+                    {date(n, true)}
+                  </button>
+                ))}
+              </div>
+              <div className="journey-grid">
+                <div>
+                  <header>
+                    <h3>
+                      <CalendarDays />
+                      {date(day)}
+                    </h3>
+                    <button className="primary" onClick={() => edit({ type: 'stop' })}>
+                      <Plus />
+                      {addStop}
                     </button>
-                  </article>
-                );
-              })}
-            </div>
-            <aside>
-              <h3>{budget}</h3>
-              <h2>{money(spent)}</h2>
-              {trip.budget > 0 ? (
-                <>
-                  <progress max={trip.budget} value={spent} />
+                  </header>
+                  {!items.length && (
+                    <p className="p-8 text-center">
+                      {t('Belum ada kegiatan untuk hari ini.', 'No activities for this day yet.')}
+                    </p>
+                  )}
+                  {items.map((s, i) => {
+                    const prev = items[i - 1];
+                    return (
+                      <article key={s.id}>
+                        <div className="journey-time">
+                          {s.start}
+                          <small>{s.end}</small>
+                        </div>
+                        <div className="min-w-0 grow">
+                          <b>{s.title}</b>
+                          {clashes.has(s.id) && (
+                            <strong>
+                              <TriangleAlert />
+                              {t('Jadwal bentrok', 'Time conflict')}
+                            </strong>
+                          )}
+                          {s.place && (
+                            <div>
+                              <a
+                                target="_blank"
+                                rel="noreferrer"
+                                href={
+                                  'https://www.google.com/maps/search/?api=1&query=' +
+                                  encodeURIComponent(s.place)
+                                }
+                              >
+                                <MapPin />
+                                {s.place}
+                              </a>
+                              {prev?.place && (
+                                <a
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  href={
+                                    'https://www.google.com/maps/dir/?api=1&origin=' +
+                                    encodeURIComponent(prev.place) +
+                                    '&destination=' +
+                                    encodeURIComponent(s.place)
+                                  }
+                                >
+                                  <Route />
+                                  {t('Rute dari sebelumnya', 'Route from previous stop')}
+                                </a>
+                              )}
+                            </div>
+                          )}
+                          {s.note && <p className="whitespace-pre-wrap">{s.note}</p>}
+                          <small>
+                            {categoryName(s.category, en)} ·{' '}
+                            {s.actual === undefined
+                              ? t('Estimasi ', 'Estimate ')
+                              : t('Aktual ', 'Actual ')}
+                            {money(s.actual ?? s.cost)}
+                          </small>
+                        </div>
+                        <button
+                          aria-label={editStop + ' ' + s.title}
+                          onClick={() => edit({ type: 'stop', value: s })}
+                        >
+                          <Pencil />
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+                <aside>
+                  <h3>{t('Proyeksi biaya', 'Cost forecast')}</h3>
+                  <h2>{money(spent)}</h2>
+                  {trip.budget > 0 ? (
+                    <>
+                      <progress max={trip.budget} value={spent} />
+                      <p>
+                        {t('Dari ', 'Of ')}
+                        {money(trip.budget)}
+                      </p>
+                      <p className={remaining < 0 ? 'text-red-700' : 'text-teal-700'}>
+                        {remaining < 0 ? t('Melebihi ', 'Over by ') : t('Sisa ', 'Remaining ')}
+                        {money(Math.abs(remaining))}
+                      </p>
+                    </>
+                  ) : (
+                    <button onClick={() => edit({ type: 'trip', value: trip })}>
+                      {t('Atur anggaran', 'Set budget')}
+                    </button>
+                  )}
+                  <hr className="my-4 border-slate-200" />
                   <p>
-                    {t('Dari ', 'Of ')}
-                    {money(trip.budget)}
+                    {labelDay} {day} · {items.length} {t('kegiatan', 'activities')}
                   </p>
-                  <p className={remaining < 0 ? 'text-red-700' : 'text-teal-700'}>
-                    {remaining < 0 ? t('Melebihi ', 'Over by ') : t('Sisa ', 'Remaining ')}
-                    {money(Math.abs(remaining))}
-                  </p>
-                </>
-              ) : (
-                <button onClick={() => edit({ type: 'trip', value: trip })}>
-                  {t('Atur anggaran', 'Set budget')}
-                </button>
-              )}
-              <hr className="my-4 border-slate-200" />
-              <p>
-                {labelDay} {day} · {items.length} {t('kegiatan', 'activities')}
-              </p>
-              <b>{money(total(items))}</b>
-            </aside>
-          </div>
+                  <b>{money(breakdown(items).forecast)}</b>
+                  <button className="mt-3" onClick={() => setView('budget')}>
+                    {t('Rincian anggaran', 'Budget details')}
+                  </button>
+                </aside>
+              </div>
+            </>
+          )}
         </>
       )}
       <p className="mt-4 text-xs">
@@ -381,20 +471,26 @@ export default function ItineraryTool() {
           <form onSubmit={submit}>
             <header>
               <h3>
-                {editor.type === 'trip'
-                  ? editor.value
-                    ? editTrip
-                    : addTrip
-                  : editor.value
-                    ? editStop
-                    : addStop}
+                {general
+                  ? t('Biaya umum', 'General cost')
+                  : editor.type === 'trip'
+                    ? editor.value
+                      ? editTrip
+                      : addTrip
+                    : editor.value
+                      ? editStop
+                      : addStop}
               </h3>
               <button type="button" aria-label={t('Tutup', 'Close')} onClick={() => edit(null)}>
                 <X />
               </button>
             </header>
             <label>
-              {editor.type === 'trip' ? t('Nama perjalanan', 'Trip name') : t('Kegiatan', 'Activity')}
+              {general
+                ? t('Nama biaya', 'Expense name')
+                : editor.type === 'trip'
+                  ? t('Nama perjalanan', 'Trip name')
+                  : t('Kegiatan', 'Activity')}
               <input name="title" required maxLength={100} defaultValue={editor.value?.title} />
             </label>
             {editor.type === 'trip' ? (
@@ -433,43 +529,73 @@ export default function ItineraryTool() {
               </>
             ) : (
               <>
+                {!general && (
+                  <>
+                    <label>
+                      {labelDay}
+                      <select name="day" defaultValue={editor.value?.day ?? day}>
+                        {days.map((n) => (
+                          <option key={n} value={n}>
+                            {labelDay} {n} · {date(n)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label>
+                        {t('Mulai', 'Start')}
+                        <input
+                          name="start"
+                          required
+                          type="time"
+                          defaultValue={editor.value?.start ?? '09:00'}
+                        />
+                      </label>
+                      <label>
+                        {t('Selesai', 'End')}
+                        <input
+                          name="end"
+                          required
+                          type="time"
+                          defaultValue={editor.value?.end ?? '10:00'}
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      {t('Lokasi', 'Location')}
+                      <input name="place" maxLength={250} defaultValue={editor.value?.place} />
+                    </label>
+                  </>
+                )}
                 <label>
-                  {labelDay}
-                  <select name="day" defaultValue={editor.value?.day ?? day}>
-                    {days.map((n) => (
-                      <option key={n} value={n}>
-                        {labelDay} {n} · {date(n)}
+                  {t('Kategori', 'Category')}
+                  <select name="category" defaultValue={editor.value?.category ?? 'other'}>
+                    {categoryKeys.map((k) => (
+                      <option key={k} value={k}>
+                        {categoryName(k, en)}
                       </option>
                     ))}
                   </select>
                 </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label>
-                    {t('Mulai', 'Start')}
-                    <input
-                      name="start"
-                      required
-                      type="time"
-                      defaultValue={editor.value?.start ?? '09:00'}
-                    />
-                  </label>
-                  <label>
-                    {t('Selesai', 'End')}
-                    <input name="end" required type="time" defaultValue={editor.value?.end ?? '10:00'} />
-                  </label>
-                </div>
                 <label>
-                  {t('Lokasi', 'Location')}
-                  <input name="place" maxLength={250} defaultValue={editor.value?.place} />
-                </label>
-                <label>
-                  {t('Biaya', 'Cost')} (Rp)
+                  {t('Estimasi biaya', 'Estimated cost')} (Rp)
                   <input
                     type="number"
                     min="0"
                     max="999999999999"
                     name="cost"
                     defaultValue={editor.value?.cost}
+                  />
+                </label>
+                <label>
+                  {t('Biaya aktual (Rp)', 'Actual cost (IDR)')}
+                  <input
+                    type="number"
+                    name="actual"
+                    min="0"
+                    max="999999999999"
+                    defaultValue={editor.value?.actual}
+                    placeholder={t('Kosongkan jika belum dibayar', 'Leave blank if unpaid')}
                   />
                 </label>
                 <label>

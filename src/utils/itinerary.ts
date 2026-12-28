@@ -10,6 +10,8 @@ export type Stop = {
   title: string;
   place: string;
   cost: number;
+  category?: Category;
+  actual?: number;
   note: string;
 };
 export type Trip = {
@@ -19,6 +21,9 @@ export type Trip = {
   days: number;
   budget: number;
   stops: Stop[];
+  people?: number;
+  limits?: Partial<Record<Category, number>>;
+  tasks?: { id: string; title: string; done: boolean }[];
 };
 
 export function schedule(stops: Stop[], day: number) {
@@ -50,6 +55,12 @@ export function example(date: string, english: boolean): Trip {
     date,
     days: 2,
     budget: 500000,
+    people: 2,
+    limits: { transport: 100000, food: 100000, tickets: 150000, shopping: 75000 },
+    tasks: (english
+      ? ['Book train tickets', 'Confirm accommodation', 'Pack chargers']
+      : ['Pesan tiket kereta', 'Konfirmasi penginapan', 'Siapkan pengisi daya']
+    ).map((title) => ({ id: newId(), title, done: false })),
     stops: [
       {
         day: 1,
@@ -83,6 +94,37 @@ export function example(date: string, english: boolean): Trip {
         place: 'Candi Prambanan',
         cost: 100000,
       },
-    ].map((s) => ({ ...s, id: newId(), note: '' })),
+    ].map((s, i) => ({
+      ...s,
+      category: (['food', 'tickets', 'shopping', 'tickets'] as const)[i],
+      id: newId(),
+      note: '',
+    })),
   };
+}
+
+export const categories = {
+  transport: ['Transportasi', 'Transport'],
+  hotel: ['Penginapan', 'Accommodation'],
+  food: ['Makan & minum', 'Food & drinks'],
+  tickets: ['Tiket & wisata', 'Attractions'],
+  shopping: ['Belanja', 'Shopping'],
+  other: ['Lainnya', 'Other'],
+} as const;
+export type Category = keyof typeof categories;
+export const categoryKeys = Object.keys(categories) as Category[];
+export const categoryName = (category: Category | undefined, en: boolean) =>
+  categories[category ?? 'other'][en ? 1 : 0];
+
+export function breakdown(items: Stop[]) {
+  const actual = items.reduce((sum, s) => sum + (s.actual ?? 0), 0);
+  const pending = total(items.filter((s) => s.actual === undefined));
+  return { estimated: total(items), actual, pending, forecast: actual + pending };
+}
+export function budgetRows(trip: Trip) {
+  return categoryKeys.map((category) => ({
+    category,
+    limit: trip.limits?.[category],
+    ...breakdown(trip.stops.filter((s) => (s.category ?? 'other') === category)),
+  }));
 }
