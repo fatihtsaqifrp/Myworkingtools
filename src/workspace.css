@@ -89,13 +89,13 @@
 .directory-side figcaption { margin-top: 8px; font-weight: 600; }
 
 .directory-banner {
-  background: url("/toolbox.svg") right 3% center / 33% auto no-repeat, linear-gradient(110deg, #edf4ff, #dce9ff);
+  background: #b6e5ff;
   padding: 34px 4%;
   border: 1px solid #d4e3fc;
   border-radius: 22px;
 }
 .theme-dark .directory-banner {
-  background: url("/toolbox.svg") right 3% center / 33% auto no-repeat, linear-gradient(110deg, #14213b, #1d3255);
+  background: #1d3255;
   border-color: #293c61;
 }
 .directory-banner h1 { font-size: clamp(28px, 3vw, 42px); font-weight: 640; letter-spacing: -.045em; line-height: 1.15; }
@@ -150,7 +150,6 @@
   border-color: var(--stroke);
   border-radius: 16px;
   box-shadow: 0 2px 3px #14203a04;
-  animation: none;
 }
 .tool-list .tool-card:hover, .tool-list .tool-card:focus-visible {
   border-color: var(--accent);
@@ -173,7 +172,7 @@
 .tool-list [data-group=Engineering], .tool-list [data-group=Media] { --icon: #b25d0d; }
 .tool-list [data-group=Keuangan], .tool-list [data-group=Kesehatan] { --icon: #0c766e; }
 .theme-dark .tool-list .tool-card .tool-card-icon { color: color-mix(in srgb, var(--icon, #2455d9) 50%, white); }
-.tool-list .tool-card > :is(.tool-group, span[id]) { margin: 0; grid-column: 1/-1; }
+.tool-list .tool-card > span[id] { margin: 0; grid-column: 1/-1; }
 .tool-list .tool-card .tool-group { grid-column: 2; align-self: center; color: var(--quiet); padding-right: 22px; }
 .tool-list .tool-card span[id^="tool-title-"] { margin-top: 10px; letter-spacing: -.018em; font-size: 17px; }
 .tool-list .tool-card span:last-child { color: var(--quiet); }
@@ -235,7 +234,6 @@
 @media (max-width: 1130px) {
   .directory { grid-template-columns: 192px minmax(0,1fr); gap: 22px; }
   .tool-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .directory-banner { background-size: 28% auto, cover; }
   .directory-search, .quick-actions { width: 72%; }
 }
 @media (max-height: 730px) {
@@ -254,7 +252,7 @@
 }
 @media (max-width: 720px) {
   .directory { padding: 14px; }
-  .directory-banner, .theme-dark .directory-banner { padding: 22px 16px 16px; background-position: right 8px top 6px, center; background-size: 108px auto, cover; border-radius: 16px; }
+  .directory-banner, .theme-dark .directory-banner { padding: 22px 16px 16px; border-radius: 16px; }
   .directory-banner h1 { font-size: 26px; width: calc(100% - 90px); }
   .directory-banner h1 span { display: block; }
   .directory-search { margin: 18px 0 10px; width: 100%; gap: 8px; padding: 3px 8px 3px 12px; }
@@ -288,7 +286,6 @@
 }
 @media (max-width: 410px) {
   .directory-banner h1 { font-size: 23px; }
-  .directory-banner, .theme-dark .directory-banner { background-size: 88px auto, cover; }
   .directory-search button, .directory-toolbar > button svg { display: none; }
   .directory-toolbar select { padding-inline: 5px; }
   .directory-toolbar > button { padding: 10px 6px; }

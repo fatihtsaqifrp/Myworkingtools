@@ -215,14 +215,14 @@ export function ChristmasHeroBackdrop() {
   );
 }
 
-function BackdropPlaybackButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
+export function BackdropPlaybackButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
   const { language } = useLanguage();
   const label = language === 'id'
     ? (paused ? 'Lanjutkan animasi latar' : 'Jeda animasi latar')
     : (paused ? 'Resume background animation' : 'Pause background animation');
 
   return (
-    <button type="button" className="seasonal-backdrop-playback" aria-label={label} title={label} onClick={onToggle}>
+    <button type="button" className="seasonal-backdrop-playback" aria-pressed={paused} aria-label={label} title={label} onClick={onToggle}>
       {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
     </button>
   );

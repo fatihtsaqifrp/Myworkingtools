@@ -47,8 +47,8 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 70 * 1024 * 1024,
-        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'fonts/instrument-sans/*.woff2', 'assets/index-*.js', 'assets/PhotoboxTool-*.js'],
-        navigateFallbackDenylist: [/^\/downloads\//, /^\/templates\//, /^\/(?:third-party-licenses|fonts\/(?:smart-mailing|instrument-sans)\/OFL)\.txt$/, /^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
+        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'fonts/{instrument-sans,fredoka}/*.woff2', 'assets/index-*.js', 'assets/PhotoboxTool-*.js'],
+        navigateFallbackDenylist: [/^\/downloads\//, /^\/templates\//, /^\/(?:third-party-licenses|fonts\/(?:smart-mailing|instrument-sans|fredoka)\/OFL)\.txt$/, /^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
         runtimeCaching: [
           {
             urlPattern: /\/fonts\/smart-mailing\/NotoSans-Regular\.ttf$|\/assets\/(?:smart-mailing-(?:import|pdf)\.worker-[^/]+\.js|pdf\.worker\.min-[^/]+\.mjs)$/,

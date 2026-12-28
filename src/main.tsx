@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import './workspace.css';
+import './playful.css';
 import App from './App';
 import { protectStartup } from './utils/recovery';
 import { APP_VERSION } from './app-version';

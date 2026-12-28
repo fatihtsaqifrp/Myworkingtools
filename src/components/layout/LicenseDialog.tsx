@@ -35,6 +35,7 @@ export function LicenseDialog() {
         <p>{id ? 'Pustaka, font, dan aset pihak ketiga mengikuti lisensi masing-masing.' : 'Third-party libraries, fonts and assets retain their own licenses.'}</p>
         <ul className="list-inside list-disc space-y-1 text-xs">
           <li><a className={linkStyle} href={source + '/THIRD_PARTY.md'} target="_blank" rel="noopener noreferrer">FFmpeg · GPL-2.0-or-later ↗</a></li>
+          <li><a className={linkStyle} href="/fonts/fredoka/OFL.txt" target="_blank" rel="noopener noreferrer">Fredoka · SIL OFL 1.1 ↗</a></li>
           <li><a className={linkStyle} href="/fonts/instrument-sans/OFL.txt" target="_blank" rel="noopener noreferrer">Instrument Sans · SIL OFL 1.1 ↗</a></li>
           <li><a className={linkStyle} href="/fonts/smart-mailing/OFL.txt" target="_blank" rel="noopener noreferrer">Noto Sans · SIL OFL 1.1 ↗</a></li>
           {import.meta.env.PROD && <li><a className={linkStyle} href="/third-party-licenses.txt" target="_blank" rel="noopener noreferrer">{id ? 'Lisensi pustaka dalam bundel web' : 'Web bundle licenses'} ↗</a></li>}

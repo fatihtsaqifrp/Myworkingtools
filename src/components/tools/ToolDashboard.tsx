@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
-import SeasonalAsciiBackdrop, { ChristmasHeroBackdrop } from '../layout/SeasonalAsciiBackdrop';
+import { FolderBuddy } from '../layout/FolderBuddy';
+import SeasonalAsciiBackdrop, { BackdropPlaybackButton, ChristmasHeroBackdrop } from '../layout/SeasonalAsciiBackdrop';
 import { themeQuotes } from '../../data/theme-quotes';
 import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -353,6 +354,8 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         <button type="button" key={id} id={`quick-${id}`} onClick={() => rememberTool(id)}><Icon size={15}/>{label}</button>)}
     </div>
   );
+  const [motionPaused, setMotionPaused] = useState(false);
+  const buddy = <FolderBuddy searching={!!query} empty={!!query && !visibleTools.length} winter={seasonalTheme === 'christmas'} />;
   const searchField = (
     <div className="directory-search">
       <Search size={20} aria-hidden="true" />
@@ -388,6 +391,8 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           <h1>{en ? 'What do you need' : 'Mau kerjakan'} <span>{en ? 'today?' : 'apa hari ini?'}</span></h1>
           {searchField}
           {quickActions}
+          {buddy}
+          <BackdropPlaybackButton paused={motionPaused} onToggle={() => setMotionPaused(value => !value)} />
         </header>
       ) : (
       <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 dashboard-hero-${seasonalTheme} dashboard-hero-seasonal`}>
@@ -423,6 +428,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
             )}
           </figure>
         </div>
+        {seasonalTheme !== 'mothers-day' && buddy}
         {seasonalTheme === 'christmas' && <ChristmasHeroBackdrop />}
       </header>
       )}
@@ -451,7 +457,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         </section>}
         {!query && !activeGroup && suggestedTools.length > 0 && <section className="mb-6 rounded-2xl border border-blue-100 bg-blue-50/50 p-4"><h2 className="font-semibold text-slate-900">{language === 'en' ? 'For your profession' : 'Untuk profesimu'}</h2><div className="mt-3 flex flex-wrap gap-2">{suggestedTools.slice(0, 8).map((tool) => <button key={tool.id} type="button" onClick={() => rememberTool(tool.id)} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-blue-300">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</button>)}</div><p className="mt-2 text-xs text-slate-500">{language === 'en' ? 'All other tools remain available in their categories.' : 'Semua alat lain tetap tersedia di kategorinya.'}</p></section>}
           {visibleTools.length > 0 ? (
-            <div className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
+            <div key={activeGroup ?? "all"} className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
               {visibleTools.map((tool, index) => {
                 const isChristmas = seasonalTheme === 'christmas';
                 const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
@@ -463,7 +469,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
                   id={`open-${tool.id}`}
                   aria-labelledby={`tool-title-${tool.id}`}
                   aria-describedby={`tool-description-${tool.id}`}
-                  className={`tool-card group relative isolate h-full min-h-32 w-full rounded-2xl border p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible border-[#E8DEC8] bg-gradient-to-b from-white to-[#FDFBF7] pt-7 hover:-translate-y-1 hover:border-[#8B1E24]/40 hover:shadow-[0_12px_28px_-8px_rgba(139,30,36,0.12)]' : 'overflow-hidden border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'} ${isChristmas ? 'christmas-frost-card' : seasonalTheme !== 'default' ? `seasonal-module-card seasonal-module-card-${seasonalTheme}` : ''}`}
+                  className={`tool-card group relative isolate h-full w-full border text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible' : 'overflow-hidden'}`}
                 >
                   {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
                   {isChristmas && !compact && <ChristmasCardDecor category={tool.group} index={index} />}
