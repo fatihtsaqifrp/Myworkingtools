@@ -27,7 +27,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const art = page.locator('.dashboard-hero .mothers-day-art');
   await art.evaluate(image => image.decode());
-  assert.equal(await page.locator('.jasmine-card').count(), await page.locator('.tool-card').count());
+  assert.equal(await page.locator('.jasmine-card').count(), await page.locator('.category-tile').count());
   const conversion = page.getByRole('button', { name: 'Konversi', exact: true });
   for (let i = 0; i < 3; i++) await conversion.click();
   const dialog = page.getByRole('dialog');
@@ -53,7 +53,7 @@ try {
     assert.ok(await art.isVisible());
     assert.equal(await petals.count(), width <= 640 ? 16 : 34);
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-    const heights = await page.locator('.tool-card').evaluateAll(cards => cards.map(card => card.offsetHeight));
+    const heights = await page.locator('.category-tile').evaluateAll(cards => cards.map(card => card.offsetHeight));
     assert.equal(new Set(heights).size, 1);
   }
   await page.clock.fastForward(4 * 86400000);

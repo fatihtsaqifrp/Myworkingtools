@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search, ChevronDown, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
+  Search, ArrowLeft, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
 } from 'lucide-react';
+import { CategoryArt, type Category } from './CategoryArt';
 import type { ToolId } from '../../types';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 import { FolderBuddy } from '../layout/FolderBuddy';
@@ -17,7 +18,7 @@ interface ToolItem {
   id: ToolId;
   title: string;
   description: string;
-  group: string;
+  group: Category;
 }
 
 interface ToolDashboardProps {
@@ -98,8 +99,11 @@ const TOOLS: ToolItem[] = [
   { id: 'split-bill', title: 'Bagi Tagihan', description: 'Bagi bon per item, hitung pajak dan tip, lalu bagikan rincian tiap orang.', group: 'Keuangan' },
 ];
 
-const GROUPS = [...new Set(TOOLS.map(tool => tool.group))];
-const PICKS: ToolId[] = ['merge', 'image-optimizer', 'compress', 'code-generator', 'calculator', 'quick-notes'];
+const GROUPS: Category[] = [
+  'Gambar', 'PDF', 'Dokumen', 'Office Suite', 'Media',
+  'Lainnya', 'Engineering', 'Kesehatan', 'Keuangan', 'Pendidikan',
+];
+const categories = GROUPS.map(name => ({ name, tools: TOOLS.filter(tool => tool.group === name) }));
 const toolsById = new Map<string, ToolItem>(TOOLS.map(tool => [tool.id, tool]));
 
 function toolsFor(ids: string[]) {
@@ -224,19 +228,27 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   const filteredTools = useMemo(() => {
     if (!query) return TOOLS;
     const searchTerm = query.replace(/itenerary|itenerari/g, 'itinerary');
+    const words = searchTerm.split(/\s+/);
     return TOOLS.filter((tool) => {
       const english = toolCatalogEN[tool.id];
       const groupEnglish = groupCatalogEN[tool.group];
-      return `${tool.title} ${tool.description} ${tool.group} ${english?.title ?? ''} ${english?.description ?? ''} ${groupEnglish?.name ?? ''}`.toLocaleLowerCase(language === 'id' ? 'id' : 'en').includes(searchTerm);
+      const text = `${tool.title} ${tool.description} ${tool.group} ${english.title} ${english.description} ${groupEnglish.name}`.toLowerCase();
+      return words.every(word => text.includes(word));
     });
-  }, [query, language]);
-  const suggested = profession ? TOOLS.filter(tool => toolMatchesProfession(tool, profession)) : [];
-  const picks = [...new Set([...suggested, ...toolsFor(PICKS)])].slice(0, PICKS.length);
-  const visibleTools = query || activeGroup === 'all' ? filteredTools
-    : !activeGroup ? picks
+  }, [query]);
+  const home = !query && !activeGroup;
+  const categoryName = (name: Category) => en ? groupCatalogEN[name].name : name;
+  const selected = categories.find(category => category.name === activeGroup);
+  const visibleTools = query ? filteredTools
     : activeGroup === 'recent' ? toolsFor(recent)
     : activeGroup === 'favorites' ? toolsFor(favorites)
-    : TOOLS.filter(tool => tool.group === activeGroup);
+    : selected?.tools ?? TOOLS;
+  const toolSections = !query && activeGroup === 'all'
+    ? categories.map(group => ({ heading: categoryName(group.name), tools: group.tools }))
+    : [{ heading: '', tools: visibleTools }];
+  const orderedCategories = profession
+    ? [...categories].sort((a, b) => Number(toolMatchesProfession(b.tools[0], profession)) - Number(toolMatchesProfession(a.tools[0], profession)))
+    : categories;
   const paletteResults = useMemo(() => TOOLS.map((tool) => {
     const english = toolCatalogEN[tool.id];
     const score = rankToolMatch(`${tool.title} ${english?.title ?? ''}`, `${tool.description} ${english?.description ?? ''}`, `${tool.group} ${groupCatalogEN[tool.group]?.name ?? ''}`, paletteQuery);
@@ -277,20 +289,23 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const views = [
-    { id: '', label: en ? 'For you' : 'Pilihan' },
-    { id: 'favorites', label: t.favorites },
-    { id: 'recent', label: en ? 'Recent' : 'Terakhir' },
-  ];
-  const allLabel = en ? 'All tools' : 'Semua alat';
-  const categories = GROUPS.map(name => ({ id: name, label: en ? groupCatalogEN[name]?.name ?? name : name }));
-  const selectedCategory = categories.find(group => group.id === activeGroup);
-  const categoryLabel = !query && activeGroup === 'all' ? allLabel
-    : (!query && selectedCategory?.label) || (en ? 'Categories' : 'Kategori');
+  const categoryLabel = en ? 'Categories' : 'Kategori';
+  const recentLabel = en ? 'Recent' : 'Terakhir';
+  const heading = query ? (en ? 'Search results' : 'Hasil pencarian')
+    : selected ? categoryName(selected.name)
+    : activeGroup === 'favorites' ? t.favorites
+    : activeGroup === 'recent' ? recentLabel
+    : en ? 'All tools' : 'Semua alat';
   function filterBy(id: string | null) {
     setSearch('');
+    setSettingsOpen(false);
     onActiveGroupChange(id);
-    window.scrollTo(0, 0);
+    const target = id ? 'directory-back' : 'category-' + activeGroup;
+    requestAnimationFrame(() => {
+      const control = document.getElementById(target) ?? document.getElementById('category-heading');
+      control?.focus({ preventScroll: true });
+      control?.scrollIntoView({ block: 'nearest' });
+    });
   }
   useEffect(() => {
     if (paletteOpen) document.getElementById(`palette-${paletteResults[paletteIndex]?.id}`)?.scrollIntoView({ block: 'nearest' });
@@ -332,28 +347,26 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         </header>
       )}
       <div className="directory-toolbar">
-        {query ? (
-          <h2 role="status">{en ? 'Search results' : 'Hasil pencarian'} ({visibleTools.length})</h2>
+        {home ? (
+          <>
+            <h2 id="category-heading" tabIndex={-1}>{t.categories}</h2>
+            <nav aria-label={en ? 'Your tools' : 'Alat kamu'}>
+              <button id="category-favorites" type="button" onClick={() => filterBy('favorites')}>
+                <Star size={16} aria-hidden="true"/>{t.favorites}
+              </button>
+              <button id="category-recent" type="button" onClick={() => filterBy('recent')}>
+                <Clock3 size={16} aria-hidden="true"/>{recentLabel}
+              </button>
+            </nav>
+          </>
         ) : (
-          <nav aria-label={en ? 'Tool views' : 'Daftar alat'}>
-            {views.map(({ id, label }) => (
-              <button type="button" key={id} aria-pressed={(activeGroup ?? '') === id}
-                onClick={() => filterBy(id || null)}>{label}</button>
-            ))}
-          </nav>
+          <>
+            <button type="button" id="directory-back" onClick={() => filterBy(null)}>
+              <ArrowLeft size={17} aria-hidden="true"/>{categoryLabel}
+            </button>
+            <h2 role="status">{heading} <small>({visibleTools.length})</small></h2>
+          </>
         )}
-        <label className="directory-filter">
-          <span aria-hidden="true">{categoryLabel}</span>
-          <select aria-label={t.categories} value={query ? 'search' : activeGroup ?? ''} onChange={event => filterBy(event.target.value || null)}>
-            {query && <option value="search" disabled>{en ? 'Results' : 'Hasil'} ({visibleTools.length})</option>}
-            {views.map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
-            <option value="all">{allLabel} ({TOOLS.length})</option>
-            <optgroup label={en ? 'Categories' : 'Kategori'}>
-              {categories.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
-            </optgroup>
-          </select>
-          <ChevronDown size={16} aria-hidden="true"/>
-        </label>
         <button type="button" aria-label={en ? 'Display settings' : 'Atur tampilan'} aria-expanded={settingsOpen}
           aria-controls="directory-settings" onClick={() => setSettingsOpen(!settingsOpen)}>
           <SlidersHorizontal size={18}/>
@@ -369,37 +382,52 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           {PROFESSION_OPTIONS.map((option) => <option key={option} value={option}>{({ teacher: language === 'en' ? 'Teacher / lecturer' : 'Guru / dosen', student: language === 'en' ? 'Student' : 'Mahasiswa', health: language === 'en' ? 'Healthcare worker' : 'Tenaga kesehatan', 'business-it': language === 'en' ? 'Business / IT analyst' : 'Analis bisnis / IT', 'admin-hr': language === 'en' ? 'Administration / HR' : 'Administrasi / HR', 'finance-sme': language === 'en' ? 'Finance / small business' : 'Keuangan / UMKM', creator: language === 'en' ? 'Creator' : 'Kreator', engineer: language === 'en' ? 'Technician / engineer' : 'Teknisi / engineer', other: language === 'en' ? 'Other' : 'Lainnya' } as Record<string, string>)[option]}</option>)}
         </select></label>
         {profession && <button type="button" onClick={() => { setProfession(''); localStorage.removeItem('fwt.profession.v1'); }} className="rounded-lg px-3 py-2 text-sm text-slate-600 underline">{language === 'en' ? 'Clear selection' : 'Hapus pilihan'}</button>}</div>
-        <p>{en ? 'Your profession changes the six suggestions in For you.' : 'Profesi menyesuaikan enam alat di tab Pilihan.'}</p>
+        <p>{en ? 'Categories for your profession appear first.' : 'Kategori yang sesuai profesimu tampil lebih dulu.'}</p>
       </section>}
-      {visibleTools.length > 0 ? (
-        <div key={activeGroup ?? 'picks'} className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
-          {visibleTools.map((tool) => {
-            const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
-            return (
-              <div key={tool.id} data-group={tool.group} className="relative h-full">
-                <button
-                  type="button"
-                  onClick={() => rememberTool(tool.id)}
-                  id={`open-${tool.id}`}
-                  aria-labelledby={`tool-title-${tool.id}`}
-                  aria-describedby={`tool-description-${tool.id}`}
-                  className="tool-card relative h-full w-full text-left"
-                >
-                  {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
-                  <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />
-                  <span id={`tool-title-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
-                  <span id={`tool-description-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
-                </button>
-                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="favorite-toggle"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
-              </div>
-            );
-          })}
+      {home ? (
+        <div className={compact ? 'category-grid compact' : 'category-grid'}>
+          {orderedCategories.map(({ name, tools }) => (
+            <button type="button" className="category-tile" key={name} id={`category-${name}`}
+              data-group={name} onClick={() => filterBy(name)}>
+              {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
+              <CategoryArt category={name}/>
+              <strong>{categoryName(name)}</strong>
+              <span>{tools.length} {en ? (tools.length === 1 ? 'tool' : 'tools') : 'alat'}</span>
+            </button>
+          ))}
         </div>
-      ) : (
+      ) : visibleTools.length > 0 ? toolSections.map(({ heading, tools }) => (
+        <section className="tool-section" key={heading || activeGroup || 'results'}>
+          {heading && <h3>{heading}</h3>}
+          <div className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
+            {tools.map((tool) => {
+              const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
+              return (
+                <div key={tool.id} data-group={tool.group} className="relative h-full">
+                  <button
+                    type="button"
+                    onClick={() => rememberTool(tool.id)}
+                    id={`open-${tool.id}`}
+                    aria-labelledby={`tool-title-${tool.id}`}
+                    aria-describedby={`tool-description-${tool.id}`}
+                    className="tool-card relative h-full w-full text-left"
+                  >
+                    {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
+                    <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />
+                    <span id={`tool-title-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
+                    <span id={`tool-description-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
+                  </button>
+                  <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="favorite-toggle"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )) : (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{!query && activeGroup === 'favorites' ? t.favoriteEmpty : !query && activeGroup === 'recent' ? (en ? 'Tools you open will appear here.' : 'Alat yang kamu buka akan muncul di sini.') : t.notFound}</p>
       )}
-      {!query && activeGroup !== 'all' && (
-        <button className="browse-all" type="button" onClick={() => filterBy('all')}>
+      {home && (
+        <button id="category-all" className="browse-all" type="button" onClick={() => filterBy('all')}>
           {en ? `Browse all ${TOOLS.length} tools` : `Lihat semua ${TOOLS.length} alat`}
         </button>
       )}

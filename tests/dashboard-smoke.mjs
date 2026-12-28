@@ -11,14 +11,35 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('.directory-banner').waitFor();
   const cards = page.locator('.tool-card');
-  assert.equal(await cards.count(), 6);
+  const folders = page.locator('.category-tile');
+  const back = page.locator('#directory-back');
+  const groups = await folders.evaluateAll(nodes => nodes.map(node => node.dataset.group));
+  assert.deepEqual(groups, ['Gambar', 'PDF', 'Dokumen', 'Office Suite', 'Media',
+    'Lainnya', 'Engineering', 'Kesehatan', 'Keuangan', 'Pendidikan']);
+  assert.equal(await cards.count(), 0);
   assert.equal(await page.locator('#directory-settings').count(), 0);
+  const ids = [];
+  for (const group of groups) {
+    const folder = page.locator(`.category-tile[data-group="${group}"]`);
+    const total = parseInt(await folder.locator('span').innerText(), 10);
+    await folder.click();
+    assert.ok(total > 0);
+    assert.equal(await cards.count(), total);
+    assert.equal(await page.locator(`.tool-list [data-group="${group}"]`).count(), total);
+    ids.push(...await cards.evaluateAll(nodes => nodes.map(node => node.id)));
+    await back.click();
+    await page.waitForFunction(name => document.activeElement?.dataset.group === name, group);
+  }
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok((await page.locator('.browse-all').innerText()).includes(String(ids.length)));
   await page.locator('.browse-all').click();
-  const count = await cards.count();
-  assert.ok(count > 6);
-  const filter = page.locator('.directory-toolbar select');
-  await filter.selectOption('PDF');
-  assert.ok(await cards.count() < count);
+  assert.deepEqual(await page.locator('.tool-section h3').allTextContents(), groups);
+  assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(node => node.id)), ids);
+  await back.click();
+  await page.locator('#category-PDF').click();
+  await page.locator('#open-merge').click();
+  await page.locator('.upload-zone').waitFor();
+  await page.locator('.tool-back').click();
   assert.equal(await cards.count(), await page.locator('[data-group="PDF"]').count());
   await page.locator('#open-merge + button').click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
@@ -27,6 +48,8 @@ try {
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await settings.click();
   const search = page.getByRole('searchbox');
+  await search.fill('PDF gabung');
+  assert.ok(await page.locator('#open-merge').isVisible());
   await search.fill('Gabungkan PDF');
   await page.keyboard.press('Control+k');
   await page.getByRole('dialog').getByRole('combobox').fill('calculator');
@@ -40,15 +63,14 @@ try {
   assert.equal(await page.locator('#open-merge').evaluate(el => document.activeElement === el), true);
   await page.locator('.theme-toggle').click();
   await page.setViewportSize({ width: 320, height: 720 });
+  await back.click();
   for (const value of ['favorites', 'recent']) {
-    await filter.selectOption(value);
+    await page.locator(`#category-${value}`).click();
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute('id'), 'open-merge');
+    await back.click();
   }
-  await filter.selectOption('all');
-  assert.equal(await cards.count(), count);
-  await filter.selectOption('');
-  assert.equal(await cards.count(), 6);
+  assert.equal(await folders.count(), groups.length);
   await settings.click();
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
   await settings.click();
