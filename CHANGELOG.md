@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-28
 
+- 2026-12-28 · `ac130b7` · `v1.0.59.2` — feat(itinerary): add trip preparation, category budgets and actual cost forecasts
 - 2026-12-28 · `1a73b63` · `v1.0.59.0` — feat(itinerary): plan daily routes, flag overlaps and track trip budgets
 
 ## 2026-12-27
