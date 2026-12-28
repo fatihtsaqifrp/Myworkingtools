@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-28
 
+- 2026-12-28 · `8b24e55` · `v2.0.0.6` — feat(ui): restore category-first navigation with illustrated folders and flexible search
 - 2026-12-28 · `70d0246` · `v2.0.0.4` — feat(ui): simplify the dashboard around search and six suggested tools
 - 2026-12-28 · `7492486` · `v2.0.0.2` — feat(ui): add a playful animated folder, sticker cards and responsive motion
 - 2026-12-28 · `8cad68d` · `v2.0.0.0` — feat(ui): redesign the tool directory and shared workspaces for desktop and mobile
