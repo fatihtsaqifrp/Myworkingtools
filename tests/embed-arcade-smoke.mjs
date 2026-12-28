@@ -60,9 +60,11 @@ try {
   });
 
   await page.addInitScript(() => { window.gameDocumentId = Math.random(); });
-  const dashboard = await page.goto(base);
+  const dashboard = await page.goto(base, { waitUntil: 'networkidle' });
   assert.equal(dashboard.headers()['cross-origin-embedder-policy'], 'require-corp');
   await page.evaluate(() => localStorage.setItem('fwt.favorites.v1', JSON.stringify(['embed-arcade', 'multiplayer-games'])));
+  // Let the first install finish before navigating under service worker control.
+  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
   await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.getByRole('searchbox').fill('games');

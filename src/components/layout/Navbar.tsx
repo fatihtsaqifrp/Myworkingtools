@@ -1,5 +1,5 @@
 import { SupportLinks } from './SupportLinks';
-import { Moon, Sun } from 'lucide-react';
+import { Files, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
 import { getToolFileFormat } from '../../utils/file-format';
@@ -48,27 +48,16 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
   return (
     <header className={`seasonal-navbar seasonal-navbar-${seasonalTheme} ${seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'newyear' ? 'seasonal-navbar-special' : ''}`}>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-2 px-3 py-2 sm:justify-between sm:px-6 lg:py-3">
-        {/* Brand with Courier Monospace Typography */}
         <button
           type="button"
           onClick={() => onSelectTool(null)}
           aria-label={language === 'id' ? 'fatihworkingtools - kembali ke semua alat' : 'fatihworkingtools - back to all tools'}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
-          {seasonalTheme === 'default' ? <div className="flex items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 shadow-2xs transition hover:border-gray-400">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 text-blue-600" fill="none">
-              <path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="m8 18 2 2 5-5" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span
-              className="text-sm font-bold tracking-tight text-gray-900"
-              style={{ fontFamily: "'Courier New', Courier, monospace" }}
-            >
-              <span className="text-blue-600">fatih</span><span className="text-gray-900">working</span><span className="text-red-600">tools</span>
-              <span className="text-red-600 animate-pulse">_</span>
-            </span>
-          </div> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
+          {seasonalTheme === 'default' ? <span className="wordmark">
+            <Files size={32} aria-hidden="true" />
+            <span>fatih<span>working</span>tools</span>
+          </span> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
             <span className="seasonal-event-brand-mark seasonal-event-brand-mark-document" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m8 18 2 2 5-5" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
             <span className="seasonal-event-brand-copy"><strong className="seasonal-event-wordmark"><span>fatih</span>working<span>tools</span><i>_</i></strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span>
           </span>}
@@ -77,47 +66,17 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>
               {getToolFileFormat(activeTool).label}
             </span>
-          ) : seasonalTheme === 'default' ? (
-            <div className="home-format-cloud" aria-label="Format file: PDF, XLSX, PNG, DOCX, dan MP3">
-              <span className="home-format-file home-format-file-pdf">
-                <svg aria-hidden="true" viewBox="0 0 30 34" className="h-8 w-7" fill="none">
-                  <path d="M5 1.5h13l8 8v22a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-29a1 1 0 0 1 1-1Z" fill="white" stroke="#dc2626" strokeWidth="1.8" />
-                  <path d="M18 1.5v8h8" stroke="#dc2626" strokeWidth="1.8" strokeLinejoin="round" />
-                  <rect x="2" y="16" width="26" height="12" rx="3" fill="#dc2626" />
-                  <text x="15" y="24.5" textAnchor="middle" fill="white" fontSize="6.8" fontWeight="800" fontFamily="ui-monospace, monospace">PDF</text>
-                </svg>
-                <span className="home-format-sparkle" aria-hidden="true">✦</span>
-              </span>
-              <span className="home-format-mini home-format-mini-xlsx">XLSX</span>
-              <span className="home-format-mini home-format-mini-png">PNG</span>
-              <span className="home-format-mini home-format-mini-docx">DOCX</span>
-              <span className="home-format-mini home-format-mini-mp3">MP3</span>
-            </div>
           ) : null}
         </button>
 
         <SupportLinks />
         {/* Right Navigation */}
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100">{language === 'id' ? 'ID' : 'EN'}</button>
-          {activeTool ? (
-            <>
-              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="text-xs font-mono font-semibold text-blue-600 hover:underline" style={{ fontFamily: "'Courier New', Courier, monospace" }}>{t.about}</a>
-              <button
-                onClick={() => onSelectTool(null)}
-                className="text-xs font-mono font-semibold text-blue-600 hover:underline"
-                style={{ fontFamily: "'Courier New', Courier, monospace" }}
-              >
-                {t.navMenu}
-              </button>
-            </>
-          ) : (
-            <span className="inline text-[10px] font-mono text-gray-400 sm:text-xs">
-              <span className="hidden sm:inline">{language === 'id' ? 'Gabung · Pisah · Kompres · ' : 'Merge · Split · Compress · '}</span><button type="button" onClick={handleKonversiClick} className="cursor-text hover:text-gray-600" title={t.conversion}>{t.conversion}</button>
-              <span aria-hidden="true"> · </span>
-              <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-gray-600">{t.about}</a>
-            </span>
-          )}
+        <div className="nav-actions">
+          {activeTool
+            ? <button type="button" onClick={() => onSelectTool(null)}>{t.navMenu}</button>
+            : <button type="button" onClick={handleKonversiClick} title={t.conversion}>{t.conversion}</button>}
+          <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer">{t.about}</a>
+          <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}>{language === 'id' ? 'ID' : 'EN'}</button>
           <button
             type="button"
             onClick={onToggleDarkMode}

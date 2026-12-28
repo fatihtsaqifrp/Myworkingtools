@@ -1,5 +1,5 @@
 import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -126,6 +126,19 @@ function AppContent() {
     if (params.get('miniGames') === 'local') return 'games';
     return arcadePage ? 'embed-arcade' : null;
   });
+  const [search, setSearch] = useState('');
+  const [compact, setCompact] = useState(false);
+  const dashboardPosition = useRef({ y: 0, id: '' });
+  useLayoutEffect(() => {
+    if (activeTool) {
+      window.scrollTo(0, 0);
+      document.querySelector<HTMLElement>('.tool-back')?.focus({ preventScroll: true });
+    } else {
+      const { y, id } = dashboardPosition.current;
+      window.scrollTo(0, y);
+      if (id) document.getElementById(id)?.focus({ preventScroll: true });
+    }
+  }, [activeTool]);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
@@ -202,6 +215,12 @@ function AppContent() {
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   function selectTool(tool: ToolId | null) {
+    if (!activeTool && tool) {
+      const trigger = document.activeElement;
+      const id = trigger?.classList.contains('tool-card') ? 'open-' + tool
+        : trigger?.id === 'quick-' + tool ? trigger.id : 'directory-query';
+      dashboardPosition.current = { y: window.scrollY, id };
+    }
     // The game hub has a document policy that permits the two approved embed providers.
     if (!arcadePage && (tool === 'embed-arcade' || (tool === 'games' && !isGameTool(activeTool) && navigator.onLine))) {
       location.assign(tool === 'games' ? WEB_ARCADE_PATH + '?miniGames=local' : WEB_ARCADE_PATH);
@@ -232,14 +251,14 @@ function AppContent() {
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
-      <div aria-hidden="true" className="app-background-icons">
+      {seasonalTheme !== 'default' && <div aria-hidden="true" className="app-background-icons">
         <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
         <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />
         <Minimize2 className="background-tool-icon background-icon-three absolute right-[9%] top-[36%] h-7 w-7 text-emerald-500" />
         <ShieldCheck className="background-tool-icon background-icon-four absolute bottom-[8%] left-[42%] h-7 w-7 text-cyan-600" />
         <FileImage className="background-tool-icon background-icon-five absolute bottom-[13%] right-[31%] h-6 w-6 text-orange-500" />
         <Files className="background-tool-icon background-icon-six absolute right-[16%] top-[72%] h-7 w-7 text-blue-500" />
-      </div>
+      </div>}
       {seasonalTheme === 'christmas' && <div aria-hidden="true" className="christmas-background-sparkles">
         {christmasGlints.map((glint, index) => <span
           key={index}
@@ -260,13 +279,13 @@ function AppContent() {
       {/* Main Content Area */}
         <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
         {activeTool ? (
-          <div className="space-y-4">
+          <div className="tool-workspace space-y-4">
             {/* Back Button */}
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => selectTool(null)}
-                className="text-xs font-medium text-blue-600 hover:underline"
+                className="tool-back text-xs font-medium text-blue-600 hover:underline"
               >
                 {t.backToTools}
               </button>
@@ -276,8 +295,8 @@ function AppContent() {
               <GameMenu active={activeTool} onSelect={selectTool} />}
 
             {/* Active Tool View */}
-            <Suspense fallback={<div className="rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
-              <div className="mt-2">
+            <Suspense fallback={<div className="tool-loading rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
+              <div className="tool-content mt-2">
               {activeTool === 'merge' && <MergeTool />}
               {activeTool === 'split' && <SplitTool />}
               {activeTool === 'organize' && <OrganizeTool />}
@@ -337,7 +356,7 @@ function AppContent() {
             </Suspense>
           </div>
         ) : (
-          <ToolDashboard onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
+          <ToolDashboard search={search} setSearch={setSearch} compact={compact} onCompactChange={setCompact} onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
         )}
       </main>
 

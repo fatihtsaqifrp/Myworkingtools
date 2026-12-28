@@ -1,3 +1,4 @@
+import { CloudUpload } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -199,6 +200,7 @@ export function DropZone({
         />
       )}
 
+      <CloudUpload className="upload-symbol" size={48} aria-hidden="true" />
       <div>
         <p className="text-sm font-semibold text-gray-800">
           {isScanning ? t.scanning : isDragging ? (language === 'id' ? 'Lepaskan file di sini' : 'Drop files here') : title === 'Seret & lepas file PDF di sini' && language === 'en' ? 'Drag and drop PDF files here' : title}
