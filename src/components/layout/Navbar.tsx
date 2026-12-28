@@ -1,4 +1,3 @@
-import { SupportLinks } from './SupportLinks';
 import { Files, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
@@ -69,13 +68,11 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
           ) : null}
         </button>
 
-        <SupportLinks />
         {/* Right Navigation */}
         <div className="nav-actions">
           {activeTool
             ? <button type="button" onClick={() => onSelectTool(null)}>{t.navMenu}</button>
             : <button type="button" onClick={handleKonversiClick} title={t.conversion}>{t.conversion}</button>}
-          <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer">{t.about}</a>
           <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}>{language === 'id' ? 'ID' : 'EN'}</button>
           <button
             type="button"

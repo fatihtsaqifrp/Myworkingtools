@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
+  Search, ChevronDown, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
@@ -13,20 +13,6 @@ import { themeQuotes } from '../../data/theme-quotes';
 import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { groupCatalogEN, toolCatalogEN } from '../../i18n/catalog.en';
-import {
-  BaubleWatermarkSVG,
-  ChristmasFrameWatermarkSVG,
-  CoinsWatermarkSVG,
-  FilmWatermarkSVG,
-  GearWatermarkSVG,
-  GiftBoxWatermarkSVG,
-  HealthWatermarkSVG,
-  OfficeBookWatermarkSVG,
-  SoftFrostSnowCapSVG,
-  SnowflakeWatermarkSVG,
-  WaxSealDocWatermarkSVG,
-} from '../common/ChristmasCardOrnaments';
-
 interface ToolItem {
   id: ToolId;
   title: string;
@@ -112,18 +98,13 @@ const TOOLS: ToolItem[] = [
   { id: 'split-bill', title: 'Bagi Tagihan', description: 'Bagi bon per item, hitung pajak dan tip, lalu bagikan rincian tiap orang.', group: 'Keuangan' },
 ];
 
-const GROUPS = [
-  { name: 'Gambar', description: 'Kompres, bersihkan, atau ambil teks dari gambar.', icon: Image },
-  { name: 'PDF', description: 'Gabungkan, rapikan, kompres, dan ubah halaman PDF.', icon: Files },
-  { name: 'Dokumen', description: 'Konversi, olah tabel, dan buat dokumen.', icon: PanelsTopLeft },
-  { name: 'Office Suite', description: 'Buat dokumen, spreadsheet, dan presentasi.', icon: PanelsTopLeft },
-  { name: 'Media', description: 'Kompres atau potong audio dan video.', icon: Film },
-  { name: 'Lainnya', description: 'Alat bantu dan permainan ringan.', icon: Sparkles },
-  { name: 'Engineering', description: 'Kumpulan kalkulator dan alat visual yang gampang dicoba.', icon: Wrench },
-  { name: 'Kesehatan', description: 'Kalkulator klinis dan kebidanan untuk tenaga kesehatan.', icon: Shield },
-  { name: 'Keuangan', description: 'Pilih buku pribadi atau perusahaan dengan halaman pencatatan terpisah.', icon: Wallet },
-  { name: 'Pendidikan', description: 'Alat bantu pengajaran, belajar, dan kegiatan kelas.', icon: GraduationCap },
-];
+const GROUPS = [...new Set(TOOLS.map(tool => tool.group))];
+const PICKS: ToolId[] = ['merge', 'image-optimizer', 'compress', 'code-generator', 'calculator', 'quick-notes'];
+const toolsById = new Map<string, ToolItem>(TOOLS.map(tool => [tool.id, tool]));
+
+function toolsFor(ids: string[]) {
+  return ids.map(id => toolsById.get(id)).filter((tool): tool is ToolItem => !!tool);
+}
 
 const seasonalCopy: Record<Exclude<SeasonalTheme, 'default'>, { name: string; eyebrow: string; title: string; accent: string; message: string; stickers: string[] }> = {
   christmas: { name: 'Natal', eyebrow: 'SEASON OF GIVING · WINTER MAGIC', title: 'Selamat Natal,', accent: 'beresin file dengan hangat.', message: 'Semoga setiap dokumen rapi dan setiap momen terasa lebih istimewa.', stickers: [] },
@@ -167,40 +148,6 @@ const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: str
   'mothers-day': { name: 'Mother’s Day', eyebrow: 'DECEMBER 22', title: 'Love in the', accent: 'Little Things', message: 'Mom, it’s my turn to ask. How was your day?' },
   national: { name: 'Indonesia', eyebrow: 'UNITED · SOVEREIGN · INDONESIA', title: 'Red and white in our hearts,', accent: 'proud to be Indonesian.', message: 'Let’s care for our unity and keep creating for our country.' },
 };
-
-function ChristmasCardDecor({ category, index }: { category: string; index: number }) {
-  const Watermark = category === 'Gambar'
-    ? ChristmasFrameWatermarkSVG
-    : category === 'PDF'
-      ? WaxSealDocWatermarkSVG
-      : category === 'Dokumen'
-        ? GiftBoxWatermarkSVG
-        : category === 'Office Suite'
-          ? OfficeBookWatermarkSVG
-          : category === 'Media'
-            ? FilmWatermarkSVG
-            : category === 'Lainnya'
-              ? SnowflakeWatermarkSVG
-              : category === 'Engineering'
-                ? GearWatermarkSVG
-                : category === 'Kesehatan'
-                  ? HealthWatermarkSVG
-                  : category === 'Keuangan'
-                    ? CoinsWatermarkSVG
-                    : BaubleWatermarkSVG;
-
-  return (
-    <>
-      <span className="pointer-events-none absolute -top-2.5 inset-x-0 z-10">
-        <SoftFrostSnowCapSVG flip={index % 2 === 1} />
-      </span>
-      <span className="christmas-card-watermark pointer-events-none absolute bottom-1 right-1 z-0">
-        <Watermark />
-      </span>
-    </>
-  );
-}
-
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
   'background-remover': Eraser, 'bulk-ocr': ScanText, merge: Combine, split: Scissors,
@@ -268,7 +215,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   const [favorites, setFavorites] = useState<string[]>(() => readDashboardToolIds('fwt.favorites.v1', validToolIds));
   const [recent, setRecent] = useState<string[]>(() => readDashboardToolIds('fwt.recent.v1', validToolIds, 8));
   const [profession, setProfession] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('fwt.profession.v1') ?? 'null'); return PROFESSION_OPTIONS.includes(saved) ? saved : ''; } catch { return ''; } });
-  const [professionSettings, setProfessionSettings] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
   const [paletteIndex, setPaletteIndex] = useState(0);
@@ -283,17 +230,18 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
       return `${tool.title} ${tool.description} ${tool.group} ${english?.title ?? ''} ${english?.description ?? ''} ${groupEnglish?.name ?? ''}`.toLocaleLowerCase(language === 'id' ? 'id' : 'en').includes(searchTerm);
     });
   }, [query, language]);
-  const visibleTools = query || !activeGroup ? filteredTools : activeGroup === 'recent'
-    ? recent.flatMap(id => TOOLS.filter(tool => tool.id === id))
-    : activeGroup === 'favorites'
-    ? filteredTools.filter((tool) => favorites.includes(tool.id))
-    : filteredTools.filter((tool) => tool.group === activeGroup);
+  const suggested = profession ? TOOLS.filter(tool => toolMatchesProfession(tool, profession)) : [];
+  const picks = [...new Set([...suggested, ...toolsFor(PICKS)])].slice(0, PICKS.length);
+  const visibleTools = query || activeGroup === 'all' ? filteredTools
+    : !activeGroup ? picks
+    : activeGroup === 'recent' ? toolsFor(recent)
+    : activeGroup === 'favorites' ? toolsFor(favorites)
+    : TOOLS.filter(tool => tool.group === activeGroup);
   const paletteResults = useMemo(() => TOOLS.map((tool) => {
     const english = toolCatalogEN[tool.id];
     const score = rankToolMatch(`${tool.title} ${english?.title ?? ''}`, `${tool.description} ${english?.description ?? ''}`, `${tool.group} ${groupCatalogEN[tool.group]?.name ?? ''}`, paletteQuery);
     return { tool, score };
   }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score || (recent.indexOf(a.tool.id) < 0 ? Infinity : recent.indexOf(a.tool.id)) - (recent.indexOf(b.tool.id) < 0 ? Infinity : recent.indexOf(b.tool.id))).map((entry) => entry.tool), [paletteQuery, recent]);
-  const suggestedTools = profession ? TOOLS.filter((tool) => toolMatchesProfession(tool, profession)) : [];
   const rememberTool = (id: ToolId) => {
     const next = [id, ...recent.filter((item) => item !== id)].slice(0, 8);
     setRecent(next); localStorage.setItem('fwt.recent.v1', JSON.stringify(next)); onSelectTool(id);
@@ -329,16 +277,16 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const filters = [
-    { id: null, label: en ? 'All tools' : 'Semua alat', icon: LayoutGrid, count: TOOLS.length },
-    { id: 'favorites', label: t.favorites, icon: Star, count: favorites.length },
-    { id: 'recent', label: en ? 'Recently used' : 'Terakhir dipakai', icon: Clock3, count: recent.length },
-    ...GROUPS.map(group => ({
-      id: group.name, icon: group.icon,
-      label: en ? groupCatalogEN[group.name]?.name ?? group.name : group.name,
-      count: TOOLS.filter(tool => tool.group === group.name).length,
-    })),
+  const views = [
+    { id: '', label: en ? 'For you' : 'Pilihan' },
+    { id: 'favorites', label: t.favorites },
+    { id: 'recent', label: en ? 'Recent' : 'Terakhir' },
   ];
+  const allLabel = en ? 'All tools' : 'Semua alat';
+  const categories = GROUPS.map(name => ({ id: name, label: en ? groupCatalogEN[name]?.name ?? name : name }));
+  const selectedCategory = categories.find(group => group.id === activeGroup);
+  const categoryLabel = !query && activeGroup === 'all' ? allLabel
+    : (!query && selectedCategory?.label) || (en ? 'Categories' : 'Kategori');
   function filterBy(id: string | null) {
     setSearch('');
     onActiveGroupChange(id);
@@ -347,13 +295,6 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   useEffect(() => {
     if (paletteOpen) document.getElementById(`palette-${paletteResults[paletteIndex]?.id}`)?.scrollIntoView({ block: 'nearest' });
   }, [paletteIndex, paletteOpen, paletteResults]);
-  const quickActions = !query && (
-    <div className="quick-actions">
-      {([[t.quickCompressPdf, 'compress', Minimize2], [t.quickMergePdf, 'merge', Combine],
-         [t.quickCompressImage, 'image-optimizer', Image]] as const).map(([label, id, Icon]) =>
-        <button type="button" key={id} id={`quick-${id}`} onClick={() => rememberTool(id)}><Icon size={15}/>{label}</button>)}
-    </div>
-  );
   const [motionPaused, setMotionPaused] = useState(false);
   const buddy = <FolderBuddy searching={!!query} empty={!!query && !visibleTools.length} winter={seasonalTheme === 'christmas'} />;
   const searchField = (
@@ -369,125 +310,118 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
 
   return (
     <div className="directory">
-      <aside className="directory-side">
-        <nav aria-label={t.categories}>
-          {filters.map(({ id, label, icon: Icon, count }, i) => (
-            <div key={id ?? 'all'}>
-              {i === 3 && <h2>{en ? 'Categories' : 'Kategori'}</h2>}
-              <button type="button" aria-pressed={!query && activeGroup === id} onClick={() => filterBy(id)}>
-                <Icon size={18} aria-hidden="true" />{label}<span>{count}</span>
-              </button>
-            </div>
-          ))}
-        </nav>
-        {standard && <figure aria-label={t.quoteLabel}>
-          <blockquote>“{en ? quote.en : quote.idText}”</blockquote>
-          <figcaption>{getQuoteSource(quote.source, language)}</figcaption>
-        </figure>}
-      </aside>
-      <div className="min-w-0">
       {standard ? (
         <header className="directory-banner">
           <h1>{en ? 'What do you need' : 'Mau kerjakan'} <span>{en ? 'today?' : 'apa hari ini?'}</span></h1>
           {searchField}
-          {quickActions}
           {buddy}
           <BackdropPlaybackButton paused={motionPaused} onToggle={() => setMotionPaused(value => !value)} />
         </header>
       ) : (
-      <header className={`dashboard-hero relative mb-8 overflow-hidden px-2 py-12 text-center sm:mb-10 sm:py-16 dashboard-hero-${seasonalTheme} dashboard-hero-seasonal`}>
-        {seasonalTheme === 'mothers-day' && (
-          <img className="mothers-day-art" src="/seasonal/mothers-day-hero.webp" alt="" width={1672} height={941} fetchPriority="high" />
-        )}
-        {seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
-        <div className="relative z-10 mx-auto max-w-3xl seasonal-hero-content">
-          <div className={`seasonal-edition-badge seasonal-edition-badge-${seasonalTheme}`}><span aria-hidden="true">✦</span>{en ? `SPECIAL EDITION · ${copyFor(seasonalTheme).name}` : `EDISI KHUSUS · ${seasonalCopy[seasonalTheme].name}`}<span aria-hidden="true">✦</span></div>
-          {seasonalTheme !== 'christmas' && <p className={`seasonal-hero-eyebrow seasonal-hero-eyebrow-${seasonalTheme}`}>{copyFor(seasonalTheme).eyebrow}</p>}
-          <h1 className="seasonal-hero-title mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></h1>
-          <p className="seasonal-hero-copy mx-auto mt-4 max-w-xl text-base leading-7">{copyFor(seasonalTheme).message}</p>
-          {searchField}
-          {quickActions}
-          <figure aria-label={t.quoteLabel} className="theme-quote mx-auto mt-8 max-w-3xl">
-            <span className="theme-quote-mark" aria-hidden="true">“</span>
-            <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
-            <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
-            {seasonalTheme === 'mothers-day' && (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
-                <button type="button" data-quotes-paused={paused} onClick={() => setPaused(value => !value)}>
-                  {language === 'id' ? (paused ? 'Lanjutkan' : 'Jeda') : (paused ? 'Resume' : 'Pause')}
-                </button>
-                <span>{quoteIndex + 1} / {quotes.length}</span>
-                <button type="button" onClick={() => {
-                  const offset = 1 + Math.floor(Math.random() * (quotes.length - 1));
-                  setQuoteIndex(index => (index + offset) % quotes.length);
-                }}>
-                  <Shuffle size={15} aria-hidden="true" />
-                  {language === 'id' ? 'Acak lagi' : 'Shuffle'}
-                </button>
-              </div>
-            )}
-          </figure>
-        </div>
-        {seasonalTheme !== 'mothers-day' && buddy}
-        {seasonalTheme === 'christmas' && <ChristmasHeroBackdrop />}
-      </header>
+        <header className={`dashboard-hero relative overflow-hidden dashboard-hero-${seasonalTheme} dashboard-hero-seasonal`}>
+          {seasonalTheme === 'mothers-day' && (
+            <img className="mothers-day-art" src="/seasonal/mothers-day-hero.webp" alt="" width={1672} height={941} fetchPriority="high" />
+          )}
+          {seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+          <div className="relative z-10 mx-auto max-w-3xl seasonal-hero-content">
+            <h1 className="seasonal-hero-title mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></h1>
+            {searchField}
+          </div>
+          {seasonalTheme !== 'mothers-day' && buddy}
+          {seasonalTheme === 'christmas' && <ChristmasHeroBackdrop />}
+        </header>
       )}
       <div className="directory-toolbar">
-        <h2 aria-live="polite">{query ? (en ? 'Search results' : 'Hasil pencarian') : filters.find(filter => filter.id === activeGroup)?.label} <span>{visibleTools.length}</span></h2>
-        <select aria-label={t.categories} value={query ? 'search' : activeGroup ?? ''} onChange={event => filterBy(event.target.value || null)}>
-          {query && <option value="search" disabled>{en ? 'Results' : 'Hasil'} ({visibleTools.length})</option>}
-          {filters.map(filter => <option key={filter.id ?? 'all'} value={filter.id ?? ''}>{filter.label} ({filter.count})</option>)}
-        </select>
-        <button type="button" aria-expanded={professionSettings} onClick={() => setProfessionSettings(!professionSettings)}>
-          <SlidersHorizontal size={16}/>{en ? 'Profession' : 'Profesi'}
+        {query ? (
+          <h2 role="status">{en ? 'Search results' : 'Hasil pencarian'} ({visibleTools.length})</h2>
+        ) : (
+          <nav aria-label={en ? 'Tool views' : 'Daftar alat'}>
+            {views.map(({ id, label }) => (
+              <button type="button" key={id} aria-pressed={(activeGroup ?? '') === id}
+                onClick={() => filterBy(id || null)}>{label}</button>
+            ))}
+          </nav>
+        )}
+        <label className="directory-filter">
+          <span aria-hidden="true">{categoryLabel}</span>
+          <select aria-label={t.categories} value={query ? 'search' : activeGroup ?? ''} onChange={event => filterBy(event.target.value || null)}>
+            {query && <option value="search" disabled>{en ? 'Results' : 'Hasil'} ({visibleTools.length})</option>}
+            {views.map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
+            <option value="all">{allLabel} ({TOOLS.length})</option>
+            <optgroup label={en ? 'Categories' : 'Kategori'}>
+              {categories.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}
+            </optgroup>
+          </select>
+          <ChevronDown size={16} aria-hidden="true"/>
+        </label>
+        <button type="button" aria-label={en ? 'Display settings' : 'Atur tampilan'} aria-expanded={settingsOpen}
+          aria-controls="directory-settings" onClick={() => setSettingsOpen(!settingsOpen)}>
+          <SlidersHorizontal size={18}/>
         </button>
-        <div className="view-switch">
-          <button type="button" aria-label={en ? 'Grid' : 'Kisi'} aria-pressed={!compact} onClick={() => onCompactChange(false)}><LayoutGrid size={17}/></button>
-          <button type="button" aria-label={en ? 'List' : 'Daftar'} aria-pressed={compact} onClick={() => onCompactChange(true)}><List size={18}/></button>
-        </div>
       </div>
-
-        {professionSettings && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4" aria-label={language === 'en' ? 'Profession settings' : 'Pengaturan profesi'}>
-          <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium text-slate-700">{language === 'en' ? 'Choose a profession for suggestions' : 'Pilih profesi untuk saran alat'}<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 sm:min-w-72" value={profession} onChange={(event) => { const next = event.target.value; setProfession(next); if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next)); else localStorage.removeItem('fwt.profession.v1'); }}>
-            <option value="">{language === 'en' ? 'Choose…' : 'Pilih…'}</option>
-            {PROFESSION_OPTIONS.map((option) => <option key={option} value={option}>{({ teacher: language === 'en' ? 'Teacher / lecturer' : 'Guru / dosen', student: language === 'en' ? 'Student' : 'Mahasiswa', health: language === 'en' ? 'Healthcare worker' : 'Tenaga kesehatan', 'business-it': language === 'en' ? 'Business / IT analyst' : 'Analis bisnis / IT', 'admin-hr': language === 'en' ? 'Administration / HR' : 'Administrasi / HR', 'finance-sme': language === 'en' ? 'Finance / small business' : 'Keuangan / UMKM', creator: language === 'en' ? 'Creator' : 'Kreator', engineer: language === 'en' ? 'Technician / engineer' : 'Teknisi / engineer', other: language === 'en' ? 'Other' : 'Lainnya' } as Record<string, string>)[option]}</option>)}
-          </select></label>
-          {profession && <button type="button" onClick={() => { setProfession(''); localStorage.removeItem('fwt.profession.v1'); }} className="rounded-lg px-3 py-2 text-sm text-slate-600 underline">{language === 'en' ? 'Clear selection' : 'Hapus pilihan'}</button>}</div>
-          <p className="mt-2 text-xs text-slate-500">{language === 'en' ? 'Suggestions only reorder and label tools; no tools are hidden.' : 'Profesi hanya mengurutkan dan memberi label saran; semua alat tetap tersedia.'}</p>
-        </section>}
-        {!query && !activeGroup && suggestedTools.length > 0 && <section className="mb-6 rounded-2xl border border-blue-100 bg-blue-50/50 p-4"><h2 className="font-semibold text-slate-900">{language === 'en' ? 'For your profession' : 'Untuk profesimu'}</h2><div className="mt-3 flex flex-wrap gap-2">{suggestedTools.slice(0, 8).map((tool) => <button key={tool.id} type="button" onClick={() => rememberTool(tool.id)} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-blue-300">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</button>)}</div><p className="mt-2 text-xs text-slate-500">{language === 'en' ? 'All other tools remain available in their categories.' : 'Semua alat lain tetap tersedia di kategorinya.'}</p></section>}
-          {visibleTools.length > 0 ? (
-            <div key={activeGroup ?? "all"} className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
-              {visibleTools.map((tool, index) => {
-                const isChristmas = seasonalTheme === 'christmas';
-                const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
-                return (
-                <div key={tool.id} data-group={tool.group} className="relative h-full">
+      {settingsOpen && <section id="directory-settings" className="directory-settings">
+        <div className="view-switch">
+          <button type="button" aria-pressed={!compact} onClick={() => onCompactChange(false)}><LayoutGrid size={16}/>{en ? 'Grid' : 'Kisi'}</button>
+          <button type="button" aria-pressed={compact} onClick={() => onCompactChange(true)}><List size={16}/>{en ? 'List' : 'Daftar'}</button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium text-slate-700">{language === 'en' ? 'Choose a profession for suggestions' : 'Pilih profesi untuk saran alat'}<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 sm:min-w-72" value={profession} onChange={(event) => { const next = event.target.value; setProfession(next); if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next)); else localStorage.removeItem('fwt.profession.v1'); }}>
+          <option value="">{language === 'en' ? 'Choose…' : 'Pilih…'}</option>
+          {PROFESSION_OPTIONS.map((option) => <option key={option} value={option}>{({ teacher: language === 'en' ? 'Teacher / lecturer' : 'Guru / dosen', student: language === 'en' ? 'Student' : 'Mahasiswa', health: language === 'en' ? 'Healthcare worker' : 'Tenaga kesehatan', 'business-it': language === 'en' ? 'Business / IT analyst' : 'Analis bisnis / IT', 'admin-hr': language === 'en' ? 'Administration / HR' : 'Administrasi / HR', 'finance-sme': language === 'en' ? 'Finance / small business' : 'Keuangan / UMKM', creator: language === 'en' ? 'Creator' : 'Kreator', engineer: language === 'en' ? 'Technician / engineer' : 'Teknisi / engineer', other: language === 'en' ? 'Other' : 'Lainnya' } as Record<string, string>)[option]}</option>)}
+        </select></label>
+        {profession && <button type="button" onClick={() => { setProfession(''); localStorage.removeItem('fwt.profession.v1'); }} className="rounded-lg px-3 py-2 text-sm text-slate-600 underline">{language === 'en' ? 'Clear selection' : 'Hapus pilihan'}</button>}</div>
+        <p>{en ? 'Your profession changes the six suggestions in For you.' : 'Profesi menyesuaikan enam alat di tab Pilihan.'}</p>
+      </section>}
+      {visibleTools.length > 0 ? (
+        <div key={activeGroup ?? 'picks'} className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
+          {visibleTools.map((tool) => {
+            const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
+            return (
+              <div key={tool.id} data-group={tool.group} className="relative h-full">
                 <button
                   type="button"
                   onClick={() => rememberTool(tool.id)}
                   id={`open-${tool.id}`}
                   aria-labelledby={`tool-title-${tool.id}`}
                   aria-describedby={`tool-description-${tool.id}`}
-                  className={`tool-card group relative isolate h-full w-full border text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${isChristmas ? 'overflow-visible' : 'overflow-hidden'}`}
+                  className="tool-card relative h-full w-full text-left"
                 >
                   {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
-                  {isChristmas && !compact && <ChristmasCardDecor category={tool.group} index={index} />}
-                  {seasonalTheme !== 'default' && seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <span className="seasonal-module-sticker" aria-hidden="true">{seasonalCopy[seasonalTheme].stickers[(index + 2) % 6]}</span>}
                   <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />
-                  <span className="tool-group relative z-10 text-xs font-medium text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span>
-                  <span id={`tool-title-${tool.id}`} className={`relative z-10 mt-2 block text-base font-semibold transition-colors ${isChristmas ? 'text-[#1E293B] group-hover:text-[#8B1E24]' : 'text-slate-900 group-hover:text-blue-700'}`}>{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
-                  <span id={`tool-description-${tool.id}`} className="relative z-10 mt-1 block text-sm leading-5 text-slate-600">{language === 'en' ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
+                  <span id={`tool-title-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
+                  <span id={`tool-description-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>
                 </button>
-                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="absolute right-3 top-3 z-20 rounded-full border border-slate-200 bg-white p-2 text-amber-600 shadow-sm hover:bg-amber-50"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
-                </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{!query && activeGroup === 'favorites' ? t.favoriteEmpty : !query && activeGroup === 'recent' ? (en ? 'Tools you open will appear here.' : 'Alat yang kamu buka akan muncul di sini.') : t.notFound}</p>
-          )}
-      </div>
+                <button type="button" aria-label={favorites.includes(tool.id) ? (language === 'en' ? 'Remove from favorites' : 'Hapus dari favorit') : (language === 'en' ? 'Add to favorites' : 'Tambah ke favorit')} aria-describedby={`tool-title-${tool.id}`} aria-pressed={favorites.includes(tool.id)} onClick={() => toggleFavorite(tool.id)} className="favorite-toggle"><Star size={16} fill={favorites.includes(tool.id) ? 'currentColor' : 'none'}/></button>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{!query && activeGroup === 'favorites' ? t.favoriteEmpty : !query && activeGroup === 'recent' ? (en ? 'Tools you open will appear here.' : 'Alat yang kamu buka akan muncul di sini.') : t.notFound}</p>
+      )}
+      {!query && activeGroup !== 'all' && (
+        <button className="browse-all" type="button" onClick={() => filterBy('all')}>
+          {en ? `Browse all ${TOOLS.length} tools` : `Lihat semua ${TOOLS.length} alat`}
+        </button>
+      )}
+      <figure aria-label={t.quoteLabel} className="theme-quote directory-quote">
+        <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
+        <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
+        {seasonalTheme === 'mothers-day' && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
+            <button type="button" data-quotes-paused={paused} onClick={() => setPaused(value => !value)}>
+              {language === 'id' ? (paused ? 'Lanjutkan' : 'Jeda') : (paused ? 'Resume' : 'Pause')}
+            </button>
+            <span>{quoteIndex + 1} / {quotes.length}</span>
+            <button type="button" onClick={() => {
+              const offset = 1 + Math.floor(Math.random() * (quotes.length - 1));
+              setQuoteIndex(index => (index + offset) % quotes.length);
+            }}>
+              <Shuffle size={15} aria-hidden="true" />
+              {language === 'id' ? 'Acak lagi' : 'Shuffle'}
+            </button>
+          </div>
+        )}
+      </figure>
       {paletteOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
           <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>

@@ -11,17 +11,25 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('.directory-banner').waitFor();
   const cards = page.locator('.tool-card');
+  assert.equal(await cards.count(), 6);
+  assert.equal(await page.locator('#directory-settings').count(), 0);
+  await page.locator('.browse-all').click();
   const count = await cards.count();
-  assert.ok(count > 0);
-  await page.locator('.directory-side button').filter({ hasText: /^PDF/ }).click();
+  assert.ok(count > 6);
+  const filter = page.locator('.directory-toolbar select');
+  await filter.selectOption('PDF');
   assert.ok(await cards.count() < count);
+  assert.equal(await cards.count(), await page.locator('[data-group="PDF"]').count());
   await page.locator('#open-merge + button').click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
+  const settings = page.getByRole('button', { name: 'Display settings' });
+  await settings.click();
   await page.getByRole('button', { name: 'List', exact: true }).click();
+  await settings.click();
   const search = page.getByRole('searchbox');
   await search.fill('Gabungkan PDF');
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: '' }).fill('calculator');
+  await page.getByRole('dialog').getByRole('combobox').fill('calculator');
   await page.keyboard.press('Escape');
   assert.equal(await search.inputValue(), 'Gabungkan PDF');
   assert.equal(await search.evaluate(el => document.activeElement === el), true);
@@ -32,15 +40,18 @@ try {
   assert.equal(await page.locator('#open-merge').evaluate(el => document.activeElement === el), true);
   await page.locator('.theme-toggle').click();
   await page.setViewportSize({ width: 320, height: 720 });
-  const filter = page.locator('.directory-toolbar select');
   for (const value of ['favorites', 'recent']) {
     await filter.selectOption(value);
     assert.equal(await cards.count(), 1);
     assert.equal(await cards.first().getAttribute('id'), 'open-merge');
   }
-  await filter.selectOption('');
+  await filter.selectOption('all');
   assert.equal(await cards.count(), count);
+  await filter.selectOption('');
+  assert.equal(await cards.count(), 6);
+  await settings.click();
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
+  await settings.click();
   await page.addStyleTag({ content: 'html {font-size: 32px !important}' });
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await search.fill('zzzzzz-empty');
@@ -49,6 +60,7 @@ try {
   assert.equal(await wave.evaluate(el => el.getAnimations().length), 0);
   assert.equal(await page.locator('.folder-buddy').getAttribute('data-empty'), 'true');
   await search.fill('PDF');
+  assert.ok(await cards.count() > 6);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction(() => document.querySelector('.buddy-wave').getAnimations().some(a => a.playState === 'running'));
   const playback = page.locator('.seasonal-backdrop-playback');

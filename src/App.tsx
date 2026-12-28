@@ -215,10 +215,14 @@ function AppContent() {
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   function selectTool(tool: ToolId | null) {
+    if (!activeTool && !tool) {
+      setSearch('');
+      setDashboardGroup(null);
+      window.scrollTo(0, 0);
+    }
     if (!activeTool && tool) {
       const trigger = document.activeElement;
-      const id = trigger?.classList.contains('tool-card') ? 'open-' + tool
-        : trigger?.id === 'quick-' + tool ? trigger.id : 'directory-query';
+      const id = trigger?.classList.contains('tool-card') ? 'open-' + tool : 'directory-query';
       dashboardPosition.current = { y: window.scrollY, id };
     }
     // The game hub has a document policy that permits the two approved embed providers.
@@ -251,7 +255,7 @@ function AppContent() {
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
-      {seasonalTheme !== 'default' && <div aria-hidden="true" className="app-background-icons">
+      {activeTool && seasonalTheme !== 'default' && <div aria-hidden="true" className="app-background-icons">
         <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
         <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />
         <Minimize2 className="background-tool-icon background-icon-three absolute right-[9%] top-[36%] h-7 w-7 text-emerald-500" />
