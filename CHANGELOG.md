@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-29
 
+- 2026-12-29 · `7170866` · `v2.0.0.30` — fix(dashboard): align display, theme and profession controls across screen sizes
 - 2026-12-29 · `a9c171e` · `v2.0.0.28` — feat: loop hero greetings with staggered words and animated flourishes across themes
 - 2026-12-29 · `9490e9d` · `v2.0.0.26` — feat: refresh tool workspaces, save forecasts against actuals and support offline CPU cutouts
 - 2026-12-29 · `239e8fa` · `v2.0.0.24` — feat: animate the default desk, redesign themed footers and run background removal locally by default
