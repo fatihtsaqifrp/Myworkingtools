@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-29
 
+- 2026-12-29 · `2dc69ee` · `v2.0.0.22` — fix(ui): render brand inline despite stale favicons and offer dashboard updates
 - 2026-12-29 · `dd41fb5` · `v2.0.0.20` — feat(ui): dress Christmas and New Year with animated lights, balloons and winter scenes
 - 2026-12-29 · `078c44c` · `v2.0.0.18` — feat(ui): extend ten holiday scenes across the page and add local theme previews
 - 2026-12-29 · `269ac02` · `v2.0.0.16` — feat(ui): apply the four-part brand mark with seasonal motion and dark palettes
