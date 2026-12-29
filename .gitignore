@@ -36,3 +36,12 @@ smart-mailing-private*.json
 # Local exports can contain personal documents and financial records
 fatihworkingtools-site-backup*.json
 cadangan-keuangan*.json
+
+# Generated test reports and build state
+/test-results/
+/playwright-report/
+*.tsbuildinfo
+/mobile/android/.gradle/
+/mobile/android/app/build/
+/mobile/android/build/
+/mobile/artifacts/*-debug.apk

@@ -8,3 +8,11 @@ Auto-ilogbook/ilogbook-auto/output
 **/__pycache__
 **/REKAPAN ALAMAT.xlsx
 **/smart-mailing-private*.json
+test-artifacts
+test-results
+playwright-report
+*.tsbuildinfo
+**/.DS_Store
+mobile/android/.gradle
+mobile/android/**/build
+mobile/artifacts
