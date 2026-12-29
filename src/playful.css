@@ -87,7 +87,7 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   .tool-list > div:nth-child(6) { animation-delay: 250ms; }
   .tool-list > div:nth-child(n+7):nth-child(-n+9) { animation-delay: 300ms; }
   .tool-list .tool-card { animation: none; }
-  .tool-list > div, .view-switch button, .wordmark svg, .tool-card .tool-card-icon {
+  .tool-list > div, .view-switch button, .tool-card .tool-card-icon {
     transition: translate .25s var(--spring), rotate .3s var(--spring), scale .25s var(--spring), background-color .2s;
   }
   .tool-list .tool-card + button[aria-pressed=true] svg { animation: star-pop .45s var(--spring); }
@@ -100,7 +100,7 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   .upload-zone.bg-blue-50 .upload-symbol { animation: toss .7s ease-in-out infinite; }
   @media (hover: hover) {
     .tool-list > div:hover, .tool-list > div:focus-within { translate: 0 -2px; }
-    .tool-list > div:hover .tool-card-icon, .wordmark:hover svg { rotate: 12deg; scale: 1.13; }
+    .tool-list > div:hover .tool-card-icon { rotate: 12deg; scale: 1.13; }
     .tool-list > div:nth-child(even):hover .tool-card-icon { rotate: -12deg; }
     .view-switch button:hover { scale: 1.13; }
     .upload-zone:hover .upload-symbol { animation: toss .55s ease-in-out; }
@@ -176,13 +176,7 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
 @media print { .desk-doodles { display: none; } }
 
 /* Folder stationery */
-.folder-mark { width: 44px; flex: none; rotate: -6deg; }
 .wordmark { font-size: 23px; gap: 8px; }
-.wordmark span span { position: relative; }
-.wordmark span span::after {
-  content: ""; position: absolute; inset: auto 0 -3px; height: 5px;
-  border-top: 3px solid #ffbc32; border-radius: 50%; rotate: -2deg;
-}
 .seasonal-navbar .nav-actions { gap: 10px; }
 .nav-actions button:nth-last-child(-n+2) {
   width: 40px; height: 40px; border-radius: 14px;
@@ -259,7 +253,6 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   .footer-links > a, .footer-links nav a, .footer-links > button { justify-content: center; min-height: 42px; }
   .footer-links nav a:last-child { grid-column: 1 / -1; grid-row: 3; }
   .wordmark { font-size: clamp(15px,4.4vw,19px); gap: 5px; }
-  .folder-mark { width: 34px; }
   .seasonal-navbar .nav-actions { gap: 6px; font-size: 12px; }
   .nav-actions button:nth-last-child(-n+2) { width: 34px; height: 36px; }
   .conversion-action { padding-inline: 2px; }
@@ -267,12 +260,8 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   .app-shell[data-theme] .directory .directory-quote blockquote { font-size: 17px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) .folder-eyes { animation-play-state: paused; }
-  .folder-eyes { transform-origin: center; animation: folder-blink 5s infinite; }
   .directory-quote blockquote { animation: pop-in .32s ease-out; }
-  .nav-actions button, .note-actions button, .back-top, .footer-signature svg { transition: transform .25s var(--spring); }
+  .nav-actions button, .note-actions button, .back-top { transition: transform .25s var(--spring); }
   .nav-actions button:hover, .note-actions button:hover, .back-top:hover { transform: translateY(-2px) rotate(-3deg); }
   .nav-actions button:active, .note-actions button:active, .back-top:active { transform: translateY(2px); }
-  .footer-signature:hover svg { transform: rotate(15deg); }
 }
-@keyframes folder-blink { 0%, 91%, 95%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.1); } }

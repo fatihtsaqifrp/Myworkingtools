@@ -1,5 +1,4 @@
-import { SeasonalMark } from './SeasonalArt';
-import { FolderMark } from './FolderMark';
+import { BrandMark } from './BrandMark';
 import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
@@ -7,24 +6,19 @@ import { getToolFileFormat } from '../../utils/file-format';
 import type { SeasonalTheme } from './SeasonalEffects';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-const specialBrand: Partial<Record<SeasonalTheme, { mark: string; label: string }>> = {
-  newyear: { mark: '✦', label: 'New Year edition' },
-  islamic: { mark: '☾', label: 'Islamic edition' },
-  ramadan: { mark: '☾', label: 'Ramadan edition' },
-  imlek: { mark: '福', label: 'Lunar new year' },
-  nyepi: { mark: 'ॐ', label: 'Nyepi edition' },
-  eid: { mark: '✦', label: 'Eid edition' },
-  christian: { mark: '✝', label: 'Easter season' },
-  labour: { mark: '✊', label: 'Labour day' },
-  buddhist: { mark: '☸', label: 'Vesak edition' },
-  'mothers-day': { mark: '', label: 'Mother’s Day' },
-  national: { mark: '🇮🇩', label: 'Indonesia edition' },
-};
-const specialBrandID: Partial<Record<SeasonalTheme, string>> = {
-  'mothers-day': 'Hari Ibu',
-  newyear: 'Edisi Tahun Baru 2027',
-  islamic: 'Edisi Islam', imlek: 'Tahun Baru Imlek', nyepi: 'Edisi Nyepi', eid: 'Edisi Idulfitri',
-  christian: 'Masa Paskah', labour: 'Hari Buruh', buddhist: 'Edisi Waisak', national: 'Edisi Indonesia', ramadan: 'Edisi Ramadan',
+const edition: Record<Exclude<SeasonalTheme, 'default'>, [string, string]> = {
+  christmas: ['Edisi Natal', 'Christmas edition'],
+  newyear: ['Edisi Tahun Baru 2027', 'New Year 2027'],
+  islamic: ['Isra Mikraj', 'Isra Mi’raj'],
+  ramadan: ['Edisi Ramadan', 'Ramadan edition'],
+  imlek: ['Tahun Baru Imlek', 'Lunar New Year'],
+  nyepi: ['Edisi Nyepi', 'Nyepi edition'],
+  eid: ['Edisi Hari Raya', 'Eid edition'],
+  christian: ['Masa Paskah', 'Easter season'],
+  labour: ['Hari Buruh', 'Labour Day'],
+  buddhist: ['Edisi Waisak', 'Vesak edition'],
+  'mothers-day': ['Hari Ibu', 'Mother’s Day'],
+  national: ['Edisi Indonesia', 'Indonesia edition'],
 };
 
 interface NavbarProps {
@@ -56,13 +50,13 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
           aria-label={`fatihworkingtools - ${returnLabel}`}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
-          {seasonalTheme === 'default' ? <span className="wordmark">
-            <FolderMark />
-            <span>fatih<span>working</span>tools</span>
-          </span> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
-            <SeasonalMark theme={seasonalTheme} className="brand-art" />
-            <span className="seasonal-event-brand-copy"><strong className="seasonal-event-wordmark"><span>fatih</span>working<span>tools</span><i>_</i></strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span>
-          </span>}
+          <span className="wordmark">
+            <BrandMark theme={seasonalTheme} />
+            <span className="brand-name">
+              <strong>fatih<span>working</span>tools</strong>
+              {seasonalTheme !== 'default' && <small>{edition[seasonalTheme][language === 'id' ? 0 : 1]}</small>}
+            </span>
+          </span>
 
           {activeTool ? (
             <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>

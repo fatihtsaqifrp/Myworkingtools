@@ -1,0 +1,81 @@
+/* Keep the same four silhouettes as the browser icon across editions. */
+.app-shell {
+  --brand-deep: #0444ce;
+  --brand-sky: #4199f4;
+  --brand-ice: #85bff8;
+  --brand-flash: var(--brand-deep);
+}
+.theme-christmas { --brand-deep: #096543; --brand-sky: #26ac80; --brand-ice: #92dacf; --brand-flash: #e53145; }
+.theme-newyear { --brand-deep: #263f9e; --brand-sky: #6577f1; --brand-ice: #65c6fd; --brand-flash: #f3af11; }
+.theme-islamic { --brand-deep: #10416a; --brand-sky: #118291; --brand-ice: #6bd3d4; --brand-flash: #ecaf32; }
+.theme-ramadan { --brand-deep: #076044; --brand-sky: #18a278; --brand-ice: #70dcbc; --brand-flash: #edac23; }
+.theme-imlek { --brand-deep: #b41928; --brand-sky: #ed3b35; --brand-ice: #ff9560; --brand-flash: #eba817; }
+.theme-nyepi { --brand-deep: #334873; --brand-sky: #687dc0; --brand-ice: #98cde9; --brand-flash: #9373ce; }
+.theme-eid { --brand-deep: #176044; --brand-sky: #4bad65; --brand-ice: #a1dc77; --brand-flash: #159e87; }
+.theme-christian { --brand-deep: #5352aa; --brand-sky: #9184df; --brand-ice: #91c5fc; --brand-flash: #efaa34; }
+.theme-labour { --brand-deep: #883328; --brand-sky: #e2613b; --brand-ice: #ffac45; --brand-flash: #344879; }
+.theme-buddhist { --brand-deep: #a0480f; --brand-sky: #f39521; --brand-ice: #ffce59; --brand-flash: #ed6681; }
+.theme-mothers-day { --brand-deep: #a63157; --brand-sky: #ed7087; --brand-ice: #ffb1ba; --brand-flash: #cf427a; }
+.theme-national { --brand-deep: #bc142b; --brand-sky: #fa394e; --brand-ice: #ffb7bc; --brand-flash: #dc182d; }
+
+.brand-name { display: grid; text-align: left; line-height: 1.15; color: var(--ink); }
+.brand-name strong { font-weight: 650; }
+.brand-name strong span { color: var(--brand-deep); }
+.brand-name small {
+  font: 650 10px/1.4 var(--font-sans);
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+.brand-mark { position: relative; display: block; width: 42px; flex: none; }
+.brand-symbol { display: block; width: 100%; overflow: visible; fill: var(--brand-deep); }
+.brand-symbol use { transform-origin: center; transform-box: fill-box; }
+.brand-symbol use:nth-child(2) { fill: var(--brand-sky); }
+.brand-symbol use:nth-child(3) { fill: var(--brand-ice); }
+.brand-symbol .brand-spark { fill: var(--brand-flash); }
+.theme-dark .brand-symbol { fill: color-mix(in srgb,var(--brand-deep),white 38%); }
+.theme-dark .brand-symbol use:nth-child(2) { fill: color-mix(in srgb,var(--brand-sky),white 18%); }
+.theme-dark .brand-name strong span { color: var(--brand-ice); }
+.theme-dark .brand-symbol .brand-spark { fill: color-mix(in srgb,var(--brand-flash),white 32%); }
+.brand-mark .brand-charm {
+  position: absolute; width: 47%; top: -17%; right: -12%;
+  rotate: 12deg;
+  filter: drop-shadow(0 1px 1px #16214e38);
+}
+@media (max-width: 600px) {
+  .brand-mark { width: 32px; }
+  .brand-name small { font-size: 8px; }
+}
+@media (max-width: 370px) {
+  .wordmark .brand-mark { width: 28px; }
+  .wordmark .brand-name { font-size: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-spark { animation: brand-twinkle 5s ease-in-out infinite; }
+  .theme-newyear .brand-spark { animation: brand-burst 3.4s ease-out infinite; }
+  :is(.theme-nyepi,.theme-buddhist,.theme-islamic) .brand-spark { animation: brand-glow 7s ease-in-out infinite; }
+  .theme-labour .brand-spark { animation: brand-drive 4s var(--spring) infinite; }
+  .brand-charm { animation: brand-bob 4s ease-in-out infinite; }
+  :is(.theme-imlek,.theme-ramadan,.theme-eid) .brand-charm { transform-origin: top; animation: brand-swing 3.8s ease-in-out infinite; }
+  :is(.theme-nyepi,.theme-buddhist) .brand-charm { animation-duration: 9s; }
+  .theme-national .brand-charm { animation: brand-flag 2.6s ease-in-out infinite; transform-origin: left; }
+  .theme-christmas .brand-charm { animation: brand-swing 5s ease-in-out infinite; transform-origin: bottom; }
+  .theme-mothers-day .brand-charm { animation: brand-twinkle 6s ease-in-out infinite; }
+  .theme-christian .brand-charm { animation: brand-flight 5s ease-in-out infinite; }
+  :is(button:focus-visible,.wordmark:hover,.footer-signature:hover) .brand-symbol use:not(.brand-spark) {
+    animation: brand-hop .5s ease-in-out;
+  }
+  .brand-mark .brand-symbol use:nth-child(2) { animation-delay: .08s; }
+  .brand-mark .brand-symbol use:nth-child(3) { animation-delay: .16s; }
+  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) .brand-mark * { animation-play-state: paused; }
+}
+@keyframes brand-twinkle { 0%, 70%, 100% { transform: scale(1); } 83% { transform: scale(.78) rotate(-18deg); } 94% { transform: scale(1.12) rotate(6deg); } }
+@keyframes brand-burst { 0%, 65% { transform: scale(1); } 74% { transform: scale(.55); } 89% { transform: scale(1.15) rotate(90deg); } 100% { transform: rotate(90deg); } }
+@keyframes brand-glow { 50% { opacity: .68; transform: scale(.9); } }
+@keyframes brand-drive { 0%, 65% { transform: rotate(0); } 100% { transform: rotate(90deg); } }
+@keyframes brand-bob { 50% { translate: 0 -2px; } }
+@keyframes brand-swing { 0%, 100% { rotate: -10deg; } 50% { rotate: 10deg; } }
+@keyframes brand-flag { 50% { transform: skewY(-9deg) scaleX(.9); } }
+@keyframes brand-flight { 50% { translate: 2px -3px; rotate: -6deg; } }
+@keyframes brand-hop { 50% { translate: 0 -10%; } }

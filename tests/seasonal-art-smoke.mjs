@@ -13,11 +13,18 @@ try {
     await page.routeWebSocket('**/ws/theme', () => {});
     await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
     await page.locator('.dashboard-hero-' + theme).waitFor();
+    const logos = page.locator('.brand-symbol');
+    assert.equal(await logos.count(), 2, theme);
+    assert.equal(await page.locator('.brand-charm').count(), 2, theme);
+    const star = page.locator('.wordmark .brand-spark');
+    await page.waitForFunction(() => document.querySelector('.brand-spark')?.getBBox().width > 0);
+    const light = await logos.first().evaluate(el => getComputedStyle(el).fill);
     const trim = theme === 'christmas' ? '.snow-trim' : '.card-trim';
     assert.equal(await page.locator('.category-tile ' + trim).count(), 10, theme);
     const pause = page.locator('.seasonal-backdrop-playback');
     await pause.click();
     assert.equal(await pause.getAttribute('aria-pressed'), 'true');
+    assert.equal(await star.evaluate(el => getComputedStyle(el).animationPlayState), 'paused', theme);
     const sparks = page.locator('.dashboard-hero .sparks');
     if (theme === 'newyear') {
       assert.equal(await sparks.count(), 3);
@@ -29,12 +36,14 @@ try {
         node => getComputedStyle(node).animationPlayState === 'running' && Number(getComputedStyle(node).opacity) > .6));
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await star.evaluate(el => getComputedStyle(el).animationName), 'none', theme);
     if (theme === 'newyear') assert.ok(await sparks.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).animationName === 'none')));
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, theme);
     }
     await page.locator('.theme-toggle').click();
+    assert.notEqual(await logos.first().evaluate(el => getComputedStyle(el).fill), light, theme);
     await page.locator('#category-PDF').click();
     const cards = page.locator('.tool-card');
     assert.ok(await cards.count() > 0);

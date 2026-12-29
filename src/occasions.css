@@ -4,15 +4,6 @@
   user-select: none;
 }
 .occasion-mark { width: 42px; flex: none; overflow: visible; }
-.seasonal-event-brand .seasonal-event-wordmark {
-  font: 650 20px/1.12 var(--display);
-  letter-spacing: -.035em;
-}
-.seasonal-event-wordmark i { display: none; }
-.seasonal-event-wordmark span:first-child { color: inherit; }
-.seasonal-event-wordmark span:nth-child(2) { color: var(--seasonal-accent); }
-.theme-dark .seasonal-event-wordmark span:nth-child(2) { color: var(--seasonal-glow); }
-.seasonal-event-brand-copy small { font-size: 10px; color: var(--quiet); }
 .app-shell:not(.theme-default) .directory-quote::after {
   background: repeating-linear-gradient(115deg,var(--seasonal-accent) 0 6px,color-mix(in srgb,var(--seasonal-accent) 65%,white) 6px 12px);
 }
@@ -123,7 +114,7 @@
   .theme-buddhist .occasion-scene .occasion-mark { animation: ripple 7s ease-in-out infinite; }
   .occasion-scene .occasion-mark.scene-far { animation-delay: -1.8s; }
   .factory-wheel { animation: wheel 18s linear infinite; transform-box: fill-box; transform-origin: center; }
-  button:is(:hover,:focus-visible) :is(.card-trim,.brand-art,.snow-trim svg + svg) { animation: cheer .52s ease-out; }
+  button:is(:hover,:focus-visible) :is(.card-trim,.snow-trim svg + svg) { animation: cheer .52s ease-out; }
   .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) :is(.occasion-scene *, .fireworks *, .seasonal-particle, .christmas-background-glint) { animation-play-state: paused; }
 }
 @media (max-width: 1090px) {
@@ -151,12 +142,5 @@
   .tool-card .card-trim { width: 21px; left: 6px; }
   .snow-trim svg:first-child, .category-tile .snow-trim svg:first-child { height: 13px; }
   .snow-trim svg + svg { width: 22px; height: 22px; top: -3px; }
-  .seasonal-event-brand .seasonal-event-wordmark { font-size: 15px; }
-  .seasonal-event-brand .brand-art { width: 29px; }
-  .seasonal-event-brand-copy small { font-size: 8px; }
-  .seasonal-event-brand { gap: 4px; }
-}
-@media (max-width: 370px) {
-  .seasonal-event-brand .brand-art { display: none; }
 }
 @media print { .fireworks, .card-trim, .snow-trim { display: none; } }

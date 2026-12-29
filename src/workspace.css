@@ -42,7 +42,6 @@
 .seasonal-navbar > div { min-height: 74px; gap: 8px 20px; }
 .wordmark, .nav-actions, .nav-actions > * { display: flex; align-items: center; }
 .wordmark { gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -.055em; }
-.wordmark span span { color: var(--accent); }
 .nav-actions { gap: 14px; }
 .nav-actions, .seasonal-navbar nav a { color: var(--quiet); font-size: 14px; font-weight: 520; }
 .nav-actions > * { min-height: 36px; }
