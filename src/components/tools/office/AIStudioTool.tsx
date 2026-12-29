@@ -25,7 +25,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const mode = initialMode;
-  const [backgroundProvider, setBackgroundProvider] = useState<BackgroundProvider>('cloud');
+  const [backgroundProvider, setBackgroundProvider] = useState<BackgroundProvider>('local');
   const [consentToCloudBackground, setConsentToCloudBackground] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [edgeThreshold, setEdgeThreshold] = useState(20);
@@ -86,7 +86,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const runBackgroundRemoval = () => {
     if (!files.length) return;
     if (backgroundProvider === 'cloud') {
-      if (!consentToCloudBackground) return;
+      if (!consentToCloudBackground || cloudCreditState.credit === 0) return;
       run(() => new Worker(new URL('../../../workers/background-removal-cloud.worker.ts', import.meta.url), { type: 'module' }), { files });
       return;
     }
@@ -196,10 +196,11 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
         <OfficeToolFrame
           title="AI Background Remover"
           description={backgroundProvider === 'local'
-            ? 'Model AI berjalan di browser laptop kamu. Foto tetap di perangkat dan tidak dikirim ke server.'
-            : 'Model AI cloud untuk detail tepi yang lebih baik. Foto dikirim ke withoutBG untuk diproses.'}
+            ? 'Gratis tanpa kredit API. Foto diproses langsung di browser dan tetap di perangkatmu.'
+            : 'Foto dikirim ke withoutBG untuk diproses. Setiap hasil menggunakan satu kredit.'}
           actionLabel={backgroundProvider === 'cloud' ? 'Hapus latar · 1 kredit per foto' : 'Hapus latar gratis'}
           status={status}
+          actionDisabled={backgroundProvider === 'cloud' && cloudCreditState.credit === 0}
           onSubmit={runBackgroundRemoval}
           onCancel={stop}
         >
@@ -222,16 +223,18 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
             <div className="grid grid-cols-2 gap-2">
               <button type="button" aria-pressed={backgroundProvider === 'local'} onClick={() => { setBackgroundProvider('local'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'local' ? 'border-blue-500 bg-blue-50 text-blue-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <span className="block font-bold">Lokal · Gratis</span>
-                <span className="mt-1 block text-[10px] font-normal">Proses di laptop, foto tidak diunggah</span>
+                <span className="mt-1 block text-[10px] font-normal">Tanpa kuota API · foto tetap di perangkat</span>
               </button>
               <button type="button" aria-pressed={backgroundProvider === 'cloud'} onClick={() => { setBackgroundProvider('cloud'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'cloud' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
-                <span className="block font-bold">Cloud · Kualitas tinggi</span>
+                <span className="block font-bold">Cloud · withoutBG</span>
                 <span className="mt-1 block text-[10px] font-normal">1 kredit/gambar berhasil · maks. 10 per menit</span>
               </button>
             </div>
             {backgroundProvider === 'cloud' && (
               <div className="space-y-2 rounded-lg bg-violet-50 px-3 py-2 text-xs text-violet-900" aria-live="polite">
-                <label className="flex items-start gap-2"><input type="checkbox" required checked={consentToCloudBackground} onChange={(event) => setConsentToCloudBackground(event.target.checked)} className="mt-0.5"/><span>Saya setuju mengirim foto ke withoutBG untuk menghapus latar. Foto tidak boleh berisi data rahasia atau pribadi yang tidak perlu.</span></label>
+                {cloudCreditState.credit === 0 ? (
+                  <p>Kredit habis. <button type="button" className="font-bold underline" onClick={() => { setBackgroundProvider('local'); setConsentToCloudBackground(false); }}>Lanjut gratis di perangkat ini</button></p>
+                ) : <label className="flex items-start gap-2"><input type="checkbox" required checked={consentToCloudBackground} onChange={(event) => setConsentToCloudBackground(event.target.checked)} className="mt-0.5"/><span>Saya setuju mengirim foto ke withoutBG untuk menghapus latar. Foto tidak boleh berisi data rahasia atau pribadi yang tidak perlu.</span></label>}
                 <div className="flex items-center justify-between gap-2">
                 <span>
                   {cloudCreditState.loading
@@ -268,7 +271,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
                 <span className="block text-[11px] font-normal text-gray-500">Naikkan kalau halo latar masih menempel; turunkan kalau rambut atau tepi subjek ikut terhapus.</span>
               </label>
               <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">
-                <strong>Mode lokal:</strong> model BiRefNet Lite diunduh saat pertama dipakai (sekitar 115 MB dengan GPU atau 224 MB pada mode kompatibel). Setelah terunduh, browser menyimpannya untuk pemakaian offline. Foto diproses di perangkat dan tidak diunggah; kecepatan serta hasil bergantung pada perangkat dan foto.
+                Saat pertama dipakai, browser mengunduh BiRefNet Lite (sekitar 98 MB dengan GPU atau 192 MB dalam mode kompatibilitas). Gunakan Wi-Fi untuk menghemat kuota internet. Browser dapat menyimpan model untuk pemakaian berikutnya.
               </p>
             </>
           ) : (

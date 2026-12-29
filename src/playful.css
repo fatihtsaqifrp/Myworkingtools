@@ -222,36 +222,12 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
 .theme-dark .note-actions { color: #f5d999; }
 .theme-dark .note-actions button { box-shadow: 0 3px #665633; }
 
-.desk-footer { position: relative; padding: 24px 0; color: var(--ink); font-size: 13px; }
-.seasonal-footer-default { background: color-mix(in srgb,var(--selected) 60%,var(--surface)); }
-.seasonal-footer-default::before {
-  content: ""; position: absolute; inset: -9px 0 auto; height: 10px;
-  background: inherit; mask: radial-gradient(10px at 50% 100%, black 95%,transparent) 0 0 / 20px 10px;
-}
-.footer-inner, .footer-signature, .footer-links, .footer-links > a { display: flex; align-items: center; }
-.footer-inner { justify-content: space-between; gap: 14px; max-width: 1032px; padding: 0 24px; margin: auto; }
-.footer-signature { gap: 10px; font-weight: 650; }
-.footer-version { color: var(--quiet); font: 11px monospace; }
-.footer-links { flex-wrap: wrap; justify-content: center; gap: 4px; }
-.footer-links > a, .footer-links nav a, .footer-links > button {
-  gap: 6px; color: var(--ink); font-size: 13px; font-weight: 600;
-  padding: 8px; border: 0; border-radius: 12px;
-}
-.footer-links svg { color: var(--accent); }
-.footer-links a:hover, .footer-links > button:hover { background: var(--surface); text-decoration: none; }
-.back-top { flex: none; width: 44px; padding: 0; background: var(--pop); color: #242447; border: 2px solid; box-shadow: 0 3px; }
 @media (max-width: 880px) {
-  .footer-inner { display: grid; grid-template-columns: 1fr auto; padding: 0 16px; }
-  .footer-links { grid-area: 2 / 1 / 3 / -1; }
-  .footer-links nav { display: contents; }
   .directory .directory-quote .note-actions { grid-area: 3 / 2; flex-wrap: wrap; margin-top: 6px; }
   .app-shell .directory .directory-quote { padding: 24px 16px; gap: 8px; grid-template-columns: auto 1fr; }
   .note-quote { width: 22px; height: 22px; }
 }
 @media (max-width: 600px) {
-  .footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .footer-links > a, .footer-links nav a, .footer-links > button { justify-content: center; min-height: 42px; }
-  .footer-links nav a:last-child { grid-column: 1 / -1; grid-row: 3; }
   .wordmark { font-size: clamp(15px,4.4vw,19px); gap: 5px; }
   .seasonal-navbar .nav-actions { gap: 6px; font-size: 12px; }
   .nav-actions button:nth-last-child(-n+2) { width: 34px; height: 36px; }
@@ -265,3 +241,49 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   .nav-actions button:hover, .note-actions button:hover, .back-top:hover { transform: translateY(-2px) rotate(-3deg); }
   .nav-actions button:active, .note-actions button:active, .back-top:active { transform: translateY(2px); }
 }
+
+/* The paper plane follows the folder from the page margin into the sky. */
+.theme-default .directory-banner {
+  background: linear-gradient(105deg, #e0f4ff 20%, #aad9ff);
+}
+.theme-dark.theme-default .directory-banner { background: linear-gradient(105deg, #15213d, #254778); }
+.desk-sky {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40%;
+  color: #537bc7;
+  pointer-events: none;
+  z-index: -1;
+  display: grid;
+  align-items: center;
+}
+.desk-sky svg { width: 100%; overflow: visible; }
+.sky-cloud { fill: white; opacity: .86; }
+.desk-moon, .theme-dark .desk-sun { display: none; }
+.theme-dark .desk-moon { display: block; }
+.theme-dark .sky-cloud { fill: #7497ce; opacity: .6; }
+.theme-dark .desk-sky { color: #acdfff; }
+.theme-default .desk-doodles svg { opacity: .92; }
+.theme-default .desk-doodles::before { opacity: .21; }
+.theme-default .desk-doodles { background: radial-gradient(ellipse 20% 58% at left 28%, #67bdff24, transparent), radial-gradient(ellipse 24% 55% at right 67%, #ffbe5626, transparent); }
+.desk-pencil { --size: 92px; --fraction: .62; right: calc(var(--margin-width) * .22); top: 44%; }
+.desk-note { --size: 81px; --fraction: .55; left: calc(var(--margin-width) * .26); top: 48%; }
+@media (max-width: 1060px) {
+  .desk-pencil, .desk-note { display: none; }
+}
+@media (max-width: 640px) {
+  .desk-sky { width: 42%; bottom: auto; top: 5%; }
+  .sky-route { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-sun { transform-origin: 308px 50px; animation: desk-spin 38s linear infinite; }
+  .sky-cloud { animation: desk-drift 7s ease-in-out infinite alternate; }
+  .sky-cloud + .sky-cloud { animation-delay: -5s; }
+  .sky-route { animation: desk-trail 2s linear infinite; }
+  .sky-plane, .desk-note, .desk-pencil { animation: paper-glide 4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+  .desk-pencil { animation-delay: -2s; }
+  .directory-banner:has(.seasonal-backdrop-playback[aria-pressed=true]) .desk-sky * { animation-play-state: paused; }
+}
+@keyframes desk-spin { to { transform: rotate(360deg); } }
+@keyframes desk-drift { to { transform: translateX(18px); } }
+@keyframes desk-trail { to { stroke-dashoffset: -44; } }

@@ -12,7 +12,6 @@
   box-shadow: 0 4px color-mix(in srgb,var(--seasonal-accent) 32%,white);
 }
 .app-shell:not(.theme-default):not(.theme-dark) .note-quote { color: var(--seasonal-accent); }
-.seasonal-footer-special .back-top { background: color-mix(in srgb,var(--seasonal-glow) 68%,white); }
 .card-trim {
   position: absolute; z-index: 1; width: 32px; right: 8px; top: -5px;
   rotate: 10deg; filter: drop-shadow(0 2px 0 #fff9);

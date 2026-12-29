@@ -4,6 +4,7 @@
 
 | Komponen | Penggunaan | Lisensi dan referensi |
 | --- | --- | --- |
+| [BiRefNet Lite 512](https://huggingface.co/studioludens/birefnet-lite-512) | Penghapusan latar di browser | [MIT](https://huggingface.co/studioludens/birefnet-lite-512/blob/962e67969ec6acec9c19fab76acee4f5e22e990c/LICENSE) |
 | [@ffmpeg/core](https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10) | Pemrosesan media dan video Photobox melalui WebAssembly | [GPL-2.0-or-later](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) · [Proyek sumber](https://github.com/ffmpegwasm/ffmpeg.wasm) |
 | [@ffmpeg/ffmpeg dan @ffmpeg/util](https://github.com/ffmpegwasm/ffmpeg.wasm) | Antarmuka JavaScript untuk pemrosesan media | MIT |
 | [Fredoka](public/fonts/fredoka/latin.woff2) | Judul dan navigasi | [SIL Open Font License 1.1](public/fonts/fredoka/OFL.txt) · © 2016 The Fredoka Project Authors |

@@ -8,7 +8,9 @@ interface BackgroundRemovalRequest {
 }
 
 env.useBrowserCache = true;
+env.allowLocalModels = false;
 if (env.backends.onnx.wasm) {
+  env.backends.onnx.wasm.numThreads = 1;
   env.backends.onnx.wasm.wasmPaths = {
     mjs: wasmModuleUrl,
     wasm: wasmBinaryUrl,
@@ -171,9 +173,12 @@ async function createRefinedPng(result: RawImage, bitmap: ImageBitmap, edgeThres
 }
 
 async function createSegmenter(device: 'webgpu' | 'wasm') {
-  return pipeline('image-segmentation', 'onnx-community/BiRefNet_lite-ONNX', {
+  return pipeline('image-segmentation', 'studioludens/birefnet-lite-512', {
+    revision: '962e67969ec6acec9c19fab76acee4f5e22e990c',
     device,
     dtype: device === 'webgpu' ? 'fp16' : 'fp32',
+    // Avoid reserving a second arena for large intermediate feature maps in WASM.
+    session_options: { enableCpuMemArena: false, enableMemPattern: false },
     progress_callback: (progress) => {
       if (progress.status === 'progress_total') {
         self.postMessage({
@@ -224,13 +229,19 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
       type: 'progress',
       current: 0,
       total: 100,
-      detail: 'Menyiapkan model BiRefNet Lite (sekitar 115 MB dengan GPU atau 224 MB pada mode kompatibel)...',
+      detail: 'Menyiapkan model BiRefNet Lite (sekitar 98 MB dengan GPU atau 192 MB pada mode kompatibel)...',
     });
     const gpu = Reflect.get(navigator, 'gpu') as
-      | { requestAdapter: () => Promise<unknown> }
+      | { requestAdapter: () => Promise<{
+          limits: { maxStorageBuffersPerShaderStage: number };
+          features: { has(name: string): boolean };
+        } | null> }
       | undefined;
     const adapter = await gpu?.requestAdapter().catch(() => null);
-    let activeDevice: 'webgpu' | 'wasm' = adapter ? 'webgpu' : 'wasm';
+    // The 512px export fits the browser memory budget and uses seven storage buffers.
+    const supportsModel = adapter && adapter.limits.maxStorageBuffersPerShaderStage >= 7
+      && adapter.features.has('shader-f16');
+    let activeDevice: 'webgpu' | 'wasm' = supportsModel ? 'webgpu' : 'wasm';
     let segmenter;
     try {
       segmenter = await createSegmenter(activeDevice);

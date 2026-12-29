@@ -19,6 +19,23 @@ export function DeskDoodles() {
       <svg className="desk-squiggle" viewBox="0 0 104 44" fill="none">
         <path d="M5 39C-2 4 35 47 36 22S69 39 68 14S95 27 100 5" stroke="#26b995" strokeWidth="6" />
       </svg>
+      <svg className="desk-pencil" viewBox="0 0 100 100" stroke="#253357" strokeWidth="3" strokeLinejoin="round">
+        <g transform="rotate(35 50 50)">
+          <path d="M38 70V14q0-7 7-7h10q7 0 7 7v56L50 95Z" fill="#ffcd47"/>
+          <path d="M38 25V14q0-7 7-7h10q7 0 7 7v11Z" fill="#ff869b"/>
+          <path d="M38 25h24v8H38Z" fill="#ecf6ff"/>
+          <path d="M38 70q6-8 12 0 6-8 12 0L50 95Z" fill="#ffdfbd"/>
+          <path d="M50 34v36M46 87h8l-4 8Z"/>
+        </g>
+      </svg>
+      <svg className="desk-note" viewBox="0 0 100 100" stroke="#23385f" strokeWidth="3.5" strokeLinejoin="round">
+        <g transform="rotate(-12 50 50)">
+          <path d="M16 17h69v48L64 86H16Z" fill="#78e7bf"/>
+          <path d="M64 86V65h21Z" fill="#fff"/>
+          <path d="M38 39v5m23-5v5M43 52q7 8 14 0" fill="none"/>
+          <path d="M34 10h32v13H34Z" fill="#ffcb58"/>
+        </g>
+      </svg>
     </div>
   );
 }

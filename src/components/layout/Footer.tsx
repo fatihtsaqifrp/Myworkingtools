@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { ArrowUp, UserRound } from 'lucide-react';
+import './footer.css';
 import { BrandMark } from './BrandMark';
 import { LicenseDialog } from './LicenseDialog';
 import { SupportLinks } from './SupportLinks';
@@ -37,16 +38,15 @@ export function Footer({ onOpenEasterEgg, seasonalTheme = 'default', dashboard }
     await updateServiceWorker();
   }
   return (
-    <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} ${seasonalTheme !== 'default' ? 'seasonal-footer-special' : ''} desk-footer`}>
+    <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} desk-footer`}>
       <div className="footer-inner">
         <div className="footer-signature">
           <BrandMark theme={seasonalTheme} />
           <div>
-            {seasonalTheme === 'christmas' && <p className="christmas-footer-edition">{language === 'id' ? 'Edisi Natal' : 'Christmas edition'}</p>}
+            <strong>fatih<span>working</span>tools</strong>
             <p className="copyright">
-              &copy; {onOpenEasterEgg ? <button type="button" onClick={onOpenEasterEgg} aria-label={language === 'id' ? 'Buka kejutan kecil' : 'Open a little surprise'} className="rounded px-0.5 underline decoration-transparent underline-offset-2 transition hover:text-blue-600 hover:decoration-current focus-visible:outline-2 focus-visible:outline-blue-500">{new Date().getFullYear()}</button> : new Date().getFullYear()} Fatih Tsaqif
+              &copy; {onOpenEasterEgg ? <button type="button" onClick={onOpenEasterEgg} aria-label={language === 'id' ? 'Buka kejutan kecil' : 'Open a little surprise'} className="rounded px-0.5 underline decoration-transparent underline-offset-2 transition hover:text-blue-600 hover:decoration-current focus-visible:outline-2 focus-visible:outline-blue-500">{new Date().getFullYear()}</button> : new Date().getFullYear()} Fatih Tsaqif <span className="footer-version" title={language === 'id' ? 'Versi aplikasi' : 'App version'}>v{APP_VERSION}</span>
             </p>
-            <span className="footer-version" title={language === 'id' ? 'Versi aplikasi' : 'App version'}>v{APP_VERSION}</span>
             {dashboard && ready && (
               <button type="button" ref={updateButton} className="ml-2 text-xs underline" onClick={applyUpdate}>
                 {language === 'id' ? 'Perbarui aplikasi' : 'Update app'}
@@ -56,8 +56,8 @@ export function Footer({ onOpenEasterEgg, seasonalTheme = 'default', dashboard }
         </div>
         <div className="footer-links">
           <a href="https://fatih.luminaspace.id" target="_blank" rel="noopener noreferrer"><UserRound size={15} aria-hidden="true" />{t.about}</a>
-          <SupportLinks footer />
           <LicenseDialog />
+          <SupportLinks footer />
         </div>
         <button className="back-top" type="button" aria-label={language === 'id' ? 'Ke atas' : 'Back to top'}
           onClick={() => {

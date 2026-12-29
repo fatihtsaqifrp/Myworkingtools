@@ -1,7 +1,7 @@
 import type { ToolId } from '../types';
 
 export const toolCatalogEN: Record<ToolId, { title: string; description: string }> = {
-  'background-remover': { title: 'Remove Image Background', description: 'Choose Cloud for more detail or process locally for free.' },
+  'background-remover': { title: 'Remove Image Background', description: 'Remove backgrounds on your device for free without API credits.' },
   'bulk-ocr': { title: 'Extract Text from Images', description: 'Extract text from receipt or document photos with OCR.' },
   merge: { title: 'Merge PDFs', description: 'Combine multiple PDFs into one file.' },
   split: { title: 'Split PDF', description: 'Choose pages to split or extract them all.' },

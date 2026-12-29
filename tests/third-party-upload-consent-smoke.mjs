@@ -27,6 +27,15 @@ try {
     mimeType: 'image/png',
     buffer: await readFile('test-fixtures/sample.png'),
   });
+  assert.equal(await page.getByRole('button', { name: /Lokal · Gratis/ }).getAttribute('aria-pressed'), 'true');
+  await page.route('**/api/withoutbg/credits', route => route.fulfill({ json: { credit: 0, expiration_date: '2099-01-01' } }), { times: 1 });
+  const cloud = page.getByRole('button', { name: /Cloud · withoutBG/ });
+  await cloud.click();
+  await page.getByText('Lanjut gratis di perangkat ini').click();
+  assert.equal(await page.locator('input[type="file"]').first().evaluate(input => input.files.length), 1);
+  assert.equal(uploads.length, 0);
+  await cloud.click();
+  await page.getByLabel(/Saya setuju mengirim foto ke withoutBG/i).waitFor();
   const backgroundAction = page.getByRole('button', { name: /Hapus latar · 1 kredit per foto/ });
   await backgroundAction.click();
   await page.waitForTimeout(150);

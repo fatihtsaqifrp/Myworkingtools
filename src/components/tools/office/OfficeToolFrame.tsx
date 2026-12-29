@@ -7,6 +7,7 @@ interface OfficeToolFrameProps {
   title: string;
   description: string;
   actionLabel: string;
+  actionDisabled?: boolean;
   status: OfficeJobStatus;
   onSubmit: () => void;
   onCancel: () => void;
@@ -18,6 +19,7 @@ export function OfficeToolFrame({
   title,
   description,
   actionLabel,
+  actionDisabled,
   status,
   onSubmit,
   onCancel,
@@ -28,7 +30,7 @@ export function OfficeToolFrame({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!status.busy) onSubmit();
+    if (!status.busy && !actionDisabled) onSubmit();
   };
 
   return (
@@ -44,6 +46,7 @@ export function OfficeToolFrame({
           {children}
           <button
             type="submit"
+            disabled={actionDisabled}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status.busy && <LoaderCircle aria-hidden="true" size={16} className="animate-spin"/>}{status.busy ? status.detail || 'Sedang memproses…' : actionLabel}

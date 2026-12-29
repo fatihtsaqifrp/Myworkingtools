@@ -347,7 +347,6 @@ body {
   box-shadow: 0 14px 42px color-mix(in srgb, var(--seasonal-deep) 9%, transparent);
 }
 .app-shell[data-theme="islamic"] .tool-card:hover, .app-shell[data-theme="imlek"] .tool-card:hover, .app-shell[data-theme="nyepi"] .tool-card:hover, .app-shell[data-theme="eid"] .tool-card:hover, .app-shell[data-theme="christian"] .tool-card:hover, .app-shell[data-theme="labour"] .tool-card:hover, .app-shell[data-theme="buddhist"] .tool-card:hover, .app-shell[data-theme="national"] .tool-card:hover { border-color: var(--seasonal-accent); box-shadow: 0 10px 28px color-mix(in srgb, var(--seasonal-deep) 10%, transparent); }
-.app-shell[data-theme="islamic"] > footer, .app-shell[data-theme="imlek"] > footer, .app-shell[data-theme="nyepi"] > footer, .app-shell[data-theme="eid"] > footer, .app-shell[data-theme="christian"] > footer, .app-shell[data-theme="labour"] > footer, .app-shell[data-theme="buddhist"] > footer, .app-shell[data-theme="national"] > footer { border-top: 1px solid color-mix(in srgb, var(--seasonal-accent) 17%, white); background: rgb(255 255 255 / 76%); }
 .seasonal-effects-special .seasonal-particle { border-radius: 35% 65% 58% 42%; background: linear-gradient(135deg, white, var(--seasonal-glow) 48%, var(--seasonal-accent)); box-shadow: 0 0 10px color-mix(in srgb, var(--seasonal-glow) 38%, transparent); animation-name: seasonal-sparkle; }
 
 /* Individual holiday art direction for the events that share the seasonal shell. */
@@ -467,23 +466,10 @@ body {
 [data-theme="newyear"] main button[class*="text-blue-600"],
 [data-theme="newyear"] main button[class*="text-blue-700"] { color: #8a6100; }
 [data-theme="newyear"] main button[class*="border-blue"] { border-color: #d4af37; }
-.app-shell[data-theme="christmas"] > .seasonal-footer-christmas {
-  position: relative;
-  overflow: hidden;
-  border-top: 1px solid #e7d7b5;
-  background: rgb(255 255 255 / 80%) !important;
-  color: #6b7280;
-  box-shadow: 0 -10px 26px rgb(148 163 184 / 8%);
-}
-[data-theme="christmas"] .seasonal-footer-christmas::before { position: absolute; top: -1px; right: 0; left: 0; height: 12px; background: radial-gradient(14px 8px at 14px 0, #fff 96%, transparent 100%) 0 0 / 28px 12px repeat-x, linear-gradient(#fff 0 3px, transparent 3px); content: ""; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 14%)); }
-[data-theme="christmas"] .seasonal-footer-christmas::after { position: absolute; top: 9px; right: 7%; left: 7%; height: 5px; border-radius: 999px; background: repeating-linear-gradient(90deg, #a72f32 0 12px, #d7b65e 12px 19px, #236145 19px 31px); content: ""; box-shadow: 0 2px 9px rgb(0 0 0 / 15%); }
-[data-theme="christmas"] .seasonal-footer-christmas > div { position: relative; z-index: 1; padding-top: 12px; }
-.christmas-footer-edition { margin-bottom: 6px; color: #8e252a; font-size: 10px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
 [data-theme="newyear"] .app-shell {
   background-color: #f7f8fb;
   background-image: radial-gradient(ellipse at 78% 2%, rgb(234 179 8 / 12%), transparent 42%), radial-gradient(ellipse at 10% 55%, rgb(148 163 184 / 13%), transparent 44%), linear-gradient(135deg, #fbfcff, #f4f6fa);
 }
-[data-theme="newyear"] .app-shell > footer { border-top: 1px solid #e7d8a6; background: rgb(255 255 255 / 84%); }
 [data-theme="christmas"] main input:focus,
 [data-theme="christmas"] main select:focus,
 [data-theme="christmas"] main textarea:focus { border-color: #15803d; --tw-ring-color: rgb(21 128 61 / 18%); }
@@ -1563,7 +1549,6 @@ body {
   background-image: repeating-linear-gradient(45deg, transparent 0 30px, rgb(4 120 87 / 4%) 30px 32px), linear-gradient(140deg, #fffef8, #e8f4e9 62%, #fff8e7) !important;
 }
 .app-shell[data-theme="ramadan"] .tool-card:hover { border-color: #047857 !important; box-shadow: 0 12px 30px rgb(6 78 59 / 16%); }
-.app-shell[data-theme="ramadan"] > footer { border-top: 1px solid rgb(4 120 87 / 20%); background: rgb(255 255 255 / 78%); }
 .seasonal-navbar-ramadan { position: relative; }
 .seasonal-navbar-ramadan::after { position: absolute; top: 3px; left: 50%; color: #b8872f; content: "☾　✦　🏮　✦　☾"; font-size: 10px; letter-spacing: .45em; opacity: .78; pointer-events: none; transform: translateX(-50%); }
 .seasonal-navbar-special > div { position: relative; z-index: 1; }
@@ -1626,23 +1611,9 @@ body {
 .seasonal-navbar-labour::after { content: "⚙　✦　✊　✦　⚙"; }
 .seasonal-navbar-buddhist::after { content: "🪷　✧　☸　✧　🪷"; }
 .seasonal-navbar-national::after { content: "★　⚪　🔴　⚪　★"; }
-.seasonal-footer-special:not(.seasonal-footer-christmas) { position: relative; isolation: isolate; overflow: hidden; padding-top: 2.2rem; border-top: 1px solid color-mix(in srgb, var(--seasonal-accent) 30%, transparent); background: linear-gradient(125deg, color-mix(in srgb, var(--seasonal-wash) 82%, white), white 52%, color-mix(in srgb, var(--seasonal-wash) 88%, var(--seasonal-glow))); }
-.seasonal-footer-special:not(.seasonal-footer-christmas) > div { position: relative; z-index: 1; }
-.seasonal-footer-special:not(.seasonal-footer-christmas)::before { position: absolute; top: 8px; right: 5%; left: 5%; color: var(--seasonal-accent); content: "✦　·　✦　·　✦　·　✦　·　✦　·　✦　·　✦"; font-size: 11px; letter-spacing: .25em; opacity: .78; pointer-events: none; }
-.seasonal-footer-special:not(.seasonal-footer-christmas)::after { position: absolute; right: 5%; bottom: 6px; left: 5%; height: 5px; border-radius: 999px; background: repeating-linear-gradient(90deg, var(--seasonal-deep) 0 12px, var(--seasonal-glow) 12px 20px, var(--seasonal-accent) 20px 32px); content: ""; opacity: .66; pointer-events: none; }
-.seasonal-footer-islamic::before, .seasonal-footer-ramadan::before { content: "☾　✦　🏮　✦　☾　✦　🏮　✦　☾" !important; }
-.seasonal-footer-imlek::before { content: "🏮　🧧　福　🧧　🏮　🧧　福　🧧　🏮" !important; }
-.seasonal-footer-nyepi::before { content: "✧　🛕　☾　🕊　☾　🛕　✧" !important; }
-.seasonal-footer-eid::before { content: "☾　🏮　✦　🌙　✦　🏮　☾" !important; }
-.seasonal-footer-christian::before { content: "✝　🕊　🌷　✧　🌷　🕊　✝" !important; }
-.seasonal-footer-labour::before { content: "⚙　✊　✦　🛠　✦　✊　⚙" !important; }
-.seasonal-footer-buddhist::before { content: "🪷　☸　🕯　🌼　🕯　☸　🪷" !important; }
-.seasonal-footer-national::before { content: "★　🔴　⚪　🇮🇩　⚪　🔴　★" !important; }
-.seasonal-footer-newyear::before { content: "✧　·　✦　·　🎆　·　✦　·　✧" !important; }
 @media (max-width: 639px) {
   .seasonal-navbar-special::before, .seasonal-navbar-newyear::before { right: 3%; left: 3%; }
   .seasonal-navbar-newyear::after { right: 5.5rem; font-size: 8px; letter-spacing: .18em; }
-  .seasonal-footer-special:not(.seasonal-footer-christmas)::before { font-size: 9px; letter-spacing: .1em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .seasonal-event-wordmark i { animation: none !important; }
@@ -1654,7 +1625,6 @@ body {
   background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 38%), transparent 48%), linear-gradient(135deg, #000 0%, #09090b 100%) !important;
 }
 .theme-dark.app-shell[data-theme] .seasonal-navbar,
-.theme-dark.app-shell[data-theme] > footer { background: #09090b !important; border-color: #27272a !important; color: #f4f4f5; }
 .theme-dark.app-shell[data-theme] .dashboard-hero[class*="dashboard-hero-"] {
   border-color: #3f3f46 !important;
   background-color: #121214 !important;
@@ -1691,9 +1661,7 @@ body {
   background-image: radial-gradient(ellipse at 76% 5%, rgb(39 39 42 / 28%), transparent 48%), linear-gradient(135deg, #000, #09090b) !important;
 }
 .theme-dark.app-shell[data-theme] > header,
-.theme-dark.app-shell[data-theme] > footer,
-.theme-dark.app-shell[data-theme] .seasonal-navbar,
-.theme-dark.app-shell[data-theme] .seasonal-footer-christmas {
+.theme-dark.app-shell[data-theme] .seasonal-navbar {
   border-color: #27272a !important;
   border-image: none !important;
   background: #09090b !important;
@@ -2155,7 +2123,6 @@ html[data-color-mode="dark"] body :is([role="dialog"], [role="menu"], [role="lis
 .theme-mothers-day .seasonal-event-brand-mark { animation: none; }
 .theme-mothers-day .seasonal-event-brand-copy small { color: var(--mother-ink); }
 .theme-mothers-day .seasonal-navbar-special::after,
-.theme-mothers-day .seasonal-footer-special::before,
 .theme-mothers-day .tool-card::before,
 .theme-mothers-day .tool-card::after { display: none; }
 

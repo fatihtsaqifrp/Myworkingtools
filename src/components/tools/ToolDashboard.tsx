@@ -40,7 +40,7 @@ interface ToolDashboardProps {
 }
 
 const TOOLS: ToolItem[] = [
-  { id: 'background-remover', title: 'Hapus latar foto', description: 'Pilih Cloud untuk hasil lebih detail atau lokal tanpa biaya.', group: 'Gambar' },
+  { id: 'background-remover', title: 'Hapus latar foto', description: 'Hapus latar gratis di perangkat tanpa kredit API.', group: 'Gambar' },
   { id: 'bulk-ocr', title: 'Ambil teks dari gambar', description: 'Ekstrak teks dari foto struk atau dokumen dengan OCR.', group: 'Gambar' },
   { id: 'merge', title: 'Gabungkan PDF', description: 'Satukan beberapa PDF menjadi satu file.', group: 'PDF' },
   { id: 'split', title: 'Pisahkan PDF', description: 'Pilih halaman yang ingin dipisah atau ekstrak semuanya.', group: 'PDF' },
@@ -330,6 +330,22 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
     <div className="directory">
       {standard ? (
         <header className="directory-banner">
+          <div className="desk-sky" aria-hidden="true">
+            <svg viewBox="0 0 390 220" fill="none">
+              <g className="desk-sun" stroke="#ed9526" strokeWidth="4" strokeLinecap="round">
+                {Array.from({length: 12}, (_,i) => <path key={i} d="M308 4v8" transform={`rotate(${i*30} 308 50)`}/>)}
+                <circle cx="308" cy="50" r="31" fill="#ffda59"/>
+              </g>
+              <path className="desk-moon" fill="#ffe28b" d="M320 13a36 36 0 1 0 28 58 38 38 0 0 1-28-58Z"/>
+              <path className="sky-cloud" d="M270 104q2-21 26-22c3-30 50-36 59-5q26-4 25 27Z" />
+              <path className="sky-cloud" d="M8 148q0-14 18-15c1-29 40-35 46-9q20-8 27 7 16 0 19 17Z"/>
+              <path className="sky-route" d="M-24 102C54 102 57 26 18 47S61 128 94 34" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6"/>
+              <g className="sky-plane" stroke="#234483" strokeWidth="2.5" strokeLinejoin="round">
+                <path d="M66 31 121 20 98 67 88 50 76 54 80 42Z" fill="#78baff"/>
+                <path d="M80 42 121 20 86 47 76 54Z" fill="white"/>
+              </g>
+            </svg>
+          </div>
           <h1>{en ? 'What do you need' : 'Mau kerjakan'} <span>{en ? 'today?' : 'apa hari ini?'}</span></h1>
           {searchField}
           {buddy}
