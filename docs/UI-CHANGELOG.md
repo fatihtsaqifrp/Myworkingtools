@@ -1,6 +1,13 @@
 # UI Change Log
 
-Belum ada perubahan gaya atau layout yang diterapkan. Fase 0 tidak mengubah kode produk. Perubahan pesan dan flow yang tercatat di bawah tidak mengubah desain visual. Hook commit memperbarui teks nomor versi di footer; perbedaan teks dinamis ini bukan perubahan gaya/layout dan perlu diabaikan saat membandingkan piksel. Baseline screenshot dari commit yang sudah di-push tersedia di `test-artifacts/baseline-ui/`; lihat `docs/BASELINE.md`.
+## 2026-12-29 — Ruang kerja, penghapus latar, dan analisis keuangan
+
+- Panduan di sebelah tombol kembali menampilkan fungsi alat dan tautan ke bagian yang tersedia. Pada layar kecil, menu Engineering dapat dibuka melalui Ganti alat.
+- Area pemilihan file memakai ilustrasi dokumen dan tombol file serta folder. Modul PDF menjelaskan langkah dan hasil sebelum pengguna memilih file.
+- Hapus latar foto memakai CPU secara bawaan. Preset rambut mempertahankan transparansi model, sedangkan penggeser membersihkan tepi. Gunakan CPU sekali saat online sebelum mencoba offline.
+- Analisis memisahkan arus aktual dan proyeksi. Pilih batang dengan klik atau keyboard untuk melihat nominal. Proyeksi harian memakai hingga empat pekan, bulanan hingga enam bulan. Tombol Simpan proyeksi menyimpan salinan di profil dan buku aktif untuk dibandingkan dengan realisasi.
+
+## Perubahan sebelumnya
 
 | Alat | Perubahan | Alasan UX |
 |---|---|---|

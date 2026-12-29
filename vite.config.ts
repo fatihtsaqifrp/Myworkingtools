@@ -53,7 +53,11 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 70 * 1024 * 1024,
-        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'fonts/{instrument-sans,fredoka}/*.woff2', 'assets/index-*.js', 'assets/PhotoboxTool-*.js'],
+        globPatterns: ['**/*.{html,css,ico,png,svg,webmanifest}', 'fonts/{instrument-sans,fredoka}/*.woff2', 'assets/index-*.js', 'assets/PhotoboxTool-*.js',
+          // Keep the offline remover and its UI dependencies together across SW updates.
+          'assets/{background-removal.worker,AIStudioTool,useOfficeWorker,OcrEnginePicker,image-plus,loader-circle,natural-sort}-*.js',
+          'assets/{LanguageContext,createLucideIcon,preload-helper,rolldown-runtime,jsx-runtime}-*.js',
+        ],
         navigateFallbackDenylist: [/^\/downloads\//, /^\/templates\//, /^\/(?:third-party-licenses|fonts\/(?:smart-mailing|instrument-sans|fredoka)\/OFL)\.txt$/, /^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
         runtimeCaching: [
           {

@@ -34,18 +34,19 @@ function estimate(points: ActualPoint[], field: FlowField, minimum: number, hori
   return { value: Math.round(mean), observations: observed.length, first: first.key, last: last.key, method: 'mean' };
 }
 
-export function calculateFinanceForecast(entries: LedgerEntry[], view: ForecastView, today: string, periodEnd?: string) {
-  const cutoff = periodEnd && periodEnd < today ? periodEnd : today;
-  const end = new Date(`${cutoff}T00:00:00Z`);
-  const daily = view === 'daily';
-  const offset = daily ? dayOffset : monthOffset;
-  const keyFor = (date: Date) => dateKey(date).slice(0, daily ? 10 : 7);
-  const historyLength = daily ? 29 : 7;
-  const firstKey = keyFor(offset(end, 1 - historyLength));
+export type SavedForecast = {
+  book: 'personal' | 'business';
+  view: ForecastView;
+  cutoff: string;
+  savedAt: string;
+  predictions: Prediction[];
+};
+
+export function flowTotals(entries: LedgerEntry[], daily: boolean, cutoff: string, start = '') {
   const totals = new Map<string, Amounts>();
 
   for (const entry of entries) {
-    if (entry.date > cutoff || entry.date < firstKey) continue;
+    if (entry.date > cutoff || entry.date < start) continue;
     if (entry.kind !== 'income' && entry.kind !== 'expense' && entry.kind !== 'debt_payment') continue;
     const expense = entry.kind === 'debt_payment' ? Math.max(0, entry.amount - (entry.principalAmount ?? entry.amount)) : entry.amount;
     const value = entry.kind === 'income' ? entry.amount : expense;
@@ -55,6 +56,19 @@ export function calculateFinanceForecast(entries: LedgerEntry[], view: ForecastV
     amounts[entry.kind === 'income' ? 'income' : 'expense'] += value;
     totals.set(key, amounts);
   }
+
+  return totals;
+}
+
+export function calculateFinanceForecast(entries: LedgerEntry[], view: ForecastView, today: string, periodEnd?: string) {
+  const cutoff = periodEnd && periodEnd < today ? periodEnd : today;
+  const end = new Date(`${cutoff}T00:00:00Z`);
+  const daily = view === 'daily';
+  const offset = daily ? dayOffset : monthOffset;
+  const keyFor = (date: Date) => dateKey(date).slice(0, daily ? 10 : 7);
+  const historyLength = daily ? 29 : 7;
+  const firstKey = keyFor(offset(end, 1 - historyLength));
+  const totals = flowTotals(entries, daily, cutoff, firstKey);
 
   const cutoffIsPartial = daily
     ? cutoff === today
@@ -77,8 +91,30 @@ export function calculateFinanceForecast(entries: LedgerEntry[], view: ForecastV
   });
   return {
     cutoff,
+    trainingStart: training[0].key,
+    trainingEnd: training[training.length - 1].key,
     history: history.slice(daily ? -7 : -6),
     observations: training.filter((point) => point.amounts).length,
     predictions,
   };
+}
+
+export function validForecastArchive(value: unknown): value is SavedForecast[] {
+  if (!Array.isArray(value)) return false;
+  const validKey = (key: unknown, daily: boolean) => {
+    if (typeof key !== 'string' || key.length !== (daily ? 10 : 7)) return false;
+    const date = new Date(key + (daily ? '' : '-01') + 'T00:00:00Z');
+    return Number.isFinite(date.getTime()) && dateKey(date).startsWith(key);
+  };
+  return value.every((item: SavedForecast) => {
+    if (!item || !['personal','business'].includes(item.book) || !['daily','monthly'].includes(item.view)
+      || !validKey(item.cutoff, true) || typeof item.savedAt !== 'string' || !Number.isFinite(Date.parse(item.savedAt))) return false;
+    const daily = item.view === 'daily';
+    const validAmount = (estimate: Estimate | null) => estimate === null || (
+      !!estimate && Number.isFinite(estimate.value) && estimate.value >= 0 && Number.isInteger(estimate.observations)
+      && ['mean','drift'].includes(estimate.method) && validKey(estimate.first, daily) && validKey(estimate.last, daily)
+    );
+    return Array.isArray(item.predictions) && item.predictions.length === (daily ? 7 : 3)
+      && item.predictions.every(point => point && validKey(point.key, daily) && validAmount(point.income) && validAmount(point.expense));
+  });
 }

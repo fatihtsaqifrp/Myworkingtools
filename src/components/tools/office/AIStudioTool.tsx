@@ -1,3 +1,4 @@
+import { ImagePlus } from 'lucide-react';
 import { OcrEnginePicker } from '../OcrEnginePicker';
 import { useEffect, useRef, useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
@@ -28,7 +29,8 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const [backgroundProvider, setBackgroundProvider] = useState<BackgroundProvider>('local');
   const [consentToCloudBackground, setConsentToCloudBackground] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [edgeThreshold, setEdgeThreshold] = useState(20);
+  const [edgeThreshold, setEdgeThreshold] = useState(0);
+  const [cpuOnly, setCpuOnly] = useState(true);
   const [cloudCreditState, setCloudCreditState] = useState<CloudCreditState>({ credit: null, expirationDate: null, loading: false, error: null });
   const [creditRefreshKey, setCreditRefreshKey] = useState(0);
   const [language, setLanguage] = useState<'eng' | 'ind'>('ind');
@@ -90,7 +92,8 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
       run(() => new Worker(new URL('../../../workers/background-removal-cloud.worker.ts', import.meta.url), { type: 'module' }), { files });
       return;
     }
-    run(() => new Worker(new URL('../../../workers/background-removal.worker.ts', import.meta.url), { type: 'module' }), { files, edgeThreshold });
+    run(() => new Worker(new URL('../../../workers/background-removal.worker.ts', import.meta.url), { type: 'module' }),
+      { files, edgeThreshold, cpuOnly }, [], { retryMessage: { files, edgeThreshold, cpuOnly: true } });
   };
 
   const runOcr = async () => {
@@ -192,30 +195,31 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
     };
 
     return (
-      <div className="space-y-4">
+      <div className="mx-auto max-w-4xl space-y-4">
         <OfficeToolFrame
-          title="AI Background Remover"
+          title="Hapus latar foto"
           description={backgroundProvider === 'local'
             ? 'Gratis tanpa kredit API. Foto diproses langsung di browser dan tetap di perangkatmu.'
             : 'Foto dikirim ke withoutBG untuk diproses. Setiap hasil menggunakan satu kredit.'}
           actionLabel={backgroundProvider === 'cloud' ? 'Hapus latar · 1 kredit per foto' : 'Hapus latar gratis'}
           status={status}
-          actionDisabled={backgroundProvider === 'cloud' && cloudCreditState.credit === 0}
+          actionDisabled={!files.length || backgroundProvider === 'cloud' && cloudCreditState.credit === 0}
           onSubmit={runBackgroundRemoval}
           onCancel={stop}
         >
           <label
-            className="block cursor-pointer space-y-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-4 text-sm font-medium text-gray-700 transition hover:border-blue-400 hover:bg-blue-50"
+            className="studio-upload relative block cursor-pointer space-y-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-4 text-sm font-medium text-gray-700 transition hover:border-blue-400 hover:bg-blue-50"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
               selectImages(Array.from(event.dataTransfer.files));
             }}
           >
-            <span className="block">Lepas foto di sini atau klik untuk memilih</span>
-            <input type="file" accept="image/*" multiple onChange={(event) => selectImages(Array.from(event.target.files ?? []))} className="block w-full rounded-lg border border-gray-200 bg-white p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+            <span className="studio-pick"><ImagePlus size={21} aria-hidden="true"/>{files.length ? 'Ganti foto' : 'Pilih foto'}</span>
+            <span className="block">atau letakkan foto di sini</span>
+            <input type="file" aria-label="Pilih foto" accept="image/*" multiple onChange={(event) => selectImages(Array.from(event.target.files ?? []))} className="sr-only" />
             <span className="block text-xs font-normal text-gray-500">
-              {files.length ? `${files.length} gambar dipilih` : 'Cocok untuk orang dan beragam objek; hasil tetap bergantung pada foto.'}
+              {files.length ? `${files.length} gambar dipilih` : backgroundProvider === 'local' ? 'Maksimal 12 megapiksel dan 25 MB per foto · Hasil PNG transparan' : 'Maksimal 20 MB per foto'}
             </span>
           </label>
           <fieldset className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
@@ -223,11 +227,11 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
             <div className="grid grid-cols-2 gap-2">
               <button type="button" aria-pressed={backgroundProvider === 'local'} onClick={() => { setBackgroundProvider('local'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'local' ? 'border-blue-500 bg-blue-50 text-blue-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <span className="block font-bold">Lokal · Gratis</span>
-                <span className="mt-1 block text-[10px] font-normal">Tanpa kuota API · foto tetap di perangkat</span>
+                <span className="mt-1 block font-normal">Tanpa kuota API</span>
               </button>
               <button type="button" aria-pressed={backgroundProvider === 'cloud'} onClick={() => { setBackgroundProvider('cloud'); setConsentToCloudBackground(false); }} className={`rounded-lg border px-3 py-2 text-left text-xs transition ${backgroundProvider === 'cloud' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <span className="block font-bold">Cloud · withoutBG</span>
-                <span className="mt-1 block text-[10px] font-normal">1 kredit/gambar berhasil · maks. 10 per menit</span>
+                <span className="mt-1 block font-normal">1 kredit per hasil</span>
               </button>
             </div>
             {backgroundProvider === 'cloud' && (
@@ -265,14 +269,29 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
           )}
           {backgroundProvider === 'local' ? (
             <>
-              <label className="block space-y-1.5 rounded-lg border border-gray-200 bg-white p-3 text-xs font-semibold text-gray-700">
-                Bersihkan sisa latar
-                <input type="range" min="0" max="160" step="5" value={edgeThreshold} onChange={(event) => setEdgeThreshold(Number(event.target.value))} className="w-full accent-blue-600" />
-                <span className="block text-[11px] font-normal text-gray-500">Naikkan kalau halo latar masih menempel; turunkan kalau rambut atau tepi subjek ikut terhapus.</span>
-              </label>
-              <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-900">
-                Saat pertama dipakai, browser mengunduh BiRefNet Lite (sekitar 98 MB dengan GPU atau 192 MB dalam mode kompatibilitas). Gunakan Wi-Fi untuk menghemat kuota internet. Browser dapat menyimpan model untuk pemakaian berikutnya.
-              </p>
+              <div className="studio-settings">
+                <div>
+                  <strong>Detail tepi</strong>
+                  <div className="studio-presets">
+                    {([[0, 'Rambut & bulu'], [20, 'Seimbang'], [80, 'Objek tegas']] as const).map(([value, label]) =>
+                      <button key={value} type="button" aria-pressed={value === edgeThreshold} onClick={() => setEdgeThreshold(value)}>{label}</button>)}
+                  </div>
+                  <label>Bersihkan sisa latar · {Math.round(edgeThreshold / 160 * 100)}%
+                    <input type="range" min="0" max="160" step="5" value={edgeThreshold} onChange={(event) => setEdgeThreshold(Number(event.target.value))}/>
+                  </label>
+                  <p>{edgeThreshold === 0 ? 'Pertahankan tepi halus dan bagian semi-transparan.' : 'Turunkan jika detail ikut terhapus. Naikkan jika latar masih menempel.'}</p>
+                </div>
+                <div>
+                  <label>Proses di perangkat
+                    <select value={cpuOnly ? 'cpu' : 'auto'} onChange={event => setCpuOnly(event.target.value === 'cpu')}>
+                      <option value="cpu">CPU · kompatibel</option>
+                      <option value="auto">GPU jika didukung</option>
+                    </select>
+                  </label>
+                  <p>BiRefNet Lite perlu diunduh sekali per mode. Siapkan 192 MB untuk CPU atau 98 MB untuk GPU. GPU yang tidak cocok akan beralih ke CPU.</p>
+                  <p>Untuk pemakaian offline, proses satu foto dengan CPU saat online. Gunakan browser yang sama dan pertahankan cache.</p>
+                </div>
+              </div>
             </>
           ) : (
             <p className="rounded-lg border border-violet-200 bg-violet-50 p-3 text-xs leading-relaxed text-violet-900">
@@ -347,7 +366,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <OfficeToolFrame
         title="Bulk Image OCR"
         description="Baca hingga 10 gambar sekaligus, lalu salin atau unduh hasilnya."

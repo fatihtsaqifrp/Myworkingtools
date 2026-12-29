@@ -155,13 +155,9 @@ export function SplitTool() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
-          Pisahkan PDF (Split)
-        </h2>
+        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">{language === 'id' ? 'Pisahkan PDF' : 'Split PDF'}</h2>
         <p className="text-xs text-gray-500">
-          {language === 'id'
-            ? 'Pisahkan halaman PDF ke file terpisah. Langkah: pilih PDF, pilih rentang atau jumlah halaman, lalu buat ZIP.'
-            : 'Split PDF pages into separate files. Steps: choose a PDF, select a page range or count, then create a ZIP.'}
+          {language === 'id' ? 'Pilih satu PDF, tentukan rentang atau jumlah halaman, lalu unduh ZIP.' : 'Choose a PDF, set a page range or count, then download the ZIP.'}
         </p>
       </div>
 

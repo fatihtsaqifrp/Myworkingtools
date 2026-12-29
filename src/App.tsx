@@ -8,7 +8,7 @@ import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/to
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
-import { ToolDashboard } from './components/tools/ToolDashboard';
+import { ToolDashboard, ToolGuide } from './components/tools/ToolDashboard';
 import { SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
@@ -265,11 +265,12 @@ function AppContent() {
       {/* Main Content Area */}
         <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
         {activeTool ? (
-          <div className="tool-workspace">
+          <div className="tool-workspace" data-tool={activeTool}>
             <div className="tool-return">
               <BackButton className="tool-back" onClick={() => selectTool(null)}>
                 {returnLabel}
               </BackButton>
+              <ToolGuide key={activeTool} toolId={activeTool}/>
             </div>
 
             {isGameTool(activeTool) &&

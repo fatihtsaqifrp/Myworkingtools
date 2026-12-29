@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateFinanceForecast } from '../src/utils/finance-forecast.ts';
+import { calculateFinanceForecast, validForecastArchive, flowTotals } from '../src/utils/finance-forecast.ts';
 
 const income = (date, amount) => ({ date, amount, kind: 'income' });
 
@@ -51,4 +51,18 @@ test('daily forecast uses matching weekdays only and keeps unsupported future da
   assert.equal(data.predictions[0].income.value, 200);
   assert.equal(data.predictions[0].expense.value, 100);
   assert.ok(data.predictions.slice(1).every(({ income, expense }) => income === null && expense === null));
+});
+
+test('a snapshot freezes prior estimates while later entries affect actuals only', () => {
+  const entries = [income('2026-12-09', 100), income('2026-12-16', 300), income('2026-12-23', 1200)];
+  const data = calculateFinanceForecast(entries, 'daily', '2026-12-29', '2026-12-22');
+  assert.equal(data.trainingStart, '2026-11-25');
+  assert.equal(data.trainingEnd, '2026-12-22');
+  assert.equal(data.predictions[0].income.value, 200);
+  assert.equal(flowTotals(entries, true, '2026-12-29').get('2026-12-23').income, 1200);
+  const snapshot = { book: 'personal', view: 'daily', savedAt: '2026-12-29T15:00:00Z', cutoff: data.cutoff, predictions: data.predictions };
+  assert.ok(validForecastArchive([snapshot]));
+  assert.ok(!validForecastArchive([{ ...snapshot, cutoff: '2026-02-31' }]));
+  assert.ok(!validForecastArchive([{ ...snapshot, predictions: [] }]));
+  assert.ok(!validForecastArchive([{ ...snapshot, predictions: Array(7).fill({ key: '2026-12-25', income: {}, expense: null }) }]));
 });

@@ -4,8 +4,12 @@ import { chromium } from 'playwright';
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 try {
-  const page = await browser.newPage({ serviceWorkers: 'block' });
+  const offline = process.env.TEST_OFFLINE === '1';
+  const page = await browser.newPage({ serviceWorkers: offline ? 'allow' : 'block' });
   const requests = [];
+  page.on('requestfailed', request => {
+    if (request.url().includes('/assets/')) console.log('Asset unavailable', new URL(request.url()).pathname);
+  });
   page.on('request', request => {
     if (request.method() === 'POST' || request.url().includes('/api/withoutbg/')) requests.push(request.url());
   });
@@ -17,6 +21,10 @@ try {
     });
   }
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/');
+  if (offline) {
+    await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active);
+    await page.reload();
+  }
   await page.fill('#directory-query', 'Hapus latar foto');
   await page.getByText('Hapus latar foto', { exact: true }).first().click();
   await page.locator('input[type=file]').first().setInputFiles('public/icon-maskable.png');
@@ -42,6 +50,18 @@ try {
   assert.equal(pixels.height, 512);
   assert.ok(pixels.clear > 1000 && pixels.solid > 500);
   console.log('Local PNG passed', pixels);
+  if (offline) {
+    await page.context().setOffline(true);
+    await page.reload({waitUntil: 'domcontentloaded'});
+    await page.fill('#directory-query', 'Hapus latar foto');
+    await page.locator('#open-background-remover').click();
+    await page.locator('input[type=file]').first().setInputFiles('public/icon-maskable.png');
+    await page.getByText('Hapus latar gratis', { exact: true }).click();
+    await result.or(error).first().waitFor({ timeout: 120_000 });
+    assert.equal(await result.count() > 0, true, (await page.locator('main').innerText()).slice(-500));
+    assert.deepEqual(requests, []);
+    console.log('Offline reload and PNG passed');
+  }
 } finally {
   await browser.close();
 }

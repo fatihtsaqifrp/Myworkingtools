@@ -113,6 +113,44 @@ const GROUPS: Category[] = [
 const categories = GROUPS.map(name => ({ name, tools: TOOLS.filter(tool => tool.group === name) }));
 const toolsById = new Map<string, ToolItem>(TOOLS.map(tool => [tool.id, tool]));
 
+export function ToolGuide({ toolId }: { toolId: ToolId }) {
+  const { language } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [sections, setSections] = useState<HTMLElement[]>([]);
+  useEffect(() => {
+    const panel = document.querySelector('.tool-content');
+    if (!open || !panel) return;
+    const collect = () => setSections(Array.from(panel.querySelectorAll<HTMLElement>('h2,h3'))
+      .filter(node => node.offsetWidth && node.innerText.trim() && !node.closest('dialog,[role=dialog],aside,details:not([open])')).slice(0, 12));
+    collect();
+    const observer = new MutationObserver(collect);
+    observer.observe(panel, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [open]);
+  const tool = toolsById.get(toolId);
+  if (!tool) return null;
+  const en = language === 'en';
+  const copy = en ? toolCatalogEN[toolId] ?? tool : tool;
+  const group = en ? groupCatalogEN[tool.group].name : tool.group;
+  return <>
+    <button type="button" aria-expanded={open} aria-controls="tool-guide" className="guide-toggle" onClick={() => setOpen(!open)}>
+      <CategoryArt category={tool.group}/><span>{group}</span>{en ? 'Guide' : 'Panduan'}
+    </button>
+    <aside id="tool-guide" hidden={!open}>
+      <strong>{copy.title}</strong><p>{copy.description}</p>
+      {sections.length > 1 && <nav aria-label={en ? 'Jump to section' : 'Lompat ke bagian'}>
+        {sections.map((node,i) => <button type="button" key={i} onClick={() => {
+          if (!node.isConnected) return;
+          setOpen(false);
+          node.tabIndex = -1;
+          node.focus({preventScroll:true});
+          node.scrollIntoView({block:'center'});
+        }}>{node.innerText}</button>)}
+      </nav>}
+    </aside>
+  </>;
+}
+
 function toolsFor(ids: string[]) {
   return ids.map(id => toolsById.get(id)).filter((tool): tool is ToolItem => !!tool);
 }

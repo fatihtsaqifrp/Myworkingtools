@@ -1,9 +1,10 @@
-import { env, pipeline, RawImage } from '@huggingface/transformers';
+import { env, AutoModelForSemanticSegmentation, AutoProcessor, ImageSegmentationPipeline, RawImage } from '@huggingface/transformers';
 import wasmModuleUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url';
 import wasmBinaryUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 
 interface BackgroundRemovalRequest {
   files: File[];
+  cpuOnly?: boolean;
   edgeThreshold: number;
 }
 
@@ -124,6 +125,8 @@ function removeMatteIslands(data: Uint8Array | Uint8ClampedArray, width: number,
 async function createRefinedPng(result: RawImage, bitmap: ImageBitmap, edgeThreshold: number): Promise<Blob> {
   const rgba = result.rgba();
   const { width, height } = rgba;
+  // Keep the model's soft alpha intact for hair, fur and semi-transparent edges.
+  if (edgeThreshold === 0) return rgba.toBlob('image/png');
   const scale = Math.min(1, 1024 / Math.max(width, height));
   const guideWidth = Math.max(1, Math.round(width * scale));
   const guideHeight = Math.max(1, Math.round(height * scale));
@@ -168,13 +171,17 @@ async function createRefinedPng(result: RawImage, bitmap: ImageBitmap, edgeThres
     }
   }
 
-  removeMatteIslands(data, width, height, 72 + edgeThreshold * 0.25);
+  removeMatteIslands(data, width, height, Math.min(112, edgeThreshold));
   return rgba.toBlob('image/png');
 }
 
 async function createSegmenter(device: 'webgpu' | 'wasm') {
-  return pipeline('image-segmentation', 'studioludens/birefnet-lite-512', {
-    revision: '962e67969ec6acec9c19fab76acee4f5e22e990c',
+  // pipeline() probes uncached tokenizer metadata even for this image-only model.
+  const id = 'studioludens/birefnet-lite-512';
+  const revision = '962e67969ec6acec9c19fab76acee4f5e22e990c';
+  const processor = await AutoProcessor.from_pretrained(id, { revision });
+  const model = await AutoModelForSemanticSegmentation.from_pretrained(id, {
+    revision,
     device,
     dtype: device === 'webgpu' ? 'fp16' : 'fp32',
     // Avoid reserving a second arena for large intermediate feature maps in WASM.
@@ -205,6 +212,7 @@ async function createSegmenter(device: 'webgpu' | 'wasm') {
       }
     },
   });
+  return new ImageSegmentationPipeline({ task: 'image-segmentation', model, processor });
 }
 
 self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
@@ -237,24 +245,18 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
           features: { has(name: string): boolean };
         } | null> }
       | undefined;
-    const adapter = await gpu?.requestAdapter().catch(() => null);
-    // The 512px export fits the browser memory budget and uses seven storage buffers.
-    const supportsModel = adapter && adapter.limits.maxStorageBuffersPerShaderStage >= 7
+    const adapter = event.data.cpuOnly ? null : await gpu?.requestAdapter().catch(() => null);
+    // ONNX can fuse operators into shaders that bind eleven buffers.
+    const supportsModel = adapter && adapter.limits.maxStorageBuffersPerShaderStage >= 11
       && adapter.features.has('shader-f16');
-    let activeDevice: 'webgpu' | 'wasm' = supportsModel ? 'webgpu' : 'wasm';
+    const activeDevice: 'webgpu' | 'wasm' = supportsModel ? 'webgpu' : 'wasm';
     let segmenter;
     try {
       segmenter = await createSegmenter(activeDevice);
     } catch (error) {
       if (activeDevice !== 'webgpu') throw error;
-      activeDevice = 'wasm';
-      self.postMessage({
-        type: 'progress',
-        current: 0,
-        total: 100,
-        detail: 'GPU gagal dimuat, beralih ke mode kompatibel...',
-      });
-      segmenter = await createSegmenter(activeDevice);
+      self.postMessage({ type: 'retry' });
+      return;
     }
     const outputs: { name: string; mimeType: string; buffer: ArrayBuffer }[] = [];
 
@@ -278,16 +280,9 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
           result = await segmenter(file);
         } catch (error) {
           if (activeDevice !== 'webgpu') throw error;
-          await segmenter.dispose();
-          activeDevice = 'wasm';
-          self.postMessage({
-            type: 'progress',
-            current: 0,
-            total: 100,
-            detail: 'GPU gagal memproses gambar, beralih ke mode kompatibel...',
-          });
-          segmenter = await createSegmenter(activeDevice);
-          result = await segmenter(file);
+          // Restart in a fresh worker. ORT can retain the failed GPU session.
+          self.postMessage({ type: 'retry' });
+          return;
         }
         const mask = Array.isArray(result) ? result[0]?.mask : undefined;
         if (!mask) throw new Error(`Model tidak menghasilkan mask untuk ${file.name}.`);
@@ -321,7 +316,9 @@ self.onmessage = async (event: MessageEvent<BackgroundRemovalRequest>) => {
   } catch (error) {
     self.postMessage({
       type: 'error',
-      error: getErrorMessage(error),
+      error: /OrtRun|bad_alloc|WebGPU/i.test(getErrorMessage(error))
+        ? 'Perangkat gagal menjalankan model. Tutup tab berat dan coba satu foto berukuran lebih kecil.'
+        : !navigator.onLine ? 'Model belum siap offline. Sambungkan internet dan proses satu foto dahulu.' : getErrorMessage(error),
     });
   }
 };

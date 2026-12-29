@@ -1,4 +1,4 @@
-import { CloudUpload } from 'lucide-react';
+import { FilePlus2, FolderOpen, CloudUpload } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -200,7 +200,9 @@ export function DropZone({
         />
       )}
 
-      <CloudUpload className="upload-symbol" size={48} aria-hidden="true" />
+      <div className="drop-illustration" aria-hidden="true">
+        <i/><i/><CloudUpload className="upload-symbol" size={48}/>
+      </div>
       <div>
         <p className="text-sm font-semibold text-gray-800">
           {isScanning ? t.scanning : isDragging ? (language === 'id' ? 'Lepaskan file di sini' : 'Drop files here') : title === 'Seret & lepas file PDF di sini' && language === 'en' ? 'Drag and drop PDF files here' : title}
@@ -216,7 +218,7 @@ export function DropZone({
           onClick={() => fileInputRef.current?.click()}
           className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50"
         >
-          {fileButtonLabel}
+          <FilePlus2 size={17} aria-hidden="true"/>{fileButtonLabel}
         </button>
 
         {allowFolder && (
@@ -226,13 +228,13 @@ export function DropZone({
             onClick={() => folderInputRef.current?.click()}
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 active:bg-gray-100 disabled:opacity-50"
           >
-            {t.chooseFolder}
+            <FolderOpen size={17} aria-hidden="true"/>{t.chooseFolder}
           </button>
         )}
       </div>
 
       <p className="mt-4 text-[11px] text-gray-400">
-       {language === 'id' ? 'Format didukung' : t.supported}: {accept.split(',').join(', ')}. {language === 'id' ? 'Ukuran file maksimum' : t.maxFileSize}: {fileSizeLabel}.
+       {language === 'id' ? 'Format didukung' : t.supported}: {accept === '.pdf,application/pdf' ? 'PDF' : accept.split(',').join(', ')}. {language === 'id' ? 'Ukuran file maksimum' : t.maxFileSize}: {fileSizeLabel}.
       </p>
     </div>
   );

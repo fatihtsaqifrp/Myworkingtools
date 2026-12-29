@@ -239,13 +239,9 @@ export function MergeTool() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
-          Gabungkan PDF (Merge)
-        </h2>
+        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">{language === 'id' ? 'Gabungkan PDF' : 'Merge PDFs'}</h2>
         <p className="text-xs text-gray-500">
-          {language === 'id'
-            ? 'Gabungkan beberapa file PDF menjadi satu. Langkah: pilih minimal 2 PDF, atur urutan, lalu klik Gabungkan. Waktu proses bergantung pada ukuran file dan perangkat.'
-            : 'Combine several PDF files into one. Steps: choose at least 2 PDFs, set their order, then click Merge. Processing time depends on file size and your device.'}
+          {language === 'id' ? 'Pilih minimal dua PDF, susun urutannya, lalu gabungkan jadi satu file.' : 'Choose at least two PDFs, arrange them, then merge into one file.'}
         </p>
       </div>
 

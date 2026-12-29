@@ -8,7 +8,7 @@ export interface OfficeOutput {
 }
 
 interface OfficeWorkerMessage {
-  type: 'progress' | 'inspect' | 'done' | 'error';
+  type: 'progress' | 'retry' | 'inspect' | 'done' | 'error';
   current?: number;
   total?: number;
   detail?: string;
@@ -21,6 +21,7 @@ type Download = { name: string; url: string };
 type Progress = (current: number, total: number | undefined, detail: string) => void;
 type RunOptions = {
   manualDownload?: boolean;
+  retryMessage?: unknown;
   fallback?: (progress: Progress, signal: AbortSignal) => Promise<OfficeOutput[]>;
 };
 
@@ -156,13 +157,19 @@ export function useOfficeWorker() {
         );
       };
 
-      try {
+      const startWorker = (payload: unknown, retry: boolean) => {
         worker = createWorker();
         workerRef.current = worker;
         worker.onmessage = (event: MessageEvent<OfficeWorkerMessage>) => {
           if (job.signal.aborted) return;
           const result = event.data;
-          if (result.type === 'progress') {
+          if (result.type === 'retry') {
+            if (retry || !options.retryMessage) return recover('Mode kompatibilitas gagal dimulai.');
+            finish();
+            reportProgress(0, 100, 'GPU tidak kompatibel. Memulai ulang dengan CPU…');
+            try { startWorker(options.retryMessage, true); }
+            catch { recover('Mode kompatibilitas gagal dimulai.'); }
+          } else if (result.type === 'progress') {
             reportProgress(result.current ?? 0, result.total, result.detail ?? 'Sedang memproses...');
           } else if (result.type === 'inspect') {
             finish();
@@ -184,7 +191,10 @@ export function useOfficeWorker() {
           recover(event.message || 'Worker gagal dijalankan. Muat ulang halaman dan coba kembali.');
         };
         worker.onmessageerror = () => recover('Hasil worker tidak dapat dibaca.');
-        worker.postMessage(message, transfer);
+        worker.postMessage(payload, retry ? [] : transfer);
+      };
+      try {
+        startWorker(message, false);
       } catch (error) {
         recover(error instanceof Error ? error.message : 'Tidak dapat memulai proses.');
       }

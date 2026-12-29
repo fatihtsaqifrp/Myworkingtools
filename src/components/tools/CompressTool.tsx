@@ -132,13 +132,9 @@ export function CompressTool() {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">
-          Kompres PDF (Kecilkan Ukuran)
-        </h2>
+        <h2 className="text-lg font-bold text-gray-900 sm:text-xl">{language === 'id' ? 'Kompres PDF' : 'Compress PDF'}</h2>
         <p className="text-xs text-gray-500">
-          {language === 'id'
-            ? 'Perkecil PDF scan. Langkah: pilih PDF, tentukan kualitas, lalu unduh hasil. Halaman diratakan menjadi gambar; teks hasil tidak dapat dipilih atau dicari.'
-            : 'Shrink a scanned PDF. Steps: choose a PDF, select quality, then download. Pages are flattened into images, so output text cannot be selected or searched.'}
+          {language === 'id' ? 'Pilih kualitas untuk memperkecil PDF hasil pindai. Setiap halaman diubah menjadi gambar sehingga teks tidak dapat dicari atau dipilih.' : 'Select a quality level for your scan. Each page becomes an image, so text will no longer be searchable or selectable.'}
         </p>
       </div>
 

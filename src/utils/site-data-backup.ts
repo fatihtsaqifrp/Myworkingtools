@@ -9,6 +9,7 @@ export type SiteBackupSnapshot = {
   };
 };
 
+import { validForecastArchive } from './finance-forecast.ts';
 import { validateTodoData } from './todo-habits.mjs';
 import { validateQuickNotes } from './quick-notes.mjs';
 import { validateTemplateLibrary } from './document-templates.mjs';
@@ -175,6 +176,10 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (record.id !== 'main' || !record.value || !Array.isArray(record.value.profiles) || !Array.isArray(record.value.entries)) throw new Error('Struktur buku keuangan dalam backup tidak valid.');
     const finance = record.value as { profiles: unknown[]; entries: unknown[]; accounts?: unknown; quotes?: unknown };
     if (!finance.profiles.length || finance.profiles.some((profile) => !profile || typeof profile !== 'object' || typeof (profile as { id?: unknown }).id !== 'string')) throw new Error('Profil keuangan dalam backup tidak valid.');
+    for (const profile of finance.profiles) {
+      const { forecasts } = profile as { forecasts?: unknown };
+      if (forecasts !== undefined && !validForecastArchive(forecasts)) throw new Error('Riwayat proyeksi dalam backup tidak valid.');
+    }
     if (finance.entries.some((entry) => !entry || typeof entry !== 'object' || typeof (entry as { id?: unknown }).id !== 'string' || typeof (entry as { profileId?: unknown }).profileId !== 'string')) throw new Error('Transaksi keuangan dalam backup tidak valid.');
     if (finance.accounts !== undefined && !Array.isArray(finance.accounts)) throw new Error('Rekening dalam backup tidak valid.');
     if (finance.quotes !== undefined && (!finance.quotes || typeof finance.quotes !== 'object' || Array.isArray(finance.quotes))) throw new Error('Nilai investasi dalam backup tidak valid.');
