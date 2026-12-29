@@ -131,3 +131,47 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
   }
   .category-tile:active { scale: .96; }
 }
+
+/* Notebook margins behind the workspace */
+.desk-doodles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --margin-width: clamp(32px, (100vw - 1000px) / 2, 360px);
+}
+.desk-doodles::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--outline) 1px, transparent 1.3px) center / 24px 24px;
+  opacity: .1;
+  mask-image: linear-gradient(to right, black, transparent max(18%, var(--margin-width)), transparent calc(100% - max(18%, var(--margin-width))), black);
+}
+.desk-doodles svg {
+  position: absolute;
+  width: min(var(--size), var(--margin-width) * var(--fraction, .45));
+  stroke-linecap: round;
+  opacity: .58;
+}
+.paper-flight { --size: 154px; --fraction: .8; left: 0; top: 20%; }
+.desk-stars { --size: 62px; right: calc(var(--margin-width) * .34); top: 27%; }
+.desk-clip { --size: 45px; left: calc(var(--margin-width) * .42); top: 75%; rotate: -12deg; }
+.desk-squiggle { --size: 84px; right: calc(var(--margin-width) * .26); top: 69%; rotate: 34deg; }
+.app-shell:not(.theme-default) .desk-doodles { opacity: .48; }
+.theme-dark .desk-doodles::before { opacity: .16; }
+@media (max-width: 1060px) {
+  .desk-doodles svg { width: 12px; }
+  .paper-flight, .desk-squiggle { display: none; }
+  .desk-doodles .desk-clip { left: 2px; width: 10px; }
+  .desk-stars { right: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper-flight { animation: paper-glide 7s ease-in-out infinite; }
+  .desk-stars { animation: margin-twinkle 5s ease-in-out infinite; }
+  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) .desk-doodles svg { animation-play-state: paused; }
+}
+@keyframes paper-glide { 50% { transform: translateY(-7px) rotate(-3deg); } }
+@keyframes margin-twinkle { 50% { transform: scale(.9) rotate(7deg); opacity: .35; } }
+@media print { .desk-doodles { display: none; } }
