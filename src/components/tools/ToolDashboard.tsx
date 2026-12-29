@@ -2,7 +2,7 @@ import { useDirectoryLabel } from '../../i18n/useDirectoryLabel';
 import { BackButton } from '../common/BackButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
+  Quote, Search, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
@@ -430,14 +430,17 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         </button>
       )}
       <figure aria-label={t.quoteLabel} className="theme-quote directory-quote">
-        <blockquote className="text-xl font-semibold leading-8 sm:text-2xl">{language === 'id' ? quote.idText : quote.en}</blockquote>
-        <figcaption className="mt-3 text-xs font-semibold tracking-[.12em]">{getQuoteSource(quote.source, language)}</figcaption>
-        {seasonalTheme === 'mothers-day' && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm">
+        <Quote className="note-quote" size={32} fill="currentColor" aria-hidden="true" />
+        <blockquote key={quoteIndex}>{en ? quote.en : quote.idText}</blockquote>
+        <figcaption>{getQuoteSource(quote.source, language)}</figcaption>
+        <div className="note-actions">
+          {seasonalTheme === 'mothers-day' && <>
             <button type="button" data-quotes-paused={paused} onClick={() => setPaused(value => !value)}>
               {language === 'id' ? (paused ? 'Lanjutkan' : 'Jeda') : (paused ? 'Resume' : 'Pause')}
             </button>
             <span>{quoteIndex + 1} / {quotes.length}</span>
+          </>}
+          {quotes.length > 1 && (
             <button type="button" onClick={() => {
               const offset = 1 + Math.floor(Math.random() * (quotes.length - 1));
               setQuoteIndex(index => (index + offset) % quotes.length);
@@ -445,8 +448,8 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
               <Shuffle size={15} aria-hidden="true" />
               {language === 'id' ? 'Acak lagi' : 'Shuffle'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </figure>
       {paletteOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">

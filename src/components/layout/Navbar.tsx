@@ -1,4 +1,5 @@
-import { Files, Moon, Sun } from 'lucide-react';
+import { FolderMark } from './FolderMark';
+import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
 import { getToolFileFormat } from '../../utils/file-format';
@@ -55,7 +56,7 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           {seasonalTheme === 'default' ? <span className="wordmark">
-            <Files size={32} aria-hidden="true" />
+            <FolderMark />
             <span>fatih<span>working</span>tools</span>
           </span> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
             <span className="seasonal-event-brand-mark seasonal-event-brand-mark-document" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m8 18 2 2 5-5" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
@@ -71,7 +72,7 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
 
         {/* Right Navigation */}
         <div className="nav-actions">
-          {!activeTool && <button type="button" onClick={handleKonversiClick} title={t.conversion}>{t.conversion}</button>}
+          {!activeTool && <button type="button" onClick={handleKonversiClick} className="conversion-action" title={t.conversion}><ArrowRightLeft size={15} aria-hidden="true" />{t.conversion}</button>}
           <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}>{language === 'id' ? 'ID' : 'EN'}</button>
           <button
             type="button"

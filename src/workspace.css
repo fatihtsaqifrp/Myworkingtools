@@ -42,7 +42,6 @@
 .seasonal-navbar > div { min-height: 74px; gap: 8px 20px; }
 .wordmark, .nav-actions, .nav-actions > * { display: flex; align-items: center; }
 .wordmark { gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -.055em; }
-.wordmark svg { background: #2455d9; color: white; padding: 6px; border-radius: 9px; width: 36px; height: 36px; }
 .wordmark span span { color: var(--accent); }
 .nav-actions { gap: 14px; }
 .nav-actions, .seasonal-navbar nav a { color: var(--quiet); font-size: 14px; font-weight: 520; }
@@ -55,10 +54,6 @@
   border: 1px solid var(--stroke);
 }
 .nav-actions > :hover, .seasonal-navbar nav a:hover { color: var(--accent); }
-.seasonal-footer p button { min-width: 44px; min-height: 40px; }
-.seasonal-footer-default { border-top: 1px solid var(--stroke); background: var(--surface); }
-.seasonal-footer > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 18px; }
-.seasonal-footer-default :is(strong,p,a) { color: var(--quiet); margin: 0; }
 
 .tool-workspace { padding-bottom: 28px; }
 .tool-return { margin: 0 auto 12px; }
@@ -146,7 +141,6 @@ button.back-button {
 @media (max-width: 720px) {
   .seasonal-navbar > div { gap: 6px; }
   .wordmark { font-size: 18px; gap: 6px; }
-  .wordmark svg { width: 31px; height: 31px; }
   .nav-actions { gap: 8px; font-size: 12px; }
   .nav-actions > :nth-last-child(-n+2) { width: 34px; }
 }
@@ -319,21 +313,6 @@ button.back-button {
 .compact .favorite-toggle { top: 50%; translate: 0 -50%; }
 .browse-all { display: block; margin: 20px auto 0; padding: 12px 20px; color: var(--accent); font-weight: 600; font-size: 15px; }
 .browse-all:hover { text-decoration: underline; }
-.app-shell[data-theme] .directory .directory-quote {
-  margin: 36px auto 0;
-  text-align: center;
-  max-width: 560px;
-  padding: 0;
-}
-.app-shell[data-theme] .directory .directory-quote :is(blockquote,figcaption) {
-  font: 450 14px/1.5 var(--font-sans);
-  color: var(--quiet) !important;
-  text-shadow: none !important;
-  letter-spacing: 0;
-  margin: 0;
-}
-.app-shell[data-theme] .directory .directory-quote figcaption { font-size: 12px; margin-top: 5px; }
-
 @media (max-width: 760px) {
   .directory { padding: 18px 16px; }
   .directory-banner, .directory .dashboard-hero.dashboard-hero-seasonal { padding: 24px 20px; border-radius: 21px; }

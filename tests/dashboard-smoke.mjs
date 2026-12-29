@@ -10,6 +10,15 @@ try {
   await page.routeWebSocket('**/ws/theme', () => {});
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('.directory-banner').waitFor();
+  const note = page.locator('.directory-quote blockquote');
+  const firstQuote = await note.innerText();
+  await page.getByRole('button', { name: 'Acak lagi', exact: true }).click();
+  assert.notEqual(await note.innerText(), firstQuote);
+  await page.getByRole('button', { name: 'Lisensi MIT' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Ke atas', exact: true }).click();
+  await page.waitForFunction(() => scrollY === 0 && document.activeElement.closest('.seasonal-navbar'));
   const cards = page.locator('.tool-card');
   const folders = page.locator('.category-tile');
   const back = page.locator('#directory-back');
