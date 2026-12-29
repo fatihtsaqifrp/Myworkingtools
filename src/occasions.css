@@ -1,0 +1,162 @@
+/* Event artwork stays outside the hit areas and text layout. */
+.occasion-mark, .snow-trim, .occasion-scene, .fireworks {
+  pointer-events: none;
+  user-select: none;
+}
+.occasion-mark { width: 42px; flex: none; overflow: visible; }
+.seasonal-event-brand .seasonal-event-wordmark {
+  font: 650 20px/1.12 var(--display);
+  letter-spacing: -.035em;
+}
+.seasonal-event-wordmark i { display: none; }
+.seasonal-event-wordmark span:first-child { color: inherit; }
+.seasonal-event-wordmark span:nth-child(2) { color: var(--seasonal-accent); }
+.theme-dark .seasonal-event-wordmark span:nth-child(2) { color: var(--seasonal-glow); }
+.seasonal-event-brand-copy small { font-size: 10px; color: var(--quiet); }
+.app-shell:not(.theme-default) .directory-quote::after {
+  background: repeating-linear-gradient(115deg,var(--seasonal-accent) 0 6px,color-mix(in srgb,var(--seasonal-accent) 65%,white) 6px 12px);
+}
+.app-shell:not(.theme-default):not(.theme-dark) .directory-quote::before {
+  background: color-mix(in srgb,var(--seasonal-accent) 11%,#fffdf1);
+  box-shadow: 0 4px color-mix(in srgb,var(--seasonal-accent) 32%,white);
+}
+.app-shell:not(.theme-default):not(.theme-dark) .note-quote { color: var(--seasonal-accent); }
+.seasonal-footer-special .back-top { background: color-mix(in srgb,var(--seasonal-glow) 68%,white); }
+.card-trim {
+  position: absolute; z-index: 1; width: 32px; right: 8px; top: -5px;
+  rotate: 10deg; filter: drop-shadow(0 2px 0 #fff9);
+}
+.category-tile:nth-child(even) .card-trim { rotate: -9deg; }
+.tool-card .card-trim { width: 26px; right: auto; left: 12px; top: -7px; }
+.compact .card-trim { width: 21px; top: -8px; }
+.snow-trim { position: absolute; inset: -8px 1px auto; z-index: 1; }
+.snow-trim svg:first-child { width: 100%; height: 18px; }
+.category-tile .snow-trim svg:first-child { height: 15px; }
+.snow-trim svg + svg { width: 29px; height: 29px; position: absolute; top: -6px; left: 7px; }
+.category-tile .snow-trim svg + svg { left: auto; right: 3px; }
+
+.directory .christmas-hero-art { opacity: .95; }
+.directory .christmas-hero-tree { width: 23%; left: 92%; }
+.directory .dashboard-hero-christmas .folder-buddy { right: 12%; width: 21%; }
+
+.occasion-scene {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 39%;
+  mask-image: linear-gradient(90deg, transparent, black 18%);
+}
+.landscape { width: 100%; height: 100%; opacity: .72; }
+.occasion-scene .occasion-mark { position: absolute; width: 16%; }
+.scene-near { left: 11%; top: 6%; }
+.scene-far { right: 4%; top: 20%; width: 11% !important; }
+.directory .dashboard-hero:has(.occasion-scene) .folder-buddy { width: 21%; right: 8%; top: 56%; }
+.directory .dashboard-hero:has(.occasion-scene) .seasonal-ascii-backdrop { mask-image: linear-gradient(90deg,transparent 56%,black 72%); }
+:is(.theme-imlek,.theme-ramadan,.theme-eid) .occasion-scene::before {
+  content: ""; position: absolute; inset: 0 9.5% 78% 18.8%; border-inline: 2px solid #b08039;
+}
+.theme-nyepi .scene-near { top: auto; bottom: 12%; width: 25%; }
+.theme-labour .scene-near { top: 28%; left: 15%; }
+.theme-buddhist .scene-near, .theme-buddhist .scene-far { top: auto; bottom: 8%; }
+.theme-buddhist .scene-far { right: 14%; }
+.theme-national .scene-near { top: 13%; }
+.theme-islamic .scene-near { width: 18%; }
+.app-shell.theme-islamic .dashboard-hero-islamic {
+  --seasonal-deep: #fff; --seasonal-accent: #ffdd8c; --seasonal-ascii-veil: #064555;
+  background-image: linear-gradient(120deg,#082d4b,#09575a 80%,#138679) !important;
+}
+.directory .dashboard-hero-islamic .seasonal-backdrop-playback { color: white; }
+.directory :is(.dashboard-hero-islamic,.dashboard-hero-nyepi) .seasonal-hero-title { text-shadow: none; }
+.directory .dashboard-hero-mothers-day .seasonal-hero-title span { display: block; }
+@media (min-width: 761px) {
+  .directory .dashboard-hero-mothers-day .seasonal-hero-content { width: 49%; }
+  .dashboard-hero-mothers-day .mothers-day-art {
+    height: 100%; object-position: center 33%; mask-image: linear-gradient(90deg,transparent 32%,black 61%);
+  }
+}
+.theme-christian .scene-far { transform: scaleX(-1); }
+.app-shell.theme-nyepi .dashboard-hero-nyepi { --seasonal-deep: #fff; --seasonal-accent: #ffdf94; --seasonal-ascii-veil: #263957; background: linear-gradient(115deg,#192b4c,#355584 70%,#a88aa7); }
+.app-shell.theme-nyepi .dashboard-hero-nyepi :is(.seasonal-hero-title,.seasonal-backdrop-playback) { color: #fff; }
+.app-shell.theme-nyepi .dashboard-hero-nyepi .seasonal-hero-title span { color: #ffdf94; }
+.theme-nyepi .seasonal-particle { animation: none; opacity: .24; }
+.theme-national .seasonal-particle { background: #dc263f; border-radius: 1px; }
+.theme-national .seasonal-particle:nth-child(even) { background: white; }
+.theme-imlek .seasonal-particle { background: #ef4d35; border-radius: 1px; }
+.theme-buddhist .seasonal-particle { background: #ffa942; border-radius: 50%; box-shadow: 0 0 6px #ffb731; }
+
+/* Staggered launches. The still frame shows fully opened bursts. */
+.fireworks { position: absolute; inset: 0; overflow: hidden; }
+.app-shell > .fireworks { position: fixed; z-index: 0; opacity: .65; }
+.firework {
+  position: absolute; color: #ffce54; width: 14%; left: 43%; top: -3%;
+  overflow: visible; --launch: -1.3s;
+}
+.firework:nth-child(2) { left: 84%; top: -2%; width: 15%; color: #ff88ad; --launch: -3s; }
+.firework:nth-child(3) { left: 59%; top: 18%; width: 13%; color: #64e5fc; --launch: -4.7s; }
+.app-shell > .fireworks .firework { width: min(17vw, (100vw - 1000px) / 2); left: 0; top: 15%; --launch: -3.8s; color: #e59919; }
+.app-shell > .fireworks .firework:nth-child(2) { left: auto; right: 0; top: 29%; --launch: -1.9s; color: #ef6689; }
+.app-shell > .fireworks .firework:nth-child(3) { left: 1%; top: 68%; --launch: -.6s; color: #668def; width: min(13vw, (100vw - 1040px) / 2); }
+.rocket { opacity: 0; stroke-dasharray: 14 100; }
+@keyframes launch {
+  0% { stroke-dashoffset: 14; opacity: 0; }
+  4%, 12% { opacity: 1; }
+  15%, 100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes bloom {
+  0%, 13% { opacity: 0; transform: scale(.04); }
+  16% { opacity: 1; transform: scale(.3); }
+  29% { opacity: 1; transform: scale(.86); }
+  45% { opacity: .65; transform: translateY(5px) scale(1); }
+  59%, 100% { opacity: 0; transform: translateY(19px) scale(1.04); }
+}
+@keyframes sway { 0%,100% { rotate: -7deg; } 50% { rotate: 7deg; } }
+@keyframes sail { 50% { translate: 5px -7px; } }
+@keyframes ripple { 50% { translate: 5px -2px; rotate: 4deg; } }
+@keyframes wheel { to { rotate: 360deg; } }
+@keyframes cheer { 40% { translate: 0 -5px; scale: 1.17; rotate: -10deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rocket { animation: launch 5.1s linear var(--launch) infinite; }
+  .sparks { animation: bloom 5.1s ease-out var(--launch) infinite; }
+  .occasion-scene .occasion-mark { animation: sail 5s ease-in-out infinite; }
+  :is(.theme-imlek,.theme-ramadan,.theme-eid) .occasion-scene .occasion-mark {
+    animation: sway 4s ease-in-out infinite; transform-origin: top center;
+  }
+  .theme-nyepi .scene-near { animation: none; }
+  .theme-nyepi .landscape circle { animation: sail 18s ease-in-out infinite; }
+  .theme-buddhist .occasion-scene .occasion-mark { animation: ripple 7s ease-in-out infinite; }
+  .occasion-scene .occasion-mark.scene-far { animation-delay: -1.8s; }
+  .factory-wheel { animation: wheel 18s linear infinite; transform-box: fill-box; transform-origin: center; }
+  button:is(:hover,:focus-visible) :is(.card-trim,.brand-art,.snow-trim svg + svg) { animation: cheer .52s ease-out; }
+  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) :is(.occasion-scene *, .fireworks *, .seasonal-particle, .christmas-background-glint) { animation-play-state: paused; }
+}
+@media (max-width: 1090px) {
+  .app-shell > .fireworks { display: none; }
+}
+@media (max-width: 760px) {
+  .directory .dashboard-hero:has(.occasion-scene) .folder-buddy,
+  .directory .dashboard-hero-christmas .folder-buddy { width: 26%; top: 28px; right: 7%; }
+  .dashboard-hero-mothers-day .mothers-day-art {
+    height: 100%; mask-image: linear-gradient(90deg,transparent 18%,black 69%);
+  }
+  .occasion-scene {
+    width: 43%; height: 120px;
+    mask-image: linear-gradient(90deg,transparent,black 22%), linear-gradient(0deg,transparent,black 20%);
+    mask-composite: intersect;
+  }
+  .occasion-scene .scene-far { top: 26%; }
+  .theme-buddhist .occasion-scene .scene-far { top: auto; }
+  .firework { width: 22%; top: 1%; left: 53%; }
+  .firework:nth-child(2) { top: 26%; left: 80%; width: 20%; }
+  .firework:nth-child(3) { top: 39%; left: 56%; width: 16%; }
+  .directory .dashboard-hero-newyear .folder-buddy { width: 27%; right: 6%; top: 20px; }
+  .directory .christmas-hero-tree { width: 33%; }
+  .card-trim { width: 20px; top: -8px; right: 2px; }
+  .tool-card .card-trim { width: 21px; left: 6px; }
+  .snow-trim svg:first-child, .category-tile .snow-trim svg:first-child { height: 13px; }
+  .snow-trim svg + svg { width: 22px; height: 22px; top: -3px; }
+  .seasonal-event-brand .seasonal-event-wordmark { font-size: 15px; }
+  .seasonal-event-brand .brand-art { width: 29px; }
+  .seasonal-event-brand-copy small { font-size: 8px; }
+  .seasonal-event-brand { gap: 4px; }
+}
+@media (max-width: 370px) {
+  .seasonal-event-brand .brand-art { display: none; }
+}
+@media print { .fireworks, .card-trim, .snow-trim { display: none; } }

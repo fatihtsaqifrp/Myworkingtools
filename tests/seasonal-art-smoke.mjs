@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const themes = ['newyear', 'christmas', 'mothers-day', 'islamic', 'ramadan', 'imlek',
+  'nyepi', 'eid', 'christian', 'labour', 'buddhist', 'national'];
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+try {
+  for (const theme of themes) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/api/theme', route => route.fulfill({ json: { theme } }));
+    await page.routeWebSocket('**/ws/theme', () => {});
+    await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
+    await page.locator('.dashboard-hero-' + theme).waitFor();
+    const trim = theme === 'christmas' ? '.snow-trim' : '.card-trim';
+    assert.equal(await page.locator('.category-tile ' + trim).count(), 10, theme);
+    const pause = page.locator('.seasonal-backdrop-playback');
+    await pause.click();
+    assert.equal(await pause.getAttribute('aria-pressed'), 'true');
+    const sparks = page.locator('.dashboard-hero .sparks');
+    if (theme === 'newyear') {
+      assert.equal(await sparks.count(), 3);
+      assert.ok(await sparks.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).animationPlayState === 'paused')));
+    }
+    await pause.click();
+    if (theme === 'newyear') {
+      await page.waitForFunction(() => [...document.querySelectorAll('.dashboard-hero .sparks')].some(
+        node => getComputedStyle(node).animationPlayState === 'running' && Number(getComputedStyle(node).opacity) > .6));
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (theme === 'newyear') assert.ok(await sparks.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).animationName === 'none')));
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 820 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, theme);
+    }
+    await page.locator('.theme-toggle').click();
+    await page.locator('#category-PDF').click();
+    const cards = page.locator('.tool-card');
+    assert.ok(await cards.count() > 0);
+    assert.equal(await page.locator('.tool-card ' + trim).count(), await cards.count(), theme);
+    await page.locator('#open-merge + button').click();
+    assert.equal(await page.locator('#open-merge + button').getAttribute('aria-pressed'), 'true');
+    await page.locator('#directory-back').click();
+    assert.deepEqual(errors, [], theme);
+    await page.close();
+    console.log(theme, 'passed');
+  }
+} finally {
+  await browser.close();
+}

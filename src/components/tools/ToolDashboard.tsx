@@ -1,3 +1,4 @@
+import { CardTrim, SeasonalScene } from '../layout/SeasonalArt';
 import { useDirectoryLabel } from '../../i18n/useDirectoryLabel';
 import { BackButton } from '../common/BackButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -309,7 +310,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
     if (paletteOpen) document.getElementById(`palette-${paletteResults[paletteIndex]?.id}`)?.scrollIntoView({ block: 'nearest' });
   }, [paletteIndex, paletteOpen, paletteResults]);
   const [motionPaused, setMotionPaused] = useState(false);
-  const buddy = <FolderBuddy searching={!!query} empty={!!query && !visibleTools.length} winter={seasonalTheme === 'christmas'} />;
+  const buddy = <FolderBuddy searching={!!query} empty={!!query && !visibleTools.length} theme={seasonalTheme} />;
   const searchField = (
     <div className="directory-search">
       <Search size={20} aria-hidden="true" />
@@ -335,7 +336,10 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           {seasonalTheme === 'mothers-day' && (
             <img className="mothers-day-art" src="/seasonal/mothers-day-hero.webp" alt="" width={1672} height={941} fetchPriority="high" />
           )}
-          {seasonalTheme !== 'christmas' && seasonalTheme !== 'mothers-day' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+          {seasonalTheme === 'newyear' || seasonalTheme === 'mothers-day'
+            ? <BackdropPlaybackButton paused={motionPaused} onToggle={() => setMotionPaused(value => !value)} />
+            : seasonalTheme !== 'christmas' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
+          <SeasonalScene theme={seasonalTheme} />
           <div className="relative z-10 mx-auto max-w-3xl seasonal-hero-content">
             <h1 className="seasonal-hero-title mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></h1>
             {searchField}
@@ -384,10 +388,11 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
       </section>}
       {home ? (
         <div className={compact ? 'category-grid compact' : 'category-grid'}>
-          {orderedCategories.map(({ name, tools }) => (
+          {orderedCategories.map(({ name, tools }, index) => (
             <button type="button" className="category-tile" key={name} id={`category-${name}`}
               data-group={name} onClick={() => filterBy(name)}>
               {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
+              <CardTrim theme={seasonalTheme} alternate={index % 2 === 1}/>
               <CategoryArt category={name}/>
               <strong>{categoryName(name)}</strong>
               <span>{tools.length} {en ? (tools.length === 1 ? 'tool' : 'tools') : 'alat'}</span>
@@ -398,7 +403,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         <section className="tool-section" key={heading || activeGroup || 'results'}>
           {heading && <h3>{heading}</h3>}
           <div className={`tool-list ${compact ? 'compact' : ''} ${seasonalTheme === 'mothers-day' ? 'auto-rows-fr' : ''}`}>
-            {tools.map((tool) => {
+            {tools.map((tool, index) => {
               const ToolIcon = TOOL_ICONS[tool.id] ?? Files;
               return (
                 <div key={tool.id} data-group={tool.group} className="relative h-full">
@@ -411,6 +416,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
                     className="tool-card relative h-full w-full text-left"
                   >
                     {seasonalTheme === 'mothers-day' && <JasmineSprig className="jasmine jasmine-card" />}
+                    <CardTrim theme={seasonalTheme} alternate={index % 2 === 1}/>
                     <ToolIcon className="tool-card-icon" size={70} strokeWidth={1.2} aria-hidden="true" />
                     <span id={`tool-title-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span>
                     <span id={`tool-description-${tool.id}`}>{en ? toolCatalogEN[tool.id]?.description ?? tool.description : tool.description}</span>

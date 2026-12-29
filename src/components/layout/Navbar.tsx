@@ -1,3 +1,4 @@
+import { SeasonalMark } from './SeasonalArt';
 import { FolderMark } from './FolderMark';
 import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
@@ -59,7 +60,7 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
             <FolderMark />
             <span>fatih<span>working</span>tools</span>
           </span> : seasonalTheme === 'christmas' ? <span className="christmas-brand-lockup"><img src="/seasonal/christmas-logo-transparent-v3.webp" alt={language === 'id' ? 'fatihworkingtools edisi Natal' : 'fatihworkingtools Christmas edition'} className="seasonal-special-logo seasonal-special-logo-christmas" /><img src="/seasonal/christmas-santa-header.webp" alt={language === 'id' ? 'Santa melambaikan tangan' : 'Santa waving'} className="christmas-santa-header-art" /></span> : <span className={`seasonal-event-brand seasonal-event-brand-${seasonalTheme}`}>
-            <span className="seasonal-event-brand-mark seasonal-event-brand-mark-document" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 2.75h9l5 5v13.5H5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="M14 2.75v5h5M8 12h8M8 15h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="m8 18 2 2 5-5" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+            <SeasonalMark theme={seasonalTheme} className="brand-art" />
             <span className="seasonal-event-brand-copy"><strong className="seasonal-event-wordmark"><span>fatih</span>working<span>tools</span><i>_</i></strong><small>{language === 'id' ? specialBrandID[seasonalTheme] ?? 'Edisi spesial' : specialBrand[seasonalTheme]?.label ?? 'Special edition'}</small></span>
           </span>}
 

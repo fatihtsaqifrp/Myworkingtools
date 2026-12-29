@@ -1,3 +1,4 @@
+import { Fireworks } from './components/layout/SeasonalArt';
 import { DeskDoodles } from './components/layout/DeskDoodles';
 import { BackButton } from './components/common/BackButton';
 import { useDirectoryLabel } from './i18n/useDirectoryLabel';
@@ -260,7 +261,8 @@ function AppContent() {
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
-      <DeskDoodles />
+      {seasonalTheme === 'default' && <DeskDoodles />}
+      {seasonalTheme === 'newyear' && <Fireworks />}
       {activeTool && seasonalTheme !== 'default' && <div aria-hidden="true" className="app-background-icons">
         <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
         <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />

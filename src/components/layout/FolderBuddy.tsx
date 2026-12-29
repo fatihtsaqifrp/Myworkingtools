@@ -1,8 +1,10 @@
+import type { SeasonalTheme } from './SeasonalEffects';
+
 // The lens travels from the hand to the left eye when search is active.
-export function FolderBuddy({ empty, searching, winter }: {
+export function FolderBuddy({ empty, searching, theme }: {
   empty: boolean;
   searching: boolean;
-  winter: boolean;
+  theme: SeasonalTheme;
 }) {
   return (
     <svg className="folder-buddy" data-searching={searching} data-empty={empty}
@@ -40,7 +42,23 @@ export function FolderBuddy({ empty, searching, winter }: {
         </g>
         <path d={empty ? 'M165 171q12-16 24 0' : 'M162 159q14 25 31 0Z'} fill={empty ? 'none' : '#ee6566'}/>
         <path d="M127 157h8m82 0h8" stroke="#fa886a" strokeWidth="9"/>
-        {winter && <g>
+        {theme === 'newyear' && <g transform="rotate(12 227 85)">
+          <path fill="#8e74ee" d="M188 83 223 10 264 83Z"/>
+          <path d="m202 56 37-16m-43 36 52-20" stroke="#ffde57" strokeWidth="9"/>
+          <path d="M193 82h68" stroke="#fff" strokeWidth="6"/>
+          <circle cx="223" cy="12" r="9" fill="#ff7e9b"/>
+        </g>}
+        {theme === 'labour' && <g>
+          <path fill="#ffad18" d="M90 85Q94 21 178 21T272 85Z"/>
+          <path fill="#ffda45" d="m161 69-7-49q25-9 48 0l-6 49m-69-25 9 23m96-23-9 23"/>
+          <rect x="81" y="79" width="201" height="22" rx="10" fill="#ffda45"/>
+        </g>}
+        {theme === 'national' && <g>
+          <path fill="#f33447" d="M258 86q22-38 43-31l-8 13 14 6q-17 16-49 12Z"/>
+          <path fill="white" d="M88 82q95 10 186-5l2 25q-94 16-188 5Z"/>
+          <path fill="#e92e44" d="M88 82q95 10 186-5l1 13q-94 16-187 5Z"/>
+        </g>}
+        {theme === 'christmas' && <g>
           <path d="M175 72Q227-1 278 36l17 32-23-7-5 17Z" fill="#f84f53"/>
           <path d="M172 67q-9 0-8 12t11 11l88 1q12 1 12-11t-10-12Z" fill="white"/>
           <circle cx="295" cy="67" r="12" fill="white"/>

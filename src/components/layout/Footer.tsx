@@ -1,3 +1,4 @@
+import { SeasonalMark } from './SeasonalArt';
 import { ArrowUp, UserRound } from 'lucide-react';
 import { FolderMark } from './FolderMark';
 import { LicenseDialog } from './LicenseDialog';
@@ -12,7 +13,7 @@ export function Footer({ onOpenEasterEgg, seasonalTheme = 'default' }: { onOpenE
     <footer className={`seasonal-footer seasonal-footer-${seasonalTheme} ${seasonalTheme !== 'default' ? 'seasonal-footer-special' : ''} desk-footer`}>
       <div className="footer-inner">
         <div className="footer-signature">
-          <FolderMark />
+          {seasonalTheme === 'default' ? <FolderMark /> : <SeasonalMark theme={seasonalTheme} className="brand-art" />}
           <div>
             {seasonalTheme === 'christmas' && <p className="christmas-footer-edition">{language === 'id' ? 'Edisi Natal' : 'Christmas edition'}</p>}
             <p className="copyright">
