@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-29
 
+- 2026-12-29 · `078c44c` · `v2.0.0.18` — feat(ui): extend ten holiday scenes across the page and add local theme previews
 - 2026-12-29 · `269ac02` · `v2.0.0.16` — feat(ui): apply the four-part brand mark with seasonal motion and dark palettes
 - 2026-12-29 · `d00b82c` · `v2.0.0.14` — feat(ui): animate New Year fireworks and illustrate all twelve seasonal themes
 - 2026-12-29 · `bfc431c` · `v2.0.0.12` — feat(ui): add playful folder branding, shuffleable quote notes and footer navigation
