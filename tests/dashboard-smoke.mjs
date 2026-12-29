@@ -111,6 +111,8 @@ try {
   assert.ok(await cards.count() > 6);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction(() => document.querySelector('.buddy-wave').getAnimations().some(a => a.playState === 'running'));
+  const titleWord = page.locator('.directory-banner .hero-word').first();
+  assert.equal(await titleWord.evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
   const playback = page.locator('.seasonal-backdrop-playback');
   await playback.click();
   assert.equal(await wave.evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
@@ -119,6 +121,7 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.lens-eye')).opacity === '1');
   await search.fill('');
   await search.blur();
+  assert.equal(await titleWord.evaluate(el => getComputedStyle(el).animationPlayState), 'running');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.lens-eye')).opacity === '0');
   assert.deepEqual(errors, []);
   console.log('Dashboard navigation, preferences, keyboard return and narrow layout passed.');

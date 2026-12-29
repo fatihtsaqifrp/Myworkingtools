@@ -1,3 +1,5 @@
+import { HeroTitle } from '../layout/HeroTitle';
+import { BackdropPlaybackButton } from '../layout/SeasonalAsciiBackdrop';
 import { BackButton } from '../common/BackButton';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Brain, Gamepad2, Joystick, Maximize, RotateCw, Search, Shuffle, Star, Users } from 'lucide-react';
@@ -145,6 +147,7 @@ function GameCard({ game, language, favorite, onFavorite, onPlay }: {
 }
 
 export default function EmbedArcadeTool() {
+  const [paused, setPaused] = useState(false);
   const { language } = useLanguage();
   const isId = language === 'id';
   const [query, setQuery] = useState('');
@@ -220,8 +223,11 @@ export default function EmbedArcadeTool() {
   return <section ref={panel} className="arcade-panel mx-auto max-w-5xl">
     <header className="arcade-hero flex flex-wrap items-center justify-between gap-4 p-5 sm:p-8">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">{isId ? 'Koleksi Game Web' : 'Web Game Collection'}</h1>
-        <p className="mt-1 text-sm">{isId ? 'Pilih judul untuk langsung memuat sematan dari LifeSim atau itch.io.' : 'Choose a title to load its embed from LifeSim or itch.io.'}</p>
+        <div className="flex items-center gap-4">
+          <HeroTitle className="text-2xl font-bold sm:text-3xl" title={isId ? 'Koleksi Game' : 'Web Game'} accent={isId ? 'Web' : 'Collection'}/>
+          <BackdropPlaybackButton paused={paused} onToggle={() => setPaused(value => !value)}/>
+        </div>
+        <p className="mt-3 text-sm">{isId ? 'Pilih judul untuk langsung memuat sematan dari LifeSim atau itch.io.' : 'Choose a title to load its embed from LifeSim or itch.io.'}</p>
       </div>
       {!active && <button className="arcade-button" data-arcade-random type="button" disabled={!playable.length} onClick={event => random(event.currentTarget)}>
         <Shuffle size={17} aria-hidden="true" />{isId ? 'Pilih game acak' : 'Pick a random game'}

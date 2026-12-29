@@ -35,9 +35,15 @@ try {
       assert.ok(await page.locator(decoration).first().isVisible(), theme);
       assert.notEqual(await page.locator(decoration).first().evaluate(el => getComputedStyle(el).animationName), 'none');
     }
+    const titleParts = page.locator('.dashboard-hero .hero-word, .dashboard-hero .hero-flourish path');
+    assert.ok(await titleParts.count() >= 3, theme);
+    assert.ok(await titleParts.evaluateAll(parts => parts.every(part =>
+      getComputedStyle(part).animationIterationCount === 'infinite')), theme);
     const pause = page.locator('.seasonal-backdrop-playback');
     await pause.click();
     assert.equal(await pause.getAttribute('aria-pressed'), 'true');
+    assert.ok(await titleParts.evaluateAll(parts => parts.every(part =>
+      getComputedStyle(part).animationPlayState === 'paused')), theme);
     assert.equal(await star.evaluate(el => getComputedStyle(el).animationPlayState), 'paused', theme);
     assert.ok(await page.locator('.festival-pair svg').evaluateAll(
       nodes => nodes.every(node => getComputedStyle(node).animationPlayState === 'paused')), theme);
@@ -53,6 +59,8 @@ try {
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await star.evaluate(el => getComputedStyle(el).animationName), 'none', theme);
+    assert.ok(await titleParts.evaluateAll(parts => parts.every(part =>
+      getComputedStyle(part).animationName === 'none')), theme);
     if (theme === 'newyear') assert.ok(await sparks.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).animationName === 'none')));
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });

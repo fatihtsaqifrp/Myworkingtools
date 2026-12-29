@@ -1,0 +1,76 @@
+.hero-word {
+  display: inline-block;
+  position: relative;
+  font-style: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transform-origin: 50% 85%;
+}
+.hero-flourish {
+  position: absolute;
+  width: 100%;
+  height: .3em;
+  left: 0;
+  top: 97%;
+  pointer-events: none;
+  opacity: .78;
+}
+.hero-word:has(.hero-flourish)::after {
+  content: "";
+  position: absolute;
+  width: .34em;
+  aspect-ratio: 1;
+  top: -.05em;
+  right: -.34em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 66%, 50% 100%, 35% 66%, 0 50%, 35% 34%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-hero .seasonal-backdrop-playback {
+    position: static;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    color: white;
+    background: #ffffff18;
+  }
+  :is(.directory header, .arcade-hero) h1 {
+    --hero-loop: 4.6s;
+    --hero-lift: -.12em;
+    --hero-tilt: -2deg;
+  }
+  .directory :is(.dashboard-hero-newyear,.dashboard-hero-imlek) h1 {
+    --hero-loop: 3.6s;
+    --hero-lift: -.16em;
+    --hero-tilt: -3deg;
+  }
+  .directory :is(.dashboard-hero-nyepi,.dashboard-hero-buddhist,.dashboard-hero-mothers-day) h1 {
+    --hero-loop: 6s;
+    --hero-lift: -.08em;
+    --hero-tilt: 0deg;
+  }
+  .hero-word { animation: hero-wave var(--hero-loop) ease-in-out infinite; }
+  .hero-flourish path { stroke-dasharray: 1; animation: hero-ink var(--hero-loop) ease-in-out infinite; }
+  .hero-word:has(.hero-flourish)::after { animation: hero-twinkle var(--hero-loop) ease-in-out infinite; }
+  :is(.directory header, .arcade-hero):has(.seasonal-backdrop-playback[aria-pressed=true], #directory-query:focus)
+    :is(.hero-word, .hero-flourish path),
+  :is(.directory header, .arcade-hero):has(.seasonal-backdrop-playback[aria-pressed=true], #directory-query:focus)
+    .hero-word::after { animation-play-state: paused; }
+}
+@keyframes hero-wave {
+  0%, 28%, 100% { transform: none; }
+  10% { transform: translateY(var(--hero-lift)) rotate(var(--hero-tilt)) scale(1.035); }
+  19% { transform: translateY(.025em) scale(1,.985); }
+}
+@keyframes hero-ink {
+  0%, 14% { stroke-dashoffset: 1; }
+  40%, 81% { stroke-dashoffset: 0; }
+  98%, 100% { stroke-dashoffset: -1; }
+}
+@keyframes hero-twinkle {
+  0%, 30%, 100% { transform: scale(0); }
+  43% { transform: scale(1.22) rotate(90deg); }
+  55% { transform: scale(.66) rotate(135deg); }
+  65% { transform: scale(1) rotate(180deg); }
+  79% { transform: scale(0) rotate(225deg); }
+}

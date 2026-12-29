@@ -1,3 +1,4 @@
+import { HeroTitle } from '../layout/HeroTitle';
 import { WinterHorizon } from '../layout/WinterScenes';
 import { THEME_OPTIONS, THEME_OPTIONS_EN } from '../layout/themeOptions';
 import { CardTrim, SeasonalScene } from '../layout/SeasonalArt';
@@ -384,7 +385,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
               </g>
             </svg>
           </div>
-          <h1>{en ? 'What do you need' : 'Mau kerjakan'} <span>{en ? 'today?' : 'apa hari ini?'}</span></h1>
+          <HeroTitle title={en ? 'What do you need' : 'Mau kerjakan'} accent={en ? 'today?' : 'apa hari ini?'}/>
           {searchField}
           {buddy}
           <BackdropPlaybackButton paused={motionPaused} onToggle={() => setMotionPaused(value => !value)} />
@@ -399,7 +400,8 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
             : seasonalTheme !== 'christmas' && <SeasonalAsciiBackdrop theme={seasonalTheme} />}
           <SeasonalScene theme={seasonalTheme} />
           <div className="relative z-10 mx-auto max-w-3xl seasonal-hero-content">
-            <h1 className="seasonal-hero-title mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{copyFor(seasonalTheme).title} <span>{copyFor(seasonalTheme).accent}</span></h1>
+            <HeroTitle className="seasonal-hero-title mt-3 text-4xl font-bold tracking-tight sm:text-5xl"
+              title={copyFor(seasonalTheme).title} accent={copyFor(seasonalTheme).accent}/>
             {searchField}
           </div>
           {seasonalTheme !== 'mothers-day' && buddy}
