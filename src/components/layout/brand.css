@@ -30,12 +30,12 @@
 }
 .brand-mark { position: relative; display: block; width: 42px; flex: none; }
 .brand-symbol { display: block; width: 100%; overflow: visible; fill: var(--brand-deep); }
-.brand-symbol use { transform-origin: center; transform-box: fill-box; }
-.brand-symbol use:nth-child(2) { fill: var(--brand-sky); }
-.brand-symbol use:nth-child(3) { fill: var(--brand-ice); }
+.brand-symbol > * { transform-origin: center; transform-box: fill-box; }
+.brand-symbol rect:nth-child(2) { fill: var(--brand-sky); }
+.brand-symbol rect:nth-child(3) { fill: var(--brand-ice); }
 .brand-symbol .brand-spark { fill: var(--brand-flash); }
 .theme-dark .brand-symbol { fill: color-mix(in srgb,var(--brand-deep),white 38%); }
-.theme-dark .brand-symbol use:nth-child(2) { fill: color-mix(in srgb,var(--brand-sky),white 18%); }
+.theme-dark .brand-symbol rect:nth-child(2) { fill: color-mix(in srgb,var(--brand-sky),white 18%); }
 .theme-dark .brand-name strong span { color: var(--brand-ice); }
 .theme-dark .brand-symbol .brand-spark { fill: color-mix(in srgb,var(--brand-flash),white 32%); }
 .brand-mark .brand-charm {
@@ -63,11 +63,11 @@
   .theme-christmas .brand-charm { animation: brand-swing 5s ease-in-out infinite; transform-origin: bottom; }
   .theme-mothers-day .brand-charm { animation: brand-twinkle 6s ease-in-out infinite; }
   .theme-christian .brand-charm { animation: brand-flight 5s ease-in-out infinite; }
-  :is(button:focus-visible,.wordmark:hover,.footer-signature:hover) .brand-symbol use:not(.brand-spark) {
+  :is(button:focus-visible,.wordmark:hover,.footer-signature:hover) .brand-symbol rect {
     animation: brand-hop .5s ease-in-out;
   }
-  .brand-mark .brand-symbol use:nth-child(2) { animation-delay: .08s; }
-  .brand-mark .brand-symbol use:nth-child(3) { animation-delay: .16s; }
+  .brand-mark .brand-symbol rect:nth-child(2) { animation-delay: .08s; }
+  .brand-mark .brand-symbol rect:nth-child(3) { animation-delay: .16s; }
   .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) .brand-mark * { animation-play-state: paused; }
 }
 @keyframes brand-twinkle { 0%, 70%, 100% { transform: scale(1); } 83% { transform: scale(.78) rotate(-18deg); } 94% { transform: scale(1.12) rotate(6deg); } }

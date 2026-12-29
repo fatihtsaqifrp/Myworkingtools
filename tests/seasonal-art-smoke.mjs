@@ -9,6 +9,10 @@ try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // An older CDN response only contained the original icon, without symbol IDs.
+    await page.route('**/favicon.svg', route => route.fulfill({
+      contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>',
+    }));
     await page.route('**/api/theme', route => route.fulfill({ json: { theme } }));
     await page.routeWebSocket('**/ws/theme', () => {});
     await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
@@ -17,7 +21,9 @@ try {
     assert.equal(await logos.count(), 2, theme);
     assert.equal(await page.locator('.brand-charm').count(), 2, theme);
     const star = page.locator('.wordmark .brand-spark');
-    await page.waitForFunction(() => document.querySelector('.brand-spark')?.getBBox().width > 0);
+    assert.ok(await logos.evaluateAll(nodes => nodes.every(logo =>
+      logo.children.length === 4 && [...logo.children].every(part => part.getBBox().width > 0)
+    )), theme);
     const light = await logos.first().evaluate(el => getComputedStyle(el).fill);
     const trim = theme === 'christmas' ? '.snow-trim' : '.card-trim';
     assert.equal(await page.locator('.category-tile ' + trim).count(), 10, theme);

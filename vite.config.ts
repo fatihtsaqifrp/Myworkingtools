@@ -24,7 +24,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // Let the waiting worker activate after open tabs close. Never reload a live editor.
+      // Activate when tabs close or the user chooses to update from the dashboard.
       registerType: 'prompt',
       injectRegister: null,
       filename: 'sw-v6.js',
@@ -38,7 +38,7 @@ export default defineConfig({
         display: 'standalone',
         icons: [
           {
-            src: '/favicon.svg',
+            src: '/favicon.svg?v=2',
             sizes: 'any',
             type: 'image/svg+xml',
             purpose: 'any',
