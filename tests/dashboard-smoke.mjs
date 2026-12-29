@@ -54,6 +54,23 @@ try {
   await page.getByRole('button', { name: 'Switch to English' }).click();
   const settings = page.getByRole('button', { name: 'Display settings' });
   await settings.click();
+  const profession = page.locator('#directory-profession');
+  await profession.selectOption('finance-sme');
+  for (const width of [1280, 815, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const controls = await page.locator('#directory-settings :is(.view-switch, select)').evaluateAll(nodes =>
+      nodes.map(el => el.getBoundingClientRect().toJSON()));
+    assert.equal(controls.length, 3);
+    for (const rect of controls) {
+      assert.equal(rect.height, controls[0].height);
+      if (width > 800) assert.equal(rect.y, controls[0].y);
+      else assert.equal(rect.width, controls[0].width);
+      assert.ok(rect.left >= 0 && rect.right <= width);
+    }
+  }
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  assert.equal(await profession.inputValue(), '');
+  await page.setViewportSize({width: 1280, height: 800});
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await settings.click();
   const search = page.getByRole('searchbox');

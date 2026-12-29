@@ -109,9 +109,6 @@
 @keyframes festival-drift { 50% { translate: 0 -8px; transform: rotate(5deg); } }
 @keyframes festival-wave { 50% { transform: scaleY(.88); } }
 @media print { .festival-frame, .festival-garland { display: none; } }
-.theme-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 14px; font-weight: 600; }
-.theme-preview select { max-width: 100%; min-height: 42px; padding: 0 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--stroke); border-radius: 10px; }
-.theme-preview small { color: var(--quiet); font-size: 13px; font-weight: 500; }
 
 /* Christmas lights and New Year's skyline */
 .theme-christmas .festival-frame .festival-trail { color: #479fc2; }

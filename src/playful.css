@@ -102,7 +102,7 @@ header:has(#directory-query:focus) .lens-eye, .folder-buddy[data-searching=true]
     .tool-list > div:hover, .tool-list > div:focus-within { translate: 0 -2px; }
     .tool-list > div:hover .tool-card-icon { rotate: 12deg; scale: 1.13; }
     .tool-list > div:nth-child(even):hover .tool-card-icon { rotate: -12deg; }
-    .view-switch button:hover { scale: 1.13; }
+    .view-switch button:hover { color: var(--accent); }
     .upload-zone:hover .upload-symbol { animation: toss .55s ease-in-out; }
   }
   .tool-list > div:active, .tool-workspace button.bg-blue-600:active { translate: 2px 3px; scale: .98; }

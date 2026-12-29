@@ -107,6 +107,18 @@ const TOOLS: ToolItem[] = [
   { id: 'split-bill', title: 'Bagi Tagihan', description: 'Bagi bon per item, hitung pajak dan tip, lalu bagikan rincian tiap orang.', group: 'Keuangan' },
 ];
 
+const professionLabels: Record<string, [string, string]> = {
+  teacher: ['Guru / dosen', 'Teacher / lecturer'],
+  student: ['Mahasiswa', 'Student'],
+  health: ['Tenaga kesehatan', 'Healthcare worker'],
+  'business-it': ['Analis bisnis / IT', 'Business / IT analyst'],
+  'admin-hr': ['Administrasi / HR', 'Administration / HR'],
+  'finance-sme': ['Keuangan / UMKM', 'Finance / small business'],
+  creator: ['Kreator', 'Creator'],
+  engineer: ['Teknisi / engineer', 'Technician / engineer'],
+  other: ['Lainnya', 'Other'],
+};
+
 const GROUPS: Category[] = [
   'Gambar', 'PDF', 'Dokumen', 'Office Suite', 'Media',
   'Lainnya', 'Engineering', 'Kesehatan', 'Keuangan', 'Pendidikan',
@@ -265,6 +277,13 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   const [favorites, setFavorites] = useState<string[]>(() => readDashboardToolIds('fwt.favorites.v1', validToolIds));
   const [recent, setRecent] = useState<string[]>(() => readDashboardToolIds('fwt.recent.v1', validToolIds, 8));
   const [profession, setProfession] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('fwt.profession.v1') ?? 'null'); return PROFESSION_OPTIONS.includes(saved) ? saved : ''; } catch { return ''; } });
+  function chooseProfession(next: string) {
+    setProfession(next);
+    try {
+      if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next));
+      else localStorage.removeItem('fwt.profession.v1');
+    } catch { /* The selection still works for this session. */ }
+  }
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState('');
@@ -435,10 +454,17 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           <SlidersHorizontal size={18}/>
         </button>
       </div>
-      {settingsOpen && <section id="directory-settings" className="directory-settings">
-        <label className="theme-preview">
-          {en ? 'Preview theme' : 'Pratinjau tema'}
-          <select value={previewTheme ?? ''} onChange={event => {
+      {settingsOpen && <section id="directory-settings" className="directory-settings" aria-label={en ? 'Display settings' : 'Atur tampilan'}>
+        <div>
+          <span id="layout-label">{en ? 'Layout' : 'Tampilan'}</span>
+          <div className="view-switch" role="group" aria-labelledby="layout-label">
+            <button type="button" aria-pressed={!compact} onClick={() => onCompactChange(false)}><LayoutGrid size={16} aria-hidden="true"/>{en ? 'Grid' : 'Kisi'}</button>
+            <button type="button" aria-pressed={compact} onClick={() => onCompactChange(true)}><List size={16} aria-hidden="true"/>{en ? 'List' : 'Daftar'}</button>
+          </div>
+        </div>
+        <div className="theme-preview">
+          <label htmlFor="preview-theme">{en ? 'Preview theme' : 'Pratinjau tema'}</label>
+          <select id="preview-theme" value={previewTheme ?? ''} aria-describedby="preview-note" onChange={event => {
             const option = THEME_OPTIONS.find(item => item.id === event.target.value);
             onPreviewTheme(option?.id ?? null);
           }}>
@@ -447,18 +473,19 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
               {en ? THEME_OPTIONS_EN[item.id].label : item.label}
             </option>)}
           </select>
-          {previewTheme && <small>{en ? 'Only in this tab until reload' : 'Hanya di tab ini sampai dimuat ulang'}</small>}
-        </label>
-        <div className="view-switch">
-          <button type="button" aria-pressed={!compact} onClick={() => onCompactChange(false)}><LayoutGrid size={16}/>{en ? 'Grid' : 'Kisi'}</button>
-          <button type="button" aria-pressed={compact} onClick={() => onCompactChange(true)}><List size={16}/>{en ? 'List' : 'Daftar'}</button>
+          <small id="preview-note">{en ? 'Preview resets on reload.' : 'Pratinjau berakhir saat halaman dimuat ulang.'}</small>
         </div>
-        <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium text-slate-700">{language === 'en' ? 'Choose a profession for suggestions' : 'Pilih profesi untuk saran alat'}<select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 sm:min-w-72" value={profession} onChange={(event) => { const next = event.target.value; setProfession(next); if (next) localStorage.setItem('fwt.profession.v1', JSON.stringify(next)); else localStorage.removeItem('fwt.profession.v1'); }}>
-          <option value="">{language === 'en' ? 'Choose…' : 'Pilih…'}</option>
-          {PROFESSION_OPTIONS.map((option) => <option key={option} value={option}>{({ teacher: language === 'en' ? 'Teacher / lecturer' : 'Guru / dosen', student: language === 'en' ? 'Student' : 'Mahasiswa', health: language === 'en' ? 'Healthcare worker' : 'Tenaga kesehatan', 'business-it': language === 'en' ? 'Business / IT analyst' : 'Analis bisnis / IT', 'admin-hr': language === 'en' ? 'Administration / HR' : 'Administrasi / HR', 'finance-sme': language === 'en' ? 'Finance / small business' : 'Keuangan / UMKM', creator: language === 'en' ? 'Creator' : 'Kreator', engineer: language === 'en' ? 'Technician / engineer' : 'Teknisi / engineer', other: language === 'en' ? 'Other' : 'Lainnya' } as Record<string, string>)[option]}</option>)}
-        </select></label>
-        {profession && <button type="button" onClick={() => { setProfession(''); localStorage.removeItem('fwt.profession.v1'); }} className="rounded-lg px-3 py-2 text-sm text-slate-600 underline">{language === 'en' ? 'Clear selection' : 'Hapus pilihan'}</button>}</div>
-        <p>{en ? 'Categories for your profession appear first.' : 'Kategori yang sesuai profesimu tampil lebih dulu.'}</p>
+        <div>
+          <div className="profession-label">
+            <label htmlFor="directory-profession">{en ? 'Profession' : 'Profesi'}</label>
+            {profession && <button type="button" onClick={() => chooseProfession('')}>{en ? 'Clear selection' : 'Hapus pilihan'}</button>}
+          </div>
+          <select id="directory-profession" aria-describedby="profession-note" value={profession} onChange={event => chooseProfession(event.target.value)}>
+            <option value="">{en ? 'All professions' : 'Semua profesi'}</option>
+            {PROFESSION_OPTIONS.map(option => <option key={option} value={option}>{professionLabels[option][en ? 1 : 0]}</option>)}
+          </select>
+          <small id="profession-note">{en ? 'Relevant categories appear first.' : 'Kategori sesuai profesi tampil lebih dulu.'}</small>
+        </div>
       </section>}
       {home ? (
         <div className={compact ? 'category-grid compact' : 'category-grid'}>
