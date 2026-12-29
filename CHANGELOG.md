@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-29
 
+- 2026-12-29 · `bfc431c` · `v2.0.0.12` — feat(ui): add playful folder branding, shuffleable quote notes and footer navigation
 - 2026-12-29 · `30512bc` · `v2.0.0.10` — feat(ui): add subtle animated stationery in the page margins
 - 2026-12-29 · `1f85aa4` · `v2.0.0.8` — fix(ui): align back buttons with tool panels and show the return destination
 
