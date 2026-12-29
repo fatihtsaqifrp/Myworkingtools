@@ -1,10 +1,11 @@
+import { FestivalFrame } from './components/layout/FestivalFrame';
+import { THEME_OPTIONS, THEME_IDS, THEME_OPTIONS_EN } from './components/layout/themeOptions';
 import { Fireworks } from './components/layout/SeasonalArt';
 import { DeskDoodles } from './components/layout/DeskDoodles';
 import { BackButton } from './components/common/BackButton';
 import { useDirectoryLabel } from './i18n/useDirectoryLabel';
 import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToolDashboard } from './components/tools/ToolDashboard';
@@ -89,29 +90,6 @@ const ENGINEERING_MODULE_TABS: Partial<Record<ToolId, number>> = {
   'engineering-concrete': 12,
 };
 
-const THEME_OPTIONS: { id: SeasonalTheme; label: string; note: string }[] = [
-  { id: 'default', label: 'Default', note: 'Tema standar' },
-  { id: 'mothers-day', label: 'Hari Ibu', note: 'Cinta dalam Hal-Hal Kecil' },
-  { id: 'christmas', label: 'Natal', note: 'Salju, pinus, dan cahaya hangat' },
-  { id: 'newyear', label: 'Tahun Baru', note: 'Midnight blue dan kilau emas' },
-  { id: 'islamic', label: 'Hari besar Islam', note: 'Hijau zamrud dan bulan sabit' },
-  { id: 'ramadan', label: 'Awal Puasa Ramadan', note: 'Zamrud, emas, lentera, dan bulan sabit' },
-  { id: 'imlek', label: 'Imlek', note: 'Merah keberuntungan dan emas' },
-  { id: 'nyepi', label: 'Nyepi', note: 'Biru senja dan suasana hening' },
-  { id: 'eid', label: 'Idulfitri & Iduladha', note: 'Hijau mint dan aksen emas' },
-  { id: 'christian', label: 'Paskah & hari raya Kristiani', note: 'Biru langit dan ivory' },
-  { id: 'labour', label: 'Hari Buruh', note: 'Merah bata dan charcoal' },
-  { id: 'buddhist', label: 'Waisak', note: 'Saffron, ivory, dan cahaya lembut' },
-  { id: 'national', label: 'Hari nasional Indonesia', note: 'Merah putih yang bersih' },
-];
-const THEME_IDS = THEME_OPTIONS.map(({ id }) => id);
-const THEME_OPTIONS_EN: Record<SeasonalTheme, { label: string; note: string }> = {
-  'mothers-day': { label: 'Mother’s Day', note: 'Love in the Little Things' },
-  default: { label: 'Default', note: 'Standard theme' }, christmas: { label: 'Christmas', note: 'Snow, evergreens, and warm lights' }, newyear: { label: 'New Year', note: 'Midnight blue and golden sparkle' },
-  islamic: { label: 'Islamic holidays', note: 'Emerald green and crescent moon' }, ramadan: { label: 'Ramadan begins', note: 'Emerald, gold, lanterns, and crescent moon' }, imlek: { label: 'Lunar New Year', note: 'Lucky red and gold' },
-  nyepi: { label: 'Nyepi', note: 'Twilight blue and quiet atmosphere' }, eid: { label: 'Eid al-Fitr and Eid al-Adha', note: 'Mint green and gold accents' }, christian: { label: 'Christian holidays', note: 'Sky blue and ivory' },
-  labour: { label: 'International Workers’ Day', note: 'Brick red and charcoal' }, buddhist: { label: 'Vesak', note: 'Saffron, ivory, and soft light' }, national: { label: 'Indonesian national days', note: 'Red and white' },
-};
 const christmasGlints = Array.from({ length: 16 }, (_, index) => ({
   left: `${(index * 47 + 7) % 100}%`,
   top: `${(index * 67 + 13) % 100}%`,
@@ -147,7 +125,9 @@ function AppContent() {
   const destination = useDirectoryLabel(activeTool ? dashboardGroup : null, activeTool ? search : '');
   const returnLabel = language === 'en' ? `Back to ${destination}` : `Kembali ke ${destination}`;
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
+  const [globalTheme, setGlobalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
+  const [previewTheme, setPreviewTheme] = useState<SeasonalTheme | null>(null);
+  const seasonalTheme = previewTheme ?? globalTheme;
   const [themeAdminOpen, setThemeAdminOpen] = useState(false);
   const [themePassword, setThemePassword] = useState('');
   const [themeError, setThemeError] = useState('');
@@ -174,19 +154,19 @@ function AppContent() {
       const scheduled = getScheduledSeasonalTheme();
       if (scheduled !== lastSchedule) {
         lastSchedule = scheduled;
-        setSeasonalTheme(scheduled);
+        setGlobalTheme(scheduled);
       }
       try {
         const response = await fetch('/api/theme', { cache: 'no-store' });
         if (!response.ok) throw new Error('Theme unavailable');
         const data = await response.json();
-        if (active && scheduled === lastSchedule && THEME_IDS.includes(data.theme)) setSeasonalTheme(data.theme);
+        if (active && scheduled === lastSchedule && THEME_IDS.includes(data.theme)) setGlobalTheme(data.theme);
       } catch { /* Keep the current theme until the schedule changes. */ }
     };
     const connectThemeSocket = () => {
       if (!active) return;
       themeSocket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/theme`);
-      themeSocket.onmessage = (event) => { try { const data = JSON.parse(event.data); if (THEME_IDS.includes(data.theme)) { setSeasonalTheme(data.theme); } } catch { /* Ignore malformed event and continue polling. */ } };
+      themeSocket.onmessage = (event) => { try { const data = JSON.parse(event.data); if (THEME_IDS.includes(data.theme)) { setGlobalTheme(data.theme); } } catch { /* Ignore malformed event and continue polling. */ } };
       themeSocket.onclose = () => { if (active) reconnectTimer = window.setTimeout(connectThemeSocket, 5000); };
     };
     void refresh();
@@ -214,7 +194,7 @@ function AppContent() {
       const response = await fetch('/api/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: selectedTheme, password: themePassword }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error === 'theme_admin_not_configured' ? t.themeAdminNotConfigured : data.error || 'Tema global tidak dapat diperbarui.');
-      setSeasonalTheme(data.theme); setThemePassword(''); setThemeAdminOpen(false);
+      setGlobalTheme(data.theme); setPreviewTheme(null); setThemePassword(''); setThemeAdminOpen(false);
     } catch (error) { setThemeError(error instanceof Error ? error.message : 'Tema global tidak dapat diperbarui.'); }
     finally { setThemeBusy(false); }
   }
@@ -261,16 +241,9 @@ function AppContent() {
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />
+      <FestivalFrame theme={seasonalTheme} />
       {seasonalTheme === 'default' && <DeskDoodles />}
       {seasonalTheme === 'newyear' && <Fireworks />}
-      {activeTool && seasonalTheme !== 'default' && <div aria-hidden="true" className="app-background-icons">
-        <FileText className="background-tool-icon background-icon-one absolute left-[9%] top-[15%] h-7 w-7 text-blue-500" />
-        <Scissors className="background-tool-icon background-icon-two absolute left-[49%] top-[11%] h-6 w-6 text-violet-500" />
-        <Minimize2 className="background-tool-icon background-icon-three absolute right-[9%] top-[36%] h-7 w-7 text-emerald-500" />
-        <ShieldCheck className="background-tool-icon background-icon-four absolute bottom-[8%] left-[42%] h-7 w-7 text-cyan-600" />
-        <FileImage className="background-tool-icon background-icon-five absolute bottom-[13%] right-[31%] h-6 w-6 text-orange-500" />
-        <Files className="background-tool-icon background-icon-six absolute right-[16%] top-[72%] h-7 w-7 text-blue-500" />
-      </div>}
       {seasonalTheme === 'christmas' && <div aria-hidden="true" className="christmas-background-sparkles">
         {christmasGlints.map((glint, index) => <span
           key={index}
@@ -286,7 +259,7 @@ function AppContent() {
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode((darkMode) => !darkMode)}
         seasonalTheme={seasonalTheme}
-        onOpenThemeAdmin={() => { setSelectedTheme(seasonalTheme); setThemeError(''); setThemeAdminOpen(true); }}
+        onOpenThemeAdmin={() => { setSelectedTheme(globalTheme); setThemeError(''); setThemeAdminOpen(true); }}
       />
 
       {/* Main Content Area */}
@@ -364,7 +337,7 @@ function AppContent() {
             </Suspense>
           </div>
         ) : (
-          <ToolDashboard search={search} setSearch={setSearch} compact={compact} onCompactChange={setCompact} onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
+          <ToolDashboard previewTheme={previewTheme} onPreviewTheme={setPreviewTheme} search={search} setSearch={setSearch} compact={compact} onCompactChange={setCompact} onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
         )}
       </main>
 

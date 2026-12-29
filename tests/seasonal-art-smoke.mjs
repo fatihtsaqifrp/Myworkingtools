@@ -21,10 +21,17 @@ try {
     const light = await logos.first().evaluate(el => getComputedStyle(el).fill);
     const trim = theme === 'christmas' ? '.snow-trim' : '.card-trim';
     assert.equal(await page.locator('.category-tile ' + trim).count(), 10, theme);
+    const framed = !['christmas', 'newyear'].includes(theme);
+    if (framed) {
+      assert.equal(await page.locator('.festival-corner:visible').count(), 2, theme);
+      assert.ok(await page.locator('.festival-garland').isVisible(), theme);
+    }
     const pause = page.locator('.seasonal-backdrop-playback');
     await pause.click();
     assert.equal(await pause.getAttribute('aria-pressed'), 'true');
     assert.equal(await star.evaluate(el => getComputedStyle(el).animationPlayState), 'paused', theme);
+    if (framed) assert.ok(await page.locator('.festival-pair svg').evaluateAll(
+      nodes => nodes.every(node => getComputedStyle(node).animationPlayState === 'paused')), theme);
     const sparks = page.locator('.dashboard-hero .sparks');
     if (theme === 'newyear') {
       assert.equal(await sparks.count(), 3);
@@ -42,6 +49,11 @@ try {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, theme);
     }
+    if (framed) {
+      const markers = page.locator('.festival-float:visible');
+      assert.equal(await markers.count(), 2, theme);
+      assert.equal(await markers.first().evaluate(node => getComputedStyle(node).animationName), 'none');
+    }
     await page.locator('.theme-toggle').click();
     assert.notEqual(await logos.first().evaluate(el => getComputedStyle(el).fill), light, theme);
     await page.locator('#category-PDF').click();
@@ -51,6 +63,15 @@ try {
     await page.locator('#open-merge + button').click();
     assert.equal(await page.locator('#open-merge + button').getAttribute('aria-pressed'), 'true');
     await page.locator('#directory-back').click();
+    if (theme === 'newyear') {
+      await page.locator('[aria-controls="directory-settings"]').click();
+      const preview = page.locator('.theme-preview select');
+      for (const id of [...themes, 'default', '']) {
+        await preview.selectOption(id);
+        assert.equal(await page.locator('.app-shell').getAttribute('data-theme'), id || theme);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, id);
+      }
+    }
     assert.deepEqual(errors, [], theme);
     await page.close();
     console.log(theme, 'passed');

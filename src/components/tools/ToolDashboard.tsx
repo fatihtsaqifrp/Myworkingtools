@@ -1,3 +1,4 @@
+import { THEME_OPTIONS, THEME_OPTIONS_EN } from '../layout/themeOptions';
 import { CardTrim, SeasonalScene } from '../layout/SeasonalArt';
 import { useDirectoryLabel } from '../../i18n/useDirectoryLabel';
 import { BackButton } from '../common/BackButton';
@@ -33,6 +34,8 @@ interface ToolDashboardProps {
   activeGroup: string | null;
   onActiveGroupChange: (group: string | null) => void;
   seasonalTheme: SeasonalTheme;
+  previewTheme: SeasonalTheme | null;
+  onPreviewTheme: (theme: SeasonalTheme | null) => void;
 }
 
 const TOOLS: ToolItem[] = [
@@ -203,7 +206,7 @@ function JasmineSprig({ className }: { className: string }) {
   );
 }
 
-export function ToolDashboard({ search, setSearch, compact, onCompactChange, onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme }: ToolDashboardProps) {
+export function ToolDashboard({ search, setSearch, compact, onCompactChange, onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme, previewTheme, onPreviewTheme }: ToolDashboardProps) {
   const { language, t } = useLanguage();
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
   const quotes = themeQuotes[seasonalTheme];
@@ -375,6 +378,19 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
         </button>
       </div>
       {settingsOpen && <section id="directory-settings" className="directory-settings">
+        <label className="theme-preview">
+          {en ? 'Preview theme' : 'Pratinjau tema'}
+          <select value={previewTheme ?? ''} onChange={event => {
+            const option = THEME_OPTIONS.find(item => item.id === event.target.value);
+            onPreviewTheme(option?.id ?? null);
+          }}>
+            <option value="">{en ? 'Use site theme' : 'Ikuti tema situs'}</option>
+            {THEME_OPTIONS.map(item => <option key={item.id} value={item.id}>
+              {en ? THEME_OPTIONS_EN[item.id].label : item.label}
+            </option>)}
+          </select>
+          {previewTheme && <small>{en ? 'Only in this tab until reload' : 'Hanya di tab ini sampai dimuat ulang'}</small>}
+        </label>
         <div className="view-switch">
           <button type="button" aria-pressed={!compact} onClick={() => onCompactChange(false)}><LayoutGrid size={16}/>{en ? 'Grid' : 'Kisi'}</button>
           <button type="button" aria-pressed={compact} onClick={() => onCompactChange(true)}><List size={16}/>{en ? 'List' : 'Daftar'}</button>

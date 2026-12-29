@@ -1,3 +1,4 @@
+import { FestivalGarland } from './FestivalFrame';
 import { BrandMark } from './BrandMark';
 import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
@@ -80,6 +81,7 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
           </button>
         </div>
       </div>
+      <FestivalGarland theme={seasonalTheme} />
     </header>
   );
 }

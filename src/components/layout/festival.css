@@ -1,0 +1,114 @@
+.festival-frame, .festival-garland {
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+.festival-frame { position: fixed; inset: 0; z-index: 0; }
+.festival-side {
+  position: absolute; top: 0; bottom: 0;
+  width: min(300px, (100vw - 1000px) / 2);
+  background: radial-gradient(ellipse 95% 75% at left center, color-mix(in srgb,var(--brand-sky) 11%,transparent), transparent);
+}
+.festival-right { right: 0; transform: scaleX(-1); }
+.festival-corner, .festival-trail, .festival-pair { position: absolute; width: 100%; }
+.festival-corner { bottom: 0; opacity: .86; }
+.festival-right .festival-corner { width: 76%; }
+.festival-trail { top: 37%; max-height: 36%; color: var(--brand-sky); opacity: .72; }
+.festival-right .festival-trail { top: 43%; rotate: 12deg; }
+.festival-float { display: none; }
+.festival-pair { top: 0; height: 42%; }
+.festival-pair .occasion-mark { position: absolute; top: 36%; width: 34%; left: 17%; rotate: -13deg; }
+.festival-pair .occasion-mark + svg { width: 23%; top: 68%; left: 58%; rotate: 15deg; }
+.hanging-pair::before, .hanging-pair::after {
+  content: ""; position: absolute; top: 0; left: 34%; height: 37%; width: 2px; background: #c19649;
+}
+.hanging-pair::after { left: 69.5%; height: 69%; z-index: -1; }
+.hanging-pair .occasion-mark { rotate: 0deg; transform-origin: top; filter: drop-shadow(0 5px 9px #ffb82b55); }
+.theme-dark .festival-corner { opacity: .68; }
+.theme-nyepi .festival-side { background: linear-gradient(90deg,#486db335,transparent); }
+.theme-national .festival-garland svg g:nth-child(odd) { color: white; }
+.theme-national .festival-garland svg g:nth-child(even) { color: #ee273f; }
+:is(.theme-ramadan,.theme-imlek,.theme-islamic,.theme-eid) .festival-garland svg g:nth-child(odd) { color: #e6a428; }
+.seasonal-navbar:has(.festival-garland) { position: relative; overflow: visible; z-index: 1; }
+.app-shell:has(.festival-frame) main:has(.tool-workspace) { padding-top: 32px; }
+.seasonal-navbar .festival-garland {
+  position: absolute; top: 100%; left: 0; width: 100%; display: flex; justify-content: center;
+  color: var(--brand-deep);
+}
+.festival-garland svg { flex: 1 0 118px; max-width: 160px; }
+.festival-garland g:nth-child(odd), .theme-dark .festival-garland { color: var(--brand-sky); }
+.theme-dark .festival-garland g:nth-child(odd) { color: var(--brand-ice); }
+
+/* Each top edge carries the colours of the occasion, leaving the folder art intact. */
+.app-shell:has(.festival-frame) :is(.tool-card,.category-tile)::after {
+  content: ""; position: absolute; pointer-events: none;
+  inset: 0 14px auto 14px; height: 6px;
+  background: var(--festival-edge, radial-gradient(ellipse at 50% 0, var(--brand-sky) 56%,transparent 63%) 0 0 / 14px 8px repeat-x);
+  opacity: .78;
+}
+.app-shell:has(.festival-frame) .category-tile::after { left: 44%; right: 38px; }
+.app-shell:has(.festival-frame) .tool-card::after { left: 42px; right: 40px; max-width: 150px; }
+:is(.theme-islamic,.theme-nyepi) { --festival-edge: radial-gradient(circle, #eead2d 2px,transparent 2.6px) 0 0 / 13px 6px repeat-x; }
+.theme-labour { --festival-edge: repeating-linear-gradient(-55deg,#eb9b2e 0 7px,#394968 7px 13px); }
+.theme-national { --festival-edge: linear-gradient(#ec1434 50%,white 50%); }
+.theme-imlek { --festival-edge: repeating-linear-gradient(90deg,#d52c31 0 10px,#ffca3a 10px 13px); }
+.theme-eid { --festival-edge: conic-gradient(#389158 25%,#e1ed7c 0 50%,#389158 0 75%,#e1ed7c 0) 0 0 / 10px 10px; }
+.theme-ramadan { --festival-edge: repeating-conic-gradient(at 50% 100%, #f7bb3e 0 45deg,#138962 45deg 135deg,#f7bb3e 135deg 180deg) 0 0 / 14px 8px; }
+@media (max-width: 1120px) {
+  .festival-side { width: 16px; background: none; }
+  .festival-pair, .festival-corner, .festival-trail { display: none; }
+  .festival-frame .festival-float { display: block; width: 15px; position: absolute; top: 36%; }
+  .festival-right .festival-float { top: 70%; }
+  .festival-garland svg { flex-basis: 104px; max-width: 120px; }
+}
+@media (max-width: 760px) {
+  .app-shell:has(.festival-frame) .directory { padding-top: 26px; }
+  .app-shell:has(.festival-frame) main:has(.tool-workspace) { padding-top: 22px; }
+  .festival-garland svg { flex-basis: 106px; max-width: 118px; }
+  .app-shell:has(.festival-frame) :is(.tool-card,.category-tile)::after { height: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .festival-float { animation: festival-edge-drift 13s ease-in-out infinite alternate; }
+  .festival-right .festival-float { animation-delay: -8s; animation-direction: alternate-reverse; }
+  .festival-pair svg { animation: festival-drift 5s ease-in-out infinite; }
+  .hanging-pair svg { animation: festival-pendulum 4s ease-in-out infinite; }
+  .festival-right .festival-pair svg { animation-delay: -1.4s; }
+  .festival-pair svg + svg { animation-delay: -2.6s; }
+  .festival-trail > path { animation: festival-thread 14s linear infinite; }
+  .theme-buddhist .festival-pair svg + svg { animation: festival-rise 9s ease-in-out infinite; }
+  .theme-christian .festival-pair svg:first-child { animation: festival-flight 7s ease-in-out infinite; }
+  .theme-national .festival-pair svg { animation: brand-flag 3s ease-in-out infinite; }
+  .theme-mothers-day .festival-pair svg + svg { animation: brand-twinkle 5s ease-in-out infinite; }
+  .theme-imlek .festival-trail .festival-glint { animation: festival-coin 4s ease-in-out infinite; }
+  .app-shell:has(.festival-frame) .seasonal-effects { opacity: .65; }
+  .app-shell:has(.festival-frame) .seasonal-effects .seasonal-particle:nth-child(4n) { scale: 1.5; }
+  .festival-garland svg:nth-child(odd) g { animation-delay: -.8s; }
+  .festival-lights, .festival-glint, .festival-garland g { animation: festival-light 3s ease-in-out infinite; }
+  .festival-trail g:nth-child(odd) .festival-glint, .festival-garland g:nth-child(odd) { animation-delay: -1.5s; }
+  .festival-cog { animation: wheel 16s linear infinite; }
+  .festival-corner g + g .festival-cog { animation-direction: reverse; animation-duration: 10s; }
+  .water-lily { animation: festival-drift 8s ease-in-out infinite; }
+  .theme-national .festival-corner { animation: festival-wave 5s ease-in-out infinite; transform-origin: bottom left; }
+  .theme-nyepi .festival-frame * { animation-duration: 12s; }
+  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) :is(.festival-frame,.festival-garland,.seasonal-effects-mothers-day) * { animation-play-state: paused; }
+}
+@keyframes festival-edge-drift {
+  from { top: 12%; transform: rotate(-18deg); }
+  to { top: 95%; transform: rotate(24deg); }
+}
+@keyframes festival-rise {
+  0%,100% { translate: 0 70px; opacity: 0; }
+  15%,75% { opacity: 1; }
+  90% { translate: -8px -94px; opacity: 0; }
+}
+@keyframes festival-coin { 50% { transform: scaleX(.2); } }
+@keyframes festival-flight { 50% { translate: 25% -28%; rotate: 5deg; } }
+@keyframes festival-thread { to { stroke-dashoffset: -120; } }
+@keyframes festival-light { 50% { opacity: .4; } }
+@keyframes festival-pendulum { 0%,100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+@keyframes festival-drift { 50% { translate: 0 -8px; transform: rotate(5deg); } }
+@keyframes festival-wave { 50% { transform: scaleY(.88); } }
+@media print { .festival-frame, .festival-garland { display: none; } }
+.theme-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 14px; font-weight: 600; }
+.theme-preview select { max-width: 100%; min-height: 42px; padding: 0 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--stroke); border-radius: 10px; }
+.theme-preview small { color: var(--quiet); font-size: 13px; font-weight: 500; }
