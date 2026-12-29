@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-29
+
+- 2026-12-29 · `1f85aa4` · `v2.0.0.8` — fix(ui): align back buttons with tool panels and show the return destination
+
 ## 2026-12-28
 
 - 2026-12-28 · `8b24e55` · `v2.0.0.6` — feat(ui): restore category-first navigation with illustrated folders and flexible search
