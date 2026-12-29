@@ -212,7 +212,7 @@ try {
   assert.equal(await page.evaluate(() => window.gameDocumentId), webDocumentId);
   await menu.getByRole('button', { name: 'Game Lokal' }).click();
   assert.equal(await page.evaluate(() => window.gameDocumentId), webDocumentId);
-  await page.getByRole('button', { name: /Kembali ke Semua Alat/ }).click();
+  await page.getByRole('button', { name: 'Kembali ke Kategori', exact: true }).click();
   await page.getByRole('searchbox').waitFor();
   await page.waitForFunction(() => crossOriginIsolated);
   assert.equal(new URL(page.url()).pathname, '/');

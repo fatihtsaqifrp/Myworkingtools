@@ -1,3 +1,4 @@
+import { BackButton } from '../common/BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { enterRoom, exitRoom, inviteCode, inviteUrl, postEvent, useRoomStream, type Membership, type Presence, type Relay } from '../../utils/live-room';
 import { initialMatch, modes, raceOver, relayMatch, startRound, type GameAction, type Match } from '../../utils/multiplayer-games';
@@ -213,7 +214,7 @@ export default function MultiplayerGameTool() {
       </> : <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold">{labels[4]} {t(labels[0], labels[1])} · {t('Ronde', 'Round')} {match.number}/{match.rounds}</h2>
-          {host && <button className="live-button" onClick={() => update({ ...state.current, round: null, number: 0 })}>{t('Kembali ke lobi', 'Return to lobby')}</button>}
+          {host && <BackButton onClick={() => update({ ...state.current, round: null, number: 0 })}>{t('Kembali ke lobi', 'Return to lobby')}</BackButton>}
         </div>
         <GameStage key={match.mode + ':' + match.number} mode={match.mode} round={match.round} me={room.playerId} now={now} act={act} connected={connected} players={players} />
         {match.round.result && host && !raceOver(match) && <button className="live-button primary" disabled={active.length < 2} onClick={() => {

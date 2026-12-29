@@ -1,3 +1,4 @@
+import { BackButton } from '../common/BackButton';
 import { OcrEnginePicker } from './OcrEnginePicker';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, RotateCcw, X } from 'lucide-react';
@@ -388,8 +389,7 @@ export function OcrTool() {
             className="w-full rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-800 focus:outline-none"
           />
 
-          <button
-            type="button"
+          <BackButton
             onClick={() => {
               setExtractedText('');
               setFile(null);
@@ -397,10 +397,9 @@ export function OcrTool() {
               setConsentToSend(false);
               setApiProcessingMs(null);
             }}
-            className="text-xs text-gray-500 hover:underline"
           >
-            ← Pindai Dokumen Lain
-          </button>
+            Pindai Dokumen Lain
+          </BackButton>
         </div>
       )}
 

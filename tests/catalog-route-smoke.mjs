@@ -29,15 +29,18 @@ try {
     activeTool = tool.id;
     const errorsBefore = runtimeErrors.length;
     await search.fill(tool.title);
-    const card = page.getByRole('button').filter({ hasText: tool.title }).first();
+    const card = page.locator(`#open-${tool.id}`);
     await card.click();
-    await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+    const back = page.getByRole('button', {
+      name: tool.id === 'games' ? 'Kembali ke Kategori' : 'Kembali ke Hasil pencarian', exact: true,
+    });
+    await back.waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(500);
     const pageText = await page.locator('body').innerText();
     assert.ok(!/Memuat alat\.\.\./.test(pageText), `${tool.id} remained on loading screen`);
     const toolErrors = runtimeErrors.slice(errorsBefore);
     report.push({ id: tool.id, title: tool.title, opened: true, runtimeErrors: toolErrors });
-    await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
+    await back.click();
     await page.waitForTimeout(120);
   }
 

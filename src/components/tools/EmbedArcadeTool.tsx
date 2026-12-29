@@ -1,5 +1,6 @@
+import { BackButton } from '../common/BackButton';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Brain, Gamepad2, Joystick, Maximize, RotateCw, Search, Shuffle, Star, Users } from 'lucide-react';
+import { Brain, Gamepad2, Joystick, Maximize, RotateCw, Search, Shuffle, Star, Users } from 'lucide-react';
 import { embedGamesCatalog, originalGamePage, PUTU_PROFILE, type EmbedGameCategory, type EmbedGameItem } from '../../data/embedGamesCatalog';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { WEB_ARCADE_PATH } from './embed-arcade/GameMenu';
@@ -72,7 +73,7 @@ function ArcadePlayer({ game, language, onBack }: { game: EmbedGameItem; languag
   useEffect(() => { heading.current?.focus(); }, []);
 
   return <article className="space-y-4 p-4 sm:p-7">
-    <button className="arcade-button" type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />{isId ? 'Kembali ke koleksi' : 'Back to collection'}</button>
+    <BackButton onClick={onBack}>{isId ? 'Kembali ke koleksi' : 'Back to collection'}</BackButton>
     <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold">{title}</h2>
     <div className="flex flex-wrap items-center gap-2">
       {loading && <p className="arcade-muted mr-auto text-sm" role="status">{(isId ? 'Memuat sematan dari ' : 'Loading embed from ') + provider + '…'}</p>}

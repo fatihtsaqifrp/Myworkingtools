@@ -1,3 +1,5 @@
+import { BackButton } from './components/common/BackButton';
+import { useDirectoryLabel } from './i18n/useDirectoryLabel';
 import { GameMenu, WEB_ARCADE_PATH, gameView, isGameTool } from './components/tools/embed-arcade/GameMenu';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { FileImage, FileText, Files, Minimize2, Scissors, ShieldCheck } from 'lucide-react';
@@ -140,6 +142,8 @@ function AppContent() {
     }
   }, [activeTool]);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
+  const destination = useDirectoryLabel(activeTool ? dashboardGroup : null, activeTool ? search : '');
+  const returnLabel = language === 'en' ? `Back to ${destination}` : `Kembali ke ${destination}`;
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [seasonalTheme, setSeasonalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
   const [themeAdminOpen, setThemeAdminOpen] = useState(false);
@@ -272,6 +276,7 @@ function AppContent() {
       </div>}
       {/* Top Navigation */}
       <Navbar
+        returnLabel={returnLabel}
         activeTool={activeTool}
         onSelectTool={selectTool}
         isDarkMode={isDarkMode}
@@ -281,18 +286,13 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-4 sm:px-8 sm:py-8 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-4 sm:px-6 sm:py-6' : 'pb-6'}`}>
+        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
         {activeTool ? (
-          <div className="tool-workspace space-y-4">
-            {/* Back Button */}
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => selectTool(null)}
-                className="tool-back text-xs font-medium text-blue-600 hover:underline"
-              >
-                {t.backToTools}
-              </button>
+          <div className="tool-workspace">
+            <div className="tool-return">
+              <BackButton className="tool-back" onClick={() => selectTool(null)}>
+                {returnLabel}
+              </BackButton>
             </div>
 
             {isGameTool(activeTool) &&
@@ -300,7 +300,7 @@ function AppContent() {
 
             {/* Active Tool View */}
             <Suspense fallback={<div className="tool-loading rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
-              <div className="tool-content mt-2">
+              <div className="tool-content">
               {activeTool === 'merge' && <MergeTool />}
               {activeTool === 'split' && <SplitTool />}
               {activeTool === 'organize' && <OrganizeTool />}

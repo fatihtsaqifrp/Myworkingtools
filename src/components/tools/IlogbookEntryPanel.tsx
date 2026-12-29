@@ -1,3 +1,4 @@
+import { BackButton } from '../common/BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, PanelsTopLeft } from 'lucide-react';
@@ -406,9 +407,9 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Pratinjau dan isi satu baris</h2>
         {floating ? (
-          <button className={button} onClick={() => floating.close()}>
+          <BackButton onClick={() => floating.close()}>
             Kembali ke tab
-          </button>
+          </BackButton>
         ) : (
           pip && (
             <button className={button} onClick={floatPanel}>
@@ -507,9 +508,9 @@ function FilledSheet({ sheet, read, link }: SheetData & { sheet: Sheet; link: Re
         <div className="mt-4">
           {floating ? (
             <>
-              <button className={button} onClick={() => floating.close()}>
+              <BackButton onClick={() => floating.close()}>
                 Kembalikan panel ke tab ini
-              </button>
+              </BackButton>
               {createPortal(content, floating.document.body)}
             </>
           ) : (

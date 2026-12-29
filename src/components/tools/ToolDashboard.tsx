@@ -1,6 +1,8 @@
+import { useDirectoryLabel } from '../../i18n/useDirectoryLabel';
+import { BackButton } from '../common/BackButton';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search, ArrowLeft, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
+  Search, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
   type LucideIcon,
@@ -291,11 +293,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
 
   const categoryLabel = en ? 'Categories' : 'Kategori';
   const recentLabel = en ? 'Recent' : 'Terakhir';
-  const heading = query ? (en ? 'Search results' : 'Hasil pencarian')
-    : selected ? categoryName(selected.name)
-    : activeGroup === 'favorites' ? t.favorites
-    : activeGroup === 'recent' ? recentLabel
-    : en ? 'All tools' : 'Semua alat';
+  const heading = useDirectoryLabel(activeGroup, query);
   function filterBy(id: string | null) {
     setSearch('');
     setSettingsOpen(false);
@@ -361,9 +359,9 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           </>
         ) : (
           <>
-            <button type="button" id="directory-back" onClick={() => filterBy(null)}>
-              <ArrowLeft size={17} aria-hidden="true"/>{categoryLabel}
-            </button>
+            <BackButton id="directory-back" onClick={() => filterBy(null)}>
+              {categoryLabel}
+            </BackButton>
             <h2 role="status">{heading} <small>({visibleTools.length})</small></h2>
           </>
         )}

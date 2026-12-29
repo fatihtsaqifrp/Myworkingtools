@@ -172,7 +172,7 @@ try {
   await page.screenshot({ path: `${screenshots}/mobile.png`, fullPage: true });
   assert.equal(await page.evaluate(() => document.querySelector('.smail').scrollWidth <= document.querySelector('.smail').clientWidth), true);
 
-  await page.getByRole('button', { name: '← Back to all tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to Search results', exact: true }).click();
   await openTool('Local Backup');
   const backupEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Unduh backup ke laptop' }).click();

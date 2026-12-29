@@ -1,3 +1,4 @@
+import { BackButton } from '../common/BackButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -644,9 +645,9 @@ export function IlogbookHealthTool() {
           <section className={panel}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-slate-900">Periksa draf · {sheet}</h2>
-              <button disabled={busy} className="text-sm font-semibold text-teal-800" onClick={() => go('template')}>
+              <BackButton disabled={busy} onClick={() => go('template')}>
                 Kembali ke catatan
-              </button>
+              </BackButton>
             </div>
             {drafts.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-teal-50 p-3 text-sm">

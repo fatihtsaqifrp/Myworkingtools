@@ -36,7 +36,7 @@ try {
   await page.getByRole('link', { name: /^Unduh/ }).first().waitFor({ state: 'visible', timeout: 30_000 });
   assert.equal(uploads.filter((url) => url.includes('/api/remove-background-cloud')).length, 1);
 
-  await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
+  await page.getByRole('button', { name: 'Kembali ke Hasil pencarian', exact: true }).click();
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Konversi dokumen');
   await page.getByRole('button').filter({ hasText: 'Konversi dokumen' }).first().click();
   await page.locator('input[type="file"]').first().setInputFiles({
@@ -53,7 +53,7 @@ try {
   await page.getByRole('status').filter({ hasText: 'Konversi selesai' }).waitFor({ state: 'visible', timeout: 30_000 });
   assert.equal(uploads.filter((url) => url.includes('/api/convert-cloud')).length, 1);
 
-  await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
+  await page.getByRole('button', { name: 'Kembali ke Hasil pencarian', exact: true }).click();
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Konversi dokumen');
   await page.getByRole('button').filter({ hasText: 'Konversi dokumen' }).first().click();
   await page.locator('input[type="file"]').first().setInputFiles({

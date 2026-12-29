@@ -39,7 +39,7 @@ try {
   await page.locator('#category-PDF').click();
   await page.locator('#open-merge').click();
   await page.locator('.upload-zone').waitFor();
-  await page.locator('.tool-back').click();
+  await page.getByRole('button', { name: 'Kembali ke PDF', exact: true }).click();
   assert.equal(await cards.count(), await page.locator('[data-group="PDF"]').count());
   await page.locator('#open-merge + button').click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
@@ -58,7 +58,7 @@ try {
   assert.equal(await search.evaluate(el => document.activeElement === el), true);
   await page.locator('#open-merge').click();
   await page.locator('.upload-zone').waitFor();
-  await page.locator('.tool-back').click();
+  await page.getByRole('button', { name: 'Back to Search results', exact: true }).click();
   assert.equal(await search.inputValue(), 'Gabungkan PDF');
   assert.equal(await page.locator('#open-merge').evaluate(el => document.activeElement === el), true);
   await page.locator('.theme-toggle').click();
@@ -74,6 +74,23 @@ try {
   await settings.click();
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
   await settings.click();
+  await page.locator('#category-Keuangan').click();
+  await page.locator('#open-finance-personal').click();
+  await page.locator('.tool-content > *').first().waitFor();
+  assert.equal(await page.locator('.nav-actions button').count(), 2);
+  const returnButton = page.getByRole('button', { name: 'Back to Finance', exact: true });
+  for (const width of [1950, 375, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    const panel = await page.locator('.tool-content > *').first().boundingBox();
+    const button = await returnButton.boundingBox();
+    assert.ok(Math.abs(button.x - panel.x) < 1, `Back button misaligned at ${width}px`);
+    assert.ok(button.height >= 44);
+    const gap = panel.y - button.y - button.height;
+    assert.ok(gap >= 0 && gap <= 16);
+  }
+  await returnButton.press('Enter');
+  await page.locator('#open-finance-personal').waitFor();
+  await back.click();
   await page.addStyleTag({ content: 'html {font-size: 32px !important}' });
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   await search.fill('zzzzzz-empty');

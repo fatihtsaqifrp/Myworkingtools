@@ -54,7 +54,7 @@ try {
   await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
   await page.getByText('Coffee import smoke', { exact: true }).waitFor({ state: 'visible' });
 
-  await page.getByRole('button', { name: '← Kembali ke Semua Alat', exact: true }).click();
+  await page.getByRole('button', { name: 'Kembali ke Hasil pencarian', exact: true }).click();
   await page.locator('input[type="search"]').fill('Keuangan Perusahaan');
   await page.getByRole('button').filter({ hasText: 'Keuangan Perusahaan' }).first().click();
   await page.getByRole('button', { name: 'Impor CSV', exact: true }).click();

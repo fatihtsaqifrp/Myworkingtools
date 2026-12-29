@@ -1,3 +1,4 @@
+import { BackButton } from '../../common/BackButton';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
@@ -126,7 +127,7 @@ export default function SmartMailingTool() {
     </div>}
     {draft && tab === 'quick' && <div className="smail-panel smail-row smail-split">
       <span>{t('Mengedit salinan batch', 'Editing a copy of the batch')} · {draft.snapshot.template.name}</span>
-      <Button onClick={() => { setDraft(null); setQueue([]); setDraftNumber(draftNumber + 1); }}>{t('Kembali ke pengaturan rutin', 'Return to regular setup')}</Button>
+      <BackButton onClick={() => { setDraft(null); setQueue([]); setDraftNumber(draftNumber + 1); }}>{t('Kembali ke pengaturan rutin', 'Return to regular setup')}</BackButton>
     </div>}
     {batchSnapshot && <form className="smail-panel smail-row smail-bottom" onSubmit={(event) => {
       event.preventDefault();

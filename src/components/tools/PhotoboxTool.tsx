@@ -1,3 +1,4 @@
+import { BackButton } from '../common/BackButton';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Download, ImagePlus, Sparkles, Timer, Video, X, Users, Copy } from 'lucide-react';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
@@ -929,7 +930,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
           {workflowSteps.map((item, index) => <li key={item.label} aria-current={step === item.step ? 'step' : undefined} className={`rounded-xl px-3 py-2 text-center text-xs font-semibold ${step === item.step ? 'bg-[#a95554] text-white' : 'bg-[#f7efe7] text-[#806a63]'}`}><span className="mr-1.5">{index + 1}.</span>{item.label}</li>)}
         </ol>
         <div className="mt-3 flex justify-between gap-2">
-          <button type="button" onClick={() => setStep(step === 2 && hasFixedLayout ? 0 : Math.max(0, step - 1))} disabled={step === 0 || isRecording} className="rounded-xl border border-[#e4d4c6] bg-white px-4 py-2 text-sm font-medium text-[#654944] disabled:opacity-40">Kembali</button>
+          <BackButton onClick={() => setStep(step === 2 && hasFixedLayout ? 0 : Math.max(0, step - 1))} disabled={step === 0 || isRecording}>Kembali</BackButton>
           {step < 4 ? <button type="button" onClick={() => setStep(step === 0 ? (hasFixedLayout ? 2 : 1) : Math.min(4, step + 1))} disabled={!canContinue} className="rounded-xl bg-[#a95554] px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">{step === 2 && photos.length < layout.count ? `Lengkapi foto (${photos.length}/${layout.count})` : 'Lanjut'}</button> : <button type="button" onClick={() => { setStep(0); setPhotos([]); setLiveClips([]); setRetakeIndex(null); setSticker(''); }} className="rounded-xl bg-[#a95554] px-5 py-2 text-sm font-semibold text-white">Sesi baru</button>}
         </div>
       </nav>

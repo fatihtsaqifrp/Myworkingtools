@@ -26,6 +26,7 @@ const specialBrandID: Partial<Record<SeasonalTheme, string>> = {
 };
 
 interface NavbarProps {
+  returnLabel: string;
   activeTool: ToolId | null;
   onSelectTool: (id: ToolId | null) => void;
   isDarkMode: boolean;
@@ -34,7 +35,7 @@ interface NavbarProps {
   onOpenThemeAdmin: () => void;
 }
 
-export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
+export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
   const { language, setLanguage, t } = useLanguage();
   const konversiClicks = useRef(0);
   const clickReset = useRef<number | undefined>(undefined);
@@ -50,7 +51,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
         <button
           type="button"
           onClick={() => onSelectTool(null)}
-          aria-label={language === 'id' ? 'fatihworkingtools - kembali ke semua alat' : 'fatihworkingtools - back to all tools'}
+          aria-label={`fatihworkingtools - ${returnLabel}`}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           {seasonalTheme === 'default' ? <span className="wordmark">
@@ -70,9 +71,7 @@ export function Navbar({ activeTool, onSelectTool, isDarkMode, onToggleDarkMode,
 
         {/* Right Navigation */}
         <div className="nav-actions">
-          {activeTool
-            ? <button type="button" onClick={() => onSelectTool(null)}>{t.navMenu}</button>
-            : <button type="button" onClick={handleKonversiClick} title={t.conversion}>{t.conversion}</button>}
+          {!activeTool && <button type="button" onClick={handleKonversiClick} title={t.conversion}>{t.conversion}</button>}
           <button type="button" onClick={() => setLanguage(language === 'id' ? 'en' : 'id')} aria-label={language === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}>{language === 'id' ? 'ID' : 'EN'}</button>
           <button
             type="button"
