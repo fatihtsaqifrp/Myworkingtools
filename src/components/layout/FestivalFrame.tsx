@@ -1,8 +1,9 @@
+import { WinterCorner, WinterPair } from './WinterScenes';
 import { SeasonalMark } from './SeasonalArt';
 import type { SeasonalTheme } from './SeasonalEffects';
 import './festival.css';
 
-type Festival = Exclude<SeasonalTheme, 'default' | 'christmas' | 'newyear'>;
+type Festival = Exclude<SeasonalTheme, 'default'>;
 
 function BlossomBranch() {
   return <g>
@@ -29,6 +30,8 @@ function Cog({ x, y, size }: { x: number; y: number; size: number }) {
 
 function Corner({ theme }: { theme: Festival }) {
   switch (theme) {
+    case 'christmas':
+    case 'newyear': return <WinterCorner theme={theme}/>;
     case 'mothers-day': return <BlossomBranch/>;
     case 'christian': return <>
       <path fill="#ffe691" d="M0 25Q127 60 184 200H0Z"/>
@@ -86,22 +89,24 @@ function Corner({ theme }: { theme: Festival }) {
 }
 
 export function FestivalFrame({ theme }: { theme: SeasonalTheme }) {
-  if (theme === 'default' || theme === 'christmas' || theme === 'newyear') return null;
+  if (theme === 'default') return null;
   const hanging = ['imlek', 'eid', 'ramadan', 'islamic'].includes(theme);
   return <div className="festival-frame" aria-hidden="true">
     {['left','right'].map((side, index) => (
       <div className={`festival-side festival-${side}`} key={side}>
         <SeasonalMark className="festival-float" theme={theme} alternate={index === 1}/>
-        <div className={hanging ? 'festival-pair hanging-pair' : 'festival-pair'}>
-          <SeasonalMark theme={theme} alternate={index === 1 && theme !== 'imlek'}/>
-          <SeasonalMark theme={theme} alternate={index === 0 && theme !== 'imlek'}/>
-        </div>
+        {theme === 'christmas' || theme === 'newyear' ? <WinterPair theme={theme}/> :
+          <div className={hanging ? 'festival-pair hanging-pair' : 'festival-pair'}>
+            <SeasonalMark theme={theme} alternate={index === 1 && theme !== 'imlek'}/>
+            <SeasonalMark theme={theme} alternate={index === 0 && theme !== 'imlek'}/>
+          </div>}
         <svg className="festival-trail" viewBox="0 0 200 300">
           <path d="M-10 10C209 50 157 147 109 104S-28 216 154 293" stroke="currentColor" strokeWidth="2" strokeDasharray="3 9" fill="none"/>
           {[[38,23],[130,67],[90,106],[49,184],[106,271]].map(([x,y]) =>
             <g key={x} transform={`translate(${x} ${y})`}>
               <g className="festival-glint" fill="currentColor">
-                {theme === 'imlek' ? <circle r="8" fill="none" stroke="#eea526" strokeWidth="5"/> :
+                {theme === 'christmas' ? <path stroke="currentColor" strokeWidth="2" fill="none" d="M-12 0h24M-6-11 6 11M6-11-6 11M-9-4l4 4-4 4M9-4 5 0l4 4"/> :
+                theme === 'imlek' ? <circle r="8" fill="none" stroke="#eea526" strokeWidth="5"/> :
                   theme === 'mothers-day' || theme === 'christian' ? <path d="M0 9C-25-8-5-16 0-6 5-16 25-8 0 9Z"/> :
                   theme === 'national' ? <path d="M-7-9H7V9H-7Z" fill="#f84b58" stroke="white" strokeWidth="2"/> :
                   theme === 'eid' ? <path d="M0-12 10 0 0 12-10 0Z" stroke="#dda744" strokeWidth="2"/> :
@@ -117,12 +122,17 @@ export function FestivalFrame({ theme }: { theme: SeasonalTheme }) {
 
 // A shallow garland fits the space between the navigation bar and search banner.
 export function FestivalGarland({ theme }: { theme: SeasonalTheme }) {
-  if (theme === 'default' || theme === 'christmas' || theme === 'newyear') return null;
+  if (theme === 'default') return null;
   return <span className="festival-garland" aria-hidden="true">
     {Array.from({ length: 14 }, (_, i) => <svg key={i} viewBox="0 0 160 28" fill="currentColor">
       <path d="M0 1Q80 24 160 1" stroke="currentColor" strokeWidth="1.6" fill="none"/>
       {[16,48,80,112,144].map((x,j) => <g key={x} transform={`translate(${x} ${[5,11,13,11,5][j]})`}>
-        {theme === 'national' || theme === 'labour' ? <path d="M-9-1h18L0 14Z" stroke="var(--brand-sky)" strokeWidth=".7"/> :
+        {theme === 'christmas' ? <>
+          <rect x="-3" y="-1" width="6" height="5" rx="1" fill="#205236"/>
+          <ellipse className="festive-bulb" cx="0" cy="8" rx="4" ry="6" fill={['#f34b51','#ffbc22','#15966e','#548cf7'][(i+j)%4]}/>
+        </> : theme === 'newyear' ?
+          <path fill={['#efad29','#9775ef','#fd6e95'][(i+j)%3]} d="M0-3 3 2l6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z"/> :
+        theme === 'national' || theme === 'labour' ? <path d="M-9-1h18L0 14Z" stroke="var(--brand-sky)" strokeWidth=".7"/> :
           theme === 'mothers-day' || theme === 'christian' || theme === 'buddhist' ?
             <path d="M0 11C-19 0-4-5 0 1 4-5 19 0 0 11Z"/> :
           theme === 'imlek' ? <path d="M-5 1H5v8H-5Zm4 8h2v5h-2Z"/> :

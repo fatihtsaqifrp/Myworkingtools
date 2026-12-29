@@ -21,16 +21,19 @@ try {
     const light = await logos.first().evaluate(el => getComputedStyle(el).fill);
     const trim = theme === 'christmas' ? '.snow-trim' : '.card-trim';
     assert.equal(await page.locator('.category-tile ' + trim).count(), 10, theme);
-    const framed = !['christmas', 'newyear'].includes(theme);
-    if (framed) {
-      assert.equal(await page.locator('.festival-corner:visible').count(), 2, theme);
-      assert.ok(await page.locator('.festival-garland').isVisible(), theme);
+    const winter = theme === 'christmas' || theme === 'newyear';
+    assert.equal(await page.locator('.festival-corner:visible').count(), 2, theme);
+    assert.ok(await page.locator('.festival-garland').isVisible(), theme);
+    if (winter) {
+      const decoration = theme === 'christmas' ? '.baubles svg' : '.balloons svg';
+      assert.ok(await page.locator(decoration).first().isVisible(), theme);
+      assert.notEqual(await page.locator(decoration).first().evaluate(el => getComputedStyle(el).animationName), 'none');
     }
     const pause = page.locator('.seasonal-backdrop-playback');
     await pause.click();
     assert.equal(await pause.getAttribute('aria-pressed'), 'true');
     assert.equal(await star.evaluate(el => getComputedStyle(el).animationPlayState), 'paused', theme);
-    if (framed) assert.ok(await page.locator('.festival-pair svg').evaluateAll(
+    assert.ok(await page.locator('.festival-pair svg').evaluateAll(
       nodes => nodes.every(node => getComputedStyle(node).animationPlayState === 'paused')), theme);
     const sparks = page.locator('.dashboard-hero .sparks');
     if (theme === 'newyear') {
@@ -48,12 +51,11 @@ try {
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 820 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, theme);
+      if (winter) assert.equal(await page.locator('.winter-horizon').isVisible(), width <= 1120);
     }
-    if (framed) {
-      const markers = page.locator('.festival-float:visible');
-      assert.equal(await markers.count(), 2, theme);
-      assert.equal(await markers.first().evaluate(node => getComputedStyle(node).animationName), 'none');
-    }
+    const markers = page.locator('.festival-float:visible');
+    assert.equal(await markers.count(), 2, theme);
+    assert.equal(await markers.first().evaluate(node => getComputedStyle(node).animationName), 'none');
     await page.locator('.theme-toggle').click();
     assert.notEqual(await logos.first().evaluate(el => getComputedStyle(el).fill), light, theme);
     await page.locator('#category-PDF').click();

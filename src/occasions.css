@@ -74,16 +74,16 @@
 
 /* Staggered launches. The still frame shows fully opened bursts. */
 .fireworks { position: absolute; inset: 0; overflow: hidden; }
-.app-shell > .fireworks { position: fixed; z-index: 0; opacity: .65; }
+.app-shell > .fireworks { position: fixed; z-index: 0; opacity: .9; }
 .firework {
   position: absolute; color: #ffce54; width: 14%; left: 43%; top: -3%;
   overflow: visible; --launch: -1.3s;
 }
 .firework:nth-child(2) { left: 84%; top: -2%; width: 15%; color: #ff88ad; --launch: -3s; }
 .firework:nth-child(3) { left: 59%; top: 18%; width: 13%; color: #64e5fc; --launch: -4.7s; }
-.app-shell > .fireworks .firework { width: min(17vw, (100vw - 1000px) / 2); left: 0; top: 15%; --launch: -3.8s; color: #e59919; }
-.app-shell > .fireworks .firework:nth-child(2) { left: auto; right: 0; top: 29%; --launch: -1.9s; color: #ef6689; }
-.app-shell > .fireworks .firework:nth-child(3) { left: 1%; top: 68%; --launch: -.6s; color: #668def; width: min(13vw, (100vw - 1040px) / 2); }
+.app-shell > .fireworks .firework { width: min(23vh, (100vw - 1000px) / 2, 280px); left: .5%; top: 39%; --launch: -3.8s; color: #e59919; }
+.app-shell > .fireworks .firework:nth-child(2) { left: auto; right: .5%; top: 43%; --launch: -1.9s; color: #ef6689; }
+.app-shell > .fireworks .firework:nth-child(3) { left: min(5%, (100vw - 1000px) / 6); top: 60%; --launch: -.6s; color: #668def; width: min(13vh, (100vw - 1060px) / 3); }
 .rocket { opacity: 0; stroke-dasharray: 14 100; }
 @keyframes launch {
   0% { stroke-dashoffset: 14; opacity: 0; }
@@ -117,7 +117,7 @@
   button:is(:hover,:focus-visible) :is(.card-trim,.snow-trim svg + svg) { animation: cheer .52s ease-out; }
   .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) :is(.occasion-scene *, .fireworks *, .seasonal-particle, .christmas-background-glint) { animation-play-state: paused; }
 }
-@media (max-width: 1090px) {
+@media (max-width: 1120px) {
   .app-shell > .fireworks { display: none; }
 }
 @media (max-width: 760px) {
@@ -137,7 +137,8 @@
   .firework:nth-child(2) { top: 26%; left: 80%; width: 20%; }
   .firework:nth-child(3) { top: 39%; left: 56%; width: 16%; }
   .directory .dashboard-hero-newyear .folder-buddy { width: 27%; right: 6%; top: 20px; }
-  .directory .christmas-hero-tree { width: 33%; }
+  .directory .christmas-hero-tree { width: min(25%, 105px); left: auto; right: -3%; top: 23px; }
+  .directory .dashboard-hero-christmas .folder-buddy { right: 12%; }
   .card-trim { width: 20px; top: -8px; right: 2px; }
   .tool-card .card-trim { width: 21px; left: 6px; }
   .snow-trim svg:first-child, .category-tile .snow-trim svg:first-child { height: 13px; }

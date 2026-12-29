@@ -1,3 +1,4 @@
+import { WinterHorizon } from '../layout/WinterScenes';
 import { THEME_OPTIONS, THEME_OPTIONS_EN } from '../layout/themeOptions';
 import { CardTrim, SeasonalScene } from '../layout/SeasonalArt';
 import { useDirectoryLabel } from '../../i18n/useDirectoryLabel';
@@ -349,6 +350,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
           </div>
           {seasonalTheme !== 'mothers-day' && buddy}
           {seasonalTheme === 'christmas' && <ChristmasHeroBackdrop />}
+          {(seasonalTheme === 'christmas' || seasonalTheme === 'newyear') && <WinterHorizon theme={seasonalTheme}/>}
         </header>
       )}
       <div className="directory-toolbar">

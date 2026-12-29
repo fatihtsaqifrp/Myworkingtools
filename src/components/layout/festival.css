@@ -112,3 +112,39 @@
 .theme-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font-size: 14px; font-weight: 600; }
 .theme-preview select { max-width: 100%; min-height: 42px; padding: 0 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--stroke); border-radius: 10px; }
 .theme-preview small { color: var(--quiet); font-size: 13px; font-weight: 500; }
+
+/* Christmas lights and New Year's skyline */
+.theme-christmas .festival-frame .festival-trail { color: #479fc2; }
+.theme-christmas .festival-garland { z-index: 3; color: #24734f; }
+.festive-bulb { filter: drop-shadow(0 1px 2px #ffbd3ca8); }
+.theme-christmas .festival-frame .festival-corner,
+.theme-newyear .festival-frame .festival-corner { width: 100%; max-height: 35vh; opacity: 1; }
+.theme-christmas .festival-frame .festival-right .festival-corner { width: 83%; }
+.theme-christmas .festival-frame .festival-right .festival-trail { top: 36%; }
+.theme-christmas .baubles svg { position: absolute; top: 0; left: 12%; width: 36%; height: 92%; overflow: visible; transform-origin: top center; }
+.theme-christmas .baubles svg + svg { left: 57%; width: 28%; height: 71%; }
+.theme-christmas .festival-right .baubles { height: 38%; }
+.app-shell.theme-christmas:has(.festival-frame) :is(.category-tile,.tool-card)::after { content: none; }
+.theme-newyear .festival-trail { display: none; }
+.theme-newyear .balloons svg { position: absolute; top: 27%; left: 16%; width: 70%; max-height: 72%; }
+.theme-newyear .festival-right .balloons svg { top: 33%; width: 57%; left: 24%; }
+.theme-newyear { --festival-edge: repeating-linear-gradient(115deg,#ffbd26 0 4px,transparent 4px 8px,#f17191 8px 12px,transparent 12px 16px,#7185ff 16px 20px,transparent 20px 24px); }
+.theme-newyear .seasonal-particle:nth-child(3n) { background: #fb6791; }
+.theme-newyear .seasonal-particle:nth-child(3n + 1) { background: #7386ff; }
+.winter-horizon { display: none; }
+@media (max-width: 1120px) {
+  .directory .dashboard-hero:has(.winter-horizon) { padding-bottom: 54px; }
+  .winter-horizon { display: block; position: absolute; bottom: 0; width: 100%; height: 57px; pointer-events: none; }
+  .winter-horizon > svg { position: absolute; bottom: 0; height: 100%; }
+  .winter-horizon > svg:nth-child(2) { right: 0; transform: scaleX(-1); }
+  .winter-horizon > svg:last-child { width: 100%; }
+  .directory header:has(.winter-horizon) .seasonal-backdrop-playback { top: 2px; bottom: auto; }
+  .directory .dashboard-hero:has(.winter-horizon) .folder-buddy { max-height: 78%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .baubles svg { animation: festival-pendulum 5.5s ease-in-out infinite; }
+  .balloons svg { animation: balloons-bob 6s ease-in-out infinite; }
+  .winter-horizon .festival-lights { animation: festival-light 3s ease-in-out infinite; }
+  .app-shell:has(.seasonal-backdrop-playback[aria-pressed=true]) .winter-horizon * { animation-play-state: paused; }
+}
+@keyframes balloons-bob { 50% { transform: translateY(-9%) rotate(7deg); } }
