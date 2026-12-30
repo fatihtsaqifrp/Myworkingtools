@@ -11,7 +11,15 @@ function drawContained(context: CanvasRenderingContext2D, video: HTMLVideoElemen
   const h = video.videoHeight * scale;
   const left = x + (width - w) / 2;
   const top = y + (height - h) / 2;
-  context.drawImage(video, left, top, w, h);
+  if (video.dataset.cameraFlipped === 'true') {
+    context.save();
+    context.translate(left + w, top);
+    context.scale(-1, 1);
+    context.drawImage(video, 0, 0, w, h);
+    context.restore();
+  } else {
+    context.drawImage(video, left, top, w, h);
+  }
   return { left, top, w, h };
 }
 

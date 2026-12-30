@@ -1,6 +1,7 @@
 import { BackButton } from '../common/BackButton';
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Download, ImagePlus, Sparkles, Timer, Video, X, Users, Copy } from 'lucide-react';
+import { Camera, Download, FlipHorizontal2, ImagePlus, Sparkles, Timer, Video, X, Users, Copy } from 'lucide-react';
+import { createFlippedCamera, readCameraFlip, rememberCameraFlip } from '../../utils/camera-orientation';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
 
 type Layout = { id: string; name: string; count: number; columns: number; aspect: string; previewAspect?: string; note: string };
@@ -101,6 +102,9 @@ const FRAMES: FrameStyle[] = [
 export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: SeasonalTheme }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraSource = useRef<MediaStream | null>(null);
+  const flippedCamera = useRef<Awaited<ReturnType<typeof createFlippedCamera>> | null>(null);
+  const cameraOperation = useRef<AbortController | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const rtcRef = useRef<RTCPeerConnection | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
@@ -131,6 +135,8 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   const [renderedPreview, setRenderedPreview] = useState('');
   const [renderedVideo, setRenderedVideo] = useState<RenderedVideo | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
+  const [cameraBusy, setCameraBusy] = useState(false);
+  const [cameraFlipped, setCameraFlipped] = useState(readCameraFlip);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [flashEffectEnabled, setFlashEffectEnabled] = useState(false);
@@ -215,9 +221,17 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     mediaRecorderRef.current?.cancel();
     socketRef.current?.close();
     rtcRef.current?.close();
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraOperation.current?.abort();
+    flippedCamera.current?.stop();
+    cameraSource.current?.getTracks().forEach((track) => track.stop());
   }, []);
-  useEffect(() => { if (videoRef.current && streamRef.current) { videoRef.current.srcObject = streamRef.current; void videoRef.current.play().catch(() => undefined); } if (conferenceVideoRef.current && streamRef.current) { conferenceVideoRef.current.srcObject = streamRef.current; void conferenceVideoRef.current.play().catch(() => undefined); } }, [cameraOn, roomCode]);
+  useEffect(() => {
+    for (const video of [videoRef.current, conferenceVideoRef.current]) {
+      if (!video) continue;
+      video.srcObject = streamRef.current;
+      if (streamRef.current) void video.play().catch(() => undefined);
+    }
+  }, [cameraOn, cameraFlipped, roomCode]);
   useEffect(() => { if (remoteVideoRef.current && remoteStreamRef.current) { remoteVideoRef.current.srcObject = remoteStreamRef.current; void remoteVideoRef.current.play().catch(() => undefined); } }, [roomCode, remoteReady]);
   useEffect(() => {
     if (!shared || !roomCode || !cameraOn || rtcConnected) return;
@@ -236,7 +250,75 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     return () => window.cancelAnimationFrame(renderFrame);
   }, [photos, layoutId, frameId, filter, sticker, seasonalTheme, flashEffectEnabled]);
 
+  async function updateCamera(job: (signal: AbortSignal) => Promise<void>, message: string) {
+    if (cameraOperation.current) return false;
+    const operation = new AbortController();
+    cameraOperation.current = operation;
+    setCameraBusy(true);
+    setError('');
+    try {
+      await job(operation.signal);
+      return !operation.signal.aborted;
+    } catch {
+      if (!operation.signal.aborted) setError(message);
+      return false;
+    } finally {
+      cameraOperation.current = null;
+      if (!operation.signal.aborted) setCameraBusy(false);
+    }
+  }
+
+  function openCamera() {
+    return updateCamera(async (signal) => {
+      const source = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } },
+        audio: false,
+      });
+      try {
+        signal.throwIfAborted();
+        await useCameraStream(source, cameraFlipped, signal);
+        signal.throwIfAborted();
+        cameraSource.current = source;
+        setCameraOn(true);
+      } catch (error) {
+        source.getTracks().forEach((track) => track.stop());
+        throw error;
+      }
+    }, 'Kamera tidak dapat dibuka. Periksa izin kamera. Jika perlu, nonaktifkan Balik kamera atau unggah foto.');
+  }
+
+  async function useCameraStream(source: MediaStream, flip: boolean, signal: AbortSignal) {
+    const corrected = flip ? await createFlippedCamera(source, signal) : null;
+    const stream = corrected?.stream ?? source;
+    try {
+      signal.throwIfAborted();
+      const sender = rtcRef.current?.getSenders().find((item) => item.track?.kind === 'video');
+      if (sender) await sender.replaceTrack(stream.getVideoTracks()[0]);
+      signal.throwIfAborted();
+    } catch (error) {
+      corrected?.stop();
+      throw error;
+    }
+    flippedCamera.current?.stop();
+    flippedCamera.current = corrected;
+    streamRef.current = stream;
+  }
+
+  function toggleCameraFlip() {
+    if (cameraOperation.current || sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current) return;
+    const next = !cameraFlipped;
+    const source = cameraSource.current;
+    const save = () => { setCameraFlipped(next); rememberCameraFlip(next); };
+    if (!source) { save(); return; }
+    void updateCamera(async (signal) => {
+      await useCameraStream(source, next, signal);
+      signal.throwIfAborted();
+      save();
+    }, 'Arah kamera belum bisa diubah di browser ini.');
+  }
+
   async function toggleCamera() {
+    if (cameraOperation.current) return;
     if (cameraOn) {
       if (sequenceTimerRef.current !== null) window.clearInterval(sequenceTimerRef.current);
       sequenceTimerRef.current = null;
@@ -247,13 +329,15 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
       mediaRecorderRef.current = null;
       setIsRecording(false);
       setRecordingSlot(null);
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      flippedCamera.current?.stop();
+      flippedCamera.current = null;
+      cameraSource.current?.getTracks().forEach((track) => track.stop());
+      cameraSource.current = null;
       streamRef.current = null;
       setCameraOn(false);
       return;
     }
-    try { setError(''); streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 }, aspectRatio: { ideal: 4 / 3 } }, audio: false }); setCameraOn(true); }
-    catch { setError('Kamera tidak dapat dibuka. Izinkan akses kamera atau unggah foto dari perangkat.'); }
+    await openCamera();
   }
   function captureLocalPhoto() {
     if (!videoRef.current || videoRef.current.readyState < 2) return;
@@ -366,7 +450,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
   }
   function startSequence() {
     if (!cameraOn) { void toggleCamera(); return; }
-    if (sequenceTimerRef.current !== null || sharedShotRef.current) return;
+    if (cameraOperation.current || sequenceTimerRef.current !== null || sharedShotRef.current) return;
     const shotIndex = retakeIndex ?? (photos.length >= layout.count ? 0 : photos.length);
     if (photos.length >= layout.count && retakeIndex === null) {
       setPhotos([]);
@@ -623,9 +707,12 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     }
   }
   async function connectRoom(action: 'create' | 'join') {
-    if (roomConnectingRef.current || roomCode) return;
+    if (cameraOperation.current || roomConnectingRef.current || roomCode) return;
     roomConnectingRef.current = true;
-    if (!streamRef.current) { try { streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); setCameraOn(true); } catch { roomConnectingRef.current = false; setError('Izinkan kamera sebelum membuat atau bergabung ke sesi bersama.'); return; } }
+    if (!streamRef.current && !await openCamera()) {
+      roomConnectingRef.current = false;
+      return;
+    }
     let attempts = 0;
     const openSocket = () => {
     const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/photobox`);
@@ -696,7 +783,7 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     else socketRef.current.send(JSON.stringify({ type: 'shutter' }));
   }
   function beginSharedSequence() {
-    if (sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current) return;
+    if (cameraOperation.current || sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current) return;
     const shotId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const resetGrid = photos.length >= layout.count;
     socketRef.current?.send(JSON.stringify({ type: 'countdown', value: delay, shotId, reset: resetGrid }));
@@ -713,6 +800,11 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
     setCountdown(null);
   }
   function runSharedCountdown(seconds: number, shotId: string, resetGrid: boolean) {
+    if (cameraOperation.current) {
+      socketRef.current?.send(JSON.stringify({ type: 'shared-capture', shotId, role: 'guest', photo: null }));
+      setError('Tunggu kamera selesai diatur, lalu ulangi foto bersama.');
+      return;
+    }
     if (sharedShotRef.current || sequenceTimerRef.current !== null || mediaRecorderRef.current || ![3, 5, 10].includes(seconds)) return;
     if (resetGrid) { setPhotos([]); setLiveClips([]); }
     const firstSlot = resetGrid ? 0 : photos.length;
@@ -978,9 +1070,14 @@ export function PhotoboxTool({ seasonalTheme = 'default' }: { seasonalTheme?: Se
             <div className="pb-grain pointer-events-none absolute inset-0 z-30" />
           </div>
           <div className="mt-3 flex gap-2">
-            <button onClick={toggleCamera} disabled={countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-3 py-2.5 text-sm font-medium text-[#654944] hover:bg-[#fffaf5] disabled:opacity-50">{cameraOn ? <X size={16} /> : <Video size={16} />}{cameraOn ? 'Matikan kamera' : 'Buka kamera'}</button>
-            <button onClick={shared ? sharedCountdown : startSequence} disabled={countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#a95554] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#914949] disabled:opacity-50"><Camera size={16} />{countdown !== null ? `Merekam pose ${recordingSlot === null ? '' : recordingSlot + 1}` : retakeIndex !== null ? `Ambil ulang pose ${retakeIndex + 1}` : photos.length >= layout.count ? 'Ulangi sesi' : 'Ambil foto'}</button>
+            <button onClick={toggleCamera} disabled={cameraBusy || countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-3 py-2.5 text-sm font-medium text-[#654944] hover:bg-[#fffaf5] disabled:opacity-50">{cameraOn ? <X size={16} /> : <Video size={16} />}{cameraOn ? 'Matikan kamera' : 'Buka kamera'}</button>
+            <button onClick={shared ? sharedCountdown : startSequence} disabled={cameraBusy || countdown !== null || isRecording} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#a95554] px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#914949] disabled:opacity-50"><Camera size={16} />{countdown !== null ? `Merekam pose ${recordingSlot === null ? '' : recordingSlot + 1}` : retakeIndex !== null ? `Ambil ulang pose ${retakeIndex + 1}` : photos.length >= layout.count ? 'Ulangi sesi' : 'Ambil foto'}</button>
           </div>
+          <button type="button" onClick={toggleCameraFlip} title="Balik kiri-kanan" aria-pressed={cameraFlipped}
+            disabled={cameraBusy || countdown !== null || isRecording}
+            className="mr-2 mt-2 inline-flex items-center gap-2 rounded-xl border border-[#e4d4c6] bg-white px-3 py-2 text-xs font-semibold text-[#654944] aria-pressed:bg-[#f7e9df] disabled:opacity-50">
+            <FlipHorizontal2 size={16} aria-hidden="true" /> Balik kamera
+          </button>
           <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#eaded1] bg-white/80 px-3 py-2 text-xs text-[#705b55]"><input type="checkbox" checked={flashEffectEnabled} onChange={(event) => setFlashEffectEnabled(event.target.checked)} className="accent-[#a95554]" /> Efek flash putih di foto dan video</label>
           {step === 2 && <p className="mt-2 text-center text-[11px] text-[#8b7770]">Klik foto pada grid untuk memilih pose yang ingin diulang.</p>}
         </div>
