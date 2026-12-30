@@ -76,6 +76,10 @@ async function newParticipant(viewport, mode) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const screen = (page) => page.locator('video[data-recording-source="screen"]');
+async function setMeetingMenu(page, open) {
+  const details = page.locator('.video-room__more');
+  if ((await details.getAttribute('open') !== null) !== open) await details.locator('summary').click();
+}
 async function eventually(check, message, timeout = 15_000, interval = 100) {
   const deadline = performance.now() + timeout;
   while (performance.now() < deadline) {
@@ -107,6 +111,10 @@ try {
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Presenter tidak melihat dua peserta.');
   await playable(guest.locator('video[data-recording-source="camera"]'));
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await button(guest, 'Aktifkan mode gelap').click();
+  assert.equal(await guest.locator('.meeting-theme--dark').count(), 1);
+  await button(guest, 'Aktifkan mode terang').click();
+  assert.equal(await guest.locator('.meeting-theme--dark').count(), 0);
   const guestQuality = guest.locator('[aria-label="Kualitas koneksi"]');
   if (turnMode === '1' || turnMode === 'tls') {
     const expected = turnMode === 'tls' ? 'TURN TLS' : 'TURN';
@@ -114,6 +122,27 @@ try {
   }
   await button(guest, 'Mikrofon').click();
   await eventually(() => host.locator('audio').count(), 'Audio tamu tidak diterima.');
+
+  await button(host, 'Chat').click();
+  await host.getByLabel('Tulis pesan').fill('Halo dari presenter sintetis.');
+  await button(host, 'Kirim pesan').click();
+  await eventually(() => guest.locator('.video-room__unread').isVisible(), 'Indikator chat belum terbaca tidak muncul.');
+  await button(guest, 'Chat').click();
+  await guest.getByRole('log').getByText('Halo dari presenter sintetis.', { exact: true }).waitFor();
+  assert.equal(await guest.locator('.video-room__unread').count(), 0);
+  await guest.getByLabel('Tulis pesan').fill('Pesan diterima di layar ponsel.');
+  await guest.getByLabel('Tulis pesan').press('Enter');
+  await eventually(() => host.getByRole('log').getByText('Pesan diterima di layar ponsel.', { exact: true }).isVisible(), 'Balasan chat tidak diterima.');
+  assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/meeting-chat-desktop.png' });
+    await guest.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/meeting-chat-mobile.png' });
+  }
+  await button(host, 'Tutup panel').click();
+  await button(guest, 'Tutup panel').click();
+  await button(host, 'Peserta').click();
+  assert.equal(await host.locator('.video-room__people li').count(), 2);
+  await button(host, 'Tutup panel').click();
 
   await button(host, 'Layar penuh').click();
   await eventually(() => host.evaluate(() => document.fullscreenElement?.classList.contains('video-room')), 'Ruang tidak masuk layar penuh.');
@@ -135,9 +164,14 @@ try {
   await button(meetingTab, 'Keluar').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Peserta ketiga belum keluar.');
 
+  await setMeetingMenu(host, true);
+  await button(host, 'Fokus pembicara').click();
+  assert.equal(await host.locator('.video-room__tile[data-spotlight=true]').count(), 1);
+  await button(host, 'Fokus pembicara').click();
   await button(host, 'Blur latar').click();
   await eventually(async () => await button(host, 'Blur latar').getAttribute('aria-pressed') === 'true', 'Blur tidak aktif.');
   await button(host, 'Blur latar').click();
+  await setMeetingMenu(host, false);
 
   await button(host, 'Bagikan layar').click();
   await playable(screen(guest));
@@ -152,10 +186,12 @@ try {
   const pointerLatency = Math.round(performance.now() - pointerStart);
   await eventually(async () => !await guest.locator('.video-room__pointer').isVisible(), 'Pointer tidak menghilang.');
 
+  await setMeetingMenu(host, true);
   await button(host, 'Rekam lokal').click();
   const notification = guest.getByRole('status').filter({ hasText: 'Merekam lokal' });
   await eventually(() => notification.isVisible(), 'Indikator rekaman tidak diterima.');
   await playable(screen(host));
+  await setMeetingMenu(host, false);
   await new Promise((resolve) => setTimeout(resolve, 1200));
   await button(host, 'Stop rekam').click();
   await eventually(async () => !await notification.isVisible(), 'Indikator rekaman tidak hilang.');

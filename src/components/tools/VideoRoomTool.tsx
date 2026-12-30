@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import {
-  AudioLines, Circle, Copy, Download, ExternalLink, Maximize, Mic, MicOff, Minimize, MonitorUp, MousePointer2, PhoneOff,
-  ScanFace, UsersRound, Video, VideoOff,
+  ArrowLeft, AudioLines, Circle, Copy, Download, Ellipsis, ExternalLink, LayoutGrid, Maximize, MessageSquare,
+  Mic, MicOff, Minimize, MonitorUp, Moon, MousePointer2, PhoneOff, ScanFace, Sun, UsersRound, Video, VideoOff, X,
 } from 'lucide-react';
 import {
   ConnectionState, LocalVideoTrack, Room, RoomEvent, Track, VideoPresets,
@@ -9,6 +9,8 @@ import {
 } from 'livekit-client';
 import { recordLocally, type LocalRecording } from './video-room/recording';
 import { readVideoNetworkStats, type VideoNetworkStats } from './video-room/network-stats';
+import { useMeetingChat } from './video-room/meeting-chat';
+import { ChatPanel } from './video-room/ChatPanel';
 import './video-room/room.css';
 
 const POINTER_TOPIC = 'fwt.pointer.v1';
@@ -139,7 +141,9 @@ function saveFile(blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(location), 30_000);
 }
 
-export default function VideoRoomTool({ standalone = false }: { standalone?: boolean }) {
+export default function VideoRoomTool({ standalone = false, darkMode, onToggleDarkMode }: {
+  standalone?: boolean; darkMode: boolean; onToggleDarkMode: () => void;
+}) {
   const [room] = useState(() => new Room({
     adaptiveStream: true,
     dynacast: true,
@@ -153,6 +157,12 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
   const [ready, setReady] = useState<boolean | null>(null);
   const [joining, setJoining] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [sidePanel, setSidePanel] = useState<'chat' | 'people' | null>(null);
+  const [layout, setLayout] = useState<'gallery' | 'speaker'>('gallery');
+  const chat = useMeetingChat(room, connected, sidePanel === 'chat');
+  const sideTitle = useRef<HTMLHeadingElement>(null);
+  const chatButton = useRef<HTMLButtonElement>(null);
+  const peopleButton = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState(false);
   const [startMic, setStartMic] = useState(false);
   const [error, setError] = useState('');
@@ -187,6 +197,7 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
     const disconnected = () => {
       void recorder.current?.stop();
       setConnected(false);
+      setSidePanel(null);
       setBlur(false);
       setPointer(false);
       setScreenOwner('');
@@ -211,6 +222,10 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
       void (recorder.current?.stop() ?? Promise.resolve()).finally(() => { void room.disconnect(); });
     };
   }, [room]);
+
+  useEffect(() => {
+    if (sidePanel) sideTitle.current?.focus();
+  }, [sidePanel]);
 
   useEffect(() => {
     const updateFullscreen = () => setFullscreen(document.fullscreenElement === panel.current);
@@ -319,6 +334,15 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
   const recorders = participants.filter((person) => person.attributes.fwtRecording === 'yes' || (person === local && recording));
   const sharing = local.isScreenShareEnabled;
   const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const spotlight = !screen && layout === 'speaker' && participants.length > 1
+    ? room.activeSpeakers[0]?.identity ?? participants[1].identity
+    : null;
+
+  function closePanel() {
+    const trigger = sidePanel === 'chat' ? chatButton : peopleButton;
+    setSidePanel(null);
+    trigger.current?.focus();
+  }
 
   async function media(job: () => Promise<unknown>, message: string) {
     if (changing) return;
@@ -422,34 +446,46 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
     } catch { setHint('Layar penuh tidak tersedia. Gunakan tab rapat untuk tampilan fokus.'); }
   }
 
-  return <section ref={panel} className={`video-room${standalone ? ' video-room--standalone' : ''}`}>
+  return <section ref={panel} className={`video-room ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
+    onKeyDown={(event) => { if (event.key === 'Escape' && sidePanel && !document.fullscreenElement) closePanel(); }}>
     <header className="video-room__header">
-      <div>
-        <h1>Ruang Video</h1>
-        {connected && <p><UsersRound size={16} /> {participants.length}/8 peserta
-          <span aria-label="Kualitas koneksi">· {room.state === ConnectionState.Reconnecting ? 'Menyambung ulang' : local.connectionQuality === 'excellent' || local.connectionQuality === 'good' ? 'Koneksi baik' : local.connectionQuality === 'poor' ? 'Koneksi lemah' : 'Terhubung'}
-            {network?.relay ? ` · TURN${network.relayProtocol ? ' ' + network.relayProtocol.toUpperCase() : ''}` : ''}
-            {network?.rtt != null ? ` · RTT ${network.rtt} ms` : ''}</span></p>}
+      <div className="video-room__identity">
+        <div className="video-room__mark" aria-hidden="true"><Video size={20} /></div>
+        <div>
+          <h1>Ruang Video</h1>
+          {connected && <p><UsersRound size={14} aria-hidden="true" /> {participants.length}/8 peserta
+            <span aria-label="Kualitas koneksi">· {room.state === ConnectionState.Reconnecting ? 'Menyambung ulang' : local.connectionQuality === 'poor' ? 'Koneksi lemah' : 'Terhubung'}
+              {network?.relay ? ` · TURN${network.relayProtocol ? ' ' + network.relayProtocol.toUpperCase() : ''}` : ''}
+              {network?.rtt != null ? ` · RTT ${network.rtt} ms` : ''}</span></p>}
+        </div>
       </div>
+      {recorders.length > 0 && connected && <p className="video-room__recording" role="status"><Circle size={10} fill="currentColor" /> Merekam lokal · {recorders.map(participantName).join(', ')}</p>}
       <div className="video-room__header-actions">
-        {connected && <button type="button" onClick={() => void copy()}><Copy size={17} /> Salin undangan</button>}
-        {document.fullscreenEnabled && <button type="button" aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
-          {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />} {fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+        {!connected && <a className="video-room__link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Semua alat</a>}
+        {connected && <button type="button" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Salin undangan</button>}
+        {document.fullscreenEnabled && <button type="button" aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+          title={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
+          {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
         </button>}
-        {!standalone && <a className="video-room__link" href={inviteLink(readInvite(code.trim()), true)} target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={17} /> Buka tab rapat
+        {!standalone && <a className="video-room__link" aria-label="Buka tab rapat" title="Buka tab rapat" href={inviteLink(readInvite(code.trim()), true)} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={17} />
         </a>}
+        <button type="button" aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+          title={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'} onClick={onToggleDarkMode}>
+          {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
       </div>
     </header>
     {error && <p className="video-room__status video-room__status--error" role="alert">{error}</p>}
-    {hint && <p className="video-room__status" role="status">{hint}</p>}
+    {hint && <p className="video-room__status video-room__banner" role="status">{hint}</p>}
     {saved && <div className="video-room__download">
       <button type="button" onClick={() => { saveFile(saved); setSaved(null); setHint('Unduhan rekaman dimulai.'); }}><Download size={17} /> Unduh rekaman</button>
       <span>{(saved.size / 1024 / 1024).toFixed(1)} MB · tersimpan sementara di tab ini</span>
     </div>}
     {!connected ? <div className="video-room__lobby">
       <div className="video-room__preview">
-        {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <><VideoOff size={36} /><span>Kamera mati</span></>}
+        {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <div className="video-room__preview-off"><VideoOff size={29} /><span>Kamera mati</span></div>}
+        <div className="video-room__video-label">{name.trim() || 'Pratinjau Anda'}</div>
       </div>
       <form onSubmit={(event) => void join(event)}>
         <h2>{code ? 'Bergabung ke ruang' : 'Siap untuk panggilan?'}</h2>
@@ -462,65 +498,98 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
           <label><input type="checkbox" checked={startMic} disabled={joining} onChange={(event) => setStartMic(event.target.checked)} /> Mikrofon saat masuk</label>
         </div>
         {ready === false && <p className="video-room__status">Layanan panggilan belum dikonfigurasi.</p>}
-        <button className="video-room__primary ts-button" type="submit" disabled={ready !== true || joining}>
-          <Video size={18} /> {joining ? 'Menyambung…' : code ? 'Bergabung' : 'Buat ruang'}
+        <button className="video-room__primary" type="submit" disabled={ready !== true || joining}>
+          <Video size={17} /> {joining ? 'Menyambung…' : code ? 'Bergabung' : 'Buat ruang'}
         </button>
       </form>
     </div> : <>
-      {recorders.length > 0 && <p className="video-room__recording" role="status"><Circle size={12} fill="currentColor" /> Merekam lokal · {recorders.map(participantName).join(', ')}</p>}
-      {!room.canPlaybackAudio && <button type="button" onClick={() => void room.startAudio()}><AudioLines size={17} /> Aktifkan suara panggilan</button>}
-      <section ref={stage} className="video-room__stage" aria-label="Video peserta dan layar bersama">
-        {screen && presenter && <ScreenStage key={screen.sid ?? presenter.identity} track={screen} owner={presenter} room={room} pointerEnabled={pointer} />}
-        {screen && <p className="video-room__status" role="status">
-          {screenAudio?.track && !screenAudio.isMuted ? 'Audio layar dibagikan' : 'Layar dibagikan tanpa audio'}
-        </p>}
-        {screens.length > 1 && <label className="video-room__screen-select">Layar aktif
-          <select value={presenter?.identity} onChange={(event) => setScreenOwner(event.target.value)}>
-            {screens.map((person) => <option key={person.identity} value={person.identity}>{participantName(person)}</option>)}
-          </select>
-        </label>}
-        <div className={`video-room__tiles ${screen ? 'video-room__tiles--strip' : ''}`}>
-          {participants.map((person) => {
-            const camera = person.getTrackPublication(Track.Source.Camera);
-            const label = participantName(person) + (person === local ? ' (Anda)' : '');
-            return <article key={person.identity} className="video-room__tile" data-speaking={person.isSpeaking} data-recording-participant={label}>
-              {camera?.track && !camera.isMuted
-                ? <VideoTrack track={camera.track} source="camera" />
-                : <div className="video-room__avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</div>}
-              <div className="video-room__video-label">{!person.isMicrophoneEnabled && <MicOff size={14} aria-label="Mikrofon mati" />} {label}</div>
-              {person !== local && [...person.audioTrackPublications.values()].map((publication) =>
-                publication.track && <RemoteAudio key={publication.trackSid} track={publication.track} />)}
-            </article>;
-          })}
-        </div>
-      </section>
-      {!sharing && canShare && <label className="video-room__audio-option">
-        <input type="checkbox" checked={shareAudio} disabled={changing} onChange={(event) => setShareAudio(event.target.checked)} />
-        Sertakan audio layar
-      </label>}
-      <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
-        <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
-          () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled), 'Mikrofon belum bisa diubah. Periksa izin browser.',
-        )}>{local.isMicrophoneEnabled ? <Mic size={18} /> : <MicOff size={18} />} Mikrofon</button>
-        <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
-          {local.isCameraEnabled ? <Video size={18} /> : <VideoOff size={18} />} Kamera
-        </button>
-        <button type="button" disabled={changing || !canShare} aria-pressed={sharing} onClick={() => void media(async () => {
-          setHint('');
-          await local.setScreenShareEnabled(!sharing, { audio: shareAudio, resolution: { width: 1920, height: 1080, frameRate: 15 } });
-          if (!sharing) {
-            setScreenOwner(local.identity);
-            if (shareAudio && !local.getTrackPublication(Track.Source.ScreenShareAudio)?.track) {
-              setHint('Layar sudah dibagikan. Untuk menyertakan suara, pilih tab atau layar yang mendukung audio dan aktifkan opsi audio di pemilih browser.');
-            }
-          } else setPointer(false);
-        }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={18} /> {sharing ? 'Stop berbagi' : 'Bagikan layar'}</button>
-        <button type="button" disabled={!sharing} aria-pressed={sharing && pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={18} /> Pointer</button>
-        <button type="button" disabled={changing || !local.isCameraEnabled} aria-pressed={blur} onClick={() => void toggleBlur()}><ScanFace size={18} /> Blur latar</button>
-        <button type="button" disabled={changing} aria-pressed={recording} onClick={() => void toggleRecord()}><Circle size={17} fill={recording ? 'currentColor' : 'none'} /> {recording ? 'Stop rekam' : 'Rekam lokal'}</button>
-        <button type="button" className="video-room__leave" disabled={changing} onClick={() => void leave()}><PhoneOff size={18} /> Keluar</button>
+      {!room.canPlaybackAudio && <button type="button" className="video-room__start-audio" onClick={() => void room.startAudio()}><AudioLines size={17} /> Aktifkan suara panggilan</button>}
+      <div className="video-room__workspace" data-panel={Boolean(sidePanel)}>
+        <section ref={stage} className="video-room__stage" aria-label="Video peserta dan layar bersama" data-presenting={Boolean(screen)}>
+          {screen && presenter && <ScreenStage key={screen.sid ?? presenter.identity} track={screen} owner={presenter} room={room} pointerEnabled={pointer} />}
+          {screen && <div className="video-room__presentation-info">
+            <p className="video-room__status" role="status">
+              {screenAudio?.track && !screenAudio.isMuted ? 'Audio layar dibagikan' : 'Layar dibagikan tanpa audio'}
+            </p>
+            {screens.length > 1 && <label className="video-room__screen-select">Layar aktif
+              <select value={presenter?.identity} onChange={(event) => setScreenOwner(event.target.value)}>
+                {screens.map((person) => <option key={person.identity} value={person.identity}>{participantName(person)}</option>)}
+              </select>
+            </label>}
+          </div>}
+          <div className={`video-room__tiles${screen ? ' video-room__tiles--strip' : ''}${spotlight ? ' video-room__tiles--focus' : ''}`}
+            data-count={participants.length}>
+            {participants.map((person) => {
+              const camera = person.getTrackPublication(Track.Source.Camera);
+              const label = participantName(person) + (person === local ? ' (Anda)' : '');
+              return <article key={person.identity} className="video-room__tile" data-speaking={person.isSpeaking}
+                data-spotlight={person.identity === spotlight} data-recording-participant={label}>
+                {camera?.track && !camera.isMuted
+                  ? <VideoTrack track={camera.track} source="camera" />
+                  : <div className="video-room__avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</div>}
+                <div className="video-room__video-label">{!person.isMicrophoneEnabled && <MicOff size={14} aria-label="Mikrofon mati" />} {label}</div>
+                {person !== local && [...person.audioTrackPublications.values()].map((publication) =>
+                  publication.track && <RemoteAudio key={publication.trackSid} track={publication.track} />)}
+              </article>;
+            })}
+          </div>
+        </section>
+        {sidePanel && <aside className="video-room__side" id="meeting-sidebar" aria-labelledby="meeting-side-title">
+          <div className="video-room__side-header">
+            <h2 id="meeting-side-title" ref={sideTitle} tabIndex={-1}>{sidePanel === 'chat' ? 'Chat rapat' : 'Peserta rapat'}</h2>
+            <button type="button" aria-label="Tutup panel" title="Tutup panel" onClick={closePanel}><X size={18} aria-hidden="true" /></button>
+          </div>
+          {sidePanel === 'chat' ? <ChatPanel chat={chat} online={room.state === ConnectionState.Connected} />
+            : <ul className="video-room__people">
+              {participants.map((person) => <li key={person.identity}>
+                <span className="video-room__person-avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</span>
+                <span>{participantName(person)}{person === local ? ' (Anda)' : ''}</span>
+                {person.isMicrophoneEnabled ? <Mic size={16} aria-label="Mikrofon aktif" /> : <MicOff size={16} aria-label="Mikrofon mati" />}
+              </li>)}
+            </ul>}
+        </aside>}
       </div>
-      <p className="video-room__privacy">Beri tahu peserta sebelum merekam. Rekaman dibuat di perangkat ini. Biarkan tab tetap terlihat agar video terekam lancar.</p>
+      <footer className="video-room__footer">
+        <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
+          <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
+            () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled), 'Mikrofon belum bisa diubah. Periksa izin browser.',
+          )}>{local.isMicrophoneEnabled ? <Mic size={19} /> : <MicOff size={19} />} Mikrofon</button>
+          <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
+            {local.isCameraEnabled ? <Video size={19} /> : <VideoOff size={19} />} Kamera
+          </button>
+          <button type="button" disabled={changing || !canShare} aria-pressed={sharing} onClick={() => void media(async () => {
+            setHint('');
+            await local.setScreenShareEnabled(!sharing, { audio: shareAudio, resolution: { width: 1920, height: 1080, frameRate: 15 } });
+            if (!sharing) {
+              setScreenOwner(local.identity);
+              if (shareAudio && !local.getTrackPublication(Track.Source.ScreenShareAudio)?.track) {
+                setHint('Layar sudah dibagikan. Untuk menyertakan suara, pilih tab atau layar yang mendukung audio dan aktifkan opsi audio di pemilih browser.');
+              }
+            } else setPointer(false);
+          }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={19} /> <span>{sharing ? 'Stop berbagi' : 'Bagikan layar'}</span></button>
+          {sharing && <button type="button" aria-pressed={pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={19} /> Pointer</button>}
+          {recording && <button type="button" className="video-room__stop-recording" onClick={() => void toggleRecord()}><Circle size={17} fill="currentColor" /> Stop rekam</button>}
+          <button ref={chatButton} type="button" aria-label="Chat" aria-expanded={sidePanel === 'chat'} aria-controls={sidePanel === 'chat' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}>
+            <MessageSquare size={19} /> Chat {sidePanel !== 'chat' && chat.unread > 0 && <span className="video-room__unread" role="status" aria-label={`${chat.unread} pesan baru`}>{chat.unread > 99 ? '99+' : chat.unread}</span>}
+          </button>
+          <button ref={peopleButton} type="button" aria-expanded={sidePanel === 'people'} aria-controls={sidePanel === 'people' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'people' ? null : 'people')}>
+            <UsersRound size={19} /> Peserta
+          </button>
+          <details className="video-room__more">
+            <summary aria-label="Opsi rapat"><Ellipsis size={20} /> Opsi</summary>
+            <div className="video-room__menu">
+              <button type="button" aria-pressed={layout === 'speaker'} onClick={() => setLayout(layout === 'gallery' ? 'speaker' : 'gallery')}>
+                <LayoutGrid size={17} /> Fokus pembicara
+              </button>
+              <button type="button" disabled={changing || !local.isCameraEnabled} aria-pressed={blur} onClick={() => void toggleBlur()}><ScanFace size={17} /> Blur latar</button>
+              {!recording && <button type="button" disabled={changing} onClick={() => void toggleRecord()}><Circle size={17} /> Rekam lokal</button>}
+              {!sharing && canShare && <label><input type="checkbox" checked={shareAudio} disabled={changing} onChange={(event) => setShareAudio(event.target.checked)} /> Sertakan audio layar</label>}
+            </div>
+          </details>
+          <button type="button" className="video-room__leave" disabled={changing} onClick={() => void leave()}><PhoneOff size={19} /> Keluar</button>
+        </div>
+        {recording && <p className="video-room__privacy">Biarkan tab tetap terlihat agar video terekam lancar. Rekaman dibuat di perangkat ini.</p>}
+      </footer>
     </>}
   </section>;
 }

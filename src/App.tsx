@@ -126,7 +126,10 @@ function AppContent() {
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const destination = useDirectoryLabel(activeTool ? dashboardGroup : null, activeTool ? search : '');
   const returnLabel = language === 'en' ? `Back to ${destination}` : `Kembali ke ${destination}`;
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    try { return localStorage.getItem('fwt-color-mode') === 'dark'; }
+    catch { return false; }
+  });
   const [globalTheme, setGlobalTheme] = useState<SeasonalTheme>(() => getScheduledSeasonalTheme());
   const [previewTheme, setPreviewTheme] = useState<SeasonalTheme | null>(null);
   const seasonalTheme = previewTheme ?? globalTheme;
@@ -145,6 +148,8 @@ function AppContent() {
   useEffect(() => {
     document.documentElement.dataset.colorMode = isDarkMode ? 'dark' : 'light';
     document.documentElement.style.colorScheme = isDarkMode ? 'dark' : 'light';
+    try { localStorage.setItem('fwt-color-mode', isDarkMode ? 'dark' : 'light'); }
+    catch { /* The selected color mode still applies in this tab. */ }
   }, [isDarkMode]);
 
   useEffect(() => {
@@ -248,10 +253,11 @@ function AppContent() {
     setActiveTool(tool);
   }
 
-  if (activeTool === 'video-room' && new URLSearchParams(location.search).get('view') === 'meeting') {
-    return <main className="min-h-dvh bg-[#13212b] text-white">
+  if (activeTool === 'video-room') {
+    return <main className={`meeting-theme min-h-dvh${isDarkMode ? ' meeting-theme--dark' : ''}`} data-theme={seasonalTheme}>
       <Suspense fallback={<p className="p-6" role="status">{t.loadingTool}</p>}>
-        <VideoRoomTool standalone />
+        <VideoRoomTool standalone={new URLSearchParams(location.search).get('view') === 'meeting'}
+          darkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode((value) => !value)} />
       </Suspense>
     </main>;
   }
@@ -281,7 +287,7 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'video-room' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
+        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
         {activeTool ? (
           <div className="tool-workspace" data-tool={activeTool}>
             <div className="tool-return">
@@ -340,7 +346,6 @@ function AppContent() {
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
-              {activeTool === 'video-room' && <VideoRoomTool />}
               {activeTool === 'link-shortener' && <LinkShortenerTool />}
               {activeTool === 'site-backup' && <SiteDataBackupTool />}
               {activeTool === 'password-generator' && <PasswordGeneratorTool />}
