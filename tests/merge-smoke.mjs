@@ -29,7 +29,7 @@ try {
   assert.equal(exampleResult.getPageCount(), 2, 'example PDFs merge into a two-page result');
   await page.getByRole('button', { name: 'Mulai Baru' }).click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
-  await page.getByText(/Steps: choose at least 2 PDFs/i).waitFor({ state: 'visible' });
+  await page.getByText('Choose at least two PDFs, arrange them, then merge into one file.', { exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const fixtureNames = ['text.pdf', 'many-pages.pdf'];
