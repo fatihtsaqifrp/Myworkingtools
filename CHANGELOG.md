@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-31
 
+- 2026-12-31 · `644c1fc` · `v2.0.7.2` — chore: WTP-38 remove unused PDF panel and legacy Photobox assets
 - 2026-12-31 · `193d8d0` · `v2.0.7.0` — feat(ux): WTP-34 preserve sessions and scope consent, WTP-36 link feature requests
 - 2026-12-31 · `c48c6bf` · `v2.0.6.0` — feat(ux): WTP-35 streamline finance, research and repeated tool actions
 - 2026-12-31 · `42b46f3` · `v2.0.5.0` — feat(ux): pass local PDF and OCR results between tools
