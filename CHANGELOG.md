@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `043b4dd` · `v2.0.1.0` — feat(video): WTP-27 add themed meeting interface and live chat
 - 2026-12-30 · `7041823` · `v2.0.0.46` — fix(video): WTP-26 recognize TURN TLS in connection stats
 - 2026-12-30 · `64ec908` · `v2.0.0.44` — feat(video): WTP-26 focus mode, screen audio and TURN status
 - 2026-12-30 · `198d4aa` · `v2.0.0.42` — feat(video): WTP-25 add group calls, screen pointer and local recording
