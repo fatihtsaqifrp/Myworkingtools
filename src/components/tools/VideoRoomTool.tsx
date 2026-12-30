@@ -8,6 +8,7 @@ import {
   type LocalParticipant, type RemoteParticipant,
 } from 'livekit-client';
 import { recordLocally, type LocalRecording } from './video-room/recording';
+import { readVideoNetworkStats, type VideoNetworkStats } from './video-room/network-stats';
 import './video-room/room.css';
 
 const POINTER_TOPIC = 'fwt.pointer.v1';
@@ -164,7 +165,7 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
   const [blur, setBlur] = useState(false);
   const [recording, setRecording] = useState(false);
   const [saved, setSaved] = useState<Blob | null>(null);
-  const [network, setNetwork] = useState<{ rtt: number | null; relay: boolean } | null>(null);
+  const [network, setNetwork] = useState<VideoNetworkStats | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const stage = useRef<HTMLElement>(null);
@@ -251,14 +252,7 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
       try {
         const report = await track?.getRTCStatsReport();
         if (!active || room.state === ConnectionState.Disconnected) return;
-        const entries = Array.from(report?.values() ?? []);
-        const transport = entries.find((entry) => entry.type === 'transport' && entry.selectedCandidatePairId);
-        const pair = (transport && report?.get(transport.selectedCandidatePairId)) ?? entries.find((entry) =>
-          entry.type === 'candidate-pair' && entry.nominated && entry.state === 'succeeded');
-        const rtt = typeof pair?.currentRoundTripTime === 'number' ? Math.round(pair.currentRoundTripTime * 1000) : null;
-        const relay = Boolean(pair && [pair.localCandidateId, pair.remoteCandidateId]
-          .some((id) => report?.get(id)?.candidateType === 'relay'));
-        setNetwork(pair ? { rtt, relay } : null);
+        setNetwork(readVideoNetworkStats(report));
       } catch { if (active) setNetwork(null); }
     };
     void sample();
@@ -434,7 +428,7 @@ export default function VideoRoomTool({ standalone = false }: { standalone?: boo
         <h1>Ruang Video</h1>
         {connected && <p><UsersRound size={16} /> {participants.length}/8 peserta
           <span aria-label="Kualitas koneksi">· {room.state === ConnectionState.Reconnecting ? 'Menyambung ulang' : local.connectionQuality === 'excellent' || local.connectionQuality === 'good' ? 'Koneksi baik' : local.connectionQuality === 'poor' ? 'Koneksi lemah' : 'Terhubung'}
-            {network?.relay ? ' · TURN' : ''}
+            {network?.relay ? ` · TURN${network.relayProtocol ? ' ' + network.relayProtocol.toUpperCase() : ''}` : ''}
             {network?.rtt != null ? ` · RTT ${network.rtt} ms` : ''}</span></p>}
       </div>
       <div className="video-room__header-actions">

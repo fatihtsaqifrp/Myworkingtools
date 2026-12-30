@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `7041823` · `v2.0.0.46` — fix(video): WTP-26 recognize TURN TLS in connection stats
 - 2026-12-30 · `64ec908` · `v2.0.0.44` — feat(video): WTP-26 focus mode, screen audio and TURN status
 - 2026-12-30 · `198d4aa` · `v2.0.0.42` — feat(video): WTP-25 add group calls, screen pointer and local recording
 - 2026-12-30 · `6ddd04c` · `v2.0.0.40` — fix(backup): include itinerary and preview restores (WTP-21 WTP-22 WTP-23 WTP-24)

@@ -4,26 +4,34 @@ import { chromium } from 'playwright';
 
 const base = process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/';
 const url = new URL('/?videoRoom', base).href;
-const forceTurn = process.env.SMOKE_FORCE_TURN === '1';
+const turnMode = process.env.SMOKE_FORCE_TURN;
 const browser = await chromium.launch({
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader'],
 });
 const errors = [];
 
-async function newParticipant(viewport, relayOnly = false) {
+async function newParticipant(viewport, mode) {
   const context = await browser.newContext({ viewport, acceptDownloads: true, permissions: ['camera', 'microphone'] });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   page.on('pageerror', (error) => errors.push(error.message));
-  await context.addInitScript((forceRelay) => {
-    if (forceRelay) {
+  await context.addInitScript((iceMode) => {
+    if (iceMode === '1' || iceMode === 'tls') {
+      function onlyRelay(config) {
+        if (iceMode !== 'tls') return { ...config, iceTransportPolicy: 'relay' };
+        const iceServers = (config?.iceServers ?? []).flatMap((server) => {
+          const urls = [server.urls].flat().filter((url) => url.startsWith('turns:'));
+          return urls.length ? [{ ...server, urls }] : [];
+        });
+        return { ...config, iceTransportPolicy: 'relay', iceServers };
+      }
       const BrowserPeerConnection = window.RTCPeerConnection;
       window.RTCPeerConnection = class extends BrowserPeerConnection {
         constructor(configuration) {
-          super({ ...configuration, iceTransportPolicy: 'relay' });
+          super(onlyRelay(configuration));
         }
         setConfiguration(configuration) {
-          super.setConfiguration({ ...configuration, iceTransportPolicy: 'relay' });
+          super.setConfiguration(onlyRelay(configuration));
         }
       };
     }
@@ -62,7 +70,7 @@ async function newParticipant(viewport, relayOnly = false) {
         return stream;
       },
     });
-  }, relayOnly);
+  }, mode);
   return page;
 }
 
@@ -81,7 +89,7 @@ const playable = (locator) => eventually(async () => await locator.count() &&
 
 try {
   const host = await newParticipant({ width: 1440, height: 900 });
-  const guest = await newParticipant({ width: 390, height: 844 }, forceTurn);
+  const guest = await newParticipant({ width: 390, height: 844 }, turnMode);
   const observer = await newParticipant({ width: 1024, height: 768 });
   await host.goto(url);
   await host.getByLabel('Nama tampilan').fill('Presenter Sintetis');
@@ -100,8 +108,9 @@ try {
   await playable(guest.locator('video[data-recording-source="camera"]'));
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   const guestQuality = guest.locator('[aria-label="Kualitas koneksi"]');
-  if (forceTurn) {
-    await eventually(async () => (await guestQuality.innerText()).includes('TURN'), 'Tamu tidak memakai jalur TURN.');
+  if (turnMode === '1' || turnMode === 'tls') {
+    const expected = turnMode === 'tls' ? 'TURN TLS' : 'TURN';
+    await eventually(async () => (await guestQuality.innerText()).includes(expected), `Indikator ${expected} tidak terlihat.`);
   }
   await button(guest, 'Mikrofon').click();
   await eventually(() => host.locator('audio').count(), 'Audio tamu tidak diterima.');
