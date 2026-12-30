@@ -13,7 +13,7 @@ import builtInTemplates from '../../data/document-templates.json';
 import { extractTemplateLibrary, renderTemplate, templateFields, validateTemplateLibrary, type DocumentTemplate } from '../../utils/document-templates.mjs';
 import { useLanguage } from '../../i18n/LanguageContext';
 
-type SuiteTab = 'docs' | 'sheets' | 'slides';
+export type SuiteTab = 'docs' | 'sheets' | 'slides';
 interface Slide { title: string; body: string }
 type CellAddress = { row: number; col: number };
 
@@ -235,10 +235,9 @@ function exportDocBlocks(root: HTMLElement): Paragraph[] {
   return paragraphs.length ? paragraphs : [new Paragraph(' ')];
 }
 
-export function OfficeSuiteTool() {
+export function OfficeSuiteTool({ tab, onTabChange }: { tab: SuiteTab; onTabChange: (tab: SuiteTab) => void }) {
   const { language } = useLanguage();
   const en = language === 'en';
-  const [tab, setTab] = useState<SuiteTab>('docs');
   const [docTitle, setDocTitle] = useState(() => readDraft('office.docs.title', 'Dokumen baru'));
   const [docHtml, setDocHtml] = useState(() => safeDocumentHtml(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis. Pilih teks untuk mengubah huruf, ukuran, warna, atau perataan.</p>')));
   const [docText, setDocText] = useState(() => new DOMParser().parseFromString(readDraft('office.docs.html', '<h1>Mulai menulis dokumen kamu</h1><p>Klik di sini untuk menulis.</p>'), 'text/html').body.textContent ?? '');
@@ -503,7 +502,7 @@ export function OfficeSuiteTool() {
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         <nav className="flex gap-1 border-b border-gray-200 bg-slate-50 p-2" aria-label="Aplikasi Office Suite">
-          {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setTab(id)} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === id ? 'bg-white text-blue-700 shadow-sm ring-1 ring-gray-200' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}><Icon size={16} />{label}</button>)}
+          {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => onTabChange(id)} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === id ? 'bg-white text-blue-700 shadow-sm ring-1 ring-gray-200' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}><Icon size={16} />{label}</button>)}
           <span className="ml-auto hidden items-center pr-3 text-xs text-gray-500 sm:inline">{notice}</span>
         </nav>
 

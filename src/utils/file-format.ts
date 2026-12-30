@@ -1,8 +1,10 @@
 import type { ToolId } from '../types';
 
+type FileFormatColor = 'pdf' | 'zip' | 'text' | 'spreadsheet' | 'image' | 'document' | 'media';
+
 interface ToolFileFormat {
   label: string;
-  color: string;
+  color: FileFormatColor;
 }
 
 const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {

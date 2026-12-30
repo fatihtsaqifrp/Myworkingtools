@@ -18,9 +18,24 @@
 .theme-mothers-day { --brand-deep: #a63157; --brand-sky: #ed7087; --brand-ice: #ffb1ba; --brand-flash: #cf427a; }
 .theme-national { --brand-deep: #bc142b; --brand-sky: #fa394e; --brand-ice: #ffb7bc; --brand-flash: #dc182d; }
 
+[data-brand-palette="pdf"] { --tool-brand: #b91c1c; }
+[data-brand-palette="spreadsheet"] { --tool-brand: #15803d; }
+[data-brand-palette="document"] { --tool-brand: #1d4ed8; }
+[data-brand-palette="presentation"] { --tool-brand: #c2410c; }
+[data-brand-palette="zip"] { --tool-brand: #a16207; }
+[data-brand-palette="text"] { --tool-brand: #475569; }
+[data-brand-palette="image"] { --tool-brand: #6d28d9; }
+[data-brand-palette="media"] { --tool-brand: #7e22ce; }
+
+[data-brand-palette] {
+  --tool-brand-sky: color-mix(in srgb, var(--tool-brand), white 26%);
+  --tool-brand-ice: color-mix(in srgb, var(--tool-brand), white 58%);
+  --tool-brand-flash: color-mix(in srgb, var(--tool-brand), white 12%);
+}
+
 .brand-name { display: grid; text-align: left; line-height: 1.15; color: var(--ink); }
 .brand-name strong { font-weight: 650; }
-.brand-name strong span { color: var(--brand-deep); }
+.brand-name strong span { color: var(--tool-brand, var(--brand-deep)); }
 .brand-name small {
   font: 650 10px/1.4 var(--font-sans);
   letter-spacing: .085em;
@@ -29,15 +44,15 @@
   margin-top: 2px;
 }
 .brand-mark { position: relative; display: block; width: 42px; flex: none; }
-.brand-symbol { display: block; width: 100%; overflow: visible; fill: var(--brand-deep); }
+.brand-symbol { display: block; width: 100%; overflow: visible; fill: var(--tool-brand, var(--brand-deep)); }
 .brand-symbol > * { transform-origin: center; transform-box: fill-box; }
-.brand-symbol rect:nth-child(2) { fill: var(--brand-sky); }
-.brand-symbol rect:nth-child(3) { fill: var(--brand-ice); }
-.brand-symbol .brand-spark { fill: var(--brand-flash); }
-.theme-dark .brand-symbol { fill: color-mix(in srgb,var(--brand-deep),white 38%); }
-.theme-dark .brand-symbol rect:nth-child(2) { fill: color-mix(in srgb,var(--brand-sky),white 18%); }
-.theme-dark .brand-name strong span { color: var(--brand-ice); }
-.theme-dark .brand-symbol .brand-spark { fill: color-mix(in srgb,var(--brand-flash),white 32%); }
+.brand-symbol rect:nth-child(2) { fill: var(--tool-brand-sky, var(--brand-sky)); }
+.brand-symbol rect:nth-child(3) { fill: var(--tool-brand-ice, var(--brand-ice)); }
+.brand-symbol .brand-spark { fill: var(--tool-brand-flash, var(--brand-flash)); }
+.theme-dark .brand-symbol { fill: color-mix(in srgb,var(--tool-brand, var(--brand-deep)),white 38%); }
+.theme-dark .brand-symbol rect:nth-child(2) { fill: color-mix(in srgb,var(--tool-brand-sky, var(--brand-sky)),white 18%); }
+.theme-dark .brand-name strong span { color: var(--tool-brand-ice, var(--brand-ice)); }
+.theme-dark .brand-symbol .brand-spark { fill: color-mix(in srgb,var(--tool-brand-flash, var(--brand-flash)),white 32%); }
 .brand-mark .brand-charm {
   position: absolute; width: 47%; top: -17%; right: -12%;
   rotate: 12deg;
@@ -86,15 +101,15 @@
   text-decoration-color: color-mix(in srgb, currentColor, transparent 65%);
   text-underline-offset: .13em;
 }
-.brand-name:is([data-wordmark="pdf"], [data-wordmark="sheet"], [data-wordmark="office"], [data-wordmark="convert"]) strong span {
+.brand-name:is([data-wordmark="pdf"], [data-wordmark="kotakkotak"], [data-wordmark="mejakerja"], [data-wordmark="sulapfile"]) strong span {
   font: 750 .86em/1 "Instrument Sans", sans-serif;
   letter-spacing: .045em;
 }
-.brand-name:is([data-wordmark="game"], [data-wordmark="code"], [data-wordmark="engineer"], [data-wordmark="calc"], [data-wordmark="number"], [data-wordmark="time"]) strong span {
+.brand-name:is([data-wordmark="game"], [data-wordmark="mabar"], [data-wordmark="arkade"], [data-wordmark="ngoprek"], [data-wordmark="bengkel"], [data-wordmark="itungin"], [data-wordmark="sebutangka"], [data-wordmark="tiktek"]) strong span {
   font: 750 .83em/1 ui-monospace, monospace;
   letter-spacing: -.035em;
 }
-.brand-name:is([data-wordmark="vidcall"], [data-wordmark="photobox"], [data-wordmark="media"], [data-wordmark="image"]) strong span {
+.brand-name:is([data-wordmark="vidcall"], [data-wordmark="cekrik"], [data-wordmark="potongklip"], [data-wordmark="ciutfoto"]) strong span {
   font-style: italic;
   padding-inline-end: .06em;
 }
