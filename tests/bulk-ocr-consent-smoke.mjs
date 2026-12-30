@@ -17,6 +17,7 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Ambil teks dari gambar');
   await page.getByRole('button').filter({ hasText: 'Ambil teks dari gambar' }).first().click();
+  await page.getByLabel('Mesin OCR').selectOption('space');
   await page.locator('input[type="file"]').first().setInputFiles({
     name: 'sample.png',
     mimeType: 'image/png',

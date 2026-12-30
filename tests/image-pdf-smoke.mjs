@@ -26,8 +26,13 @@ try {
   await page.getByRole('button', { name: 'Unduh Dokumen PDF' }).click();
   const imageExampleDownload = await imageExampleDownloadPromise;
   assert.equal((await PDFDocument.load(await readFile(await imageExampleDownload.path()))).getPageCount(), 1);
-  await page.getByRole('button', { name: 'Mulai Baru' }).click();
-  await page.getByRole('button', { name: 'PDF ke Gambar (ZIP)' }).click();
+  await page.locator('.tool-back').click();
+  await page.locator('#directory-query').fill('PDF ke gambar');
+  assert.equal(await page.locator('.tool-card').first().getAttribute('id'), 'open-pdf2img');
+  await page.locator('#open-pdf2img').press('Enter');
+  await page.getByText('Pilih file PDF untuk diekstrak gambarnya').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'PDF ke Gambar (ZIP)' }).getAttribute('aria-pressed'), 'true');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('.upload-zone button'));
   await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
   await page.getByRole('button', { name: 'Ekstrak Seluruh Halaman ke File ZIP' }).click();
   await page.getByRole('heading', { name: 'Ekstraksi Gambar Selesai' }).waitFor({ state: 'visible', timeout: 30000 });

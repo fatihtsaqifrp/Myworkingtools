@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useToolEntryFocus } from '../common/useToolEntryFocus';
 import { Activity, Baby, Calculator, Check, Clipboard, RotateCcw, ShieldCheck, Syringe, Droplets, Siren, ChartNoAxesColumnIncreasing, FlaskConical } from 'lucide-react';
 import { NumericInput } from '../common/NumericInput';
 import { ClinicalCalculatorSuite, type ClinicalExtraId } from './ClinicalCalculatorSuite';
 import { LabUnitConverter } from './LabUnitConverter';
 
 type Tab = 'obstetri' | 'dosis' | 'parameter' | 'ginjal' | 'advanced';
-type ClinicalModule = 'cycle' | 'pregnancy' | 'dose' | 'infusion' | 'bmi' | 'gcs' | 'renal' | 'lab-units' | ClinicalExtraId;
+export type ClinicalModule = 'cycle' | 'pregnancy' | 'dose' | 'infusion' | 'bmi' | 'gcs' | 'renal' | 'lab-units' | ClinicalExtraId;
 type HistoryItem = { id: number; title: string; summary: string; values: Record<string, number | string> };
 const CLINICAL_MODULE_GROUPS: { title: string; description: string; icon: typeof Activity; items: { id: ClinicalModule; label: string; category: Tab; icon: typeof Activity }[] }[] = [
   { title: 'Cairan & Diare', description: 'Balance, rumatan, rehidrasi, dan tetesan infus', icon: Droplets, items: [{ id: 'fluid-balance', label: 'Balance cairan 24 jam', category: 'advanced', icon: Droplets }, { id: 'maintenance-fluid', label: 'Cairan rumatan', category: 'advanced', icon: Droplets }, { id: 'diarrhea-plan', label: 'Rehidrasi diare A/B/C', category: 'advanced', icon: Droplets }, { id: 'infusion', label: 'Tetesan infus', category: 'dosis', icon: Syringe }] },
@@ -29,15 +30,18 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
 function Card({ title, value, detail, tone = 'blue' }: { title: string; value: string; detail?: string; tone?: 'blue' | 'green' | 'amber' }) { const tones = { blue: 'border-blue-100 bg-blue-50', green: 'border-emerald-100 bg-emerald-50', amber: 'border-amber-100 bg-amber-50' }; return <div className={`rounded-xl border p-4 ${tones[tone]}`}><p className="text-xs font-medium text-slate-500">{title}</p><p className="mt-1 text-lg font-semibold text-slate-900">{value}</p>{detail && <p className="mt-1 text-xs leading-5 text-slate-600">{detail}</p>}</div>; }
 function Presets({ values, onPick }: { values: [string, number][]; onPick: (value: number) => void }) { return <div className="mt-2 flex flex-wrap gap-1.5">{values.map(([label, value]) => <button type="button" key={label} onClick={() => onPick(value)} className="rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500">{label}</button>)}</div>; }
 
-export function ClinicalCalculatorTool() {
-  const [tab, setTab] = useState<Tab>('obstetri');
-  const [activeModule, setActiveModule] = useState<ClinicalModule>('cycle');
-  const [activeCategory, setActiveCategory] = useState('Obstetri');
+export function ClinicalCalculatorTool({ initialModule }: { initialModule?: ClinicalModule }) {
   const moduleGroups = CLINICAL_MODULE_GROUPS;
+  const initialGroup = moduleGroups.find((group) => group.items.some((item) => item.id === initialModule));
+  const initialItem = initialGroup?.items.find((item) => item.id === initialModule);
+  const [tab, setTab] = useState<Tab>(initialItem?.category ?? 'obstetri');
+  const [activeModule, setActiveModule] = useState<ClinicalModule>(initialItem?.id ?? 'cycle');
+  const [activeCategory, setActiveCategory] = useState(initialGroup?.title ?? 'Obstetri');
+  const moduleButton = useToolEntryFocus(!!initialItem);
   const moduleInfo = moduleGroups.flatMap((group) => group.items).find((item) => item.id === activeModule)!;
   const selectModule = (item: (typeof moduleGroups)[number]['items'][number]) => { setActiveModule(item.id); setTab(item.category); if (item.id === 'cycle') setObMode('cycle'); if (item.id === 'pregnancy') setObMode('pregnancy'); };
   const selectCategory = (group: (typeof moduleGroups)[number]) => { setActiveCategory(group.title); if (group.items[0]) selectModule(group.items[0]); };
-  const [obMode, setObMode] = useState<'cycle' | 'pregnancy'>('cycle');
+  const [obMode, setObMode] = useState<'cycle' | 'pregnancy'>(initialItem?.id === 'pregnancy' ? 'pregnancy' : 'cycle');
   const [lmp, setLmp] = useState(todayISO()); const [cycle, setCycle] = useState(28); const [shortCycle, setShortCycle] = useState(28); const [longCycle, setLongCycle] = useState(28);
   const [weightDose, setWeightDose] = useState(20); const [doseMgKg, setDoseMgKg] = useState(10); const [frequency, setFrequency] = useState(3); const [doseType, setDoseType] = useState<'day' | 'dose'>('day'); const [strengthMg, setStrengthMg] = useState(125); const [strengthAmount, setStrengthAmount] = useState(5); const [formUnit, setFormUnit] = useState<'mL' | 'tablet'>('mL');
   const [fluidMl, setFluidMl] = useState(500); const [duration, setDuration] = useState(4); const [dropFactor, setDropFactor] = useState(20); const [showDrip, setShowDrip] = useState(false);
@@ -86,7 +90,7 @@ export function ClinicalCalculatorTool() {
     <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="h-fit max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
         <p className="px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{activeCategory}</p>
-        {moduleGroups.find((group) => group.title === activeCategory)?.items.map((item) => { const Icon = item.icon; return <button key={item.id} type="button" onClick={() => selectModule(item)} aria-current={activeModule === item.id ? 'page' : undefined} className={`mb-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${activeModule === item.id ? 'bg-blue-600 font-semibold text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}><Icon size={15}/>{item.label}</button>; })}
+        {moduleGroups.find((group) => group.title === activeCategory)?.items.map((item) => { const Icon = item.icon; return <button key={item.id} ref={activeModule === item.id ? moduleButton : undefined} type="button" onClick={() => selectModule(item)} aria-current={activeModule === item.id ? 'page' : undefined} className={`mb-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${activeModule === item.id ? 'bg-blue-600 font-semibold text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'}`}><Icon size={15}/>{item.label}</button>; })}
       </aside>
       <div className="min-w-0">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

@@ -1,4 +1,5 @@
 import { FlowChart, Distribution } from './FinanceCharts';
+import { useToolEntryFocus } from '../common/useToolEntryFocus';
 import { flowTotals, type SavedForecast } from '../../utils/finance-forecast';
 import { checkpoint } from '../../utils/recovery';
 import { validateSiteBackupSnapshot } from '../../utils/site-data-backup';
@@ -13,7 +14,7 @@ import { FinanceForecast } from './FinanceForecast';
 import { FINANCE_CSV_TEMPLATE, financeCsvEntryKey, parseFinanceCsv, type FinanceCsvParseResult } from '../../utils/finance-csv.mjs';
 
 type Book = 'personal' | 'business';
-type FinanceSection = 'planner' | 'overview' | 'transactions' | 'csv-import' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
+export type FinanceSection = 'planner' | 'overview' | 'transactions' | 'csv-import' | 'accounts' | 'portfolio' | 'debts' | 'analysis' | 'reports' | 'ai';
 type EntryKind = 'income' | 'expense' | 'buy' | 'sell' | 'transfer' | 'borrow' | 'debt_payment';
 type Profile = { forecasts?: SavedForecast[]; goals?: Goal[]; id: string; name: string; businessName: string };
 type LedgerAccount = { id: string; profileId: string; book: Book; name: string; openingBalance: number; accountType?: 'cash' | 'credit_card' | 'loan'; dueDay?: number; monthlyInstallment?: number };
@@ -203,10 +204,11 @@ function PaymentBreakdown({ entry, balance, onSave }: {
   </div>;
 }
 
-export function FinanceTool({ initialBook }: { initialBook: Book }) {
+export function FinanceTool({ initialBook, initialSection }: { initialBook: Book; initialSection?: FinanceSection }) {
   const [store, setStore] = useState<FinanceStore | null>(null);
   const book = initialBook;
-  const [section, setSection] = useState<FinanceSection>('overview');
+  const [section, setSection] = useState<FinanceSection>(initialSection ?? 'overview');
+  const sectionButton = useToolEntryFocus(!!store && initialSection !== undefined);
   const [profileId, setProfileId] = useState('');
   const [month, setMonth] = useState(monthKey());
   const [periodMode, setPeriodMode] = useState<'month' | 'quarter' | 'year' | 'custom' | 'all'>('month');
@@ -791,7 +793,7 @@ export function FinanceTool({ initialBook }: { initialBook: Book }) {
       ['portfolio', book === 'personal' ? 'Investasi' : 'Aset'],
       ['debts', book === 'personal' ? 'Utang & cicilan' : 'Utang & kewajiban'],
       ['analysis', 'Analisis'], ['reports', book === 'personal' ? 'Laporan PDF' : 'Jurnal & laporan'], ['ai', 'AI Keuangan'],
-    ] as [FinanceSection, string][]).map(([id, label]) => <button key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${section === id ? 'border-blue-700 bg-blue-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'}`}>{label}</button>)}</nav>
+    ] as [FinanceSection, string][]).map(([id, label]) => <button key={id} ref={section === id ? sectionButton : undefined} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined} className={`shrink-0 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${section === id ? 'border-blue-700 bg-blue-700 text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'}`}>{label}</button>)}</nav>
 
     {section === 'planner' && book === 'personal' && profile && <FinancePlanner
       key={profile.id} goals={profile.goals ?? []} onChange={goals => updateProfile({ goals })}

@@ -1,5 +1,5 @@
 import { FilePlus2, FolderOpen, CloudUpload } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type Ref } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 interface DropZoneProps {
@@ -11,6 +11,7 @@ interface DropZoneProps {
   title?: string;
   subtitle?: string;
   fileSizeLabel?: string;
+  fileButtonRef?: Ref<HTMLButtonElement>;
 }
 
 function matchesAccept(file: File, accept: string) {
@@ -31,6 +32,7 @@ export function DropZone({
   title = 'Seret & lepas file PDF di sini',
   subtitle = 'atau pilih langsung dari perangkat Anda',
   fileSizeLabel = '100MB',
+  fileButtonRef,
 }: DropZoneProps) {
   const { language, t } = useLanguage();
   const [isDragging, setIsDragging] = useState(false);
@@ -214,6 +216,7 @@ export function DropZone({
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
+          ref={fileButtonRef}
           disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
           className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50"
