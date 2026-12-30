@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import {
-  ArrowLeft, AudioLines, Circle, Copy, Download, Ellipsis, ExternalLink, LayoutGrid, Maximize, MessageSquare,
-  Mic, MicOff, Minimize, MonitorUp, Moon, MousePointer2, PhoneOff, ScanFace, Sun, UsersRound, Video, VideoOff, X,
+  ArrowLeft, AudioLines, Circle, Copy, Download, Ellipsis, ExternalLink, FlipHorizontal2, Gamepad2, LayoutGrid, Maximize, MessageSquare,
+  Mic, MicOff, Minimize, Minus, MonitorUp, Moon, MousePointer2, PhoneOff, ScanFace, Sun, UsersRound, Video, VideoOff, X,
 } from 'lucide-react';
 import {
   ConnectionState, LocalVideoTrack, Room, RoomEvent, Track, VideoPresets,
@@ -10,12 +10,16 @@ import {
 import { recordLocally, type LocalRecording } from './video-room/recording';
 import { readVideoNetworkStats, type VideoNetworkStats } from './video-room/network-stats';
 import { useMeetingChat } from './video-room/meeting-chat';
+import { MeetingGamePanel } from './video-room/MeetingGamePanel';
+import { useMeetingGame } from './video-room/meeting-game';
 import { ChatPanel } from './video-room/ChatPanel';
 import { BrandMark, BrandName } from '../layout/BrandMark';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import { readCameraFlip, rememberCameraFlip } from '../../utils/camera-orientation';
 import { toolBrandPalette, toolWordmark } from '../layout/tool-wordmark';
 import './video-room/room.css';
 
+const CAMERA_FLIP_ATTRIBUTE = 'fwt.cameraFlipped';
 const POINTER_TOPIC = 'fwt.pointer.v1';
 const INVITE = /^[A-Za-z0-9_-]{32}$/;
 const participantName = (participant: LocalParticipant | RemoteParticipant) => participant.name || 'Peserta';
@@ -45,7 +49,9 @@ function inviteLink(code: string, standalone = false) {
   return url.href;
 }
 
-function VideoTrack({ track, source, videoRef }: { track: Track; source: 'camera' | 'screen'; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
+function VideoTrack({ track, source, videoRef, flipped = false }: {
+  track: Track; source: 'camera' | 'screen'; videoRef?: React.RefObject<HTMLVideoElement | null>; flipped?: boolean;
+}) {
   const ownRef = useRef<HTMLVideoElement>(null);
   const ref = videoRef ?? ownRef;
   useEffect(() => {
@@ -54,7 +60,7 @@ function VideoTrack({ track, source, videoRef }: { track: Track; source: 'camera
     track.attach(video);
     return () => { track.detach(video); };
   }, [track, ref]);
-  return <video ref={ref} muted playsInline autoPlay data-recording-source={source} />;
+  return <video ref={ref} muted playsInline autoPlay data-recording-source={source} data-camera-flipped={flipped || undefined} />;
 }
 
 function RemoteAudio({ track }: { track: Track }) {
@@ -163,8 +169,13 @@ function DevicePicker({ kind, label, devices, value, onChange, disabled }: {
   </label>;
 }
 
-export default function VideoRoomTool({ standalone = false, seasonalTheme, darkMode, onToggleDarkMode }: {
+export default function VideoRoomTool({
+  standalone = false, seasonalTheme, darkMode, onToggleDarkMode,
+  minimized = false, onConnectionChange, onMinimize, onRestore, onDismiss,
+}: {
   standalone?: boolean; seasonalTheme: SeasonalTheme; darkMode: boolean; onToggleDarkMode: () => void;
+  minimized?: boolean; onConnectionChange?: (connected: boolean) => void;
+  onMinimize?: () => void; onRestore?: () => void; onDismiss?: () => void;
 }) {
   const [room] = useState(() => new Room({
     adaptiveStream: true,
@@ -179,13 +190,16 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
   const [ready, setReady] = useState<boolean | null>(null);
   const [joining, setJoining] = useState(false);
   const [connected, setConnected] = useState(false);
-  const [sidePanel, setSidePanel] = useState<'chat' | 'people' | null>(null);
+  const [sidePanel, setSidePanel] = useState<'chat' | 'people' | 'game' | null>(null);
   const [layout, setLayout] = useState<'gallery' | 'speaker'>('gallery');
   const chat = useMeetingChat(room, connected, sidePanel === 'chat');
   const sideTitle = useRef<HTMLHeadingElement>(null);
   const chatButton = useRef<HTMLButtonElement>(null);
   const peopleButton = useRef<HTMLButtonElement>(null);
+  const gameButton = useRef<HTMLButtonElement>(null);
+  const game = useMeetingGame(room, connected);
   const [preview, setPreview] = useState(false);
+  const [cameraFlipped, setCameraFlipped] = useState(readCameraFlip);
   const [startMic, setStartMic] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [cameraDevice, setCameraDevice] = useState('');
@@ -202,6 +216,10 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
   const [saved, setSaved] = useState<Blob | null>(null);
   const [network, setNetwork] = useState<VideoNetworkStats | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const restoreButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { onConnectionChange?.(connected); }, [connected, onConnectionChange]);
+  useEffect(() => { if (minimized) restoreButton.current?.focus(); }, [minimized]);
   const panel = useRef<HTMLElement>(null);
   const stage = useRef<HTMLElement>(null);
   const previewVideo = useRef<HTMLVideoElement>(null);
@@ -382,6 +400,11 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
       history.replaceState(history.state, '', inviteLink(data.room, standalone));
       setConnected(true);
       void room.startAudio().catch(() => {});
+      if (cameraFlipped) {
+        try { await room.localParticipant.setAttributes({ [CAMERA_FLIP_ATTRIBUTE]: '1' }); }
+        catch { if (!attempt.signal.aborted) setHint('Arah kamera belum tersinkron. Coba opsi Balik kamera di rapat.'); }
+      }
+      if (attempt.signal.aborted) return;
       const permissions = await Promise.allSettled([
         ...(preview ? [room.localParticipant.setCameraEnabled(true, { deviceId: cameraDevice || undefined })] : []),
         ...(startMic ? [room.localParticipant.setMicrophoneEnabled(true, { deviceId: micDevice || undefined })] : []),
@@ -414,7 +437,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
     : null;
 
   function closePanel() {
-    const trigger = sidePanel === 'chat' ? chatButton : peopleButton;
+    const trigger = { chat: chatButton, people: peopleButton, game: gameButton }[sidePanel ?? 'people'];
     setSidePanel(null);
     trigger.current?.focus();
   }
@@ -429,6 +452,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
   }
 
   async function leave() {
+    const keepDownload = Boolean(recorder.current || saved);
     deliberateExit.current = true;
     await recorder.current?.stop();
     await room.disconnect();
@@ -436,6 +460,20 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
     setPreview(false);
     setStartMic(false);
     setHint('');
+    if (minimized && !keepDownload) onDismiss?.();
+  }
+
+  function toggleCameraFlip() {
+    const next = !cameraFlipped;
+    const update = () => {
+      setCameraFlipped(next);
+      rememberCameraFlip(next);
+    };
+    if (!connected) { update(); return; }
+    return media(async () => {
+      await room.localParticipant.setAttributes({ [CAMERA_FLIP_ATTRIBUTE]: next ? '1' : '' });
+      update();
+    }, 'Arah kamera belum bisa diubah. Coba lagi.');
   }
 
   function toggleCamera() {
@@ -521,7 +559,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
     } catch { setHint('Layar penuh tidak tersedia. Gunakan tab rapat untuk tampilan fokus.'); }
   }
 
-  return <section ref={panel} className={`video-room${standalone ? '' : ' video-room--embedded'} ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
+  return <section ref={panel} className={`video-room${standalone ? '' : ' video-room--embedded'}${minimized ? ' video-room--floating' : ''} ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
     onKeyDown={(event) => { if (event.key === 'Escape' && sidePanel && !document.fullscreenElement) closePanel(); }}>
     <header className="video-room__header">
       <div className="video-room__identity" data-brand-palette={toolBrandPalette('video-room')}>
@@ -540,9 +578,13 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
         </div>
       </div>
       {recorders.length > 0 && connected && <p className="video-room__recording" role="status"><Circle size={10} fill="currentColor" /> Merekam lokal · {recorders.map(participantName).join(', ')}</p>}
-      <div className="video-room__header-actions">
+      {minimized ? <div className="video-room__floating-actions">
+        <button type="button" ref={restoreButton} aria-label="Buka kembali rapat" title="Buka kembali rapat" onClick={onRestore}><Maximize size={16} /></button>
+        {!connected && !saved && <button type="button" aria-label="Tutup panel rapat" title="Tutup panel rapat" onClick={onDismiss}><X size={16} /></button>}
+      </div> : <div className="video-room__header-actions">
         {standalone && !connected && <a className="video-room__link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Semua alat</a>}
         {connected && <button type="button" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Salin undangan</button>}
+        {connected && onMinimize && !fullscreen && <button type="button" aria-label="Kecilkan rapat" title="Kecilkan rapat" onClick={onMinimize}><Minus size={18} /></button>}
         {document.fullscreenEnabled && <button type="button" aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
           title={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
           {fullscreen ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
@@ -556,7 +598,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
           title={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'} onClick={onToggleDarkMode}>
           {darkMode ? <Sun size={17} /> : <Moon size={17} />}
         </button>}
-      </div>
+      </div>}
     </header>
     {error && <p className="video-room__status video-room__status--error" role="alert">{error}</p>}
     {hint && <p className="video-room__status video-room__banner" role="status">{hint}</p>}
@@ -564,10 +606,10 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
       <button type="button" onClick={() => { saveFile(saved); setSaved(null); setHint('Unduhan rekaman dimulai.'); }}><Download size={17} /> Unduh rekaman</button>
       <span>{(saved.size / 1024 / 1024).toFixed(1)} MB · tersimpan sementara di tab ini</span>
     </div>}
-    {!connected ? <div className="video-room__lobby">
+    {!connected ? minimized ? null : <div className="video-room__lobby">
       <div className="video-room__preflight">
         <div className="video-room__preview" data-camera={preview && !joining}>
-          {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <div className="video-room__preview-off">
+          {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay data-camera-flipped={cameraFlipped || undefined} /> : <div className="video-room__preview-off">
             <VideoOff size={28} aria-hidden="true" /><span>Kamera mati</span>
           </div>}
           <div className="video-room__preview-name">{name.trim() || 'Pratinjau Anda'}</div>
@@ -590,6 +632,11 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
           <DevicePicker kind="videoinput" label="Perangkat kamera" devices={devices} value={cameraDevice}
             onChange={setCameraDevice} disabled={joining} />
         </div>
+        <div className="video-room__camera-orientation">
+          <button type="button" title="Balik kiri-kanan" aria-pressed={cameraFlipped} disabled={joining} onClick={toggleCameraFlip}>
+            <FlipHorizontal2 size={17} aria-hidden="true" /> Balik kamera
+          </button>
+        </div>
       </div>
       <form onSubmit={(event) => void join(event)}>
         <h2>{code ? 'Bergabung ke ruang' : 'Siap untuk panggilan?'}</h2>
@@ -604,7 +651,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
       </form>
     </div> : <>
       {!room.canPlaybackAudio && <button type="button" className="video-room__start-audio" onClick={() => void room.startAudio()}><AudioLines size={17} /> Aktifkan suara panggilan</button>}
-      <div className="video-room__workspace" data-panel={Boolean(sidePanel)}>
+      <div className="video-room__workspace" data-panel={Boolean(sidePanel)} data-game={sidePanel === 'game'}>
         <section ref={stage} className="video-room__stage" aria-label="Video peserta dan layar bersama" data-presenting={Boolean(screen)}>
           {screen && presenter && <ScreenStage key={screen.sid ?? presenter.identity} track={screen} owner={presenter} room={room} pointerEnabled={pointer} />}
           {screen && <div className="video-room__presentation-info">
@@ -625,7 +672,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
               return <article key={person.identity} className="video-room__tile" data-speaking={person.isSpeaking}
                 data-spotlight={person.identity === spotlight} data-recording-participant={label}>
                 {camera?.track && !camera.isMuted
-                  ? <VideoTrack track={camera.track} source="camera" />
+                  ? <VideoTrack track={camera.track} source="camera" flipped={person.attributes[CAMERA_FLIP_ATTRIBUTE] === '1'} />
                   : <div className="video-room__avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</div>}
                 <div className="video-room__video-label">{!person.isMicrophoneEnabled && <MicOff size={14} aria-label="Mikrofon mati" />} {label}</div>
                 {person !== local && [...person.audioTrackPublications.values()].map((publication) =>
@@ -636,10 +683,11 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
         </section>
         {sidePanel && <aside className="video-room__side" id="meeting-sidebar" aria-labelledby="meeting-side-title">
           <div className="video-room__side-header">
-            <h2 id="meeting-side-title" ref={sideTitle} tabIndex={-1}>{sidePanel === 'chat' ? 'Chat rapat' : 'Peserta rapat'}</h2>
+            <h2 id="meeting-side-title" ref={sideTitle} tabIndex={-1}>{{ chat: 'Chat rapat', people: 'Peserta rapat', game: 'Tic-tac-toe' }[sidePanel]}</h2>
             <button type="button" aria-label="Tutup panel" title="Tutup panel" onClick={closePanel}><X size={18} aria-hidden="true" /></button>
           </div>
           {sidePanel === 'chat' ? <ChatPanel chat={chat} online={room.state === ConnectionState.Connected} />
+            : sidePanel === 'game' ? <MeetingGamePanel state={game} />
             : <ul className="video-room__people">
               {participants.map((person) => <li key={person.identity}>
                 <span className="video-room__person-avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</span>
@@ -651,10 +699,10 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
       </div>
       <footer className="video-room__footer">
         <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
-          <button type="button" disabled={changing} aria-label="Mikrofon" title="Mikrofon" aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
+          <button type="button" className="video-room__floating-control" disabled={changing} aria-label="Mikrofon" title="Mikrofon" aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
             () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled, { deviceId: micDevice || undefined }), 'Mikrofon belum bisa diubah. Periksa izin browser.',
           )}>{local.isMicrophoneEnabled ? <Mic size={19} /> : <MicOff size={19} />} <span className="video-room__toolbar-label">Mikrofon</span></button>
-          <button type="button" disabled={changing} aria-label="Kamera" title="Kamera" aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
+          <button type="button" className="video-room__floating-control" disabled={changing} aria-label="Kamera" title="Kamera" aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
             {local.isCameraEnabled ? <Video size={19} /> : <VideoOff size={19} />} <span className="video-room__toolbar-label">Kamera</span>
           </button>
           <button type="button" disabled={changing || !canShare} aria-label={sharing ? 'Stop berbagi' : 'Bagikan layar'}
@@ -676,18 +724,25 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
           <button ref={peopleButton} type="button" aria-label="Peserta" title="Peserta" aria-expanded={sidePanel === 'people'} aria-controls={sidePanel === 'people' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'people' ? null : 'people')}>
             <UsersRound size={19} /> <span className="video-room__toolbar-label">Peserta</span>
           </button>
+          <button ref={gameButton} type="button" aria-label="Game" title="Game" aria-expanded={sidePanel === 'game'}
+            aria-controls={sidePanel === 'game' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'game' ? null : 'game')}>
+            <Gamepad2 size={19} /> <span className="video-room__toolbar-label">Game</span>
+          </button>
           <details className="video-room__more">
             <summary aria-label="Opsi rapat" title="Opsi rapat"><Ellipsis size={20} /> <span className="video-room__toolbar-label">Opsi</span></summary>
             <div className="video-room__menu">
               <button type="button" aria-pressed={layout === 'speaker'} onClick={() => setLayout(layout === 'gallery' ? 'speaker' : 'gallery')}>
                 <LayoutGrid size={17} /> Fokus pembicara
               </button>
+              <button type="button" disabled={joining || changing} title="Balik kiri-kanan" aria-pressed={cameraFlipped} onClick={toggleCameraFlip}>
+                <FlipHorizontal2 size={17} aria-hidden="true" /> Balik kamera
+              </button>
               <button type="button" disabled={changing || !local.isCameraEnabled} aria-pressed={blur} onClick={() => void toggleBlur()}><ScanFace size={17} /> Blur latar</button>
               {!recording && <button type="button" disabled={changing} onClick={() => void toggleRecord()}><Circle size={17} /> Rekam lokal</button>}
               {!sharing && canShare && <label><input type="checkbox" checked={shareAudio} disabled={changing} onChange={(event) => setShareAudio(event.target.checked)} /> Sertakan audio layar</label>}
             </div>
           </details>
-          <button type="button" className="video-room__leave" aria-label="Keluar" title="Keluar" disabled={changing} onClick={() => void leave()}><PhoneOff size={19} /> <span className="video-room__toolbar-label">Keluar</span></button>
+          <button type="button" className="video-room__leave video-room__floating-control" aria-label="Keluar" title="Keluar" disabled={changing} onClick={() => void leave()}><PhoneOff size={19} /> <span className="video-room__toolbar-label">Keluar</span></button>
         </div>
         {recording && <p className="video-room__privacy">Biarkan tab tetap terlihat agar video terekam lancar. Rekaman dibuat di perangkat ini.</p>}
       </footer>

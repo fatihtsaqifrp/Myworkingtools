@@ -119,7 +119,14 @@ try {
     await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/video-lobby-desktop.png', animations: 'disabled' });
   }
   await lobbyCamera.click();
-  await playable(host.locator('.video-room__preview video'));
+  const previewVideo = host.locator('.video-room__preview video');
+  await playable(previewVideo);
+  const flipPreview = button(host, 'Balik kamera');
+  assert.equal(await previewVideo.getAttribute('data-camera-flipped'), null);
+  await flipPreview.click();
+  assert.equal(await previewVideo.getAttribute('data-camera-flipped'), 'true');
+  await flipPreview.click();
+  assert.equal(await previewVideo.getAttribute('data-camera-flipped'), null);
   const cameraPicker = host.getByRole('combobox', { name: 'Perangkat kamera' });
   const cameraOptions = cameraPicker.getByRole('option');
   await eventually(async () => await cameraOptions.count() > 1, 'Daftar kamera tidak terisi.');
@@ -165,6 +172,16 @@ try {
   await playable(guest.locator('video[data-recording-source="camera"]'));
   assert.ok(await checkGallery(guest, 2));
   assert.ok(await checkGallery(host, 2));
+  await setMeetingMenu(host, true);
+  const flipCamera = button(host, 'Balik kamera');
+  const guestCamera = guest.locator('video[data-recording-source="camera"]');
+  await flipCamera.click();
+  await eventually(async () => await guestCamera.getAttribute('data-camera-flipped') === 'true',
+    'Pilihan arah kamera tidak sampai ke peserta lain.');
+  await flipCamera.click();
+  await eventually(async () => await guestCamera.getAttribute('data-camera-flipped') === null,
+    'Arah asli kamera tidak dipulihkan di peserta lain.');
+  await setMeetingMenu(host, false);
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await button(guest, 'Aktifkan mode gelap').click();
   assert.equal(await guest.locator('.app-shell.theme-dark').count(), 1);
@@ -177,6 +194,60 @@ try {
   }
   await button(guest, 'Mikrofon').click();
   await eventually(() => host.locator('audio').count(), 'Audio tamu tidak diterima.');
+
+  const roomUrl = host.url();
+  await host.locator('.tool-back').click();
+  const floating = host.locator('.video-room--floating');
+  await floating.waitFor();
+  await playable(floating.locator('video[data-recording-source="camera"]'));
+  await host.locator('input[type=search]').fill('Terbilang');
+  await host.getByRole('button', { name: /^Terbilang/ }).click();
+  await host.getByRole('heading', { name: 'Terbilang', exact: true }).waitFor();
+  await floating.waitFor();
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/meeting-floating.png' });
+  }
+  assert.equal(await guest.locator('.video-room__tile').count(), 2);
+  await button(host, 'Buka kembali rapat').click();
+  assert.equal(host.url(), roomUrl);
+  assert.equal(await floating.count(), 0);
+  await playable(host.locator('video[data-recording-source="camera"]'));
+
+  await button(host, 'Game').click();
+  await button(guest, 'Game').click();
+  await button(host, 'Mulai game').click();
+  const games = [host, guest].map((page) => page.locator('.video-room__game'));
+  for (const game of games) await game.getByRole('group', { name: 'Papan Tic-tac-toe' }).waitFor();
+  await eventually(async () => {
+    for (const page of [host, guest]) {
+      const join = button(page, 'Ikut main');
+      if (await join.isVisible()) await join.click();
+    }
+    return (await Promise.all(games.map((game) => game.getByRole('status').innerText()))).some((status) => status.includes('Giliran Anda'));
+  }, 'Game masih menunggu pemain.');
+  for (const [index, cell] of [1, 4, 2, 5, 3].entries()) {
+    const mark = index % 2 === 0 ? 'X' : 'O';
+    const options = games.map((game) => game.getByRole('button', { name: `Kotak ${cell}`, exact: true }));
+    await eventually(async () => {
+      for (const option of options) {
+        if (await option.isEnabled()) {
+          await option.click();
+          return true;
+        }
+      }
+      return false;
+    }, 'Giliran game tidak bisa dimainkan.');
+    for (const game of games) await game.getByRole('button', { name: `Kotak ${cell} · ${mark}`, exact: true }).waitFor();
+  }
+  for (const game of games) assert.match(await game.getByRole('status').innerText(), /menang/);
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await guest.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/meeting-game-mobile.png' });
+  }
+  for (const page of [host, guest]) {
+    const closeGame = button(page, 'Tutup game');
+    if (await closeGame.isVisible()) await closeGame.click();
+    await button(page, 'Tutup panel').click();
+  }
 
   await button(host, 'Chat').click();
   await host.getByLabel('Tulis pesan').fill('Halo dari presenter sintetis.');

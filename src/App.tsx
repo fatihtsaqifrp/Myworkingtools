@@ -112,6 +112,8 @@ function AppContent() {
     if (params.get('miniGames') === 'local') return 'games';
     return arcadePage ? 'embed-arcade' : null;
   });
+  const [meetingConnected, setMeetingConnected] = useState(false);
+  const [meetingMinimized, setMeetingMinimized] = useState(false);
   const [officeTab, setOfficeTab] = useState<SuiteTab>('docs');
   const [search, setSearch] = useState('');
   const [compact, setCompact] = useState(false);
@@ -221,9 +223,16 @@ function AppContent() {
       const id = trigger?.classList.contains('tool-card') ? 'open-' + tool : 'directory-query';
       dashboardPosition.current = { y: window.scrollY, id };
     }
+    if (tool === 'video-room' && meetingMinimized) {
+      setActiveTool('video-room');
+      setMeetingMinimized(false);
+      return;
+    }
     // The game hub has a document policy that permits the two approved embed providers.
     if (!arcadePage && (tool === 'embed-arcade' || (tool === 'games' && !isGameTool(activeTool) && navigator.onLine))) {
-      location.assign(tool === 'games' ? WEB_ARCADE_PATH + '?miniGames=local' : WEB_ARCADE_PATH);
+      const arcadeUrl = tool === 'games' ? WEB_ARCADE_PATH + '?miniGames=local' : WEB_ARCADE_PATH;
+      if (meetingMinimized || meetingConnected) window.open(arcadeUrl, '_blank', 'noopener');
+      else location.assign(arcadeUrl);
       return;
     }
     if (tool === 'video-room' && activeTool !== 'video-room') {
@@ -231,8 +240,8 @@ function AppContent() {
       return;
     }
     if (activeTool === 'video-room' && tool !== 'video-room') {
-      location.assign('/');
-      return;
+      if (!meetingConnected) { location.assign('/'); return; }
+      setMeetingMinimized(true);
     }
     if (arcadePage && !isGameTool(tool)) {
       location.assign('/');
@@ -255,6 +264,14 @@ function AppContent() {
     if (url.href !== location.href) history.replaceState(history.state, '', url);
     if (tool === 'office-suite' && activeTool !== tool) setOfficeTab('docs');
     setActiveTool(tool);
+  }
+
+  function dismissMeeting() {
+    setMeetingMinimized(false);
+    const url = new URL(location.href);
+    url.searchParams.delete('videoRoom');
+    if (url.hash.startsWith('#room=')) url.hash = '';
+    history.replaceState(history.state, '', url);
   }
 
   if (activeTool === 'video-room' && new URLSearchParams(location.search).get('view') === 'meeting') {
@@ -292,7 +309,7 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'video-room' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
+        <main className={`relative ${meetingMinimized ? 'z-40' : 'z-10'} mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'video-room' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
         {activeTool ? (
           <div className="tool-workspace" data-tool={activeTool}>
             <div className="tool-return">
@@ -350,8 +367,6 @@ function AppContent() {
               {activeTool === 'itinerary' && <ItineraryTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
-              {activeTool === 'video-room' && <VideoRoomTool seasonalTheme={seasonalTheme} darkMode={isDarkMode}
-                onToggleDarkMode={() => setIsDarkMode((value) => !value)} />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
               {activeTool === 'link-shortener' && <LinkShortenerTool />}
               {activeTool === 'site-backup' && <SiteDataBackupTool />}
@@ -371,6 +386,12 @@ function AppContent() {
         ) : (
           <ToolDashboard previewTheme={previewTheme} onPreviewTheme={setPreviewTheme} search={search} setSearch={setSearch} compact={compact} onCompactChange={setCompact} onSelectTool={selectTool} activeGroup={dashboardGroup} onActiveGroupChange={setDashboardGroup} seasonalTheme={seasonalTheme} />
         )}
+        {(activeTool === 'video-room' || meetingMinimized) && <Suspense fallback={<p className="p-6" role="status">{t.loadingTool}</p>}>
+          <VideoRoomTool seasonalTheme={seasonalTheme} darkMode={isDarkMode}
+            onToggleDarkMode={() => setIsDarkMode((value) => !value)}
+            minimized={meetingMinimized} onConnectionChange={setMeetingConnected}
+            onMinimize={() => selectTool(null)} onRestore={() => selectTool('video-room')} onDismiss={dismissMeeting} />
+        </Suspense>}
       </main>
 
       {/* Footer */}
