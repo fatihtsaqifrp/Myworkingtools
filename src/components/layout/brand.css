@@ -35,7 +35,14 @@
 
 .brand-name { display: grid; text-align: left; line-height: 1.15; color: var(--ink); }
 .brand-name strong { font-weight: 650; }
-.brand-name strong span { color: var(--tool-brand, var(--brand-deep)); }
+.brand-name .brand-word { color: var(--tool-brand, var(--brand-deep)); }
+.brand-word-window {
+  position: relative; display: inline-block; vertical-align: bottom;
+  clip-path: inset(-.08em -.05em -.23em); white-space: nowrap;
+}
+.brand-word-window .brand-word { display: inline-block; }
+.brand-word-window .brand-word--outgoing { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+.brand-word--outgoing::before { content: attr(data-previous-word); }
 .brand-name small {
   font: 650 10px/1.4 var(--font-sans);
   letter-spacing: .085em;
@@ -51,7 +58,7 @@
 .brand-symbol .brand-spark { fill: var(--tool-brand-flash, var(--brand-flash)); }
 .theme-dark .brand-symbol { fill: color-mix(in srgb,var(--tool-brand, var(--brand-deep)),white 38%); }
 .theme-dark .brand-symbol rect:nth-child(2) { fill: color-mix(in srgb,var(--tool-brand-sky, var(--brand-sky)),white 18%); }
-.theme-dark .brand-name strong span { color: var(--tool-brand-ice, var(--brand-ice)); }
+.theme-dark .brand-name .brand-word { color: var(--tool-brand-ice, var(--brand-ice)); }
 .theme-dark .brand-symbol .brand-spark { fill: color-mix(in srgb,var(--tool-brand-flash, var(--brand-flash)),white 32%); }
 .brand-mark .brand-charm {
   position: absolute; width: 47%; top: -17%; right: -12%;
@@ -96,20 +103,20 @@
 @keyframes brand-hop { 50% { translate: 0 -10%; } }
 
 /* Keep the wordmark silhouette, with a type treatment for each family. */
-.brand-name[data-wordmark]:not([data-wordmark="working"]) strong span {
+.brand-name[data-wordmark]:not([data-wordmark="working"]) .brand-word {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor, transparent 65%);
   text-underline-offset: .13em;
 }
-.brand-name:is([data-wordmark="pdf"], [data-wordmark="kotakkotak"], [data-wordmark="mejakerja"], [data-wordmark="sulapfile"]) strong span {
+.brand-name:is([data-wordmark="pdf"], [data-wordmark="kotakkotak"], [data-wordmark="mejakerja"], [data-wordmark="sulapfile"]) .brand-word {
   font: 750 .86em/1 "Instrument Sans", sans-serif;
   letter-spacing: .045em;
 }
-.brand-name:is([data-wordmark="game"], [data-wordmark="mabar"], [data-wordmark="arkade"], [data-wordmark="ngoprek"], [data-wordmark="bengkel"], [data-wordmark="itungin"], [data-wordmark="sebutangka"], [data-wordmark="tiktek"]) strong span {
+.brand-name:is([data-wordmark="game"], [data-wordmark="mabar"], [data-wordmark="arkade"], [data-wordmark="ngoprek"], [data-wordmark="bengkel"], [data-wordmark="itungin"], [data-wordmark="sebutangka"], [data-wordmark="tiktek"]) .brand-word {
   font: 750 .83em/1 ui-monospace, monospace;
   letter-spacing: -.035em;
 }
-.brand-name:is([data-wordmark="vidcall"], [data-wordmark="cekrik"], [data-wordmark="potongklip"], [data-wordmark="ciutfoto"]) strong span {
+.brand-name:is([data-wordmark="vidcall"], [data-wordmark="cekrik"], [data-wordmark="potongklip"], [data-wordmark="ciutfoto"]) .brand-word {
   font-style: italic;
   padding-inline-end: .06em;
 }

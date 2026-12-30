@@ -56,7 +56,7 @@ export function Navbar({ returnLabel, activeTool, officePalette, onSelectTool, i
         >
           <span className="wordmark" data-brand-palette={palette}>
             <BrandMark theme={seasonalTheme} />
-            <BrandName name={wordmark} edition={seasonalTheme === 'default' ? undefined : edition[seasonalTheme][language === 'id' ? 0 : 1]} />
+            <BrandName animate name={wordmark} edition={seasonalTheme === 'default' ? undefined : edition[seasonalTheme][language === 'id' ? 0 : 1]} />
           </span>
         </button>
 
