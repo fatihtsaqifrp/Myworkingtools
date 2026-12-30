@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Laporkan kerentanan secara privat
+    url: https://github.com/fatihtsaqifrp/Myworkingtools/security/advisories/new
+    about: Gunakan kanal privat untuk laporan yang berdampak pada keamanan aplikasi atau data.
   - name: Panduan dan bantuan
     url: https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan
     about: Periksa langkah penanganan masalah umum sebelum membuat laporan.

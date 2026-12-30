@@ -15,7 +15,17 @@ git switch -c fix/nama-perbaikan
 npm run dev
 ```
 
-Buka alamat yang ditampilkan Vite. Untuk fitur API, ikuti [pengaturan server lokal di README](README.md) dan jalankan `npm start` di terminal lain. Gunakan data sintetis dan jauhkan berkas .env dari commit.
+Buka alamat yang ditampilkan Vite. Untuk fitur API, salin `.env.example` ke `.env`, isi hanya variabel yang diperlukan, lalu jalankan dari terminal lain:
+
+```sh
+set -a
+. ./.env
+set +a
+npm run build
+npm start
+```
+
+Vite memproksi `/api` ke backend lokal port 10000. Gunakan data sintetis. Simpan `.env` hanya di perangkat pengembangan. Lihat [panduan deploy](docs/DEPLOYMENT.md) untuk konfigurasi provider.
 
 ## Memilih pemeriksaan
 
@@ -28,6 +38,8 @@ Buka alamat yang ditampilkan Vite. Untuk fitur API, ikuti [pengaturan server lok
 | Aplikasi | `npm run build` |
 
 Tes browser Backup lokal menggunakan dua profil kosong dan data sintetis. Jalankan Chromium Playwright dan aplikasi lokal terlebih dahulu. Tes memakai `http://127.0.0.1:5173/` secara bawaan. Atur `SMOKE_URL` untuk menguji build produksi lokal di port lain.
+
+Sebelum berkontribusi, baca [kode etik](CODE_OF_CONDUCT.md). Gunakan [kanal privat](SECURITY.md) untuk kerentanan dan [panduan aksesibilitas](ACCESSIBILITY.md) untuk melaporkan hambatan penggunaan.
 
 ## Mengirim perubahan
 
