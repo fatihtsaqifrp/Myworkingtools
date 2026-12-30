@@ -1,5 +1,5 @@
 /* Keep the same four silhouettes as the browser icon across editions. */
-.app-shell {
+:is(.app-shell, .meeting-theme) {
   --brand-deep: #0444ce;
   --brand-sky: #4199f4;
   --brand-ice: #85bff8;

@@ -97,24 +97,49 @@ try {
   const observer = await newParticipant({ width: 1024, height: 768 });
   await host.goto(url);
   await host.getByLabel('Nama tampilan').fill('Presenter Sintetis');
-  await host.getByRole('checkbox', { name: 'Kamera', exact: true }).check();
+  assert.equal(await host.locator('.seasonal-navbar .brand-mark').count(), 1);
+  const lobbyCamera = button(host, 'Kamera');
+  const lobbyMic = button(host, 'Mikrofon saat masuk');
+  assert.equal(await lobbyCamera.getAttribute('aria-pressed'), 'false');
+  assert.equal(await lobbyMic.getAttribute('aria-pressed'), 'false');
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/video-lobby-desktop.png', animations: 'disabled' });
+  }
+  await lobbyCamera.click();
   await playable(host.locator('.video-room__preview video'));
-  await host.getByRole('checkbox', { name: 'Mikrofon saat masuk' }).check();
+  const cameraPicker = host.getByRole('combobox', { name: 'Perangkat kamera' });
+  const cameraOptions = cameraPicker.getByRole('option');
+  await eventually(async () => await cameraOptions.count() > 1, 'Daftar kamera tidak terisi.');
+  await cameraPicker.selectOption({ index: 1 });
+  await playable(host.locator('.video-room__preview video'));
+  await lobbyCamera.click();
+  assert.equal(await host.locator('.video-room__preview video').count(), 0);
+  await lobbyCamera.click();
+  await playable(host.locator('.video-room__preview video'));
+  await lobbyMic.click();
+  const micPicker = host.getByRole('combobox', { name: 'Perangkat mikrofon' });
+  await eventually(async () => await micPicker.getByRole('option').count() > 1, 'Daftar mikrofon tidak terisi.');
+  await micPicker.selectOption({ index: 1 });
+  assert.equal(await lobbyMic.getAttribute('aria-pressed'), 'true');
   await button(host, 'Buat ruang').click();
   await button(host, 'Salin undangan').waitFor();
   assert.match(new URL(host.url()).hash, /^#room=[A-Za-z0-9_-]{32}$/);
 
   await guest.goto(host.url());
   await guest.getByLabel('Nama tampilan').fill('Tamu Sintetis');
+  assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await guest.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/video-lobby-mobile.png', animations: 'disabled' });
+  }
   await button(guest, 'Bergabung').click();
   await eventually(async () => await guest.locator('.video-room__tile').count() === 2, 'Tamu tidak melihat dua peserta.');
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Presenter tidak melihat dua peserta.');
   await playable(guest.locator('video[data-recording-source="camera"]'));
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await button(guest, 'Aktifkan mode gelap').click();
-  assert.equal(await guest.locator('.meeting-theme--dark').count(), 1);
+  assert.equal(await guest.locator('.app-shell.theme-dark').count(), 1);
   await button(guest, 'Aktifkan mode terang').click();
-  assert.equal(await guest.locator('.meeting-theme--dark').count(), 0);
+  assert.equal(await guest.locator('.app-shell.theme-dark').count(), 0);
   const guestQuality = guest.locator('[aria-label="Kualitas koneksi"]');
   if (turnMode === '1' || turnMode === 'tls') {
     const expected = turnMode === 'tls' ? 'TURN TLS' : 'TURN';
@@ -146,6 +171,7 @@ try {
 
   await button(host, 'Layar penuh').click();
   await eventually(() => host.evaluate(() => document.fullscreenElement?.classList.contains('video-room')), 'Ruang tidak masuk layar penuh.');
+  assert.equal(await host.locator(':fullscreen .video-room__brand .brand-mark').count(), 1);
   await button(host, 'Keluar layar penuh').click();
   await eventually(() => host.evaluate(() => document.fullscreenElement === null), 'Ruang masih layar penuh.');
   assert.equal(await host.locator('.video-room__tile').count(), 2);
@@ -157,6 +183,7 @@ try {
   assert.equal(new URL(meetingTab.url()).hash, new URL(host.url()).hash);
   await meetingTab.getByLabel('Nama tampilan').fill('Pengamat Sintetis');
   assert.equal(await meetingTab.locator('.app-shell').count(), 0);
+  assert.equal(await meetingTab.locator('.video-room__brand .brand-mark').count(), 1);
   await button(meetingTab, 'Bergabung').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 3, 'Peserta ketiga tidak masuk.');
   await playable(meetingTab.locator('video[data-recording-source="camera"]'));
