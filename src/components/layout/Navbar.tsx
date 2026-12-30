@@ -1,9 +1,9 @@
 import { FestivalGarland } from './FestivalFrame';
-import { BrandMark } from './BrandMark';
+import { BrandMark, BrandName } from './BrandMark';
 import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
-import { getToolFileFormat } from '../../utils/file-format';
+import { toolWordmark } from './tool-wordmark';
 import type { SeasonalTheme } from './SeasonalEffects';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -34,6 +34,7 @@ interface NavbarProps {
 
 export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
   const { language, setLanguage, t } = useLanguage();
+  const wordmark = toolWordmark(activeTool);
   const konversiClicks = useRef(0);
   const clickReset = useRef<number | undefined>(undefined);
   function handleKonversiClick() {
@@ -48,22 +49,13 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
         <button
           type="button"
           onClick={() => onSelectTool(null)}
-          aria-label={`fatihworkingtools - ${returnLabel}`}
+          aria-label={`fatih${wordmark}tools - ${returnLabel}`}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
           <span className="wordmark">
             <BrandMark theme={seasonalTheme} />
-            <span className="brand-name">
-              <strong>fatih<span>working</span>tools</strong>
-              {seasonalTheme !== 'default' && <small>{edition[seasonalTheme][language === 'id' ? 0 : 1]}</small>}
-            </span>
+            <BrandName name={wordmark} edition={seasonalTheme === 'default' ? undefined : edition[seasonalTheme][language === 'id' ? 0 : 1]} />
           </span>
-
-          {activeTool ? (
-            <span className={`format-chip format-chip-${getToolFileFormat(activeTool).color}`}>
-              {getToolFileFormat(activeTool).label}
-            </span>
-          ) : null}
         </button>
 
         {/* Right Navigation */}

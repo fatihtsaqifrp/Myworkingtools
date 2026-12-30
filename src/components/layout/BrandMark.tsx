@@ -15,3 +15,10 @@ export function BrandMark({ theme }: { theme: SeasonalTheme }) {
     </span>
   );
 }
+
+export function BrandName({ name = 'working', edition }: { name?: string; edition?: string }) {
+  return <span className="brand-name" data-wordmark={name}>
+    <strong>fatih<span>{name}</span>tools</strong>
+    {edition && <small>{edition}</small>}
+  </span>;
+}
