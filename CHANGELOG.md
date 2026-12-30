@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `1b23c44` · `v2.0.0.36` — fix(security): WTP-20 harden public request boundaries
 - 2026-12-30 · `0536a79` · `v2.0.0.34` — fix(deps): WTP-19 update build and Auto-ilogbook dependencies to resolve npm audit findings
 
 ## 2026-12-29
