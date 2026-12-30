@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateSiteBackupSnapshot } from '../src/utils/site-data-backup.ts';
+import { readSiteBackupFile, validateSiteBackupSnapshot } from '../src/utils/site-data-backup.ts';
+import { ITINERARY_STORAGE_KEY } from '../src/utils/itinerary.ts';
 
 function snapshot() {
   return {
@@ -110,4 +111,22 @@ test('backs up and validates versioned study cards', () => {
   assert.deepEqual(validateSiteBackupSnapshot(valid), valid);
   valid.data.localStorage['fwt.study-cards.v1'] = JSON.stringify([{ id: 'card-1', front: '', back: 'Jawaban' }]);
   assert.throws(() => validateSiteBackupSnapshot(valid), /Pertanyaan dan jawaban wajib diisi/);
+});
+
+test('preserves itinerary data, including trips saved before checklists and cost categories', () => {
+  const backup = snapshot();
+  const stop = { id: 's1', day: 1, start: '08:00', end: '09:00', title: 'Sarapan', place: '', cost: 12000, note: '' };
+  const legacy = { id: 't1', title: 'Contoh', date: '2026-12-10', days: 1, budget: 20000, stops: [stop] };
+  const current = { ...legacy, id: 't2', stops: [{ ...stop, category: 'food', actual: 0 }], tasks: [{ id: 'task1', title: 'Tiket', done: true }] };
+  backup.data.localStorage[ITINERARY_STORAGE_KEY] = JSON.stringify([legacy, current]);
+  assert.deepEqual(validateSiteBackupSnapshot(backup), backup);
+  backup.data.localStorage[ITINERARY_STORAGE_KEY] = JSON.stringify([{ ...current, stops: [{ ...stop, category: 'unknown' }] }]);
+  assert.throws(() => validateSiteBackupSnapshot(backup), /Itinerary Perjalanan/);
+});
+
+test('reading a backup rejects unreadable JSON with recovery instructions', async () => {
+  const file = new File(['{'], 'rusak.json', { type: 'application/json' });
+  await assert.rejects(readSiteBackupFile(file), /Pilih file JSON yang diunduh dari Backup lokal/);
+  const valid = new File([JSON.stringify(snapshot())], 'backup.json', { type: 'application/json' });
+  assert.deepEqual(await readSiteBackupFile(valid), snapshot());
 });

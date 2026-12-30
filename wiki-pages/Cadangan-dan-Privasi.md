@@ -2,10 +2,12 @@
 
 1. Pada perangkat lama, buka **Lainnya → Backup lokal** dengan browser dan profil yang biasa digunakan.
 2. Tinjau data yang dicakup, pilih **Unduh backup ke laptop**, lalu pastikan berkas JSON tersimpan. Ekspor juga dari masing-masing alat jika ada data yang tidak tercakup.
-3. Pada perangkat tujuan, cadangkan data yang sudah ada sebelum memilih **Pulihkan dari file**.
+3. Pada perangkat tujuan, cadangkan data yang sudah ada sebelum memilih **Pulihkan dari file**. Baca nama file dan ringkasan data di pratinjau, lalu pilih **Pulihkan sekarang** atau **Batal**.
 4. Periksa hasilnya di tiap alat. Simpan berkas cadangan lama sampai jumlah dan isi catatan sesuai.
 
 > Salinan otomatis dalam browser masih bergantung pada perangkat tersebut. Simpan salinan terpisah sebelum menghapus data situs, mengganti profil, atau memasang ulang browser.
+
+Cadangan baru menyertakan Itinerary Perjalanan. Jika file lama dibuat sebelum fitur ini tersedia, rencana perjalanan yang sudah ada pada profil tujuan tetap dipertahankan.
 
 ## Saat memakai layanan daring
 

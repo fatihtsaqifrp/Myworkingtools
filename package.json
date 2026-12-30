@@ -18,6 +18,7 @@
     "test:ocr": "node --test tests/ocr-function.test.mjs",
     "test:games": "node --experimental-strip-types --test tests/mini-games.test.mjs",
     "test:site-backup": "node --experimental-strip-types --test tests/site-data-backup.test.mjs",
+    "test:site-backup:browser": "node tests/site-backup-smoke.mjs",
     "test:smart-mailing": "node --test tests/smart-mailing.test.mjs",
     "test:smart-mailing:browser": "node tests/smart-mailing-smoke.mjs"
   },

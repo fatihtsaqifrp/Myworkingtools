@@ -16,6 +16,7 @@ import { validateTemplateLibrary } from './document-templates.mjs';
 import { validateInvoiceDraft } from './invoice.mjs';
 import { validateMenstrualDailyLogs } from './menstrual-daily.mjs';
 import { validateStudyCards } from './study-cards.mjs';
+import { ITINERARY_STORAGE_KEY, validateItineraryTrips } from './itinerary.ts';
 import { MAILING_KEY, migrateMailingState } from './smart-mailing/storage.ts';
 import { exportAssets, importAssets, validateExportedAssets, type ExportedAsset } from './smart-mailing/asset-transfer.ts';
 
@@ -43,6 +44,7 @@ const STORAGE_KEYS = [
   'fwt.invoice.v1',
   'fwt.invoice-sequence.v1',
   'fwt.study-cards.v1',
+  ITINERARY_STORAGE_KEY,
   MAILING_KEY,
 ] as const;
 const STRING_STORAGE_KEYS = new Set([
@@ -168,6 +170,7 @@ export function validateSiteBackupSnapshot(value: unknown): SiteBackupSnapshot {
     if (key === 'fwt.invoice.v1' && !validateInvoiceDraft(parsed)) throw new Error(`Nilai ${key} dalam backup tidak valid.`);
     if (key === 'fwt.menstrual-daily.v1') validateMenstrualDailyLogs(parsed);
     if (key === 'fwt.study-cards.v1') validateStudyCards(parsed);
+    if (key === ITINERARY_STORAGE_KEY && !validateItineraryTrips(parsed)) throw new Error('Data Itinerary Perjalanan dalam backup tidak valid.');
     if (key === 'fwt.invoice-sequence.v1') { const counter = parsed as { version?: unknown; year?: unknown; sequence?: unknown } | null; if (!counter || counter.version !== 1 || !Number.isInteger(counter.year) || !Number.isInteger(counter.sequence) || Number(counter.sequence) < 0) throw new Error(`Nilai ${key} dalam backup tidak valid.`); }
   }
   if (data.finance !== null && data.finance !== undefined) {
@@ -251,10 +254,13 @@ export async function applySiteBackupSnapshot(value: unknown) {
   }
 }
 
-export async function importSiteBackupFile(file: File) {
+export async function readSiteBackupFile(file: File): Promise<SiteBackupSnapshot> {
   if (file.size > MAX_BACKUP_BYTES) throw new Error('File backup melebihi batas 100 MB.');
-  const snapshot = validateSiteBackupSnapshot(JSON.parse(await file.text()) as unknown);
-  await applySiteBackupSnapshot(snapshot);
+  const text = await file.text();
+  let value: unknown;
+  try { value = JSON.parse(text) as unknown; }
+  catch { throw new Error('File backup tidak dapat dibaca. Pilih file JSON yang diunduh dari Backup lokal.'); }
+  return validateSiteBackupSnapshot(value);
 }
 
 export async function exportSiteBackupFile() {

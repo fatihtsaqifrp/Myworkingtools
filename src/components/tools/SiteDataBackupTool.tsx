@@ -1,7 +1,10 @@
 import { recoveryPoints, recoveryFile, recoveryWarning, type RecoveryPoint } from '../../utils/recovery';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, HardDrive, LoaderCircle, ShieldCheck, Upload } from 'lucide-react';
-import { exportSiteBackupFile, importSiteBackupFile } from '../../utils/site-data-backup';
+import { applySiteBackupSnapshot, exportSiteBackupFile, readSiteBackupFile, type SiteBackupSnapshot } from '../../utils/site-data-backup';
+import { ITINERARY_STORAGE_KEY } from '../../utils/itinerary';
+import { QUICK_NOTES_KEY } from '../../utils/quick-notes.mjs';
+import { MAILING_KEY } from '../../utils/smart-mailing/storage';
 
 function saveBackupFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -15,6 +18,7 @@ function saveBackupFile(blob: Blob, name: string) {
 export function SiteDataBackupTool() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; message: string } | null>(null);
+  const [pending, setPending] = useState<{ name: string; snapshot: SiteBackupSnapshot } | null>(null);
 
   const [points, setPoints] = useState<RecoveryPoint[]>([]);
   const [persistent, setPersistent] = useState(false);
@@ -41,13 +45,26 @@ export function SiteDataBackupTool() {
     }
   };
 
-  const importLocal = async (file?: File) => {
+  const previewLocal = async (file?: File, name = file?.name) => {
     if (!file) return;
-    if (!window.confirm('Pemulihan akan mengganti data aplikasi yang cocok di browser ini. Lanjutkan?')) return;
+    setBusy(true);
+    setStatus(null);
+    setPending(null);
+    try {
+      setPending({ name: name ?? file.name, snapshot: await readSiteBackupFile(file) });
+    } catch (error) {
+      setStatus({ error: true, message: error instanceof Error ? error.message : 'File backup tidak dapat dibaca.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    if (!pending || busy) return;
     setBusy(true);
     setStatus(null);
     try {
-      await importSiteBackupFile(file);
+      await applySiteBackupSnapshot(pending.snapshot);
       window.location.reload();
     } catch (error) {
       setStatus({ error: true, message: error instanceof Error ? error.message : 'File backup tidak dapat dipulihkan.' });
@@ -55,13 +72,32 @@ export function SiteDataBackupTool() {
     }
   };
 
-  const usePoint = async (point:RecoveryPoint, restore:boolean) => {
+  const usePoint = async (point:RecoveryPoint, shouldRestore:boolean) => {
+    setBusy(true);
+    setStatus(null);
     try {
       const file = await recoveryFile(point.id);
-      if (restore) await importLocal(file);
-      else saveBackupFile(file, 'fatihworkingtools-site-backup-'+point.createdAt.replace(/[:.]/g,'-')+'.json');
+      const name = 'fatihworkingtools-site-backup-' + point.createdAt.replace(/[:.]/g, '-') + '.json';
+      if (shouldRestore) await previewLocal(file, name);
+      else saveBackupFile(file, name);
     } catch { setStatus({error:true,message:'Salinan tidak dapat dibuka. Coba salinan lain.'}); }
+    finally { setBusy(false); }
   };
+
+  const previewData = pending?.snapshot.data;
+  const browserKeys = Object.keys(previewData?.localStorage ?? {});
+  const namedKeys = [
+    [QUICK_NOTES_KEY, 'Catatan Cepat'],
+    [ITINERARY_STORAGE_KEY, 'Itinerary Perjalanan'],
+    [MAILING_KEY, 'Smart Mailing'],
+    ['fwt.todo-habits.v1', 'To-do & Habit Tracker'],
+    ['fwt.study-cards.v1', 'Kartu Belajar'],
+  ];
+  const modules = namedKeys.filter(([key]) => browserKeys.includes(key)).map(([, label]) => label);
+  const otherKeys = browserKeys.length - modules.length;
+  if (otherKeys) modules.push(`${otherKeys} entri data dan pengaturan browser lainnya`);
+  if (previewData?.finance) modules.push('Buku keuangan');
+  if (previewData?.research) modules.push('Notebook riset');
 
   return <section className="mx-auto max-w-4xl space-y-5">
     <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-lg sm:p-7">
@@ -78,7 +114,7 @@ export function SiteDataBackupTool() {
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
         <AlertTriangle size={18} className="mt-0.5 shrink-0"/>
-        <p>File mencakup catatan keuangan dan bon, dokumen Office, notebook riset (teks hasil ekstraksi), data pelacak siklus dan hubungan, buku alamat dan aset Smart Mailing, serta hasil dan pengaturan pemeriksa kemiripan. File asli PDF yang tidak disimpan aplikasi, cache, API key, dan link pendek sementara yang hanya tersimpan di server tidak disertakan. Batas ukuran file backup 100 MB.</p>
+        <p>File mencakup catatan keuangan dan bon, Catatan Cepat, Itinerary Perjalanan, dokumen Office, notebook riset (teks hasil ekstraksi), data pelacak siklus dan hubungan, buku alamat dan aset Smart Mailing, serta hasil dan pengaturan pemeriksa kemiripan. File asli PDF yang tidak disimpan aplikasi, cache, API key, dan link pendek sementara yang hanya tersimpan di server tidak disertakan. Batas ukuran file backup 100 MB.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -87,7 +123,7 @@ export function SiteDataBackupTool() {
           {busy ? 'Memproses…' : 'Unduh backup ke laptop'}
         </button>
         <label className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-          <Upload size={16}/>Pulihkan dari file<input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(event) => { void importLocal(event.target.files?.[0]); event.currentTarget.value = ''; }}/>
+          <Upload size={16}/>Pulihkan dari file<input type="file" accept=".json,application/json" className="sr-only" disabled={busy} onChange={(event) => { void previewLocal(event.target.files?.[0]); event.currentTarget.value = ''; }}/>
         </label>
       </div>
 
@@ -95,6 +131,19 @@ export function SiteDataBackupTool() {
         {status.error ? <AlertTriangle size={17} className="mt-0.5 shrink-0"/> : <CheckCircle2 size={17} className="mt-0.5 shrink-0"/>}
         <span>{status.message}</span>
       </div>}
+
+      {pending && <section aria-labelledby="backup-preview" className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-800">
+        <h2 id="backup-preview" className="font-semibold">Pratinjau pemulihan</h2>
+        <p className="break-all">{pending.name}</p>
+        {modules.length > 0
+          ? <ul aria-label="Data dalam cadangan" className="list-disc space-y-1 pl-5">{modules.map((module) => <li key={module}>{module}</li>)}</ul>
+          : <p>Cadangan ini tidak berisi data untuk dipulihkan.</p>}
+        <p>Jika dilanjutkan, data yang tercantum dapat mengganti data pada profil browser ini.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy || !modules.length} onClick={() => void restore()} className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50">Pulihkan sekarang</button>
+          <button type="button" disabled={busy} onClick={() => setPending(null)} className="rounded-lg border border-slate-300 px-3 py-2">Batal</button>
+        </div>
+      </section>}
 
       <p className="flex items-start gap-2 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500"><ShieldCheck size={16} className="mt-0.5 shrink-0"/>File JSON berisi data pribadi tanpa enkripsi. Simpan di media terenkripsi, lepas setelah menyalin, dan uji pemulihan di profil browser terpisah. Gunakan hanya file tepercaya.</p>
     </section>
