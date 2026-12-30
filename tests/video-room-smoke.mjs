@@ -91,6 +91,17 @@ async function eventually(check, message, timeout = 15_000, interval = 100) {
 const playable = (locator) => eventually(async () => await locator.count() &&
   await locator.first().evaluate((video) => video.videoWidth > 0), 'Video tidak memuat frame.');
 
+function checkGallery(page, count) {
+  return page.locator('.video-room__stage').evaluate((stage, expectedCount) => {
+    const bounds = stage.getBoundingClientRect();
+    const tiles = [...stage.querySelectorAll('.video-room__tile')].map((tile) => tile.getBoundingClientRect());
+    return tiles.length === expectedCount && tiles.every((tile) =>
+      tile.width > 0 && Math.abs(tile.width / tile.height - 16 / 9) < .02 &&
+      tile.left >= bounds.left - 1 && tile.right <= bounds.right + 1 &&
+      tile.top >= bounds.top - 1 && tile.bottom <= bounds.bottom + 1);
+  }, count);
+}
+
 try {
   const host = await newParticipant({ width: 1440, height: 900 });
   const guest = await newParticipant({ width: 390, height: 844 }, turnMode);
@@ -126,6 +137,21 @@ try {
   await button(host, 'Buat ruang').click();
   await button(host, 'Salin undangan').waitFor();
   assert.match(new URL(host.url()).hash, /^#room=[A-Za-z0-9_-]{32}$/);
+  await playable(host.locator('video[data-recording-source="camera"]'));
+  await host.setViewportSize({ width: 1920, height: 900 });
+  await button(host, 'Layar penuh').click();
+  await eventually(() => host.evaluate(() => Boolean(document.fullscreenElement)), 'Ruang tunggal belum fullscreen.');
+  assert.ok(await checkGallery(host, 1));
+  const solo = await host.locator('.video-room__tile').boundingBox();
+  assert.ok(solo && solo.width <= 960.5 && Math.abs(solo.x + solo.width / 2 - 960) < 1);
+  const soloVideo = host.locator('video[data-recording-source="camera"]');
+  assert.equal(await soloVideo.evaluate((video) => getComputedStyle(video).objectFit), 'contain');
+  assert.equal(await soloVideo.evaluate((video) => getComputedStyle(video).transform), 'none');
+  if (process.env.SMOKE_SCREENSHOT_DIR) {
+    await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/meeting-solo-wide.png' });
+  }
+  await button(host, 'Keluar layar penuh').click();
+  await host.setViewportSize({ width: 1440, height: 900 });
 
   await guest.goto(host.url());
   await guest.getByLabel('Nama tampilan').fill('Tamu Sintetis');
@@ -137,6 +163,8 @@ try {
   await eventually(async () => await guest.locator('.video-room__tile').count() === 2, 'Tamu tidak melihat dua peserta.');
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Presenter tidak melihat dua peserta.');
   await playable(guest.locator('video[data-recording-source="camera"]'));
+  assert.ok(await checkGallery(guest, 2));
+  assert.ok(await checkGallery(host, 2));
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await button(guest, 'Aktifkan mode gelap').click();
   assert.equal(await guest.locator('.app-shell.theme-dark').count(), 1);
@@ -191,6 +219,7 @@ try {
   await button(meetingTab, 'Bergabung').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 3, 'Peserta ketiga tidak masuk.');
   await playable(meetingTab.locator('video[data-recording-source="camera"]'));
+  assert.ok(await checkGallery(meetingTab, 3));
   assert.equal(new URL(meetingTab.url()).searchParams.get('view'), 'meeting');
   await button(meetingTab, 'Keluar').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Peserta ketiga belum keluar.');
