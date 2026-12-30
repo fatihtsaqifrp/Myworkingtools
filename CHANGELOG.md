@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `a752002` · `v2.0.3.2` — fix(branding): WTP-29 give each tool a playful wordmark
 - 2026-12-30 · `5c5a028` · `v2.0.3.0` — feat(branding): WTP-29 use tool-specific wordmarks
 - 2026-12-30 · `cfc7a85` · `v2.0.2.0` — feat(video): WTP-27 restore site branding and add lobby device controls
 - 2026-12-30 · `043b4dd` · `v2.0.1.0` — feat(video): WTP-27 add themed meeting interface and live chat
