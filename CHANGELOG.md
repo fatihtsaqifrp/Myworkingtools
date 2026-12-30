@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `98160e1` · `v2.0.4.0` — feat(video): WTP-30 keep meetings open and add games and camera flip
 - 2026-12-30 · `f8f7bb5` · `v2.0.3.10` — fix(video): WTP-27 fit meeting tiles and preserve camera orientation
 - 2026-12-30 · `4047fb9` · `v2.0.3.8` — fix(branding): WTP-29 use one-word English tool names
 - 2026-12-30 · `2090cde` · `v2.0.3.6` — fix(branding): WTP-29 animate wordmark changes
