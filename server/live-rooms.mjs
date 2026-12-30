@@ -119,7 +119,7 @@ async function readBody(req, limit) {
   }
 }
 
-function clientIp(req) {
+export function getClientIp(req) {
   // Render's public edge overwrites this header. Direct deployments use the socket.
   const forwarded = process.env.RENDER === 'true' && req.headers['cf-connecting-ip'];
   return typeof forwarded === 'string' && isIP(forwarded) ? forwarded : req.socket.remoteAddress ?? 'unknown';
@@ -141,7 +141,7 @@ export async function handleLiveRooms(req, res, pathname, { json, isSameOrigin }
   }
   try {
     if (admission) {
-      const ip = clientIp(req);
+      const ip = getClientIp(req);
       let limit = attempts.get(ip);
       if (!limit || limit.until <= Date.now()) {
         if (!limit && attempts.size >= 4096) return fail(429, 'rate');

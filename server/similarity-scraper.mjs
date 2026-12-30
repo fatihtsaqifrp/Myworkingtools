@@ -1,5 +1,6 @@
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { lookup } from 'node:dns';
+import { BlockList, isIP } from 'node:net';
+import { Agent } from 'undici';
 import { getGeminiModel } from './gemini-keys.mjs';
 
 const MAX_TEXT = 18_000;
@@ -25,32 +26,50 @@ function jaccard(left, right) {
   return overlap / (left.size + right.size - overlap);
 }
 
-function publicIp(address) {
-  if (isIP(address) === 4) {
-    const [a, b] = address.split('.').map(Number);
-    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127));
-  }
-  if (isIP(address) === 6) return false;
-  return false;
+const blockedAddresses = new BlockList();
+for (const subnet of [
+  '0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16',
+  '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24', '192.88.99.0/24', '192.168.0.0/16',
+  '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/3',
+]) {
+  const [network, prefix] = subnet.split('/');
+  blockedAddresses.addSubnet(network, Number(prefix));
 }
 
-async function safeUrl(raw) {
+export function isPublicSourceAddress(address) {
+  return isIP(address) === 4 && !blockedAddresses.check(address);
+}
+
+export function lookupPublicSource(hostname, options, callback) {
+  lookup(hostname, { all: true }, (error, addresses) => {
+    if (error) return callback(error);
+    if (!addresses.length || addresses.some(({ address }) => !isPublicSourceAddress(address))) {
+      return callback(new Error('Source must resolve to public IPv4 addresses.'));
+    }
+    if (options.all) return callback(null, addresses);
+    return callback(null, addresses[0].address, addresses[0].family);
+  });
+}
+
+// The socket uses the result of this lookup directly, while HTTPS verifies the original hostname.
+const sourceDispatcher = new Agent({ connect: { lookup: lookupPublicSource } });
+
+function safeUrl(raw) {
   let url;
   try { url = new URL(raw); } catch { return null; }
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port && !['80', '443'].includes(url.port)) return null;
   const host = url.hostname.toLowerCase();
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return null;
-  if (isIP(host)) return publicIp(host) ? url : null;
-  try {
-    const addresses = await lookup(host, { all: true, verbatim: true });
-    if (!addresses.length || addresses.some(({ address }) => !publicIp(address))) return null;
-  } catch { return null; }
+  if (host.startsWith('[') || (isIP(host) && !isPublicSourceAddress(host))) return null;
   return url;
 }
 
 async function readBounded(response) {
   const declared = Number(response.headers.get('content-length'));
-  if (declared > MAX_PAGE_BYTES) return '';
+  if (declared > MAX_PAGE_BYTES) {
+    await response.body?.cancel().catch(() => {});
+    return '';
+  }
   if (!response.body) return '';
   const reader = response.body.getReader();
   const chunks = [];
@@ -108,20 +127,23 @@ async function searchGrounded(text, apiKey, signal, model) {
 }
 
 async function scrapeSource(source, signal) {
-  const url = await safeUrl(source.url);
+  const url = safeUrl(source.url);
   if (!url) return null;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), 3_000);
-  const abort = () => controller.abort(signal.reason);
-  signal.addEventListener('abort', abort, { once: true });
   try {
-    const response = await fetch(url, { redirect: 'error', signal: controller.signal, headers: { 'user-agent': 'FatihWorkingToolsSimilarity/1.0 (+https://tools.luminaspace.id)', accept: 'text/html,application/xhtml+xml' } });
-    if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get('content-type') ?? '')) return null;
+    const response = await fetch(url, {
+      dispatcher: sourceDispatcher,
+      redirect: 'error',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(3_000)]),
+      headers: { 'user-agent': 'FatihWorkingToolsSimilarity/1.0 (+https://tools.luminaspace.id)', accept: 'text/html,application/xhtml+xml' },
+    });
+    if (!response.ok || !/text\/html|application\/xhtml\+xml/i.test(response.headers.get('content-type') ?? '')) {
+      await response.body?.cancel().catch(() => {});
+      return null;
+    }
     const page = htmlText(await readBounded(response));
     if (page.text.length < 40) return null;
     return { ...source, title: page.title || source.title, text: page.text };
   } catch { return null; }
-  finally { clearTimeout(timeout); signal.removeEventListener('abort', abort); }
 }
 
 export async function analyzeWebSimilarity(input, apiKey, signal, model = getGeminiModel('similarity')) {

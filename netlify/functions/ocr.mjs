@@ -1,8 +1,9 @@
+import { createRateLimiter } from '../../server/rate-limit.mjs';
+
 const OCR_SPACE_URL = 'https://api.ocr.space/parse/image';
 const MAX_FILE_SIZE = 1024 * 1024;
-const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 10;
-const requestsByIp = new Map();
+const isRateLimited = createRateLimiter();
 const allowedFileName = /\.(pdf|png|jpe?g|gif|tif|tiff|bmp)$/i;
 
 function jsonResponse(body, status = 200) {
@@ -18,19 +19,6 @@ function jsonResponse(body, status = 200) {
 function getErrorMessage(value) {
   if (Array.isArray(value)) return value.filter((item) => typeof item === 'string').join(' ');
   return typeof value === 'string' ? value : '';
-}
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const recentRequests = (requestsByIp.get(ip) ?? [])
-    .filter((timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS);
-  if (recentRequests.length >= RATE_LIMIT_MAX_REQUESTS) {
-    requestsByIp.set(ip, recentRequests);
-    return true;
-  }
-  recentRequests.push(now);
-  requestsByIp.set(ip, recentRequests);
-  return false;
 }
 
 function hasSameOrigin(request) {
@@ -61,7 +49,7 @@ export default async (request, context) => {
   }
 
   const ip = context?.ip ?? 'unknown';
-  if (isRateLimited(ip)) {
+  if (isRateLimited(ip, RATE_LIMIT_MAX_REQUESTS)) {
     return jsonResponse({ error: 'Terlalu banyak permintaan. Coba lagi satu menit lagi.' }, 429);
   }
 

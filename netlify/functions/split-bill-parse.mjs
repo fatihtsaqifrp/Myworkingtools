@@ -1,7 +1,8 @@
 import { parseReceiptTextWithGemini, parseReceiptWithGemini } from '../../server/gemini-receipt.mjs';
+import { createRateLimiter } from '../../server/rate-limit.mjs';
 
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024 + 128 * 1024;
-const requestsByIp = new Map();
+const rateLimited = createRateLimiter();
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -17,19 +18,10 @@ function sameOrigin(request) {
   catch { return false; }
 }
 
-function rateLimited(ip) {
-  const now = Date.now();
-  const recent = (requestsByIp.get(ip) ?? []).filter((time) => now - time < 60_000);
-  if (recent.length >= 5) { requestsByIp.set(ip, recent); return true; }
-  recent.push(now);
-  requestsByIp.set(ip, recent);
-  return false;
-}
-
 export default async (request, context) => {
   if (request.method !== 'POST') return jsonResponse({ error: 'Metode request tidak didukung.' }, 405);
   if (!sameOrigin(request)) return jsonResponse({ error: 'Request harus berasal dari aplikasi ini.' }, 403);
-  if (rateLimited(context?.ip ?? 'unknown')) return jsonResponse({ error: 'Batas pemindaian tercapai. Coba lagi satu menit lagi.' }, 429);
+  if (rateLimited(context?.ip ?? 'unknown', 5)) return jsonResponse({ error: 'Batas pemindaian tercapai. Coba lagi satu menit lagi.' }, 429);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return jsonResponse({ error: 'Gemini belum dikonfigurasi. Admin perlu mengatur GEMINI_API_KEY di Netlify.' }, 503);
   const contentLength = Number(request.headers.get('content-length'));

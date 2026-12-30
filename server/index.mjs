@@ -1,5 +1,6 @@
 import { searchPublicAddresses, validatePublicAddressQuery } from './address-search.mjs';
-import { handleLiveRooms } from './live-rooms.mjs';
+import { getClientIp, handleLiveRooms } from './live-rooms.mjs';
+import { createRateLimiter } from './rate-limit.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +34,8 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json',
   '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
-const recentRequests = new Map();
+const limitRequests = createRateLimiter();
+const isRateLimited = (ip, max = 10) => limitRequests(ip, max);
 const aiJobs = new Map();
 const shortLinks = new Map();
 const MAX_SHORT_LINKS = 10000;
@@ -123,24 +125,6 @@ function isSameOrigin(request) {
   } catch {
     return false;
   }
-}
-
-function isRateLimited(ip, max = 10) {
-  const now = Date.now();
-  const requests = (recentRequests.get(ip) ?? []).filter((time) => now - time < 60_000);
-  if (requests.length >= max) {
-    recentRequests.set(ip, requests);
-    return true;
-  }
-  requests.push(now);
-  recentRequests.set(ip, requests);
-  return false;
-}
-
-function getClientIp(request) {
-  const forwardedFor = request.headers['x-forwarded-for'];
-  if (typeof forwardedFor === 'string' && forwardedFor.length) return forwardedFor.split(',')[0].trim();
-  return request.socket.remoteAddress ?? 'unknown';
 }
 
 async function parseForm(request, response, maxBytes) {
@@ -721,13 +705,16 @@ const server = createServer(async (request, response) => {
 const photoboxWss = new WebSocketServer({ noServer: true, maxPayload: 5 * 1024 * 1024 });
 const themeWss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 server.on('upgrade', (request, socket, head) => {
-  const url = new URL(request.url, 'http://localhost');
-  if (request.headers.origin && new URL(request.headers.origin).host !== request.headers.host) {
-    socket.destroy(); return;
-  }
-  const wss = url.pathname === '/ws/photobox' ? photoboxWss : url.pathname === '/ws/theme' ? themeWss : null;
-  if (!wss) { socket.destroy(); return; }
-  wss.handleUpgrade(request, socket, head, (client) => wss.emit('connection', client, request));
+  if (!isSameOrigin(request)) return socket.destroy();
+  let pathname;
+  try { pathname = new URL(request.url, 'http://localhost').pathname; }
+  catch { return socket.destroy(); }
+  const wss = pathname === '/ws/photobox' ? photoboxWss : pathname === '/ws/theme' ? themeWss : null;
+  if (!wss) return socket.destroy();
+  wss.handleUpgrade(request, socket, head, (client) => {
+    client.on('error', () => client.terminate());
+    wss.emit('connection', client, request);
+  });
 });
 themeWss.on('connection', (client) => client.send(JSON.stringify({ theme: getActiveTheme() })));
 function roomSend(room, sender, payload) {
@@ -737,6 +724,7 @@ photoboxWss.on('connection', (client) => {
   client.roomCode = null;
   client.on('message', (raw) => {
     let message; try { message = JSON.parse(raw.toString()); } catch { return; }
+    if (!message || typeof message !== 'object' || Array.isArray(message) || typeof message.type !== 'string') return;
     if (message.type === 'create') {
       if (client.roomCode) return;
       let code; do { code = `XMAS-${String(Math.floor(Math.random() * 1000000)).padStart(6, '0')}`; } while (photoboxRooms.has(code));
@@ -744,7 +732,8 @@ photoboxWss.on('connection', (client) => {
       photoboxRooms.set(code, room); client.roomCode = code; client.send(JSON.stringify({ type: 'created', code })); return;
     }
     if (message.type === 'join') {
-      const code = String(message.code || '').toUpperCase(); const room = photoboxRooms.get(code);
+      const code = typeof message.code === 'string' ? message.code.toUpperCase() : '';
+      const room = photoboxRooms.get(code);
       if (!room) { client.send(JSON.stringify({ type: 'error', code: 'ROOM_UNAVAILABLE', message: 'Room belum ditemukan. Periksa kode atau coba lagi sebentar.' })); return; }
       if (room.peers.size >= 2) { client.send(JSON.stringify({ type: 'error', code: 'ROOM_FULL', message: 'Room ini sudah penuh.' })); return; }
       if (client.roomCode) { client.send(JSON.stringify({ type: 'error', code: 'CLIENT_ALREADY_IN_ROOM', message: 'Perangkat ini sudah terhubung ke room lain.' })); return; }
