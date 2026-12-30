@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-31
 
+- 2026-12-31 · `c48c6bf` · `v2.0.6.0` — feat(ux): WTP-35 streamline finance, research and repeated tool actions
 - 2026-12-31 · `42b46f3` · `v2.0.5.0` — feat(ux): pass local PDF and OCR results between tools
 
 ## 2026-12-30
