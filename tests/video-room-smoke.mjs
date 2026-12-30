@@ -4,19 +4,31 @@ import { chromium } from 'playwright';
 
 const base = process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/';
 const url = new URL('/?videoRoom', base).href;
+const forceTurn = process.env.SMOKE_FORCE_TURN === '1';
 const browser = await chromium.launch({
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader'],
 });
 const errors = [];
 
-async function newParticipant(viewport) {
+async function newParticipant(viewport, relayOnly = false) {
   const context = await browser.newContext({ viewport, acceptDownloads: true, permissions: ['camera', 'microphone'] });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
+  await context.addInitScript((forceRelay) => {
+    if (forceRelay) {
+      const BrowserPeerConnection = window.RTCPeerConnection;
+      window.RTCPeerConnection = class extends BrowserPeerConnection {
+        constructor(configuration) {
+          super({ ...configuration, iceTransportPolicy: 'relay' });
+        }
+        setConfiguration(configuration) {
+          super.setConfiguration({ ...configuration, iceTransportPolicy: 'relay' });
+        }
+      };
+    }
     Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', {
-      value: async () => {
+      value: async (options) => {
         const canvas = document.createElement('canvas');
         canvas.width = 640;
         canvas.height = 360;
@@ -30,14 +42,27 @@ async function newParticipant(viewport) {
         };
         draw();
         const stream = canvas.captureStream(15);
+        const audio = options?.audio ? new AudioContext() : null;
+        if (audio) {
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          const destination = audio.createMediaStreamDestination();
+          gain.gain.value = 0.03;
+          oscillator.connect(gain).connect(destination);
+          oscillator.start();
+          await audio.resume();
+          for (const track of destination.stream.getAudioTracks()) stream.addTrack(track);
+        }
         const interval = setInterval(() => {
-          if (stream.getVideoTracks()[0].readyState === 'ended') clearInterval(interval);
-          else draw();
+          if (stream.getVideoTracks()[0].readyState === 'ended') {
+            clearInterval(interval);
+            void audio?.close().catch(() => {});
+          } else draw();
         }, 65);
         return stream;
       },
     });
-  });
+  }, relayOnly);
   return page;
 }
 
@@ -56,7 +81,7 @@ const playable = (locator) => eventually(async () => await locator.count() &&
 
 try {
   const host = await newParticipant({ width: 1440, height: 900 });
-  const guest = await newParticipant({ width: 390, height: 844 });
+  const guest = await newParticipant({ width: 390, height: 844 }, forceTurn);
   const observer = await newParticipant({ width: 1024, height: 768 });
   await host.goto(url);
   await host.getByLabel('Nama tampilan').fill('Presenter Sintetis');
@@ -74,15 +99,31 @@ try {
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Presenter tidak melihat dua peserta.');
   await playable(guest.locator('video[data-recording-source="camera"]'));
   assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const guestQuality = guest.locator('[aria-label="Kualitas koneksi"]');
+  if (forceTurn) {
+    await eventually(async () => (await guestQuality.innerText()).includes('TURN'), 'Tamu tidak memakai jalur TURN.');
+  }
   await button(guest, 'Mikrofon').click();
   await eventually(() => host.locator('audio').count(), 'Audio tamu tidak diterima.');
 
+  await button(host, 'Layar penuh').click();
+  await eventually(() => host.evaluate(() => document.fullscreenElement?.classList.contains('video-room')), 'Ruang tidak masuk layar penuh.');
+  await button(host, 'Keluar layar penuh').click();
+  await eventually(() => host.evaluate(() => document.fullscreenElement === null), 'Ruang masih layar penuh.');
+  assert.equal(await host.locator('.video-room__tile').count(), 2);
+
   await observer.goto(host.url());
-  await observer.getByLabel('Nama tampilan').fill('Pengamat Sintetis');
-  await button(observer, 'Bergabung').click();
+  const [meetingTab] = await Promise.all([observer.waitForEvent('popup'), observer.getByRole('link', { name: 'Buka tab rapat' }).click()]);
+  await meetingTab.waitForLoadState('domcontentloaded');
+  assert.equal(new URL(meetingTab.url()).searchParams.get('view'), 'meeting');
+  assert.equal(new URL(meetingTab.url()).hash, new URL(host.url()).hash);
+  await meetingTab.getByLabel('Nama tampilan').fill('Pengamat Sintetis');
+  assert.equal(await meetingTab.locator('.app-shell').count(), 0);
+  await button(meetingTab, 'Bergabung').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 3, 'Peserta ketiga tidak masuk.');
-  await playable(observer.locator('video[data-recording-source="camera"]'));
-  await button(observer, 'Keluar').click();
+  await playable(meetingTab.locator('video[data-recording-source="camera"]'));
+  assert.equal(new URL(meetingTab.url()).searchParams.get('view'), 'meeting');
+  await button(meetingTab, 'Keluar').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 2, 'Peserta ketiga belum keluar.');
 
   await button(host, 'Blur latar').click();
@@ -91,6 +132,8 @@ try {
 
   await button(host, 'Bagikan layar').click();
   await playable(screen(guest));
+  await eventually(async () => (await guest.getByText('Audio layar dibagikan', { exact: true }).isVisible()) &&
+    await guest.locator('audio').count() === 2, 'Trek audio layar tidak diterima bersama mikrofon.');
   await button(host, 'Pointer').click();
   const box = await screen(host).boundingBox();
   assert.ok(box);
@@ -132,6 +175,7 @@ try {
   await button(host, 'Stop berbagi').click();
   await eventually(async () => !await screen(guest).count(), 'Layar bersama masih ditampilkan.');
   const rtt = await host.locator('[aria-label="Kualitas koneksi"]').innerText();
+  const guestRtt = await guestQuality.innerText();
   if (process.env.SMOKE_SCREENSHOT_DIR) {
     await host.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/video-room-desktop.png' });
     await guest.screenshot({ path: process.env.SMOKE_SCREENSHOT_DIR + '/video-room-mobile.png' });
@@ -140,7 +184,7 @@ try {
   await eventually(async () => await host.locator('.video-room__tile').count() === 1, 'Tamu masih tampil setelah keluar.');
   await button(host, 'Keluar').click();
   assert.deepEqual(errors, []);
-  console.log(`Video room smoke passed. ${rtt}. Pointer observation including browser automation: ${pointerLatency} ms.`);
+  console.log(`Video room smoke passed. Host: ${rtt}. Guest: ${guestRtt}. Pointer observation including browser automation: ${pointerLatency} ms.`);
 } catch (error) {
   for (const context of browser.contexts()) {
     for (const page of context.pages()) {

@@ -2,7 +2,11 @@
 
 Buka **Lainnya → Ruang Video**. Isi nama, pilih apakah kamera dan mikrofon ingin diaktifkan, lalu pilih **Buat ruang**. Salin undangan untuk peserta lain. Setiap ruang menampung hingga delapan peserta. Tautan memberi akses masuk, jadi bagikan hanya kepada peserta yang diundang.
 
+Pilih **Layar penuh** untuk memperbesar tampilan rapat dan tetap melihat kontrolnya. Tekan **Esc** untuk kembali. **Buka tab rapat** membuka tampilan tanpa navigasi Working Tools. Bila Anda sudah di ruang, tab baru membuka lobi untuk ruang yang sama dan dapat bergabung setelah Anda memilih **Bergabung**.
+
 Saat berbagi layar, pilih **Pointer** lalu gerakkan penunjuk di atas pratinjau layar bersama di Ruang Video. Peserta yang membuka layar tersebut akan melihat titik merah. Pointer menunjuk konten di rapat. Untuk kembali ke pekerjaan lain, ganti tab atau jendela yang dibagikan melalui dialog browser.
+
+Aktifkan **Sertakan audio layar** sebelum memilih **Bagikan layar**. Di pemilih browser, pilih tab atau layar yang mendukung audio dan centang opsi berbagi audio. Status **Audio layar dibagikan** muncul ketika trek tersedia bagi peserta. Pada browser yang hanya memberikan video, panggilan tetap menampilkan layar dengan status tanpa audio. Berbagi audio layar terpisah dari tombol mikrofon.
 
 **Blur latar** memproses kamera di perangkat saat diaktifkan. Matikan bila perangkat terasa lambat. Ketersediaan blur, berbagi layar, dan audio tab bergantung pada browser serta OS. Gunakan Chromium desktop untuk alur lengkap.
 
@@ -17,7 +21,7 @@ Server Node menerbitkan token singkat untuk satu ruang. Audio, video, dan pointe
 - [Deploy LiveKit](https://docs.livekit.io/transport/self-hosting/deployment/)
 - [Ports dan firewall LiveKit](https://docs.livekit.io/transport/self-hosting/ports-firewall/)
 
-RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Ukur juga keterlambatan media dari perangkat berbeda pada jaringan produksi. Angka RTT lokal tidak mewakili latensi antarpeserta di internet.
+RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Label **TURN** terlihat ketika pasangan koneksi terpilih menggunakan relay. Ukur keterlambatan media dan RTT dari perangkat berbeda pada jaringan produksi.
 
 ## Uji lokal
 
@@ -26,5 +30,7 @@ RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika 
 3. Jalankan `npm run test:video-room:browser` dengan Chromium Playwright terpasang. Gunakan `SMOKE_URL` bila alamat aplikasi berbeda dari `http://127.0.0.1:10000/`.
 
 Tes browser memakai tiga profil terpisah, kamera/mikrofon sintetis, dan layar sintetis untuk memeriksa jalur media lewat SFU lokal. Pemilihan layar asli, TURN pada jaringan yang memblokir UDP, dan performa pada perangkat fisik perlu diuji pada target deployment.
+
+Untuk memeriksa fallback relay, jalankan tes dengan `SMOKE_FORCE_TURN=1` pada deployment yang menyediakan TURN. Mode ini mewajibkan peserta tamu memilih pasangan ICE relay dan memeriksa label **TURN** sebelum menguji media. Gunakan perangkat kedua di jaringan lain untuk pemeriksaan lintas jaringan.
 
 Model [MediaPipe Selfie Segmenter](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) oleh Google disajikan dari aplikasi. [Lisensi Apache 2.0](../public/video-effects/LICENSE.txt).

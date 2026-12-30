@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import {
-  AudioLines, Circle, Copy, Download, Mic, MicOff, MonitorUp, MousePointer2, PhoneOff,
+  AudioLines, Circle, Copy, Download, ExternalLink, Maximize, Mic, MicOff, Minimize, MonitorUp, MousePointer2, PhoneOff,
   ScanFace, UsersRound, Video, VideoOff,
 } from 'lucide-react';
 import {
@@ -31,10 +31,11 @@ function readInvite(value: string) {
   }
 }
 
-function inviteLink(code: string) {
+function inviteLink(code: string, standalone = false) {
   const url = new URL('/', location.origin);
   url.searchParams.set('videoRoom', '');
-  url.hash = new URLSearchParams({ room: code }).toString();
+  if (standalone) url.searchParams.set('view', 'meeting');
+  if (code) url.hash = new URLSearchParams({ room: code }).toString();
   return url.href;
 }
 
@@ -137,7 +138,7 @@ function saveFile(blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(location), 30_000);
 }
 
-export default function VideoRoomTool() {
+export default function VideoRoomTool({ standalone = false }: { standalone?: boolean }) {
   const [room] = useState(() => new Room({
     adaptiveStream: true,
     dynacast: true,
@@ -159,10 +160,13 @@ export default function VideoRoomTool() {
   const [, refresh] = useState(0);
   const [screenOwner, setScreenOwner] = useState('');
   const [pointer, setPointer] = useState(false);
+  const [shareAudio, setShareAudio] = useState(true);
   const [blur, setBlur] = useState(false);
   const [recording, setRecording] = useState(false);
   const [saved, setSaved] = useState<Blob | null>(null);
-  const [rtt, setRtt] = useState<number | null>(null);
+  const [network, setNetwork] = useState<{ rtt: number | null; relay: boolean } | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const panel = useRef<HTMLElement>(null);
   const stage = useRef<HTMLElement>(null);
   const previewVideo = useRef<HTMLVideoElement>(null);
   const previewStream = useRef<MediaStream | null>(null);
@@ -185,7 +189,7 @@ export default function VideoRoomTool() {
       setBlur(false);
       setPointer(false);
       setScreenOwner('');
-      setRtt(null);
+      setNetwork(null);
       if (!deliberateExit.current) setError('Panggilan terputus. Masuk kembali untuk melanjutkan.');
     };
     const events = [
@@ -206,6 +210,12 @@ export default function VideoRoomTool() {
       void (recorder.current?.stop() ?? Promise.resolve()).finally(() => { void room.disconnect(); });
     };
   }, [room]);
+
+  useEffect(() => {
+    const updateFullscreen = () => setFullscreen(document.fullscreenElement === panel.current);
+    document.addEventListener('fullscreenchange', updateFullscreen);
+    return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+  }, []);
 
   useEffect(() => {
     if (!preview || connected || joining) return;
@@ -233,19 +243,27 @@ export default function VideoRoomTool() {
 
   useEffect(() => {
     if (!connected) return;
-    const timer = setInterval(async () => {
+    let active = true;
+    const sample = async () => {
       const participants = [room.localParticipant, ...room.remoteParticipants.values()];
       const track = participants.flatMap((person) => [...person.trackPublications.values()])
         .find((publication) => publication.track)?.track;
       try {
         const report = await track?.getRTCStatsReport();
-        if (room.state === ConnectionState.Disconnected) return;
-        const pair = Array.from(report?.values() ?? []).find((entry) =>
-          entry.type === 'candidate-pair' && entry.nominated && entry.state === 'succeeded' && typeof entry.currentRoundTripTime === 'number');
-        setRtt(pair ? Math.round(pair.currentRoundTripTime * 1000) : null);
-      } catch { setRtt(null); }
-    }, 3000);
-    return () => clearInterval(timer);
+        if (!active || room.state === ConnectionState.Disconnected) return;
+        const entries = Array.from(report?.values() ?? []);
+        const transport = entries.find((entry) => entry.type === 'transport' && entry.selectedCandidatePairId);
+        const pair = (transport && report?.get(transport.selectedCandidatePairId)) ?? entries.find((entry) =>
+          entry.type === 'candidate-pair' && entry.nominated && entry.state === 'succeeded');
+        const rtt = typeof pair?.currentRoundTripTime === 'number' ? Math.round(pair.currentRoundTripTime * 1000) : null;
+        const relay = Boolean(pair && [pair.localCandidateId, pair.remoteCandidateId]
+          .some((id) => report?.get(id)?.candidateType === 'relay'));
+        setNetwork(pair ? { rtt, relay } : null);
+      } catch { if (active) setNetwork(null); }
+    };
+    void sample();
+    const timer = setInterval(() => void sample(), 3000);
+    return () => { active = false; clearInterval(timer); };
   }, [connected, room]);
 
   useEffect(() => {
@@ -277,7 +295,7 @@ export default function VideoRoomTool() {
       await room.connect(data.url, data.token);
       if (attempt.signal.aborted) { await room.disconnect(); return; }
       setCode(data.room);
-      history.replaceState(history.state, '', inviteLink(data.room));
+      history.replaceState(history.state, '', inviteLink(data.room, standalone));
       setConnected(true);
       void room.startAudio().catch(() => {});
       const permissions = await Promise.allSettled([
@@ -303,8 +321,10 @@ export default function VideoRoomTool() {
   const screens = participants.filter((person) => person.getTrackPublication(Track.Source.ScreenShare)?.track);
   const presenter = screens.find((person) => person.identity === screenOwner) ?? screens[0];
   const screen = presenter?.getTrackPublication(Track.Source.ScreenShare)?.track;
+  const screenAudio = presenter?.getTrackPublication(Track.Source.ScreenShareAudio);
   const recorders = participants.filter((person) => person.attributes.fwtRecording === 'yes' || (person === local && recording));
   const sharing = local.isScreenShareEnabled;
+  const canShare = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
 
   async function media(job: () => Promise<unknown>, message: string) {
     if (changing) return;
@@ -401,15 +421,31 @@ export default function VideoRoomTool() {
     } catch { setHint('Salin tautan undangan dari bilah alamat.'); }
   }
 
-  return <section className="video-room">
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === panel.current) await document.exitFullscreen();
+      else await panel.current?.requestFullscreen();
+    } catch { setHint('Layar penuh tidak tersedia. Gunakan tab rapat untuk tampilan fokus.'); }
+  }
+
+  return <section ref={panel} className={`video-room${standalone ? ' video-room--standalone' : ''}`}>
     <header className="video-room__header">
       <div>
         <h1>Ruang Video</h1>
         {connected && <p><UsersRound size={16} /> {participants.length}/8 peserta
           <span aria-label="Kualitas koneksi">· {room.state === ConnectionState.Reconnecting ? 'Menyambung ulang' : local.connectionQuality === 'excellent' || local.connectionQuality === 'good' ? 'Koneksi baik' : local.connectionQuality === 'poor' ? 'Koneksi lemah' : 'Terhubung'}
-            {rtt !== null ? ` · RTT ${rtt} ms` : ''}</span></p>}
+            {network?.relay ? ' · TURN' : ''}
+            {network?.rtt != null ? ` · RTT ${network.rtt} ms` : ''}</span></p>}
       </div>
-      {connected && <button type="button" onClick={() => void copy()}><Copy size={17} /> Salin undangan</button>}
+      <div className="video-room__header-actions">
+        {connected && <button type="button" onClick={() => void copy()}><Copy size={17} /> Salin undangan</button>}
+        {document.fullscreenEnabled && <button type="button" aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
+          {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />} {fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+        </button>}
+        {!standalone && <a className="video-room__link" href={inviteLink(readInvite(code.trim()), true)} target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={17} /> Buka tab rapat
+        </a>}
+      </div>
     </header>
     {error && <p className="video-room__status video-room__status--error" role="alert">{error}</p>}
     {hint && <p className="video-room__status" role="status">{hint}</p>}
@@ -441,6 +477,9 @@ export default function VideoRoomTool() {
       {!room.canPlaybackAudio && <button type="button" onClick={() => void room.startAudio()}><AudioLines size={17} /> Aktifkan suara panggilan</button>}
       <section ref={stage} className="video-room__stage" aria-label="Video peserta dan layar bersama">
         {screen && presenter && <ScreenStage key={screen.sid ?? presenter.identity} track={screen} owner={presenter} room={room} pointerEnabled={pointer} />}
+        {screen && <p className="video-room__status" role="status">
+          {screenAudio?.track && !screenAudio.isMuted ? 'Audio layar dibagikan' : 'Layar dibagikan tanpa audio'}
+        </p>}
         {screens.length > 1 && <label className="video-room__screen-select">Layar aktif
           <select value={presenter?.identity} onChange={(event) => setScreenOwner(event.target.value)}>
             {screens.map((person) => <option key={person.identity} value={person.identity}>{participantName(person)}</option>)}
@@ -461,6 +500,10 @@ export default function VideoRoomTool() {
           })}
         </div>
       </section>
+      {!sharing && canShare && <label className="video-room__audio-option">
+        <input type="checkbox" checked={shareAudio} disabled={changing} onChange={(event) => setShareAudio(event.target.checked)} />
+        Sertakan audio layar
+      </label>}
       <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
         <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
           () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled), 'Mikrofon belum bisa diubah. Periksa izin browser.',
@@ -468,10 +511,15 @@ export default function VideoRoomTool() {
         <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
           {local.isCameraEnabled ? <Video size={18} /> : <VideoOff size={18} />} Kamera
         </button>
-        <button type="button" disabled={changing || !navigator.mediaDevices?.getDisplayMedia} aria-pressed={sharing} onClick={() => void media(async () => {
-          await local.setScreenShareEnabled(!sharing, { audio: true, resolution: { width: 1920, height: 1080, frameRate: 15 } });
-          if (!sharing) setScreenOwner(local.identity);
-          else setPointer(false);
+        <button type="button" disabled={changing || !canShare} aria-pressed={sharing} onClick={() => void media(async () => {
+          setHint('');
+          await local.setScreenShareEnabled(!sharing, { audio: shareAudio, resolution: { width: 1920, height: 1080, frameRate: 15 } });
+          if (!sharing) {
+            setScreenOwner(local.identity);
+            if (shareAudio && !local.getTrackPublication(Track.Source.ScreenShareAudio)?.track) {
+              setHint('Layar sudah dibagikan. Untuk menyertakan suara, pilih tab atau layar yang mendukung audio dan aktifkan opsi audio di pemilih browser.');
+            }
+          } else setPointer(false);
         }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={18} /> {sharing ? 'Stop berbagi' : 'Bagikan layar'}</button>
         <button type="button" disabled={!sharing} aria-pressed={sharing && pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={18} /> Pointer</button>
         <button type="button" disabled={changing || !local.isCameraEnabled} aria-pressed={blur} onClick={() => void toggleBlur()}><ScanFace size={18} /> Blur latar</button>
