@@ -2,6 +2,8 @@ export function newId() {
   return crypto.getRandomValues(new Uint32Array(4)).join('-');
 }
 
+export const ITINERARY_STORAGE_KEY = 'fwt-itinerary-v1';
+
 export type Stop = {
   id: string;
   day: number;
@@ -113,6 +115,34 @@ export const categories = {
 } as const;
 export type Category = keyof typeof categories;
 export const categoryKeys = Object.keys(categories) as Category[];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+const isText = (value: unknown) => typeof value === 'string';
+const isAmount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+export function validateItineraryTrips(value: unknown): value is Trip[] {
+  return Array.isArray(value) && value.every((trip: unknown) => {
+    if (!isRecord(trip) || !isText(trip.id) || !isText(trip.title) || typeof trip.date !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(trip.date) || !Number.isFinite(Date.parse(trip.date)) ||
+        typeof trip.days !== 'number' || !Number.isInteger(trip.days) || trip.days < 1 || trip.days > 365 ||
+        !isAmount(trip.budget) || !Array.isArray(trip.stops)) return false;
+    const days = trip.days;
+    if (trip.people !== undefined && (typeof trip.people !== 'number' || !Number.isInteger(trip.people) || trip.people < 1)) return false;
+    if (trip.limits !== undefined && (!isRecord(trip.limits) ||
+        !Object.entries(trip.limits).every(([category, limit]) => Object.hasOwn(categories, category) && isAmount(limit)))) return false;
+    if (trip.tasks !== undefined && (!Array.isArray(trip.tasks) || !trip.tasks.every((task: unknown) =>
+      isRecord(task) && isText(task.id) && isText(task.title) && typeof task.done === 'boolean'))) return false;
+    return trip.stops.every((stop: unknown) =>
+      isRecord(stop) && isText(stop.id) && isText(stop.title) && isText(stop.place) && isText(stop.note) &&
+      isText(stop.start) && isText(stop.end) && typeof stop.day === 'number' &&
+      Number.isInteger(stop.day) && stop.day >= 0 && stop.day <= days && isAmount(stop.cost) &&
+      (stop.actual === undefined || isAmount(stop.actual)) &&
+      (stop.category === undefined || (typeof stop.category === 'string' && Object.hasOwn(categories, stop.category))),
+    );
+  });
+}
+
 export const categoryName = (category: Category | undefined, en: boolean) =>
   categories[category ?? 'other'][en ? 1 : 0];
 

@@ -22,10 +22,12 @@ Buka alamat yang ditampilkan Vite. Untuk fitur API, ikuti [pengaturan server lok
 | Perubahan | Perintah |
 | --- | --- |
 | Wiki dan navigasi | `node scripts/check-wiki.mjs` |
-| Penyimpanan lokal | `npm run test:site-backup` |
+| Penyimpanan lokal | `npm run test:site-backup` dan `npm run test:site-backup:browser` |
 | Pelacak siklus | `node --test tests/menstrual-daily.test.mjs` |
 | Smart Mailing | `npm run test:smart-mailing` |
 | Aplikasi | `npm run build` |
+
+Tes browser Backup lokal menggunakan dua profil kosong dan data sintetis. Jalankan Chromium Playwright dan aplikasi lokal terlebih dahulu. Tes memakai `http://127.0.0.1:5173/` secara bawaan. Atur `SMOKE_URL` untuk menguji build produksi lokal di port lain.
 
 ## Mengirim perubahan
 

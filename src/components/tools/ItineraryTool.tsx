@@ -22,6 +22,8 @@ import {
   schedule,
   dateAt,
   example,
+  ITINERARY_STORAGE_KEY,
+  validateItineraryTrips,
   type Trip,
   type Stop,
 } from '../../utils/itinerary';
@@ -29,21 +31,10 @@ import './itinerary.css';
 
 import { Preparation, BudgetPlan, money } from './TripPlanning';
 
-const key = 'fwt-itinerary-v1';
 function load(): Trip[] | null {
   try {
-    const trips = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(trips) &&
-      trips.every(
-        (t) =>
-          Array.isArray(t.stops) &&
-          Number.isInteger(t.days) &&
-          t.days > 0 &&
-          t.days <= 365 &&
-          Number.isFinite(Date.parse(t.date)),
-      )
-      ? trips
-      : null;
+    const trips: unknown = JSON.parse(localStorage.getItem(ITINERARY_STORAGE_KEY) ?? '[]');
+    return validateItineraryTrips(trips) ? trips : null;
   } catch {
     return null;
   }
@@ -100,7 +91,7 @@ export default function ItineraryTool() {
     setDay(selected);
     edit(null);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(ITINERARY_STORAGE_KEY, JSON.stringify(next));
       setFailed(false);
     } catch {
       setFailed(true);
