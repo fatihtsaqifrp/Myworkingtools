@@ -24,6 +24,7 @@
 | Melaporkan kendala atau mengusulkan fitur | [Cari Issue](https://github.com/fatihtsaqifrp/Myworkingtools/issues) · [Buat laporan](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose) |
 | Mengembangkan aplikasi | [Mulai berkontribusi](CONTRIBUTING.md) · [Pull requests](https://github.com/fatihtsaqifrp/Myworkingtools/pulls) · [Actions](https://github.com/fatihtsaqifrp/Myworkingtools/actions) |
 | Menjalankan layanan | [Arsitektur](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Deploy ke Render](docs/DEPLOYMENT.md) |
+| Masukan pengguna | [Alur usulan fitur dan sinkronisasi Jira](docs/FEATURE-REQUESTS.md) |
 
 Sebagian besar alat berjalan di browser. Fitur tertentu menggunakan layanan daring. Periksa pemberitahuan di tiap alat sebelum memproses berkas pribadi.
 
