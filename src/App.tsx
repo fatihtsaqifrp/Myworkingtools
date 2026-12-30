@@ -248,6 +248,14 @@ function AppContent() {
     setActiveTool(tool);
   }
 
+  if (activeTool === 'video-room' && new URLSearchParams(location.search).get('view') === 'meeting') {
+    return <main className="min-h-dvh bg-[#13212b] text-white">
+      <Suspense fallback={<p className="p-6" role="status">{t.loadingTool}</p>}>
+        <VideoRoomTool standalone />
+      </Suspense>
+    </main>;
+  }
+
   return (
     <div className={`app-shell isolate flex min-h-screen flex-col justify-between text-gray-900 ${isDarkMode ? 'theme-dark' : ''} theme-${seasonalTheme}`} data-theme={seasonalTheme}>
       <SeasonalEffects theme={seasonalTheme} />

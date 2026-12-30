@@ -19,15 +19,22 @@
 .video-room__header, .video-room__download {
   display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .75rem;
 }
+.video-room__header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.video-room--standalone, .video-room:fullscreen {
+  min-height: 100dvh; max-width: none; border-radius: 0; align-content: start;
+}
+.video-room:fullscreen { overflow-y: auto; }
 .video-room__header p { display: flex; gap: .35rem; align-items: center; color: var(--video-muted); margin-top: .55rem; font-size: .9rem; }
-.video-room button {
+.video-room button, .video-room .video-room__link {
   display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .45rem;
   border: 1px solid var(--video-line); border-radius: .65rem; background: var(--video-panel);
   color: var(--video-text); padding: .55rem .8rem; font-size: .91rem; font-weight: 600; cursor: pointer;
 }
+.video-room .video-room__link { text-decoration: none; }
+.video-room .video-room__link:hover { background: #294657; }
 .video-room button:hover:not(:disabled) { background: #294657; }
 .video-room button:disabled { opacity: .46; cursor: default; }
-.video-room :is(button, input, select):focus-visible { outline: 2px solid var(--video-accent); outline-offset: 3px; }
+.video-room :is(button, input, select, a):focus-visible { outline: 2px solid var(--video-accent); outline-offset: 3px; }
 .video-room .video-room__primary, .video-room button[aria-pressed=true] { background: var(--video-accent); color: #172c1c; border-color: transparent; }
 .video-room .video-room__primary:hover:not(:disabled),
 .video-room button[aria-pressed=true]:hover:not(:disabled) { background: #d3ebce; }
@@ -67,6 +74,7 @@
 .video-room__video-label svg { display: inline-block; vertical-align: text-bottom; }
 .video-room__screen-select, .video-room__toolbar, .video-room__recording { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .video-room__toolbar { justify-content: center; }
+.video-room__audio-option { display: flex; align-items: center; justify-content: center; gap: .55rem; color: var(--video-muted); font-size: .9rem; }
 .video-room__recording { color: #ffd1d1; }
 .video-room__privacy, .video-room__download span { color: var(--video-muted); font-size: .85rem; }
 @media (max-width: 640px) {
