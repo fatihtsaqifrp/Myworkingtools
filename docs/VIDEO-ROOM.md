@@ -4,9 +4,11 @@ Buka **Lainnya → Ruang Video**. Isi nama, pilih apakah kamera dan mikrofon ing
 
 Pilih **Layar penuh** untuk memperbesar tampilan rapat dan tetap melihat kontrolnya. Tekan **Esc** untuk kembali. **Buka tab rapat** membuka tampilan tanpa navigasi Working Tools. Bila Anda sudah di ruang, tab baru membuka lobi untuk ruang yang sama dan dapat bergabung setelah Anda memilih **Bergabung**.
 
+Bagian utama menampilkan galeri kamera atau layar bersama. Buka **Opsi → Fokus pembicara** untuk memperbesar peserta yang bicara. Tombol **Peserta** membuka daftar anggota ruang, dan **Chat** membuka percakapan di samping video pada desktop atau di bawah video pada ponsel. Pesan dikirim ke peserta yang sedang terhubung dan tersimpan sementara di tab, sehingga peserta yang masuk belakangan tidak menerima riwayat.
+
 Saat berbagi layar, pilih **Pointer** lalu gerakkan penunjuk di atas pratinjau layar bersama di Ruang Video. Peserta yang membuka layar tersebut akan melihat titik merah. Pointer menunjuk konten di rapat. Untuk kembali ke pekerjaan lain, ganti tab atau jendela yang dibagikan melalui dialog browser.
 
-Aktifkan **Sertakan audio layar** sebelum memilih **Bagikan layar**. Di pemilih browser, pilih tab atau layar yang mendukung audio dan centang opsi berbagi audio. Status **Audio layar dibagikan** muncul ketika trek tersedia bagi peserta. Pada browser yang hanya memberikan video, panggilan tetap menampilkan layar dengan status tanpa audio. Berbagi audio layar terpisah dari tombol mikrofon.
+Di **Opsi**, aktifkan **Sertakan audio layar** sebelum memilih **Bagikan layar**. Di pemilih browser, pilih tab atau layar yang mendukung audio dan centang opsi berbagi audio. Status **Audio layar dibagikan** muncul ketika trek tersedia bagi peserta. Pada browser yang hanya memberikan video, panggilan tetap menampilkan layar dengan status tanpa audio. Berbagi audio layar terpisah dari tombol mikrofon.
 
 **Blur latar** memproses kamera di perangkat saat diaktifkan. Matikan bila perangkat terasa lambat. Ketersediaan blur, berbagi layar, dan audio tab bergantung pada browser serta OS. Gunakan Chromium desktop untuk alur lengkap.
 
@@ -20,6 +22,8 @@ Server Node menerbitkan token singkat untuk satu ruang. Audio, video, dan pointe
 
 - [Deploy LiveKit](https://docs.livekit.io/transport/self-hosting/deployment/)
 - [Ports dan firewall LiveKit](https://docs.livekit.io/transport/self-hosting/ports-firewall/)
+
+Usulan berbagi infrastruktur media dengan Photobox dibahas di [audit sesi bersama Photobox](PHOTOBOX-AUDIT.md).
 
 RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Label **TURN** terlihat ketika pasangan koneksi terpilih menggunakan relay. Browser yang melaporkan protokol relay menampilkan **TURN UDP**, **TURN TCP**, atau **TURN TLS**.
 

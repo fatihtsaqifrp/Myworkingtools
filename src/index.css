@@ -287,17 +287,18 @@ body {
   box-shadow: 0 4px 18px rgb(15 23 42 / 8%);
 }
 
-.app-shell[data-theme="christmas"] { --seasonal-accent: #17633c; --seasonal-deep: #8b1e24; --seasonal-glow: #d5b65d; --seasonal-wash: #f3f7ef; }
-.app-shell[data-theme="newyear"] { --seasonal-accent: #d4a72c; --seasonal-deep: #172554; --seasonal-glow: #f2d777; --seasonal-wash: #f1f3f8; }
-.app-shell[data-theme="islamic"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #d6ae55; --seasonal-wash: #e9f6ee; }
-.app-shell[data-theme="ramadan"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #e8bf5a; --seasonal-wash: #e8f4e9; }
-.app-shell[data-theme="imlek"] { --seasonal-accent: #dc2626; --seasonal-deep: #7f1d1d; --seasonal-glow: #e9bd4c; --seasonal-wash: #fff0e8; }
-.app-shell[data-theme="nyepi"] { --seasonal-accent: #526276; --seasonal-deep: #26374a; --seasonal-glow: #9bcbd0; --seasonal-wash: #edf5f6; }
-.app-shell[data-theme="eid"] { --seasonal-accent: #059669; --seasonal-deep: #064e3b; --seasonal-glow: #ddb955; --seasonal-wash: #e9f7ef; }
-.app-shell[data-theme="christian"] { --seasonal-accent: #5879b6; --seasonal-deep: #283d68; --seasonal-glow: #dbbd73; --seasonal-wash: #edf3ff; }
-.app-shell[data-theme="labour"] { --seasonal-accent: #b93832; --seasonal-deep: #542322; --seasonal-glow: #d5a478; --seasonal-wash: #fbefeb; }
-.app-shell[data-theme="buddhist"] { --seasonal-accent: #bb811e; --seasonal-deep: #704214; --seasonal-glow: #e9bd62; --seasonal-wash: #fff6df; }
-.app-shell[data-theme="national"] { --seasonal-accent: #c92d3d; --seasonal-deep: #7f1725; --seasonal-glow: #ffffff; --seasonal-wash: #fff0f1; }
+:is(.app-shell, .meeting-theme)[data-theme="christmas"] { --seasonal-accent: #17633c; --seasonal-deep: #8b1e24; --seasonal-glow: #d5b65d; --seasonal-wash: #f3f7ef; }
+:is(.app-shell, .meeting-theme)[data-theme="newyear"] { --seasonal-accent: #d4a72c; --seasonal-deep: #172554; --seasonal-glow: #f2d777; --seasonal-wash: #f1f3f8; }
+:is(.app-shell, .meeting-theme)[data-theme="islamic"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #d6ae55; --seasonal-wash: #e9f6ee; }
+:is(.app-shell, .meeting-theme)[data-theme="ramadan"] { --seasonal-accent: #047857; --seasonal-deep: #064e3b; --seasonal-glow: #e8bf5a; --seasonal-wash: #e8f4e9; }
+:is(.app-shell, .meeting-theme)[data-theme="imlek"] { --seasonal-accent: #dc2626; --seasonal-deep: #7f1d1d; --seasonal-glow: #e9bd4c; --seasonal-wash: #fff0e8; }
+:is(.app-shell, .meeting-theme)[data-theme="nyepi"] { --seasonal-accent: #526276; --seasonal-deep: #26374a; --seasonal-glow: #9bcbd0; --seasonal-wash: #edf5f6; }
+:is(.app-shell, .meeting-theme)[data-theme="eid"] { --seasonal-accent: #059669; --seasonal-deep: #064e3b; --seasonal-glow: #ddb955; --seasonal-wash: #e9f7ef; }
+:is(.app-shell, .meeting-theme)[data-theme="christian"] { --seasonal-accent: #5879b6; --seasonal-deep: #283d68; --seasonal-glow: #dbbd73; --seasonal-wash: #edf3ff; }
+:is(.app-shell, .meeting-theme)[data-theme="labour"] { --seasonal-accent: #b93832; --seasonal-deep: #542322; --seasonal-glow: #d5a478; --seasonal-wash: #fbefeb; }
+:is(.app-shell, .meeting-theme)[data-theme="buddhist"] { --seasonal-accent: #bb811e; --seasonal-deep: #704214; --seasonal-glow: #e9bd62; --seasonal-wash: #fff6df; }
+:is(.app-shell, .meeting-theme)[data-theme="national"] { --seasonal-accent: #c92d3d; --seasonal-deep: #7f1725; --seasonal-glow: #ffffff; --seasonal-wash: #fff0f1; }
+.meeting-theme[data-theme="mothers-day"] { --seasonal-accent: #b85d6f; --seasonal-deep: #792e41; --seasonal-wash: #fff1f5; }
 .seasonal-navbar-special {
   position: relative;
   border-top: 3px solid transparent;
