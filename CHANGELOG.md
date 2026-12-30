@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-30
+
+- 2026-12-30 · `0536a79` · `v2.0.0.34` — fix(deps): WTP-19 update build and Auto-ilogbook dependencies to resolve npm audit findings
+
 ## 2026-12-29
 
 - 2026-12-29 · `c8fdf63` · `v2.0.0.32` — chore: remove unused seasonal assets, obsolete OCR files and generated caches
