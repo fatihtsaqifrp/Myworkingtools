@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import {
   ArrowLeft, AudioLines, Circle, Copy, Download, Ellipsis, ExternalLink, LayoutGrid, Maximize, MessageSquare,
   Mic, MicOff, Minimize, MonitorUp, Moon, MousePointer2, PhoneOff, ScanFace, Sun, UsersRound, Video, VideoOff, X,
@@ -617,8 +617,8 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
               </select>
             </label>}
           </div>}
-          <div className={`video-room__tiles${screen ? ' video-room__tiles--strip' : ''}${spotlight ? ' video-room__tiles--focus' : ''}`}
-            data-count={participants.length}>
+          <div className={`video-room__tiles video-room__tiles--${screen ? 'strip' : spotlight ? 'focus' : 'gallery'}`}
+            data-count={participants.length} style={{ '--participants': participants.length } as CSSProperties}>
             {participants.map((person) => {
               const camera = person.getTrackPublication(Track.Source.Camera);
               const label = participantName(person) + (person === local ? ' (Anda)' : '');
@@ -651,13 +651,14 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
       </div>
       <footer className="video-room__footer">
         <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
-          <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
+          <button type="button" disabled={changing} aria-label="Mikrofon" title="Mikrofon" aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
             () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled, { deviceId: micDevice || undefined }), 'Mikrofon belum bisa diubah. Periksa izin browser.',
-          )}>{local.isMicrophoneEnabled ? <Mic size={19} /> : <MicOff size={19} />} Mikrofon</button>
-          <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
-            {local.isCameraEnabled ? <Video size={19} /> : <VideoOff size={19} />} Kamera
+          )}>{local.isMicrophoneEnabled ? <Mic size={19} /> : <MicOff size={19} />} <span className="video-room__toolbar-label">Mikrofon</span></button>
+          <button type="button" disabled={changing} aria-label="Kamera" title="Kamera" aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
+            {local.isCameraEnabled ? <Video size={19} /> : <VideoOff size={19} />} <span className="video-room__toolbar-label">Kamera</span>
           </button>
-          <button type="button" disabled={changing || !canShare} aria-pressed={sharing} onClick={() => void media(async () => {
+          <button type="button" disabled={changing || !canShare} aria-label={sharing ? 'Stop berbagi' : 'Bagikan layar'}
+            title={sharing ? 'Stop berbagi' : 'Bagikan layar'} aria-pressed={sharing} onClick={() => void media(async () => {
             setHint('');
             await local.setScreenShareEnabled(!sharing, { audio: shareAudio, resolution: { width: 1920, height: 1080, frameRate: 15 } });
             if (!sharing) {
@@ -666,17 +667,17 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
                 setHint('Layar sudah dibagikan. Untuk menyertakan suara, pilih tab atau layar yang mendukung audio dan aktifkan opsi audio di pemilih browser.');
               }
             } else setPointer(false);
-          }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={19} /> <span>{sharing ? 'Stop berbagi' : 'Bagikan layar'}</span></button>
-          {sharing && <button type="button" aria-pressed={pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={19} /> Pointer</button>}
-          {recording && <button type="button" className="video-room__stop-recording" onClick={() => void toggleRecord()}><Circle size={17} fill="currentColor" /> Stop rekam</button>}
-          <button ref={chatButton} type="button" aria-label="Chat" aria-expanded={sidePanel === 'chat'} aria-controls={sidePanel === 'chat' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}>
-            <MessageSquare size={19} /> Chat {sidePanel !== 'chat' && chat.unread > 0 && <span className="video-room__unread" role="status" aria-label={`${chat.unread} pesan baru`}>{chat.unread > 99 ? '99+' : chat.unread}</span>}
+          }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={19} /> <span className="video-room__toolbar-label">{sharing ? 'Stop berbagi' : 'Bagikan layar'}</span></button>
+          {sharing && <button type="button" aria-label="Pointer" title="Pointer" aria-pressed={pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={19} /> <span className="video-room__toolbar-label">Pointer</span></button>}
+          {recording && <button type="button" className="video-room__stop-recording" aria-label="Stop rekam" title="Stop rekam" onClick={() => void toggleRecord()}><Circle size={17} fill="currentColor" /> <span className="video-room__toolbar-label">Stop rekam</span></button>}
+          <button ref={chatButton} type="button" aria-label="Chat" title="Chat" aria-expanded={sidePanel === 'chat'} aria-controls={sidePanel === 'chat' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'chat' ? null : 'chat')}>
+            <MessageSquare size={19} /> <span className="video-room__toolbar-label">Chat</span> {sidePanel !== 'chat' && chat.unread > 0 && <span className="video-room__unread" role="status" aria-label={`${chat.unread} pesan baru`}>{chat.unread > 99 ? '99+' : chat.unread}</span>}
           </button>
-          <button ref={peopleButton} type="button" aria-expanded={sidePanel === 'people'} aria-controls={sidePanel === 'people' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'people' ? null : 'people')}>
-            <UsersRound size={19} /> Peserta
+          <button ref={peopleButton} type="button" aria-label="Peserta" title="Peserta" aria-expanded={sidePanel === 'people'} aria-controls={sidePanel === 'people' ? 'meeting-sidebar' : undefined} onClick={() => setSidePanel(sidePanel === 'people' ? null : 'people')}>
+            <UsersRound size={19} /> <span className="video-room__toolbar-label">Peserta</span>
           </button>
           <details className="video-room__more">
-            <summary aria-label="Opsi rapat"><Ellipsis size={20} /> Opsi</summary>
+            <summary aria-label="Opsi rapat" title="Opsi rapat"><Ellipsis size={20} /> <span className="video-room__toolbar-label">Opsi</span></summary>
             <div className="video-room__menu">
               <button type="button" aria-pressed={layout === 'speaker'} onClick={() => setLayout(layout === 'gallery' ? 'speaker' : 'gallery')}>
                 <LayoutGrid size={17} /> Fokus pembicara
@@ -686,7 +687,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
               {!sharing && canShare && <label><input type="checkbox" checked={shareAudio} disabled={changing} onChange={(event) => setShareAudio(event.target.checked)} /> Sertakan audio layar</label>}
             </div>
           </details>
-          <button type="button" className="video-room__leave" disabled={changing} onClick={() => void leave()}><PhoneOff size={19} /> Keluar</button>
+          <button type="button" className="video-room__leave" aria-label="Keluar" title="Keluar" disabled={changing} onClick={() => void leave()}><PhoneOff size={19} /> <span className="video-room__toolbar-label">Keluar</span></button>
         </div>
         {recording && <p className="video-room__privacy">Biarkan tab tetap terlihat agar video terekam lancar. Rekaman dibuat di perangkat ini.</p>}
       </footer>
