@@ -82,6 +82,11 @@ export function EngineeringSuiteTool({ initialTab = 0 }: { initialTab?: number }
  const [menuSearch,setMenuSearch]=useState('');
  const [menuOpen,setMenuOpen]=useState(false);
  const visibleMenuGroups=useMemo(()=>menuGroups.map(group=>({...group,items:group.items.filter(item=>{const guide=engineeringGuides[item.id];const query=menuSearch.trim().toLocaleLowerCase('id');return !query||`${item.label} ${guide?.purpose??''} ${guide?.keywords??''}`.toLocaleLowerCase('id').includes(query)})})).filter(group=>group.items.length>0),[menuSearch]);
+ const openModule = (id: number) => {
+   setTab(id);
+   setMenuOpen(false);
+   setMenuSearch('');
+ };
  const activeItem=menuGroups.flatMap(group=>group.items).find(item=>item.id===tab);
  const activeGuide=engineeringGuides[tab];
  const filtered=useMemo(()=>rows.filter(r=>!filter||String(filterColumn?r[filterColumn]:Object.values(r).join(' ')).toLowerCase().includes(filter.toLowerCase())),[rows,filter,filterColumn]); const metricValues=filtered.map(r=>Number(r[ys])).filter(Number.isFinite); const aggregatedRows=useMemo(()=>{const groups=new Map<string,number[]>();filtered.forEach(r=>{const key=String(r[x]);const values=groups.get(key)??[];values.push(Number(r[ys])||0);groups.set(key,values)});return [...groups].map(([key])=>{const out:Row={[x]:key};selectedSeries.forEach(name=>{const values=filtered.filter(r=>String(r[x])===key).map(r=>Number(r[name])||0);out[name]=aggregate==='Count'?values.length:aggregate==='Average'?values.reduce((a,v)=>a+v,0)/Math.max(values.length,1):aggregate==='Min'?Math.min(...values):aggregate==='Max'?Math.max(...values):values.reduce((a,v)=>a+v,0)});return out})},[filtered,x,ys,aggregate,selectedSeries]);
@@ -97,8 +102,16 @@ export function EngineeringSuiteTool({ initialTab = 0 }: { initialTab?: number }
    <span>{activeItem?.label}</span><span className="text-blue-600">{menuOpen ? 'Tutup daftar' : 'Ganti alat'}</span>
  </button>
  <aside id="engineering-menu" aria-label="Daftar alat Engineering" className={(menuOpen ? '' : 'hidden lg:block ') + "h-fit max-h-[55vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]"}>
-  <div className="sticky top-0 z-10 -mx-1 bg-white px-1 pb-3"><label htmlFor="engineering-tool-search" className="px-2 text-xs font-semibold text-slate-700">Cari alat Engineering</label><input id="engineering-tool-search" type="search" value={menuSearch} onChange={event=>setMenuSearch(event.target.value)} placeholder="Contoh: motor, beton, JSON" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"/><p className="px-2 pt-2 text-[11px] text-slate-500">{visibleMenuGroups.reduce((count,group)=>count+group.items.length,0)} dari 13 alat · pilih untuk membuka</p></div>
-  {visibleMenuGroups.length?visibleMenuGroups.map(group=><section key={group.title} className="mb-3 last:mb-0"><h2 className="px-3 py-2 text-[10px] font-bold tracking-widest text-slate-400">{group.title}</h2><div className="space-y-1">{group.items.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} onClick={()=>{setTab(item.id);setMenuOpen(false)}} className={tab===item.id?'w-full rounded-xl bg-blue-600 px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm':'w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-950'}>{item.label}</button>)}</div></section>):<p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Tidak ada alat yang cocok. Coba kata lain seperti “data”, “listrik”, atau “diagram”.</p>}
+  <div className="sticky top-0 z-10 -mx-1 bg-white px-1 pb-3"><label htmlFor="engineering-tool-search" className="px-2 text-xs font-semibold text-slate-700">Cari alat Engineering</label><input id="engineering-tool-search" type="search" value={menuSearch} onKeyDown={event => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape') setMenuSearch('');
+    const matches = visibleMenuGroups.flatMap(group => group.items);
+    if (event.key === 'Enter' && matches.length === 1) {
+      event.preventDefault();
+      openModule(matches[0].id);
+    }
+  }} onChange={event=>setMenuSearch(event.target.value)} placeholder="Contoh: motor, beton, JSON" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"/><p className="px-2 pt-2 text-[11px] text-slate-500">{visibleMenuGroups.reduce((count,group)=>count+group.items.length,0)} dari 13 alat · pilih untuk membuka</p></div>
+  {visibleMenuGroups.length?visibleMenuGroups.map(group=><section key={group.title} className="mb-3 last:mb-0"><h2 className="px-3 py-2 text-[10px] font-bold tracking-widest text-slate-400">{group.title}</h2><div className="space-y-1">{group.items.map(item=><button key={item.id} type="button" aria-pressed={tab===item.id} onClick={() => openModule(item.id)} className={tab===item.id?'w-full rounded-xl bg-blue-600 px-3 py-2.5 text-left text-sm font-semibold text-white shadow-sm':'w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-950'}>{item.label}</button>)}</div></section>):<p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Tidak ada alat yang cocok. Coba kata lain seperti “data”, “listrik”, atau “diagram”.</p>}
  </aside>
  <main className="min-w-0 space-y-4">{msg&&<div role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">{msg}</div>}
   <section className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"><p className="text-[10px] font-bold uppercase tracking-widest text-blue-600">{menuGroups.find(group=>group.items.some(item=>item.id===tab))?.title}</p><h2 className="mt-1 text-lg font-semibold text-slate-900">{activeItem?.label}</h2><p className="mt-1 text-sm leading-6 text-slate-600">{activeGuide?.purpose}</p></section>

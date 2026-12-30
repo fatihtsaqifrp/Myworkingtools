@@ -9,6 +9,9 @@ export type ToolIntent =
   | { toolId: 'clinical-calculator'; module: ClinicalModule };
 
 const financeSections = new Map<string, FinanceSection>([
+  ['tambah transaksi', 'transactions'], ['input transaksi', 'transactions'],
+  ['impor transaksi csv', 'csv-import'], ['import transactions csv', 'csv-import'],
+  ['unduh laporan pdf', 'reports'], ['ekspor laporan pdf', 'reports'], ['download pdf report', 'reports'],
   ['catat transaksi', 'transactions'], ['transaksi', 'transactions'], ['jurnal', 'transactions'], ['add transaction', 'transactions'], ['transactions', 'transactions'],
   ['impor csv', 'csv-import'], ['import csv', 'csv-import'], ['csv import', 'csv-import'],
   ['rekening', 'accounts'], ['akun', 'accounts'], ['accounts', 'accounts'],

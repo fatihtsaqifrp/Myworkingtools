@@ -132,7 +132,12 @@ export function SplitBillTool() {
     setPeople((current) => [...current, person]);
     setNewName('');
   };
-  const addItem = () => setItems((current) => [...current, { id: uid(), name: '', amount: 0, people: activePeople.map((person) => person.id) }]);
+  const newItemId = useRef('');
+  const addItem = () => {
+    const id = uid();
+    newItemId.current = id;
+    setItems((current) => [...current, { id, name: '', amount: 0, people: activePeople.map((person) => person.id) }]);
+  };
   const updateItem = (id: string, change: Partial<BillItem>) => setItems((current) => current.map((item) => item.id === id ? { ...item, ...change } : item));
   const handleFileSelected = (file?: File) => {
     if (!file) return;
@@ -309,7 +314,17 @@ export function SplitBillTool() {
         <section className={cardClass}>
           <div className="mb-4 flex items-center justify-between"><div><h2 className="flex items-center gap-2 font-bold"><Receipt size={18} className="text-indigo-600" /> Item bon</h2><p className="mt-1 text-xs text-slate-500">Pilih orang yang berbagi item. Centang lebih dari satu untuk membaginya rata.</p></div><button type="button" onClick={addItem} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50"><Plus size={15} /> Item</button></div>
           <div className="space-y-3">{items.map((item) => <div key={item.id} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(92px,112px)_32px] gap-2"><input className={`${inputClass} min-w-0`} value={item.name} onChange={(event) => updateItem(item.id, { name: event.target.value })} placeholder="Nama item" aria-label="Nama item" /><label className="relative min-w-0"><span className="sr-only">Harga item</span><input className={`${inputClass} min-w-0 pl-8 text-right`} type="text" inputMode="decimal" value={item.amount || ''} onChange={(event) => updateItem(item.id, { amount: Number(event.target.value.replace(/[^\d]/g, '')) || 0 })} placeholder="Harga" /><span className="absolute left-2.5 top-2.5 text-xs text-slate-400">Rp</span></label><button type="button" aria-label="Hapus item" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="grid place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={16} /></button></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(92px,112px)_32px] gap-2"><input className={`${inputClass} min-w-0`} ref={(input) => {
+              if (input && newItemId.current === item.id) {
+                newItemId.current = '';
+                input.focus();
+              }
+            }} value={item.name} onChange={(event) => updateItem(item.id, { name: event.target.value })} placeholder="Nama item" aria-label="Nama item" /><label className="relative min-w-0"><span className="sr-only">Harga item</span><input className={`${inputClass} min-w-0 pl-8 text-right`} type="text" inputMode="decimal" onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.repeat && item.name.trim() && item.amount > 0 && items.at(-1) === item) {
+                event.preventDefault();
+                addItem();
+              }
+            }} value={item.amount || ''} onChange={(event) => updateItem(item.id, { amount: Number(event.target.value.replace(/[^\d]/g, '')) || 0 })} placeholder="Harga" /><span className="absolute left-2.5 top-2.5 text-xs text-slate-400">Rp</span></label><button type="button" aria-label="Hapus item" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="grid place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={16} /></button></div>
             <div className="mt-2 flex flex-wrap gap-2">{activePeople.map((person) => <label key={person.id} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${item.people.includes(person.id) ? 'border-indigo-300 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-white text-slate-500'}`}><input type="checkbox" className="accent-indigo-600" checked={item.people.includes(person.id)} onChange={(event) => updateItem(item.id, { people: event.target.checked ? [...item.people, person.id] : item.people.filter((id) => id !== person.id) })} />{person.name}</label>)}</div>
           </div>)}
           {!items.length && <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500">Belum ada item. Pindai bon atau tambahkan item untuk mulai menghitung.</p>}</div>

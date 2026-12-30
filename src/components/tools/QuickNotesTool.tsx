@@ -11,7 +11,17 @@ function makeId() { return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random
 export function QuickNotesTool() {
   const { language } = useLanguage(); const en = language === 'en';
   const [initial] = useState(loadNotes); const [notes, setNotes] = useState<QuickNote[]>(initial.data.notes); const [dirty, setDirty] = useState(false);
-  const [selectedId, setSelectedId] = useState(initial.data.notes[0]?.id ?? ''); const [query, setQuery] = useState(''); const [message, setMessage] = useState('');
+  const [selectedId, setSelectedId] = useState(() => {
+    try {
+      const last = sessionStorage.getItem('fwt.active-note');
+      if (last && initial.data.notes.some(note => note.id === last)) return last;
+    } catch { /* Session storage is optional. */ }
+    return initial.data.notes[0]?.id ?? '';
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem('fwt.active-note', selectedId); } catch { /* In-memory selection still works. */ }
+  }, [selectedId]);
+  const [query, setQuery] = useState(''); const [message, setMessage] = useState('');
   const selected = notes.find((note) => note.id === selectedId) ?? null; const visible = useMemo(() => searchNotes(notes, query), [notes, query]);
   const t = en ? { title: 'Quick Notes', steps: 'Create a note, add tags, pin important notes, and preview Markdown safely.', search: 'Search notes or tags', new: 'New note', example: 'Try with example', titleLabel: 'Note title', bodyLabel: 'Markdown note', tagsLabel: 'Tags, separated by commas', preview: 'Preview', notes: 'Notes', emptyList: 'No notes yet. Create one to get started.', emptySelection: 'Select a note or create a new one.', untitled: 'New note', exampleTitle: 'Weekly meeting notes', exampleBody: '# Weekly sync\n\n## Decisions\n- Keep the local-first approach\n\n**Next step:** share the draft.', exampleTags: 'meeting, planning', pin: 'Pin note', unpin: 'Unpin note', delete: 'Delete note', exportMd: 'Download .md', exportTxt: 'Download .txt', local: 'Saved only in this browser. Exported notes are plain text and are not encrypted.', malformed: 'Saved data could not be read and was left unchanged. Editing a note will create a valid list.', limit: 'Note limit reached.', saveError: 'Could not save. Browser storage may be full.', saved: 'Saved on this device.', tooLong: 'Title, body, or tag limit reached.', confirmDelete: 'Delete this note?' }
     : { title: 'Catatan Cepat', steps: 'Buat catatan, tambahkan tag, sematkan catatan penting, dan lihat pratinjau Markdown yang aman.', search: 'Cari catatan atau tag', new: 'Catatan baru', example: 'Coba dengan contoh', titleLabel: 'Judul catatan', bodyLabel: 'Isi catatan Markdown', tagsLabel: 'Tag, pisahkan dengan koma', preview: 'Pratinjau', notes: 'Catatan', emptyList: 'Belum ada catatan. Buat catatan pertama.', emptySelection: 'Pilih catatan atau buat catatan baru.', untitled: 'Catatan baru', exampleTitle: 'Catatan rapat mingguan', exampleBody: '# Sinkronisasi mingguan\n\n## Keputusan\n- Lanjutkan cara kerja lokal\n\n**Langkah berikut:** bagikan draf.', exampleTags: 'rapat, rencana', pin: 'Sematkan catatan', unpin: 'Lepas sematan', delete: 'Hapus catatan', exportMd: 'Unduh .md', exportTxt: 'Unduh .txt', local: 'Hanya disimpan di browser. File hasil ekspor berupa teks biasa dan tidak dienkripsi.', malformed: 'Data simpanan tidak bisa dibaca dan dibiarkan apa adanya. Mengubah catatan akan membuat daftar valid.', limit: 'Batas jumlah catatan tercapai.', saveError: 'Tidak dapat menyimpan. Penyimpanan browser mungkin penuh.', saved: 'Tersimpan di perangkat ini.', tooLong: 'Batas judul, isi, atau tag tercapai.', confirmDelete: 'Hapus catatan ini?' };

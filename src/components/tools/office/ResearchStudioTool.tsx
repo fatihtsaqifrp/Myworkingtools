@@ -12,6 +12,9 @@ import { useToolFileHandoff } from '../../common/ToolFileHandoff';
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 type Tab = 'chat' | 'summary' | 'flashcards' | 'mindmap' | 'slides' | 'paraphrase';
 type PageText = { file: string; page: number; text: string };
+// Remember only explicit choices within this tab. OCR handoffs select their own source.
+let lastSelection: Set<string> | undefined;
+
 type StudioDoc = { id: string; name: string; pages: PageText[] };
 const TABS: { id: Tab; label: string; title: string }[] = [
   { id: 'chat', label: 'Chat', title: 'Tanya sumber pilihanmu' }, { id: 'summary', label: 'Rangkuman', title: 'Rangkuman otomatis' },
@@ -65,7 +68,8 @@ export function ResearchStudioTool() {
   const [noteText, setNoteText] = useState('');
   const [showNoteEditor, setShowNoteEditor] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [consentToSend, setConsentToSend] = useState(false);
+  const [approvedSources, setApprovedSources] = useState<{ ids: string[]; docs: StudioDoc[] } | null>(null);
+  const consentToSend = approvedSources?.ids === selectedDocIds && approvedSources.docs === docs;
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState('');
@@ -93,7 +97,8 @@ export function ResearchStudioTool() {
       if (!active) return;
       const existing = saved ?? [];
       setDocs(source ? [...existing.filter((doc) => doc.id !== source.id), source] : existing);
-      setSelectedDocIds(source ? [source.id] : existing.map((doc) => doc.id));
+      const restored = existing.filter(doc => !lastSelection || lastSelection.has(doc.id));
+      setSelectedDocIds(source ? [source.id] : restored.map(doc => doc.id));
       if (saved) setNotebookReady(true);
       else setError('Notebook lokal belum bisa dibaca. Sumber sesi ini tidak disimpan.');
     }).catch(() => {
@@ -105,6 +110,9 @@ export function ResearchStudioTool() {
   }, [takeHandoff]);
   useEffect(() => { if (notebookReady) void saveNotebook(docs).catch(() => setError('Sumber gagal disimpan ke penyimpanan lokal perangkat.')); }, [docs, notebookReady]);
   useEffect(() => { if (tab === 'chat' && chatViewport.current) chatViewport.current.scrollTo({ top: chatViewport.current.scrollHeight, behavior: 'smooth' }); }, [tab, chatHistory, pendingQuestion]);
+  useEffect(() => {
+    if (!consentToSend) setApprovedSources(null);
+  }, [consentToSend]);
   const pages = useMemo(() => docs.filter((doc) => selectedDocIds.includes(doc.id)).flatMap((doc) => doc.pages), [docs, selectedDocIds]);
   const fullText = useMemo(() => pages.map((page) => `[${page.file} - Hal. ${page.page}]\n${page.text}`).join('\n\n'), [pages]);
   const tokenEstimate = Math.ceil(fullText.length / 4);
@@ -206,7 +214,7 @@ export function ResearchStudioTool() {
   return <section className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-start gap-3"><span className="rounded-xl bg-violet-100 p-2.5 text-violet-700"><Sparkles size={20}/></span><div><h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Notebook Riset</h1><p className="mt-1 text-sm text-slate-500">Kumpulkan sumber, tanyakan isinya, lalu buat bahan belajar dari dokumenmu.</p></div></div><span className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Gemini · konfigurasi server</span></header>
     <div className="space-y-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600"><p>{language === 'id' ? 'Cara pakai: 1. Tambahkan PDF/TXT atau contoh. 2. Pilih sumber dan jenis hasil (Tanya, Rangkuman, Flashcards, Mindmap, Draft PPT, atau Parafrase). 3. Setujui pengiriman sumber terpilih ke Gemini, lalu jalankan.' : 'How to use: 1. Add a PDF/TXT or the example. 2. Select sources and an output type (Chat, Summary, Flashcards, Mindmap, Slides, or Paraphrase). 3. Consent to sending selected sources to Gemini, then run it.'}<br/>{language === 'id' ? 'Contoh belajar hanya berisi teks sintetis dan disimpan di perangkat. Saat meminta hasil AI, sumber terpilih dikirim ke layanan Gemini. Jangan kirim rahasia atau data pribadi.' : 'The study example contains synthetic text and is stored on this device. When requesting AI output, selected sources are sent to Gemini. Do not send secrets or personal data.'}</p><button type="button" onClick={addExampleSource} className="font-semibold text-blue-700 underline">{language === 'id' ? 'Coba dengan contoh' : 'Try an example'}</button></div>
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600"><p>PDF diekstrak di browser. Saat kamu bertanya atau membuat bahan di Studio, hanya sumber terpilih dikirim ke server dan diproses Gemini. Jangan kirim data rahasia, identitas, data pasien, atau informasi keuangan pribadi.</p><label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={consentToSend} onChange={(event) => setConsentToSend(event.target.checked)} className="mt-0.5"/><span>Saya paham sumber pilihan saya akan dikirim ke layanan AI pihak ketiga dan setuju melanjutkan.</span></label></div>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600"><p>PDF diekstrak di browser. Saat kamu bertanya atau membuat bahan di Studio, hanya sumber terpilih dikirim ke server dan diproses Gemini. Jangan kirim data rahasia, identitas, data pasien, atau informasi keuangan pribadi.</p><label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={consentToSend} onChange={(event) => setApprovedSources(event.target.checked ? { ids: selectedDocIds, docs } : null)} className="mt-0.5"/><span>Saya paham sumber pilihan saya akan dikirim ke layanan AI pihak ketiga dan setuju melanjutkan.</span></label></div>
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertTriangle size={17} className="mt-0.5 shrink-0"/><div className="flex-1">{error}</div><button type="button" onClick={() => setError('')} aria-label="Tutup pesan"><X size={15}/></button></div>}
     {progress && !(tab === 'chat' && pendingQuestion) && <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><span className="flex items-center gap-2"><LoaderCircle size={16} className="animate-spin"/>{progress}</span>{busy && <button type="button" onClick={cancel} className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold">Batal</button>}</div>}
     <section className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
@@ -244,7 +252,11 @@ export function ResearchStudioTool() {
       </div>
       <aside className="order-first space-y-4">
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center justify-between gap-2"><div><h2 className="flex items-center gap-2 font-semibold text-slate-900"><BookOpen size={16}/> Sumber</h2><p className="mt-1 text-xs text-slate-500">{selectedDocIds.length} dipilih · {docs.length} sumber</p></div><label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"><Upload size={14}/> Impor<input type="file" accept="application/pdf,.pdf,text/plain,.txt,text/markdown,.md,.markdown" multiple disabled={busy} onChange={(e) => { void extractPdfs(Array.from(e.target.files ?? [])); e.currentTarget.value = ''; }} className="sr-only"/></label></div>
-          {docs.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center"><FileText className="mx-auto text-slate-400" size={24}/><p className="mt-2 text-xs text-slate-500">Tambahkan PDF, TXT, Markdown, atau catatan untuk membuat notebook.</p></div> : <div className="max-h-64 space-y-2 overflow-y-auto">{docs.map((doc) => <div key={doc.id} className={`flex items-center gap-2 rounded-lg p-2.5 ${selectedDocIds.includes(doc.id) ? 'bg-blue-50' : 'bg-slate-50'}`}><input type="checkbox" checked={selectedDocIds.includes(doc.id)} onChange={(event) => setSelectedDocIds((old) => event.target.checked ? [...old, doc.id] : old.filter((id) => id !== doc.id))} aria-label={`Gunakan ${doc.name} sebagai sumber`} className="accent-blue-600"/><FileText size={15} className="shrink-0 text-blue-600"/><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{doc.name}</span><span className="text-[10px] text-slate-500">{doc.pages.length} halaman teks</span></span><button type="button" onClick={() => { setDocs((old) => old.filter((item) => item.id !== doc.id)); setSelectedDocIds((old) => old.filter((id) => id !== doc.id)); }} aria-label={`Hapus ${doc.name}`} className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={14}/></button></div>)}</div>}
+          {docs.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center"><FileText className="mx-auto text-slate-400" size={24}/><p className="mt-2 text-xs text-slate-500">Tambahkan PDF, TXT, Markdown, atau catatan untuk membuat notebook.</p></div> : <div className="max-h-64 space-y-2 overflow-y-auto">{docs.map((doc) => <div key={doc.id} className={`flex items-center gap-2 rounded-lg p-2.5 ${selectedDocIds.includes(doc.id) ? 'bg-blue-50' : 'bg-slate-50'}`}><input type="checkbox" checked={selectedDocIds.includes(doc.id)} onChange={(event) => {
+            const next = event.target.checked ? [...selectedDocIds, doc.id] : selectedDocIds.filter(id => id !== doc.id);
+            lastSelection = new Set(next);
+            setSelectedDocIds(next);
+          }} aria-label={`Gunakan ${doc.name} sebagai sumber`} className="accent-blue-600"/><FileText size={15} className="shrink-0 text-blue-600"/><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-slate-800">{doc.name}</span><span className="text-[10px] text-slate-500">{doc.pages.length} halaman teks</span></span><button type="button" onClick={() => { setDocs((old) => old.filter((item) => item.id !== doc.id)); setSelectedDocIds((old) => old.filter((id) => id !== doc.id)); }} aria-label={`Hapus ${doc.name}`} className="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-700"><Trash2 size={14}/></button></div>)}</div>}
           <button type="button" onClick={() => setShowNoteEditor((open) => !open)} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-xs font-semibold text-slate-700"><Plus size={14} className="mr-1 inline"/> Tambah catatan sebagai sumber</button>
           {showNoteEditor && <div className="space-y-2 rounded-xl border border-slate-200 p-3"><input value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="Judul catatan" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"/><textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Tempel teks atau tulis catatan…" className="min-h-24 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"/><button type="button" onClick={addNote} disabled={!noteText.trim()} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Simpan catatan</button></div>}
           <p className="text-[10px] leading-4 text-slate-500">Pilih sumber yang ingin dipakai. PDF diekstrak lokal; sumber terpilih dikirim ke server hanya saat kamu meminta jawaban atau bahan.</p>
