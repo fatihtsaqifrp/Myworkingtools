@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Camera, Copy, FileImage, FileText, ImagePlus, RefreshCw, RotateCw, ScanLine, Shield, Trash2, X } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
@@ -6,9 +6,10 @@ import JSZip from 'jszip';
 import { DropZone } from '../common/DropZone';
 import { ProgressBar } from '../common/ProgressBar';
 import { ResultCard } from '../common/ResultCard';
-import type { ProcessResult, ProcessTelemetry, ToolId } from '../../types';
+import type { ProcessResult, ProcessTelemetry } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
-import { setPendingToolFile } from '../../utils/pending-tool-files';
+import { canHandoffPdf, pdfHandoffFile } from '../../utils/pending-tool-files';
+import { useToolFileHandoff } from '../common/ToolFileHandoff';
 
 type Point = { x: number; y: number };
 type Filter = 'original' | 'magic' | 'bw' | 'gray';
@@ -49,7 +50,9 @@ function runPerspectiveWorker(source: ImageData, corners: Point[], options: { fi
   });
 }
 
-export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: ToolId) => void }) {
+export function DocumentScannerTool() {
+  const handoff = useToolFileHandoff();
+  const pendingSend = useRef<AbortController | null>(null);
   const [pages, setPages] = useState<ScannerPage[]>([]); const [activeId, setActiveId] = useState(''); const activePage = pages.find((page) => page.id === activeId) ?? pages[0];
   const [filter, setFilter] = useState<Filter>('magic'); const [brightness, setBrightness] = useState(0); const [contrast, setContrast] = useState(8); const [sharpness, setSharpness] = useState(18); const [threshold, setThreshold] = useState(175); const [preset, setPreset] = useState('auto');
   const [previewCanvas, setPreviewCanvas] = useState<HTMLCanvasElement | null>(null); const [showOriginal, setShowOriginal] = useState(true); const [dragIndex, setDragIndex] = useState<number | null>(null); const [dragPoint, setDragPoint] = useState<Point | null>(null);
@@ -60,6 +63,10 @@ export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: Too
   const videoRef = useRef<HTMLVideoElement>(null); const streamRef = useRef<MediaStream | null>(null); const stageRef = useRef<SVGSVGElement>(null); const rawCanvasRef = useRef<HTMLCanvasElement>(null); const resultCanvasRef = useRef<HTMLCanvasElement>(null); const magnifierRef = useRef<HTMLCanvasElement>(null); const workerCancelRef = useRef(false); const urlsRef = useRef(new Set<string>());
   const qRatio = aspectFor(preset);
   const totalOriginalBytes = pages.reduce((sum, page) => sum + page.file.size, 0);
+  useLayoutEffect(() => () => {
+    pendingSend.current?.abort();
+    workerCancelRef.current = true;
+  }, []);
 
   const addFiles = useCallback(async (files: File[]) => {
     setError(''); const created: ScannerPage[] = [];
@@ -166,8 +173,8 @@ export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: Too
   };
 
   const downloadResult = (name?: string) => { if (!result) return; const url = URL.createObjectURL(result.blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${(name || outputName || 'hasil-scan').replace(/\.(pdf|zip)$/i, '')}.${resultKind}`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 2000); };
-  const resetResult = () => { setResult(null); setStatus(''); };
-  const cancelProcessing = () => { workerCancelRef.current = true; setStatus('Pembatalan diminta, menyelesaikan halaman yang sedang diproses…'); };
+  const resetResult = () => { pendingSend.current?.abort(); setResult(null); setStatus(''); };
+  const cancelProcessing = () => { workerCancelRef.current = true; pendingSend.current?.abort(); setStatus('Pembatalan diminta, menyelesaikan halaman yang sedang diproses…'); };
 
   const setCorner = (index: number, event: React.PointerEvent<SVGSVGElement>) => {
     if (dragIndex === null || !activePage || !stageRef.current) return; const point = stageRef.current.createSVGPoint(); point.x = event.clientX; point.y = event.clientY; const local = point.matrixTransform(stageRef.current.getScreenCTM()?.inverse()); const bounds = orientedSize(activePage);
@@ -201,8 +208,42 @@ export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: Too
 
   const capturePhoto = async () => { const video = videoRef.current; if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) { setCameraError('Kamera sedang menyiapkan gambar. Coba jepret lagi sebentar.'); return; } try { const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d')?.drawImage(video, 0, 0); const blob = await canvasBlob(canvas, 'image/jpeg', 0.96); await addFiles([new File([blob], `kamera-${new Date().toISOString().replace(/[:.]/g, '-')}.jpg`, { type: 'image/jpeg' })]); setCameraError(''); } catch (reason) { setCameraError(reason instanceof Error ? reason.message : 'Gagal mengambil foto. Coba lagi.'); } };
   const switchCamera = () => { if (cameras.length < 2) return; const activeDeviceId = cameraId || streamRef.current?.getVideoTracks()[0]?.getSettings().deviceId; const currentIndex = cameras.findIndex((camera) => camera.deviceId === activeDeviceId); setCameraId(cameras[(currentIndex + 1) % cameras.length].deviceId); };
-  const sendActiveToOcr = async () => { if (!activePage) return; try { const canvas = await buildCanvas(activePage, 2000); const blob = await canvasBlob(canvas, 'image/jpeg', 0.82); const file = new File([blob], `${activePage.name.replace(/\.[^.]+$/, '')}-scan.jpg`, { type: 'image/jpeg' }); setPendingToolFile('ocr', file); onSelectTool('ocr'); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Gagal menyiapkan halaman untuk OCR.'); } };
-  const sendPdfToRedact = async () => { try { const { blob } = await buildPdf(); const file = new File([blob], `${outputName || 'hasil-scan'}.pdf`, { type: 'application/pdf' }); setPendingToolFile('protect', file); onSelectTool('protect'); } catch (reason) { setTelemetry(null); setError(reason instanceof Error ? reason.message : 'Gagal menyiapkan PDF.'); } };
+  const sendActiveToOcr = async () => {
+    if (!activePage || !handoff || pendingSend.current) return;
+    const pending = new AbortController();
+    pendingSend.current = pending;
+    try {
+      const canvas = await buildCanvas(activePage, 2000);
+      const blob = await canvasBlob(canvas, 'image/jpeg', 0.82);
+      const file = new File([blob], `${activePage.name.replace(/\.[^.]+$/, '')}-scan.jpg`, { type: 'image/jpeg' });
+      if (!pending.signal.aborted && !handoff.send('ocr', file)) setError('Halaman melebihi batas file untuk diteruskan.');
+    } catch (reason) {
+      if (!pending.signal.aborted) setError(reason instanceof Error ? reason.message : 'Gagal menyiapkan halaman untuk OCR.');
+    } finally {
+      pendingSend.current = null;
+    }
+  };
+
+  const sendPdfToRedact = async (useResult = false) => {
+    if (!handoff || pendingSend.current) return;
+    if (useResult && result && resultKind === 'pdf') {
+      if (canHandoffPdf(result)) handoff.send('protect', pdfHandoffFile(result, result.fileName));
+      return;
+    }
+    const pending = new AbortController();
+    pendingSend.current = pending;
+    try {
+      // A scan exported as ZIP can still build a separate PDF for redaction.
+      const { blob } = await buildPdf();
+      const file = new File([blob], `${outputName || 'hasil-scan'}.pdf`, { type: 'application/pdf' });
+      if (!pending.signal.aborted && !handoff.send('protect', file)) setError('PDF melebihi batas file untuk diteruskan.');
+    } catch (reason) {
+      if (!pending.signal.aborted) setError(reason instanceof Error ? reason.message : 'Gagal menyiapkan PDF.');
+    } finally {
+      setTelemetry(null);
+      pendingSend.current = null;
+    }
+  };
   const applyFilterPreset = (next: Filter) => updateActiveSettings({ filter: next, brightness: 0, contrast: next === 'magic' ? 8 : next === 'bw' ? 30 : 0, sharpness: next === 'magic' ? 18 : 0 });
   const resetFilters = () => updateActiveSettings({ filter: 'original', brightness: 0, contrast: 0, sharpness: 0, threshold: 175 });
 
@@ -233,8 +274,8 @@ export function DocumentScannerTool({ onSelectTool }: { onSelectTool: (tool: Too
       </div>
     </div>}
     {telemetry && <ProgressBar telemetry={telemetry} onCancel={cancelProcessing} title="Menyiapkan halaman hasil scan…"/>}
-    {result && <ResultCard result={result} onDownload={downloadResult} onReset={resetResult} title={resultKind === 'pdf' ? 'PDF scan selesai' : 'ZIP gambar selesai'} isZip={resultKind === 'zip'}/> }
-    {result && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void sendActiveToOcr()} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700">Buka halaman aktif di OCR</button><button type="button" onClick={() => void sendPdfToRedact()} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700">Buka di Sensor PDF</button><button type="button" onClick={resetAll} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700"><ImagePlus size={14} className="mr-1 inline"/>Pindai baru</button></div>}
+    {result && <ResultCard result={result} onDownload={downloadResult} onReset={resetResult} title={resultKind === 'pdf' ? 'PDF scan selesai' : 'ZIP gambar selesai'} isZip={resultKind === 'zip'} hasRedactAction/> }
+    {result && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void sendActiveToOcr()} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700">Buka halaman aktif di OCR</button><button type="button" disabled={resultKind === 'pdf' && !canHandoffPdf(result)} onClick={() => void sendPdfToRedact(true)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700">Buka di Sensor PDF</button><button type="button" onClick={resetAll} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700"><ImagePlus size={14} className="mr-1 inline"/>Pindai baru</button></div>}
     {result && <p className="text-xs text-slate-500">{result.totalPages} halaman · sumber {formatBytes(totalOriginalBytes)} · hasil {formatBytes(result.resultSize ?? 0)}</p>}
     <p className="text-center text-[11px] text-slate-400">Hasil bergantung pada pencahayaan, ketajaman foto, dan ketepatan sudut. Pastikan halaman terbaca sebelum dibagikan.</p>
     {cameraOn && createPortal(<div className="scanner-camera fixed inset-0 z-[100] flex min-h-[100dvh] flex-col overflow-hidden bg-[#05070b] text-white" role="dialog" aria-modal="true" aria-label="Kamera pemindai dokumen">

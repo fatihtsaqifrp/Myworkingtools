@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { OfficeToolFrame } from './OfficeToolFrame';
 import { useOfficeWorker } from './useOfficeWorker';
 import { formatDuration } from '../../../utils/natural-sort';
+import { ResearchHandoffButton } from '../../common/ResearchHandoffButton';
 
 type StudioMode = 'background' | 'ocr';
 type BackgroundProvider = 'local' | 'cloud';
@@ -41,6 +42,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
   const [ocrDetail, setOcrDetail] = useState('');
   const [copied, setCopied] = useState(false);
   const [ocrText, setOcrText] = useState('');
+  const [ocrComplete, setOcrComplete] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
   const [ocrElapsed, setOcrElapsed] = useState<number | null>(null);
   const [inputPreviewUrls, setInputPreviewUrls] = useState<string[]>([]);
@@ -119,6 +121,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
         throw new Error('Paket gratis OCR.space membatasi ukuran setiap gambar hingga 1 MB.');
       }
       const textResults: string[] = [];
+      let complete = true;
       if (localOcr) {
         if (files.some(file => !/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name))) {
           throw new Error('Gunakan PNG, JPG, WebP, GIF atau BMP untuk PaddleOCR.');
@@ -127,6 +130,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
         const { readLocalFiles } = await import('../../../utils/paddle-ocr');
         const texts = await readLocalFiles(files, controller.signal, setOcrDetail);
         controller.signal.throwIfAborted();
+        complete = texts.length === files.length && texts.every((text) => Boolean(text.trim()));
         texts.forEach((text, index) => textResults.push(`--- ${files[index].name} ---\n${text || '[Tidak ada teks]'}`));
         setOcrProgress(1);
       } else {
@@ -151,6 +155,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
             throw new Error(typeof result.error === 'string' ? `${files[index].name}: ${result.error}` : `OCR gagal (HTTP ${response.status}).`);
           }
           if (typeof result.text !== 'string') throw new Error(`OCR tidak mengirim teks untuk ${files[index].name}.`);
+          if (!result.text.trim()) complete = false;
           textResults.push(`--- ${files[index].name} ---\n${result.text.trim()}`);
           setOcrProgress((index + 1) / files.length);
           setOcrDetail(`Selesai membaca ${files[index].name}`);
@@ -160,6 +165,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
       const resultText = textResults.join('\n\n');
       if (resultText && !cancelOcrRef.current) {
         setOcrText(resultText);
+        setOcrComplete(complete);
         setOcrElapsed((performance.now() - started) / 1000);
         const blob = new Blob([resultText], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -414,6 +420,7 @@ export function AIStudioTool({ initialMode }: { initialMode: StudioMode }) {
               </button>
             </div>
             <textarea readOnly value={ocrText} rows={10} className="w-full rounded-xl border border-gray-200 bg-gray-50 p-3 font-mono text-xs" />
+            {ocrComplete && <ResearchHandoffButton text={ocrText} fileName="hasil_ocr.txt" />}
           </div>
         )}
       </OfficeToolFrame>
