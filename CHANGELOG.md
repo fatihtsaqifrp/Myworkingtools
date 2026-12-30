@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `2090cde` · `v2.0.3.6` — fix(branding): WTP-29 animate wordmark changes
 - 2026-12-30 · `d9b6930` · `v2.0.3.4` — fix(branding): WTP-29 color wordmarks by tool format
 - 2026-12-30 · `a752002` · `v2.0.3.2` — fix(branding): WTP-29 give each tool a playful wordmark
 - 2026-12-30 · `5c5a028` · `v2.0.3.0` — feat(branding): WTP-29 use tool-specific wordmarks
