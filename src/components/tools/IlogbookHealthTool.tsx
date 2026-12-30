@@ -214,6 +214,10 @@ export function IlogbookHealthTool() {
 
   const generateDraft = async () => {
     if (!active || !parts.length || plan.error || busy || (!table && !consent)) return;
+    if (!table && !navigator.onLine) {
+      setError('Anda offline. Sambungkan kembali lalu coba lagi.');
+      return;
+    }
     setBusy(true);
     setError('');
     resetDrafts();

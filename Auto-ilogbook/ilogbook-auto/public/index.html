@@ -186,7 +186,41 @@ async function readApi(response) {
     ? data : {ok:false, error:`Respons layanan tidak valid (HTTP ${response.status}). Coba lagi nanti.`};
 }
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(readApi);
-let uploaded=false,logged=false;
+let uploaded=false,logged=false,running=false,workbookId='',revision=0;
+try { workbookId=sessionStorage.getItem('ilogbook.version')||''; } catch {}
+function remember(id){
+  workbookId=id;
+  revision++;
+  try { sessionStorage.setItem('ilogbook.version',id); } catch {}
+  $('dry').checked=true;
+  $('dry').onchange();
+  $('aiConsent').checked=false;
+}
+async function restore(){
+  if(!workbookId)return;
+  const current=++revision;
+  try{
+    const response=await fetch('/api/ilogbook/checkpoint',{headers:{'x-workbook-id':workbookId}});
+    const r=await readApi(response);
+    if(current!==revision)return;
+    if(!r.ok){
+      if(response.status===409){remember('');uploaded=false;clearAIDraft()}
+      throw Error(r.error);
+    }
+    if(!uploaded)loadWorkbook(r);
+    logged=r.logged;
+    running=r.running;
+    if(running)startKeepAlive();else stopKeepAlive();
+    const p=r.progress;
+    if(p)add({t:'',type:'info',msg:p.sheet+' · '+(p.dryRun?'Draf':'Final')+' · '+p.processed+'/'+p.total+' diproses, gagal/sebagian: '+p.failed+'. Periksa hasil sebelum mengulang.'});
+  }catch(error){
+    if(current!==revision)return;
+    logged=false;
+    add({t:'',type:'err',msg:error.message});
+  }
+  gate();
+}
+let pendingDownload=null;
 let aiReady=false,aiBusy=false,aiExported=false,aiValidated=false,workbookSummary={},aiDraft={sheet:'',rows:[]};
 const SHEET_LABELS={RS_UKP:'RS · UKP',RS_TM:'RS · Tindakan Medis (TM)',PKM_UKP:'PKM · UKP',PKM_TM:'PKM · Tindakan Medis (TM)',PKM_UKM:'PKM · UKM'};
 
@@ -206,7 +240,7 @@ if(location.hash==='#automation')selectMenu('automation');
 function gate(){
   $('aiSection').classList.toggle('off',!uploaded);
   $('s3').classList.toggle('off',!(uploaded&&logged));
-  $('run').disabled=!(uploaded&&logged&&$('sheet').value);
+  $('run').disabled=!(uploaded&&logged&&!running&&$('sheet').value);
   if(uploaded){
     const selected=$('sheet').selectedOptions[0]?.textContent||'Workbook dimuat';
     $('automationReady').textContent=`Workbook siap untuk otomasi · ${selected}`;
@@ -237,7 +271,9 @@ function updateAIControls(){
 }
 
 function clearAIDraft(){
+  $('aiConsent').checked=false;
   aiDraft={sheet:'',rows:[]};
+  pendingDownload=null;
   aiExported=false;
   aiValidated=false;
   $('aiCount').textContent='';
@@ -249,6 +285,7 @@ function clearAIDraft(){
 }
 
 function addPatientInput(value=''){
+  $('aiConsent').checked=false;
   if(aiDraft.rows.length||aiExported)clearAIDraft();
   const number=$('patientNotes').children.length+1;
   const entry=document.createElement('div');
@@ -263,7 +300,7 @@ function addPatientInput(value=''){
   remove.onclick=()=>{entry.remove();renumberPatients();clearAIDraft()};
   const input=document.createElement('textarea');
   input.className='ai-text';input.placeholder=`Tempel catatan untuk pasien ${number}...`;input.value=value;
-  input.oninput=()=>{if(aiDraft.rows.length||aiExported)clearAIDraft();updateAIControls()};
+  input.oninput=()=>{$('aiConsent').checked=false;if(aiDraft.rows.length||aiExported)clearAIDraft();updateAIControls()};
   head.append(title,remove);entry.append(head,input);$('patientNotes').append(entry);
   updateAIControls();
 }
@@ -297,6 +334,7 @@ async function refreshAIStatus(){
 
 function renderAIDraft(result,validated=false){
   aiDraft={sheet:result.sheet,rows:result.rows};
+  pendingDownload=null;
   aiExported=false;
   aiValidated=validated&&result.rows.every(row=>!row.errors.length);
   $('aiCount').className='msg';
@@ -377,8 +415,11 @@ function renderAIDraft(result,validated=false){
 }
 
 async function generateAIDraft(){
+  if($('aiGenerate').disabled||!$('aiConsent').checked)return;
+  const source=workbookId;
   aiBusy=true;
   aiDraft={sheet:'',rows:[]};
+  pendingDownload=null;
   aiExported=false;
   aiValidated=false;
   $('aiCount').className='msg';
@@ -394,9 +435,11 @@ async function generateAIDraft(){
     const batchSize=2;
     const combined={sheet,count:0,rows:[],dropdownOptions:{}};
     for(let start=0;start<notes.length;start+=batchSize){
+      if(!$('aiConsent').checked||source!==workbookId)throw Error('Sumber atau persetujuan berubah.');
       const batch=notes.slice(start,start+batchSize);
       $('aiCount').textContent=`Memproses pasien ${start+1}–${start+batch.length} dari ${notes.length}…`;
-      const result=await post('/api/ilogbook/ai/generate',{sheet,text:batch.join('\n---\n')});
+      const result=await post('/api/ilogbook/ai/generate',{consent:true,workbookId:source,sheet,text:batch.join('\n---\n')});
+      if(!$('aiConsent').checked||source!==workbookId)throw Error('Sumber atau persetujuan berubah.');
       if(!result.ok)throw new Error(result.error||'Gagal membuat draft');
       combined.rows.push(...result.rows);
       combined.count=combined.rows.length;
@@ -405,7 +448,7 @@ async function generateAIDraft(){
     }
     renderAIDraft(partial||combined);
   }catch(error){
-    if(partial)renderAIDraft(partial);
+    if(partial&&source===workbookId&&$('aiConsent').checked)renderAIDraft(partial);
     $('aiCount').className='msg bad';
     $('aiCount').textContent=partial
       ?`Berhenti setelah ${partial.count} pasien; draft yang selesai tetap tersedia. ${error.message}`
@@ -419,7 +462,7 @@ async function validateAIDraft(){
   $('aiCount').textContent='Memvalidasi semua draft dengan master, pilihan CODEBOOK, dan field wajib…';
   updateAIControls();
   try{
-    const result=await post('/api/ilogbook/ai/validate',{sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
+    const result=await post('/api/ilogbook/ai/validate',{workbookId,sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
     if(!result.ok)throw new Error(result.error||'Gagal memvalidasi draft');
     renderAIDraft(result,true);
     $('aiCount').className=result.invalid?'msg bad':'msg ok';
@@ -436,9 +479,11 @@ async function downloadAIDraft(){
   $('aiDownloadMsg').textContent='Menyimpan draft ke workbook…';
   updateAIControls();
   try{
-    const result=await post('/api/ilogbook/ai/export',{sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
+    const result=pendingDownload||await post('/api/ilogbook/ai/export',{workbookId,sheet:aiDraft.sheet,rows:aiDraft.rows.map(row=>row.data)});
     if(!result.ok)throw new Error(result.error||'Gagal menyiapkan workbook');
-    const response=await fetch('/api/ilogbook/ai/download');
+    remember(result.workbookId);
+    pendingDownload=result;
+    const response=await fetch('/api/ilogbook/ai/download',{headers:{'x-workbook-id':workbookId}});
     if(!response.ok)throw new Error('Workbook tidak dapat diunduh');
     const url=URL.createObjectURL(await response.blob());
     const link=document.createElement('a');
@@ -455,6 +500,7 @@ async function downloadAIDraft(){
     for(const row of $('sum').querySelectorAll('tr')){
       if(row.cells[0]?.textContent===aiDraft.sheet){row.cells[1].textContent=total;row.cells[2].textContent=result.summary[aiDraft.sheet]?.invalid||0;}
     }
+    pendingDownload=null;
     aiExported=true;
     workbookSummary=result.summary;
     gate();
@@ -480,15 +526,14 @@ $('aiValidate').onclick=validateAIDraft;
 $('aiGenerate').onclick=generateAIDraft;
 $('aiDownload').onclick=downloadAIDraft;
 addPatientInput();
-refreshAIStatus();
-setInterval(refreshAIStatus,10000);
+
 
 $('dry').onchange = () => {
   $('dryWarn').style.display = $('dry').checked ? 'block' : 'none';
 };
 
 async function uploadWorkbook(file,source){
-  if(!file)return;
+  if(!file||aiBusy||running)return;
   if(file.size>10*1024*1024){
     const target=source==='template'?'sum':'automationReady';
     $(target).innerHTML='<span class="bad">❌ Workbook maksimal 10 MB pada layanan gratis.</span>';
@@ -497,12 +542,26 @@ async function uploadWorkbook(file,source){
   const f=new FormData();f.append('file',file);
   $('automationReady').textContent='Memuat workbook…';
   $('automationReady').className='msg';
-  const r=await fetch('/api/ilogbook/upload',{method:'POST',body:f}).then(readApi);
+  remember('');
+  const current=revision;
+  uploaded=false;
+  clearAIDraft();
+  gate();
+  const r=await fetch('/api/ilogbook/upload',{method:'POST',body:f}).then(readApi).catch(()=>({ok:false,error:'Unggah gagal. Periksa koneksi dan coba lagi.'}));
+  if(current!==revision)return;
   if(!r.ok){
     const target=source==='template'?'sum':'automationReady';
-    $(target).innerHTML='<span class="bad">❌ '+r.error+'</span>';
+    const warning=document.createElement('span');
+    warning.className='bad';
+    warning.textContent='❌ '+r.error;
+    $(target).replaceChildren(warning);
     return;
   }
+  loadWorkbook(r);
+  if(source==='automation')selectMenu('automation');
+}
+function loadWorkbook(r){
+  remember(r.workbookId);
   let h='<table><tr><th>Sheet</th><th>Baris</th><th>Tidak Valid</th></tr>';
   $('sheet').innerHTML='';
   clearAIDraft();
@@ -524,7 +583,6 @@ async function uploadWorkbook(file,source){
   workbookSummary=r.summary;
   uploaded=true;
   gate();
-  if(source==='automation')selectMenu('automation');
 }
 $('file').onchange=e=>uploadWorkbook(e.target.files[0],'template');
 $('automationFile').onchange=e=>uploadWorkbook(e.target.files[0],'automation');
@@ -618,13 +676,14 @@ $('run').onclick=async()=>{
   $('log').innerHTML='';
   $('run').disabled=true;
   try{
-    const r=await post('/api/ilogbook/run',{sheet:$('sheet').value,from:+$('from').value||1,to:+$('to').value||9999,dryRun:$('dry').checked});
+    const r=await post('/api/ilogbook/run',{workbookId,confirmFinal:!$('dry').checked,sheet:$('sheet').value,from:+$('from').value||1,to:+$('to').value||9999,dryRun:$('dry').checked});
     if(!r.ok)add({t:'',type:'err',msg:'❌ '+r.error});
-    else startKeepAlive();
-  }finally{gate()}
+    else {running=true;startKeepAlive()}
+  }catch{add({t:'',type:'err',msg:'Periksa status sebelum mengulang.'});await restore()}
+  finally{$('dry').checked=true;$('dry').onchange();gate()}
 };
 
-$('stop').onclick=()=>post('/api/ilogbook/stop');
+$('stop').onclick=()=>post('/api/ilogbook/stop',{workbookId});
 
 function add(e){
   const d=document.createElement('div');
@@ -642,6 +701,14 @@ function startKeepAlive(){
   keepAliveTimer=setInterval(()=>fetch('/healthz',{cache:'no-store'}).catch(()=>{}),3*60*1000);
 }
 function stopKeepAlive(){clearInterval(keepAliveTimer);keepAliveTimer=undefined}
+let statusTimer;
+es.onopen=()=>{
+  restore();
+  refreshAIStatus();
+  statusTimer??=setInterval(refreshAIStatus,10000);
+};
+es.addEventListener('checkpoint',restore);
+window.addEventListener('online',restore);
 es.onmessage=m=>{
   const event=JSON.parse(m.data); add(event);
   if(event.msg.startsWith('Selesai.')||event.msg==='Dihentikan pengguna')stopKeepAlive();

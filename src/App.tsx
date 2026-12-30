@@ -117,6 +117,25 @@ function AppContent() {
   });
   const [meetingConnected, setMeetingConnected] = useState(false);
   const [meetingMinimized, setMeetingMinimized] = useState(false);
+  // Keep the live room mounted across a same-document Back/Forward pair.
+  useEffect(() => {
+    if (!meetingConnected) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('view') === 'meeting') return;
+    if (!history.state?.meetingView) {
+      history.replaceState({ ...history.state, meetingView: 'mini' }, '');
+      history.pushState({ ...history.state, meetingView: 'room' }, '');
+    }
+    function navigate() {
+      if (!history.state?.meetingView) return;
+      const mini = history.state.meetingView === 'mini';
+      setMeetingMinimized(mini);
+      setActiveTool(mini ? null : 'video-room');
+    }
+    window.addEventListener('popstate', navigate);
+    return () => window.removeEventListener('popstate', navigate);
+  }, [meetingConnected]);
+
   const [officeTab, setOfficeTab] = useState<SuiteTab>('docs');
   const [toolIntent, setToolIntent] = useState<ToolIntent>();
   const [fileHandoff] = useState(createToolFileHandoff);
@@ -231,6 +250,7 @@ function AppContent() {
       dashboardPosition.current = { y: window.scrollY, id };
     }
     if (tool === 'video-room' && meetingMinimized) {
+      if (history.state?.meetingView === 'mini') history.pushState({ ...history.state, meetingView: 'room' }, '');
       setActiveTool('video-room');
       setMeetingMinimized(false);
       return;
@@ -248,6 +268,7 @@ function AppContent() {
     }
     if (activeTool === 'video-room' && tool !== 'video-room') {
       if (!meetingConnected) { location.assign('/'); return; }
+      if (history.state?.meetingView === 'room') { history.back(); return; }
       setMeetingMinimized(true);
     }
     if (arcadePage && !isGameTool(tool)) {

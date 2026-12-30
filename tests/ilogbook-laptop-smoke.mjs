@@ -36,6 +36,10 @@ try {
   await panel.waitForSelector('#sheet:enabled');
   assert.equal(await panel.locator('#sheet').inputValue(), 'PKM_UKM');
   assert(await panel.locator('#run').isDisabled());
+  await panel.reload();
+  await panel.waitForSelector('#sheet:enabled');
+  assert.equal(await panel.locator('#sheet').inputValue(), 'PKM_UKM');
+  assert.equal(await panel.locator('#mode').inputValue(), 'draft');
   const page = await browser.newPage();
   await page.route('**/*', route => route.fulfill({ contentType: 'text/html', body:
     '<button>Keluar</button><input type="date"><input placeholder="judul"><button>Pilih kategori</button>' +

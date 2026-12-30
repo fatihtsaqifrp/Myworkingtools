@@ -16,6 +16,9 @@ export function SupportLinks({ footer = false }: { footer?: boolean }) {
       <a className={linkClass} href={`${repo}/issues?q=is%3Aissue%20label%3Abug`} target="_blank" rel="noopener noreferrer">
         <Bug size={15} aria-hidden="true"/>{id ? 'Lihat bug' : 'View bugs'}
       </a>
+      {footer && <a title={id ? 'Perlu login GitHub' : 'Requires GitHub sign-in'} className={linkClass} href={`${repo}/issues/new?template=feature.yml`} target="_blank" rel="noopener noreferrer">
+        <ExternalLink size={15} aria-hidden="true"/>{id ? 'Usulkan fitur' : 'Request a feature'}
+      </a>}
       {footer && <a title={id ? 'Perlu login GitHub' : 'Requires GitHub sign-in'} className={linkClass} href={`${repo}/issues/new?template=bug.yml`} target="_blank" rel="noopener noreferrer">
         <ExternalLink size={15} aria-hidden="true"/>{id ? 'Laporkan bug' : 'Report a bug'}
       </a>}

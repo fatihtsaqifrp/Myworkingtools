@@ -57,6 +57,23 @@ app.use('/api', (req, res, next) => {
   context.run(session, next);
 });
 
+// A tab stores only the opaque workbook version. No rows, credentials or
+// permission to submit are restored. Reconnects only read progress.
+app.get('/api/checkpoint', (req, res) => {
+  const session = state();
+  if (!session.workbookId || req.get('x-workbook-id') !== session.workbookId) {
+    return res.status(409).json({ ok: false, error: 'Workbook berubah atau sesi berakhir. Unggah kembali.' });
+  }
+  res.json({ ok: true, workbookId: session.workbookId, summary: session.summary,
+    logged: session.logged, running: session.running, progress: session.progress });
+});
+
+app.use(['/api/run', '/api/stop', '/api/ai/generate', '/api/ai/export', '/api/ai/validate', '/api/ai/download'], (req, res, next) => {
+  if (!state().workbookId || (req.body?.workbookId || req.get('x-workbook-id')) !== state().workbookId)
+    return res.status(409).json({ ok: false, error: 'Workbook berubah. Unggah kembali.' });
+  next();
+});
+
 app.post('/api/logout', (_, res) => {
   for (const [id, session] of sessions) if (session === state()) discard(id, session);
   res.clearCookie('ilogbook_sid');
@@ -138,6 +155,7 @@ app.post('/api/upload', (req, res, next) => upload.single('file')(req, res, Asyn
   next();
 })), (req, res) => {
   try {
+    if (state().running) return res.status(409).json({ ok: false, error: 'Otomasi masih berjalan.' });
     const workbookBuffer = Buffer.from(req.file.buffer);
     const parsedData = parseWorkbook(workbookBuffer);
     state().templateBuffer = workbookBuffer;
@@ -148,6 +166,8 @@ app.post('/api/upload', (req, res, next) => upload.single('file')(req, res, Asyn
       errors: rows.filter(r => r.errors.length).slice(0, 30).map(r => ({ row: r.row, errors: r.errors })),
     }]));
     state().workbookId = randomUUID();
+    state().summary = summary;
+    state().progress = null;
     res.json({ ok: true, summary, workbookId: state().workbookId });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
@@ -479,6 +499,7 @@ app.get('/api/ai/status', async (_, res) => {
 });
 
 app.post('/api/ai/generate', async (req, res) => {
+  if (req.body.consent !== true) return res.status(400).json({ ok: false, error: 'Persetujuan AI diperlukan.' });
   if (!state().templateBuffer) return res.status(400).json({ ok: false, error: 'Upload template terlebih dahulu' });
   const sheet = String(req.body.sheet || '');
   const text = String(req.body.text || '').trim();
@@ -648,7 +669,9 @@ app.post('/api/ai/export', (req, res) => {
       invalid: entries.filter(entry => entry.errors.length).length,
       errors: entries.filter(entry => entry.errors.length).slice(0, 30).map(entry => ({ row: entry.row, errors: entry.errors })),
     }]));
-    res.json({ ok: true, added: outputRows.length, summary });
+    state().summary = summary;
+    state().progress = null;
+    res.json({ ok: true, workbookId: state().workbookId, added: outputRows.length, summary });
   } catch (error) {
     res.status(400).json({ ok: false, error: error.message });
   }
@@ -1261,10 +1284,12 @@ async function submitRow(sheet, item, dry) {
 
 app.post('/api/run', async (req, res) => {
   const { sheet, from = 1, to = 9999, dryRun = true } = req.body;
+  if (typeof dryRun !== 'boolean' || (!dryRun && req.body.confirmFinal !== true))
+    return res.status(400).json({ ok: false, error: 'Konfirmasi submit final diperlukan.' });
   if (state().running) return res.status(409).json({ ok: false, error: 'Masih berjalan' });
   state().logged = await isLoginSuccessful();
   if (!state().page || !state().logged || !state().data?.[sheet]) return res.status(400).json({ ok: false, error: 'Login ke iLogbook dan upload Excel dulu' });
-  if (req.body.workbookId && req.body.workbookId !== state().workbookId) {
+  if (req.body.workbookId !== state().workbookId) {
     return res.status(409).json({ ok: false, error: 'Workbook berubah di tab lain. Perbarui workbook terlebih dahulu.' });
   }
   if (state().localPage && (!req.body.workbookId || typeof dryRun !== 'boolean' || !Number.isInteger(from) || !Number.isInteger(to) || from < 2 || to < from)) {
@@ -1279,6 +1304,9 @@ app.post('/api/run', async (req, res) => {
   if (bad.length) return res.status(400).json({ ok: false, error: `${bad.length} baris belum valid (mis. baris ${bad[0].row}). Perbaiki Excel dulu.` });
   res.json({ ok: true, total: items.length });
   state().running = true; state().stop = false;
+  const progress = state().progress = { sheet, dryRun, total: items.length, processed: 0, failed: 0 };
+  const notify = () => state().clients.forEach(client => client.write('event: checkpoint\ndata: {}\n\n'));
+  notify();
   try {
     const results = [['baris', 'status', 'pesan']];
     log(`Mulai ${sheet}: ${items.length} baris ${dryRun ? '(SIMPAN SEBAGAI DRAF)' : '(SUBMIT FINAL)'}`);
@@ -1291,6 +1319,9 @@ app.post('/api/run', async (req, res) => {
         results.push([it.row, partialDraft ? 'DRAF_SEBAGIAN' : 'OK', message]);
       }
       catch (e) { log(`Baris ${it.row} GAGAL: ${e.message}`, 'err'); results.push([it.row, 'GAGAL', e.message.replace(/[\r\n,]+/g, ' ')]); }
+      progress.processed++;
+      if (results.at(-1)[1] !== 'OK') progress.failed++;
+      progress.lastRow = it.row;
       await state().page.waitForTimeout(CFG.delayMs || 2000);
     }
     const f = path.join(__dirname, 'output', `hasil-${sheet}-${Date.now()}.csv`);
@@ -1301,6 +1332,7 @@ app.post('/api/run', async (req, res) => {
     log('Otomasi dihentikan karena sesi atau penyimpanan tidak tersedia.', 'err');
   } finally {
     state().running = false;
+    notify();
     state().last = Date.now();
   }
 });
@@ -1309,6 +1341,7 @@ app.post('/api/stop', (_, res) => { state().stop = true; res.json({ ok: true });
 app.get('/api/events', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' }); res.flushHeaders();
   const session = state();
+  res.write(': connected\n\n');
   session.clients.push(res);
   res.on('close', () => { session.clients = session.clients.filter(c => c !== res); });
 });

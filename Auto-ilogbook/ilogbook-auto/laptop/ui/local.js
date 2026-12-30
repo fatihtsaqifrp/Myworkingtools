@@ -1,9 +1,15 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let workbook, connected = false, running = false, pending = false, checking = false, events;
+let savedId = '';
+try { savedId = sessionStorage.getItem('ilogbook.version') || ''; } catch {}
+function remember(id) {
+  savedId = id;
+  try { sessionStorage.setItem('ilogbook.version', id); } catch {}
+}
 async function request(path, body) {
   const multipart = body instanceof FormData;
-  const response = await fetch('/api/' + path, body === undefined ? {} : {
+  const response = await fetch('/api/' + path, body === undefined ? { headers: path === 'checkpoint' ? { 'x-workbook-id': savedId } : {} } : {
     method: 'POST', headers: multipart ? {} : { 'Content-Type': 'application/json' },
     body: multipart ? body : JSON.stringify(body)
   });
@@ -45,6 +51,14 @@ async function check() {
   if (checking || pending) return;
   checking = true;
   try {
+    if (!workbook && savedId) {
+      const id = savedId;
+      const snapshot = await request('checkpoint');
+      if (id !== savedId || pending) return;
+      loadWorkbook(snapshot);
+      const p = snapshot.progress;
+      if (p) log(p.sheet + ' · ' + p.processed + '/' + p.total + ' diproses, gagal/sebagian: ' + p.failed + '. Periksa hasil sebelum mengulang.');
+    }
     const result = await request('login/status');
     if (result.logged && !connected) log('Login terdeteksi. Pilih rentang baris untuk melanjutkan.');
     connected = result.logged;
@@ -74,31 +88,38 @@ $('login').onclick = () => perform(() => request('local/open', {}));
 $('file').onchange = () => perform(async () => {
   const file = $('file').files[0];
   if (!file) return;
+  remember('');
   workbook = null;
   $('sheet').replaceChildren();
   const form = new FormData();
   form.append('file', file);
-  workbook = await request('upload', form);
+  loadWorkbook(await request('upload', form));
+  log('Workbook dibaca di laptop.');
+});
+function loadWorkbook(result) {
+  workbook = result;
+  remember(result.workbookId);
+  $('sheet').replaceChildren();
   for (const [name, info] of Object.entries(workbook.summary)) {
     if (info.total) $('sheet').add(new Option(name + ' · ' + info.total + ' baris', name));
   }
   if (!$('sheet').value) throw new Error('Workbook belum memiliki baris data.');
   selectSheet();
-  log('Workbook dibaca di laptop.');
-});
+}
 $('sheet').onchange = selectSheet;
 for (const key of ['from','to','mode']) $(key).oninput = update;
 $('run').onclick = () => {
   const sheet = $('sheet').value, from = +$('from').value, to = +$('to').value, dryRun = $('mode').value === 'draft';
   if ($('run').disabled || !confirm(sheet + ' · baris ' + from + '–' + to + '\n' + (dryRun ? 'Simpan draf di iLogbook?' : 'Kirim FINAL ke iLogbook?'))) return;
   perform(async () => {
-    await request('run', { sheet, from, to, dryRun, workbookId: workbook.workbookId });
+    await request('run', { sheet, from, to, dryRun, confirmFinal: !dryRun, workbookId: workbook.workbookId });
     running = true;
   });
 };
-$('stop').onclick = () => perform(() => request('stop', {}));
+$('stop').onclick = () => perform(() => request('stop', {workbookId:savedId}));
 $('logout').onclick = () => perform(async () => {
   await request('logout', {});
+  remember('');
   events?.close();
   location.reload();
 });
