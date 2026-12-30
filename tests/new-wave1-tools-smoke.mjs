@@ -23,12 +23,19 @@ try {
   assert.equal(await page.locator('.seasonal-navbar .format-chip').count(), 0);
   await page.getByRole('button', { name: /^fatihpdftools/ }).click();
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
+  await search.fill('Split PDF');
+  await page.getByRole('button', { name: /^Split PDF/ }).click();
+  await page.getByRole('button', { name: /^fatihbelahtools/ }).click();
+
   const game = await context.newPage();
   await game.goto(new URL('/?miniGames=local', page.url()).href);
   await game.getByRole('button', { name: /^fatihgametools/ }).waitFor();
+  await game.goto(new URL('/?miniGames=multiplayer', page.url()).href);
+  await game.getByRole('button', { name: /^fatihmabartools/ }).waitFor();
   await game.close();
   await search.fill('number to words');
   await page.getByRole('button', { name: /Number to Words/ }).click();
+  await page.getByRole('button', { name: /^fatihsebutangkatools/ }).waitFor();
   await page.getByLabel('Number (Indonesian format)').fill('2.500.000.250');
   await page.getByRole('button', { name: 'Convert' }).click();
   await page.getByText('dua miliar lima ratus juta dua ratus lima puluh', { exact: true }).waitFor();
