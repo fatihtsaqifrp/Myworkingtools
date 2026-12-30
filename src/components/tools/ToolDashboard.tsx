@@ -18,6 +18,7 @@ import { FolderBuddy } from '../layout/FolderBuddy';
 import SeasonalAsciiBackdrop, { BackdropPlaybackButton, ChristmasHeroBackdrop } from '../layout/SeasonalAsciiBackdrop';
 import { themeQuotes } from '../../data/theme-quotes';
 import { PROFESSION_OPTIONS, rankToolMatch, readToolIds, toolMatchesProfession } from '../../utils/dashboard-preferences.mjs';
+import { resolveToolIntent, type ToolIntent } from '../../utils/tool-intent';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { groupCatalogEN, toolCatalogEN } from '../../i18n/catalog.en';
 interface ToolItem {
@@ -32,7 +33,7 @@ interface ToolDashboardProps {
   setSearch: (value: string) => void;
   compact: boolean;
   onCompactChange: (value: boolean) => void;
-  onSelectTool: (id: ToolId) => void;
+  onSelectTool: (id: ToolId, intent?: ToolIntent) => void;
   activeGroup: string | null;
   onActiveGroupChange: (group: string | null) => void;
   seasonalTheme: SeasonalTheme;
@@ -260,6 +261,20 @@ function JasmineSprig({ className }: { className: string }) {
   );
 }
 
+function searchTools(query: string, recent: string[], intent?: ToolIntent) {
+  const recency = (id: ToolId) => {
+    const position = recent.indexOf(id);
+    return position === -1 ? recent.length : position;
+  };
+  return TOOLS.map((tool) => {
+    const english = toolCatalogEN[tool.id];
+    const score = rankToolMatch(`${tool.title} ${english.title}`, `${tool.description} ${english.description}`, `${tool.group} ${groupCatalogEN[tool.group].name}`, query);
+    return { tool, score, intended: tool.id === intent?.toolId };
+  }).filter(({ score, intended }) => score > 0 || intended)
+    .sort((a, b) => Number(b.intended) - Number(a.intended) || b.score - a.score || recency(a.tool.id) - recency(b.tool.id))
+    .map(({ tool }) => tool);
+}
+
 export function ToolDashboard({ search, setSearch, compact, onCompactChange, onSelectTool, activeGroup, onActiveGroupChange, seasonalTheme, previewTheme, onPreviewTheme }: ToolDashboardProps) {
   const { language, t } = useLanguage();
   const [quoteIndex, setQuoteIndex] = useState(() => Math.floor(Math.random() * themeQuotes.default.length));
@@ -291,18 +306,10 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   const [paletteQuery, setPaletteQuery] = useState('');
   const [paletteIndex, setPaletteIndex] = useState(0);
   const paletteInput = useRef<HTMLInputElement>(null);
+  const closePaletteButton = useRef<HTMLButtonElement>(null);
   const query = search.trim().toLocaleLowerCase(language === 'id' ? 'id' : 'en');
-  const filteredTools = useMemo(() => {
-    if (!query) return TOOLS;
-    const searchTerm = query.replace(/itenerary|itenerari/g, 'itinerary');
-    const words = searchTerm.split(/\s+/);
-    return TOOLS.filter((tool) => {
-      const english = toolCatalogEN[tool.id];
-      const groupEnglish = groupCatalogEN[tool.group];
-      const text = `${tool.title} ${tool.description} ${tool.group} ${english.title} ${english.description} ${groupEnglish.name}`.toLowerCase();
-      return words.every(word => text.includes(word));
-    });
-  }, [query]);
+  const searchIntent = useMemo(() => resolveToolIntent(query), [query]);
+  const filteredTools = useMemo(() => query ? searchTools(query, recent, searchIntent) : TOOLS, [query, recent, searchIntent]);
   const home = !query && !activeGroup;
   const categoryName = (name: Category) => en ? groupCatalogEN[name].name : name;
   const selected = categories.find(category => category.name === activeGroup);
@@ -316,14 +323,13 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   const orderedCategories = profession
     ? [...categories].sort((a, b) => Number(toolMatchesProfession(b.tools[0], profession)) - Number(toolMatchesProfession(a.tools[0], profession)))
     : categories;
-  const paletteResults = useMemo(() => TOOLS.map((tool) => {
-    const english = toolCatalogEN[tool.id];
-    const score = rankToolMatch(`${tool.title} ${english?.title ?? ''}`, `${tool.description} ${english?.description ?? ''}`, `${tool.group} ${groupCatalogEN[tool.group]?.name ?? ''}`, paletteQuery);
-    return { tool, score };
-  }).filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score || (recent.indexOf(a.tool.id) < 0 ? Infinity : recent.indexOf(a.tool.id)) - (recent.indexOf(b.tool.id) < 0 ? Infinity : recent.indexOf(b.tool.id))).map((entry) => entry.tool), [paletteQuery, recent]);
-  const rememberTool = (id: ToolId) => {
+  const paletteIntent = useMemo(() => resolveToolIntent(paletteQuery), [paletteQuery]);
+  const paletteResults = useMemo(() => searchTools(paletteQuery, recent, paletteIntent), [paletteQuery, recent, paletteIntent]);
+  const rememberTool = (id: ToolId, intent?: ToolIntent) => {
     const next = [id, ...recent.filter((item) => item !== id)].slice(0, 8);
-    setRecent(next); localStorage.setItem('fwt.recent.v1', JSON.stringify(next)); onSelectTool(id);
+    setRecent(next);
+    try { localStorage.setItem('fwt.recent.v1', JSON.stringify(next)); } catch { /* The selection still works for this session. */ }
+    onSelectTool(id, intent?.toolId === id ? intent : undefined);
   };
   const toggleFavorite = (id: ToolId) => {
     const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [id, ...favorites];
@@ -331,25 +337,31 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
   };
   const paletteTrigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!paletteOpen) paletteTrigger.current?.focus();
+    if (paletteOpen) paletteInput.current?.focus();
+    else paletteTrigger.current?.focus();
   }, [paletteOpen]);
   const openPalette = (value = '') => {
-    if (!paletteOpen) paletteTrigger.current = document.activeElement as HTMLElement;
+    if (!paletteInput.current) paletteTrigger.current = document.activeElement as HTMLElement;
     setPaletteQuery(value); setPaletteIndex(0); setPaletteOpen(true);
   };
   useEffect(() => {
     if (!paletteOpen) return;
-    paletteInput.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); setPaletteOpen(false); }
-      else if (event.key === 'ArrowDown') { event.preventDefault(); setPaletteIndex((index) => Math.min(index + 1, Math.max(0, Math.min(12, paletteResults.length) - 1))); }
+      if (event.key === 'Escape') { event.preventDefault(); setPaletteOpen(false); return; }
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        if (document.activeElement === paletteInput.current) closePaletteButton.current?.focus();
+        else paletteInput.current?.focus();
+        return;
+      }
+      if (event.target !== paletteInput.current || event.isComposing) return;
+      if (event.key === 'ArrowDown') { event.preventDefault(); setPaletteIndex((index) => Math.min(index + 1, Math.max(0, Math.min(12, paletteResults.length) - 1))); }
       else if (event.key === 'ArrowUp') { event.preventDefault(); setPaletteIndex((index) => Math.max(index - 1, 0)); }
-      else if (event.key === 'Enter' && paletteResults[paletteIndex]) { event.preventDefault(); rememberTool(paletteResults[paletteIndex].id); setPaletteOpen(false); }
-      else if (event.key === 'Tab') { event.preventDefault(); paletteInput.current?.focus(); }
+      else if (event.key === 'Enter' && paletteResults[paletteIndex]) { event.preventDefault(); rememberTool(paletteResults[paletteIndex].id, paletteIntent); setPaletteOpen(false); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paletteOpen, paletteIndex, paletteResults]);
+  }, [paletteOpen, paletteIndex, paletteResults, paletteIntent]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); } };
     window.addEventListener('keydown', onKeyDown);
@@ -512,7 +524,7 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
                 <div key={tool.id} data-group={tool.group} className="relative h-full">
                   <button
                     type="button"
-                    onClick={() => rememberTool(tool.id)}
+                    onClick={() => rememberTool(tool.id, searchIntent)}
                     id={`open-${tool.id}`}
                     aria-labelledby={`tool-title-${tool.id}`}
                     aria-describedby={`tool-description-${tool.id}`}
@@ -562,8 +574,8 @@ export function ToolDashboard({ search, setSearch, compact, onCompactChange, onS
       </figure>
       {paletteOpen && <div className="fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/50 px-3 pt-[12vh]" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
         <section role="dialog" aria-modal="true" aria-label={language === 'en' ? 'Find a tool' : 'Cari alat'} className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
-          <ul id="tool-palette-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">{paletteResults.slice(0, 12).map((tool, index) => <li key={tool.id} id={`palette-${tool.id}`} role="option" aria-selected={index === paletteIndex}><button type="button" onMouseEnter={() => setPaletteIndex(index)} onClick={() => { rememberTool(tool.id); setPaletteOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left ${index === paletteIndex ? 'bg-blue-50 text-blue-900' : 'text-slate-700 hover:bg-slate-50'}`}><span><span className="block text-sm font-medium">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span><span className="mt-0.5 block text-xs text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span></span>{recent.includes(tool.id) && <span className="text-xs text-slate-500">{language === 'en' ? 'Recent' : 'Terakhir dipakai'}</span>}</button></li>)}{paletteResults.length === 0 && <li className="p-4 text-sm text-slate-500">{t.notFound}</li>}</ul>
+          <div className="flex items-center gap-3 border-b border-slate-200 px-4"><Command size={18} className="shrink-0 text-slate-500"/><input ref={paletteInput} type="search" role="combobox" aria-expanded="true" aria-controls="tool-palette-results" aria-activedescendant={paletteResults[paletteIndex] ? `palette-${paletteResults[paletteIndex].id}` : undefined} value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setPaletteIndex(0); }} placeholder={language === 'en' ? 'Search tools in Indonesian or English…' : 'Cari alat dalam Bahasa Indonesia atau Inggris…'} className="min-w-0 flex-1 py-4 text-base text-slate-900 outline-none"/><button ref={closePaletteButton} type="button" onClick={() => setPaletteOpen(false)} aria-label={language === 'en' ? 'Close search' : 'Tutup pencarian'} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></div>
+          <ul id="tool-palette-results" role="listbox" className="max-h-[60vh] overflow-y-auto p-2">{paletteResults.slice(0, 12).map((tool, index) => <li key={tool.id} id={`palette-${tool.id}`} role="option" aria-selected={index === paletteIndex}><button type="button" tabIndex={-1} onMouseEnter={() => setPaletteIndex(index)} onClick={() => { rememberTool(tool.id, paletteIntent); setPaletteOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-3 text-left ${index === paletteIndex ? 'bg-blue-50 text-blue-900' : 'text-slate-700 hover:bg-slate-50'}`}><span><span className="block text-sm font-medium">{language === 'en' ? toolCatalogEN[tool.id]?.title ?? tool.title : tool.title}</span><span className="mt-0.5 block text-xs text-slate-500">{language === 'en' ? groupCatalogEN[tool.group]?.name ?? tool.group : tool.group}</span></span>{recent.includes(tool.id) && <span className="text-xs text-slate-500">{language === 'en' ? 'Recent' : 'Terakhir dipakai'}</span>}</button></li>)}{paletteResults.length === 0 && <li className="p-4 text-sm text-slate-500">{t.notFound}</li>}</ul>
           <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500">↑ ↓ {language === 'en' ? 'to move' : 'untuk memilih'} · Enter {language === 'en' ? 'to open' : 'untuk membuka'} · Esc {language === 'en' ? 'to close' : 'untuk menutup'}</p>
         </section>
       </div>}

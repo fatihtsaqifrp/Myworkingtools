@@ -9,19 +9,29 @@ export function readToolIds(raw, validIds, limit = Infinity) {
   } catch { return []; }
 }
 
+export function normalizeToolQuery(text) {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\b(?:itenerary|itenerari)\b/g, 'itinerary');
+}
+
+function rankWord(terms, word) {
+  if (terms.includes(word)) return 4;
+  if (terms.some((term) => term.startsWith(word))) return 3;
+  return terms.some((term) => term.includes(word)) ? 1 : 0;
+}
+
 export function rankToolMatch(title, description, group, query) {
-  const terms = `${title} ${description} ${group}`.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return 1;
-  let score = 0;
+  const phrase = normalizeToolQuery(query);
+  if (!phrase) return query.trim() ? 0 : 1;
+  const titleText = normalizeToolQuery(title);
+  const titles = titleText.split(' ');
+  const details = normalizeToolQuery(`${description} ${group}`).split(' ');
+  const words = phrase.split(' ');
+  let score = words.length > 1 && ` ${titleText} `.includes(` ${phrase} `) ? 8 : 0;
   for (const word of words) {
-    const exact = terms.indexOf(word);
-    const prefix = terms.findIndex((term) => term.startsWith(word));
-    const partial = terms.findIndex((term) => term.includes(word));
-    if (exact >= 0) score += 4;
-    else if (prefix >= 0) score += 3;
-    else if (partial >= 0) score += 1;
-    else return 0;
+    const titleScore = rankWord(titles, word);
+    const detailScore = rankWord(details, word);
+    if (!titleScore && !detailScore) return 0;
+    score += Math.max(2 * titleScore, detailScore);
   }
   return score;
 }

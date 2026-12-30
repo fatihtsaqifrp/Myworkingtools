@@ -2,15 +2,17 @@ import { useState, useRef } from 'react';
 import { DropZone } from '../common/DropZone';
 import { ProgressBar } from '../common/ProgressBar';
 import { ResultCard } from '../common/ResultCard';
+import { useToolEntryFocus } from '../common/useToolEntryFocus';
 import type { ProcessTelemetry, ProcessResult } from '../../types';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { formatBytes } from '../../utils/natural-sort';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { createPdfExampleFile } from '../../utils/pdf-example';
 
-export function ImagePdfTool() {
+export function ImagePdfTool({ initialMode }: { initialMode: 'img2pdf' | 'pdf2img' }) {
   const { language } = useLanguage();
-  const [subMode, setSubMode] = useState<'img2pdf' | 'pdf2img'>('img2pdf');
+  const [subMode, setSubMode] = useState(initialMode);
+  const fileButton = useToolEntryFocus();
 
   // img2pdf state
   const [images, setImages] = useState<File[]>([]);
@@ -225,6 +227,7 @@ export function ImagePdfTool() {
       <div className="grid grid-cols-2 gap-1 rounded-lg border border-gray-200 bg-gray-100 p-1">
         <button
           type="button"
+          aria-pressed={subMode === 'img2pdf'}
           onClick={() => {
             setSubMode('img2pdf');
             setResult(null);
@@ -238,6 +241,7 @@ export function ImagePdfTool() {
 
         <button
           type="button"
+          aria-pressed={subMode === 'pdf2img'}
           onClick={() => {
             setSubMode('pdf2img');
             setResult(null);
@@ -255,6 +259,7 @@ export function ImagePdfTool() {
         <div className="space-y-4">
           <DropZone
             accept="image/*,.jpg,.jpeg,.png,.webp"
+            fileButtonRef={fileButton}
             onFilesSelected={(newFiles) => setImages((prev) => [...prev, ...newFiles])}
             title="Pilih atau seret gambar ke sini"
             subtitle="Mendukung JPG, PNG, dan WebP"
@@ -326,6 +331,7 @@ export function ImagePdfTool() {
           {!pdfFile && (
             <DropZone
               multiple={false}
+              fileButtonRef={fileButton}
               allowFolder={false}
               onFilesSelected={(files) => {
                 if (files[0]) setPdfFile(files[0]);

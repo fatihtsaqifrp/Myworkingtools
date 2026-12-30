@@ -31,9 +31,7 @@ try {
     await search.fill(tool.title);
     const card = page.locator(`#open-${tool.id}`);
     await card.click();
-    const back = page.getByRole('button', {
-      name: tool.id === 'games' ? 'Kembali ke Kategori' : 'Kembali ke Hasil pencarian', exact: true,
-    });
+    const back = page.locator(`.tool-workspace[data-tool="${tool.id}"] .tool-back`);
     await back.waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(500);
     const pageText = await page.locator('body').innerText();

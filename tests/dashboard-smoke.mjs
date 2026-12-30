@@ -140,6 +140,45 @@ try {
   await search.blur();
   assert.equal(await titleWord.evaluate(el => getComputedStyle(el).animationPlayState), 'running');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.lens-eye')).opacity === '0');
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const palette = page.getByRole('dialog').getByRole('combobox');
+  for (const query of ['PDF ke gambar', 'image-to-pdf', 'calculator', 'itenerari', 'buat spreadsheet']) {
+    await search.fill(query);
+    const rankedCards = await cards.evaluateAll(nodes => nodes.slice(0, 12).map(node => node.id.slice(5)));
+    assert.ok(rankedCards.length, query);
+    await page.getByRole('button', { name: 'Quick search' }).click();
+    assert.deepEqual(await page.getByRole('option').evaluateAll(nodes => nodes.map(node => node.id.slice(8))), rankedCards, query);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await palette.evaluate(element => document.activeElement === element), true);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.activeElement.getAttribute('aria-label') === 'Close search');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement.getAttribute('aria-label') === 'Quick search');
+  }
+  for (const [query, id, tab] of [
+    ['impor csv perusahaan', 'finance-business', 'Impor CSV'],
+    ['personal pdf report', 'finance-personal', 'Laporan PDF'],
+    ['buat spreadsheet', 'office-suite', 'Sheets'],
+    ['create presentation', 'office-suite', 'Slides'],
+    ['kalkulator dosis', 'clinical-calculator', 'Dosis obat'],
+    ['due date calculator', 'clinical-calculator', 'Kehamilan & HPL'],
+  ]) {
+    await search.fill(query);
+    assert.equal(await cards.first().getAttribute('id'), `open-${id}`);
+    if (query === 'create presentation') {
+      await page.getByRole('button', { name: 'Quick search' }).click();
+      await palette.press('Enter');
+    } else {
+      await cards.first().press('Enter');
+    }
+    const selectedTab = page.getByRole('button', { name: tab, exact: true });
+    await selectedTab.waitFor();
+    assert.equal(await selectedTab.getAttribute('aria-current'), 'page');
+    await page.waitForFunction(name => document.activeElement.textContent.trim() === name, tab);
+    await page.locator('.tool-back').click();
+  }
   assert.deepEqual(errors, []);
   console.log('Dashboard navigation, preferences, keyboard return and narrow layout passed.');
 } finally {

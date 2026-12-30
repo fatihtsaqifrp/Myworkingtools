@@ -12,6 +12,7 @@ import { ToolDashboard, ToolGuide } from './components/tools/ToolDashboard';
 import { SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
 import type { SuiteTab } from './components/tools/OfficeSuiteTool';
+import type { ToolIntent } from './utils/tool-intent';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
 import { LanguageProvider } from './i18n/LanguageContext';
@@ -115,6 +116,7 @@ function AppContent() {
   const [meetingConnected, setMeetingConnected] = useState(false);
   const [meetingMinimized, setMeetingMinimized] = useState(false);
   const [officeTab, setOfficeTab] = useState<SuiteTab>('docs');
+  const [toolIntent, setToolIntent] = useState<ToolIntent>();
   const [search, setSearch] = useState('');
   const [compact, setCompact] = useState(false);
   const dashboardPosition = useRef({ y: 0, id: '' });
@@ -212,7 +214,7 @@ function AppContent() {
   }
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
-  function selectTool(tool: ToolId | null) {
+  function selectTool(tool: ToolId | null, intent?: ToolIntent) {
     if (!activeTool && !tool) {
       setSearch('');
       setDashboardGroup(null);
@@ -262,7 +264,8 @@ function AppContent() {
     }
     if (tool !== 'multiplayer-games') url.searchParams.delete('liveGame');
     if (url.href !== location.href) history.replaceState(history.state, '', url);
-    if (tool === 'office-suite' && activeTool !== tool) setOfficeTab('docs');
+    if (tool === 'office-suite' && activeTool !== tool) setOfficeTab(intent?.toolId === tool ? intent.tab : 'docs');
+    setToolIntent(intent?.toolId === tool ? intent : undefined);
     setActiveTool(tool);
   }
 
@@ -332,7 +335,7 @@ function AppContent() {
               {activeTool === 'crop' && <CropTool />}
               {activeTool === 'sign' && <SignStampTool />}
               {activeTool === 'compress' && <CompressTool />}
-              {(activeTool === 'img2pdf' || activeTool === 'pdf2img') && <ImagePdfTool />}
+              {(activeTool === 'img2pdf' || activeTool === 'pdf2img') && <ImagePdfTool key={activeTool} initialMode={activeTool} />}
               {activeTool === 'watermark' && <WatermarkTool />}
               {activeTool === 'protect' && <ProtectTool />}
               {activeTool === 'ocr' && <OcrTool />}
@@ -357,13 +360,13 @@ function AppContent() {
               {activeTool in ENGINEERING_MODULE_TABS && <EngineeringSuiteTool key={activeTool} initialTab={ENGINEERING_MODULE_TABS[activeTool]!} />}
               {activeTool === 'engineering-hydraulic' && <HydraulicCalculatorTool />}
               {activeTool === 'engineering-workbook' && <EngineeringWorkbookTool />}
-              {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool />}
+              {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool initialModule={toolIntent?.toolId === activeTool ? toolIntent.module : undefined} />}
               {activeTool === 'ilogbook-health' && <IlogbookHealthTool />}
               {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={selectTool} />}
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
-              {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" />}
-              {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" />}
-              {activeTool === 'office-suite' && <OfficeSuiteTool tab={officeTab} onTabChange={setOfficeTab} />}
+              {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" initialSection={toolIntent?.toolId === 'finance-personal' ? toolIntent.section : undefined} />}
+              {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" initialSection={toolIntent?.toolId === activeTool ? toolIntent.section : undefined} />}
+              {activeTool === 'office-suite' && <OfficeSuiteTool tab={officeTab} onTabChange={setOfficeTab} focusTabOnEntry={toolIntent?.toolId === activeTool} />}
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
               {activeTool === 'itinerary' && <ItineraryTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
