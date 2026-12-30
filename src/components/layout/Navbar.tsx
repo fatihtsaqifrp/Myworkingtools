@@ -3,7 +3,7 @@ import { BrandMark, BrandName } from './BrandMark';
 import { ArrowRightLeft, Moon, Sun } from 'lucide-react';
 import { useRef } from 'react';
 import type { ToolId } from '../../types';
-import { toolWordmark } from './tool-wordmark';
+import { toolBrandPalette, toolWordmark } from './tool-wordmark';
 import type { SeasonalTheme } from './SeasonalEffects';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -25,6 +25,7 @@ const edition: Record<Exclude<SeasonalTheme, 'default'>, [string, string]> = {
 interface NavbarProps {
   returnLabel: string;
   activeTool: ToolId | null;
+  officePalette?: 'document' | 'spreadsheet' | 'presentation';
   onSelectTool: (id: ToolId | null) => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
@@ -32,9 +33,10 @@ interface NavbarProps {
   onOpenThemeAdmin: () => void;
 }
 
-export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
+export function Navbar({ returnLabel, activeTool, officePalette, onSelectTool, isDarkMode, onToggleDarkMode, seasonalTheme, onOpenThemeAdmin }: NavbarProps) {
   const { language, setLanguage, t } = useLanguage();
   const wordmark = toolWordmark(activeTool);
+  const palette = activeTool === 'office-suite' ? officePalette : activeTool ? toolBrandPalette(activeTool) : undefined;
   const konversiClicks = useRef(0);
   const clickReset = useRef<number | undefined>(undefined);
   function handleKonversiClick() {
@@ -52,7 +54,7 @@ export function Navbar({ returnLabel, activeTool, onSelectTool, isDarkMode, onTo
           aria-label={`fatih${wordmark}tools - ${returnLabel}`}
           className="flex cursor-pointer items-center gap-2 select-none"
         >
-          <span className="wordmark">
+          <span className="wordmark" data-brand-palette={palette}>
             <BrandMark theme={seasonalTheme} />
             <BrandName name={wordmark} edition={seasonalTheme === 'default' ? undefined : edition[seasonalTheme][language === 'id' ? 0 : 1]} />
           </span>

@@ -16,16 +16,36 @@ try {
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:10000/', { waitUntil: 'networkidle' });
   await page.screenshot({ path: `${artifactDir}/dashboard-mobile.png`, fullPage: true });
   const search = page.locator('input[type="search"]');
+  const wordmark = page.locator('.seasonal-navbar .wordmark');
+  const logoFill = () => wordmark.locator('.brand-symbol rect').first().evaluate((tile) => getComputedStyle(tile).fill);
+  const accentText = () => wordmark.locator('strong span').evaluate((text) => getComputedStyle(text).color);
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
   await search.fill('Merge PDFs');
   await page.getByRole('button', { name: /^Merge PDFs/ }).click();
   await page.getByRole('heading', { name: 'Merge PDFs', level: 2 }).waitFor();
   assert.equal(await page.locator('.seasonal-navbar .format-chip').count(), 0);
+  assert.equal(await logoFill(), 'rgb(185, 28, 28)');
+  assert.equal(await accentText(), 'rgb(185, 28, 28)');
+  await page.getByRole('button', { name: 'Enable dark mode' }).click();
+  assert.notEqual(await accentText(), 'rgb(185, 28, 28)');
+  await page.getByRole('button', { name: 'Enable light mode' }).click();
   await page.getByRole('button', { name: /^fatihpdftools/ }).click();
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
   await search.fill('Split PDF');
   await page.getByRole('button', { name: /^Split PDF/ }).click();
+  await page.getByRole('button', { name: /^fatihbelahtools/ }).waitFor();
+  assert.equal(await logoFill(), 'rgb(185, 28, 28)');
   await page.getByRole('button', { name: /^fatihbelahtools/ }).click();
+
+  await search.fill('Office Suite');
+  await page.getByRole('button', { name: /^Office Suite/ }).click();
+  await page.getByRole('heading', { name: 'Office Suite', level: 1 }).waitFor();
+  assert.equal(await logoFill(), 'rgb(29, 78, 216)');
+  await page.getByRole('button', { name: 'Sheets', exact: true }).click();
+  assert.equal(await logoFill(), 'rgb(21, 128, 61)');
+  await page.getByRole('button', { name: 'Slides', exact: true }).click();
+  assert.equal(await logoFill(), 'rgb(194, 65, 12)');
+  await page.getByRole('button', { name: /^fatihmejakerjatools/ }).click();
 
   const game = await context.newPage();
   await game.goto(new URL('/?miniGames=local', page.url()).href);

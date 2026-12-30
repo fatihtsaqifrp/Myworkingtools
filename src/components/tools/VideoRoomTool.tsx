@@ -13,7 +13,7 @@ import { useMeetingChat } from './video-room/meeting-chat';
 import { ChatPanel } from './video-room/ChatPanel';
 import { BrandMark, BrandName } from '../layout/BrandMark';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
-import { toolWordmark } from '../layout/tool-wordmark';
+import { toolBrandPalette, toolWordmark } from '../layout/tool-wordmark';
 import './video-room/room.css';
 
 const POINTER_TOPIC = 'fwt.pointer.v1';
@@ -524,7 +524,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
   return <section ref={panel} className={`video-room${standalone ? '' : ' video-room--embedded'} ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
     onKeyDown={(event) => { if (event.key === 'Escape' && sidePanel && !document.fullscreenElement) closePanel(); }}>
     <header className="video-room__header">
-      <div className="video-room__identity">
+      <div className="video-room__identity" data-brand-palette={toolBrandPalette('video-room')}>
         {standalone || fullscreen
           ? <span className="video-room__brand">
             <BrandMark theme={seasonalTheme} />

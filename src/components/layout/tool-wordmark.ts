@@ -1,4 +1,5 @@
 import type { ToolId } from '../../types';
+import { getToolFileFormat } from '../../utils/file-format';
 
 const wordmarkByTool = {
   merge: 'pdf',
@@ -75,4 +76,20 @@ const wordmarkByTool = {
 
 export function toolWordmark(tool: ToolId | null) {
   return tool ? wordmarkByTool[tool] : 'working';
+}
+
+type Palette = ReturnType<typeof getToolFileFormat>['color'];
+
+const paletteOverrides: Partial<Record<ToolId, Palette>> = {
+  split: 'pdf',
+  pdf2img: 'pdf',
+  'document-scanner': 'pdf',
+  'invoice-receipt': 'pdf',
+  'code-generator': 'image',
+  'multiplayer-games': 'media',
+  'video-room': 'media',
+};
+
+export function toolBrandPalette(tool: ToolId): Palette {
+  return paletteOverrides[tool] ?? getToolFileFormat(tool).color;
 }

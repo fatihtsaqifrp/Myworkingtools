@@ -11,6 +11,7 @@ import { Footer } from './components/layout/Footer';
 import { ToolDashboard, ToolGuide } from './components/tools/ToolDashboard';
 import { SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
+import type { SuiteTab } from './components/tools/OfficeSuiteTool';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
 import { LanguageProvider } from './i18n/LanguageContext';
@@ -43,6 +44,7 @@ const StudyCardsTool = lazy(() => import('./components/tools/StudyCardsTool').th
 const SpinWheelTool = lazy(() => import('./components/tools/SpinWheelTool').then((module) => ({ default: module.SpinWheelTool })));
 const InvoiceReceiptTool = lazy(() => import('./components/tools/InvoiceReceiptTool').then((module) => ({ default: module.InvoiceReceiptTool })));
 const EngineeringSuiteTool = lazy(() => import('./components/tools/engineering/EngineeringSuiteTool').then((module) => ({ default: module.EngineeringSuiteTool })));
+const officePalettes = { docs: 'document', sheets: 'spreadsheet', slides: 'presentation' } as const;
 const OfficeSuiteTool = lazy(() => import('./components/tools/OfficeSuiteTool').then((module) => ({ default: module.OfficeSuiteTool })));
 const ResearchStudioTool = lazy(() => import('./components/tools/office/ResearchStudioTool').then((module) => ({ default: module.ResearchStudioTool })));
 const HydraulicCalculatorTool = lazy(() => import('./components/tools/engineering/HydraulicCalculatorTool').then((module) => ({ default: module.HydraulicCalculatorTool })));
@@ -110,6 +112,7 @@ function AppContent() {
     if (params.get('miniGames') === 'local') return 'games';
     return arcadePage ? 'embed-arcade' : null;
   });
+  const [officeTab, setOfficeTab] = useState<SuiteTab>('docs');
   const [search, setSearch] = useState('');
   const [compact, setCompact] = useState(false);
   const dashboardPosition = useRef({ y: 0, id: '' });
@@ -250,6 +253,7 @@ function AppContent() {
     }
     if (tool !== 'multiplayer-games') url.searchParams.delete('liveGame');
     if (url.href !== location.href) history.replaceState(history.state, '', url);
+    if (tool === 'office-suite' && activeTool !== tool) setOfficeTab('docs');
     setActiveTool(tool);
   }
 
@@ -279,6 +283,7 @@ function AppContent() {
       <Navbar
         returnLabel={returnLabel}
         activeTool={activeTool}
+        officePalette={officePalettes[officeTab]}
         onSelectTool={selectTool}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode((darkMode) => !darkMode)}
@@ -340,7 +345,7 @@ function AppContent() {
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
               {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" />}
               {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" />}
-              {activeTool === 'office-suite' && <OfficeSuiteTool />}
+              {activeTool === 'office-suite' && <OfficeSuiteTool tab={officeTab} onTabChange={setOfficeTab} />}
               {activeTool === 'ai-research-studio' && <ResearchStudioTool />}
               {activeTool === 'itinerary' && <ItineraryTool />}
               {activeTool === 'split-bill' && <SplitBillTool />}
