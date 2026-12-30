@@ -1,18 +1,30 @@
-**[Papan progres](https://github.com/users/fatihtsaqifrp/projects/1/views/2)　 ·　 [Daftar pekerjaan](https://github.com/users/fatihtsaqifrp/projects/1/views/1)**
+# Roadmap Myworkingtools
 
-Status tiap pekerjaan mengikuti Issue terkait. Buka tautannya untuk melihat pembaruan dan diskusi terbaru.
+## v3.0 Revamp
 
-## [Progres per milestone](https://github.com/fatihtsaqifrp/Myworkingtools/milestones)
+**Release candidate 1 Desember 2027 · Target rilis 31 Desember 2027**
 
-- [Kualitas dan dokumentasi](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/1) · Audit aplikasi dan pemeliharaan panduan
-- [Dokumen dan data lokal](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/2) · Pemrosesan berkas dan pemulihan data
-- [Verifikasi alat dan layanan](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/3) · Kalkulator serta konfigurasi server
+[Timeline GitHub Projects](https://github.com/users/fatihtsaqifrp/projects/1/views/3) · [Milestone GitHub v3.0](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/4) · [Epic Jira WTP-39](https://fatihtools.atlassian.net/browse/WTP-39) · [Rencana dan diagram lengkap](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ROADMAP-V3.md)
 
-## Myworkingtools v3.0 Revamp
+Tahap berikut terdaftar sebagai sprint mendatang di papan SCRUM WTP. Tanggal mengikuti zona waktu Asia/Jakarta.
 
-Target rilis 31 Desember 2027. Lihat [roadmap v3.0 dan referensi produk](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ROADMAP-V3.md) serta [Epic WTP-39](https://fatihtools.atlassian.net/browse/WTP-39).
+| Tahap | Jadwal 2027 (WIB) | Jira | GitHub |
+| --- | --- | --- | --- |
+| 1. Proyek lokal | 2027-01-14 → 2027-02-28 | [WTP-41](https://fatihtools.atlassian.net/browse/WTP-41) | [#40](https://github.com/fatihtsaqifrp/Myworkingtools/issues/40) |
+| 2. Resep dokumen | 2027-03-01 → 2027-04-30 | [WTP-46](https://fatihtools.atlassian.net/browse/WTP-46) | [#45](https://github.com/fatihtsaqifrp/Myworkingtools/issues/45) |
+| 3. Kesiapan rapat | 2027-05-01 → 2027-06-30 | [WTP-44](https://fatihtools.atlassian.net/browse/WTP-44) | [#43](https://github.com/fatihtsaqifrp/Myworkingtools/issues/43) |
+| 4. Photobox bersama | 2027-07-01 → 2027-08-31 | [WTP-28](https://fatihtools.atlassian.net/browse/WTP-28) | [#19](https://github.com/fatihtsaqifrp/Myworkingtools/issues/19) |
+| 5. Rekonsiliasi keuangan | 2027-09-01 → 2027-09-30 | [WTP-42](https://fatihtools.atlassian.net/browse/WTP-42) | [#42](https://github.com/fatihtsaqifrp/Myworkingtools/issues/42) |
+| 6. Pemulihan data | 2027-10-01 → 2027-10-31 | [WTP-45](https://fatihtools.atlassian.net/browse/WTP-45) | [#41](https://github.com/fatihtsaqifrp/Myworkingtools/issues/41) |
+| 7. Sitasi riset dan beta | 2027-11-01 → 2027-11-15 | [WTP-43](https://fatihtools.atlassian.net/browse/WTP-43) | [#44](https://github.com/fatihtsaqifrp/Myworkingtools/issues/44) |
+| 8. Mini revamp UI | 2027-11-16 → 2027-11-30 | [WTP-47](https://fatihtools.atlassian.net/browse/WTP-47) | [#47](https://github.com/fatihtsaqifrp/Myworkingtools/issues/47) |
+| 9. Release candidate dan rilis | 2027-12-01 → 2027-12-31 | [WTP-40](https://fatihtools.atlassian.net/browse/WTP-40) | [#46](https://github.com/fatihtsaqifrp/Myworkingtools/issues/46) |
 
-## Daftar pekerjaan
+## Pekerjaan sebelumnya
+
+[Papan progres](https://github.com/users/fatihtsaqifrp/projects/1/views/2) · [Milestone lainnya](https://github.com/fatihtsaqifrp/Myworkingtools/milestones)
+
+### Referensi pekerjaan
 
 | Fokus | Pekerjaan |
 | --- | --- |

@@ -1,25 +1,31 @@
-# fatihworkingtools
+# Fatih Working Tools
 
-**[Buka aplikasi ↗](https://tools.luminaspace.id/)　 ·　 [Jelajahi alat](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul)　 ·　 [Cari bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan)**
+<img src="https://github.com/fatihtsaqifrp/Myworkingtools/raw/refs/heads/main/public/favicon.svg" width="56" height="56" alt="Logo Fatih Working Tools">
 
-Mulai dari pekerjaan yang ingin kamu selesaikan. Cari nama alat di beranda aplikasi atau buka panduan di bawah ini.
+Olah dokumen, kelola data, dan berkolaborasi dari browser.
 
-## Apa yang ingin kamu lakukan?
+**[Buka aplikasi](https://tools.luminaspace.id/)** · [Katalog alat](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul) · [README](https://github.com/fatihtsaqifrp/Myworkingtools#readme)
 
-| Tujuan | Mulai di sini |
+## Apa yang bisa dilakukan
+
+| Area | Panduan |
 | --- | --- |
-| 📄 Menyusun dokumen untuk dikirim | [Gabungkan, atur halaman, dan kompres PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) |
-| ✉️ Mencetak alamat untuk banyak penerima | [Siapkan Smart Mailing](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/SMART-MAILING.md) |
-| 🧾 Mencatat transaksi dan membagi tagihan | [Pilih alat keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) |
-| 📅 Mencatat haid dan membaca laporan | [Gunakan pelacak siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
-| 💾 Pindah perangkat atau browser | [Cadangkan dan pulihkan data](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) |
+| Dokumen | [PDF dan scanner](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) |
+| Office dan riset | [Smart Mailing](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/SMART-MAILING.md) dan [alur Office dan riset](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/FEATURE-FLOWS.md#office-konversi-dan-riset) |
+| Keuangan dan utilitas | [Pembukuan dan tagihan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) dan [Backup Lokal](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) |
+| Kolaborasi dan media | [Ruang Video](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/VIDEO-ROOM.md) dan [Photobox](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/FEATURE-FLOWS.md#media-foto-dan-rapat) |
+| Teknik, pendidikan, dan kesehatan | [Katalog lengkap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul) dan [Pelacak Siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
 
-> **Pertama kali mencoba?** Gunakan salinan berkas kecil. Buka hasil unduhan dan cek isinya sebelum menutup tab atau menghapus berkas asli.
+Pemrosesan yang didukung secara lokal berjalan di browser. Alat yang memakai layanan eksternal menjelaskan aliran datanya sebelum pemrosesan. [Flowchart semua fitur](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/FEATURE-FLOWS.md) · [Referensi fitur dan batas penggunaan](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/FEATURE-REFERENCE.md)
 
-## Tanya komunitas
+## Roadmap v3.0
 
-Belum menemukan caranya? [Cari jawaban](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a) atau [diskusikan ide fitur](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas). Untuk masalah yang dapat diulangi, [buat laporan bug](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new?template=bug.yml).
+**Release candidate 1 Desember 2027 · Target rilis 31 Desember 2027**
 
-## Ikut mengembangkan
+Awal pengerjaan terjadwal 14 Januari. Mini revamp UI dijadwalkan 16–30 November. Tahap, tanggal, dan pasangan tiket Jira–GitHub ada pada [Roadmap Wiki](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap), [Timeline GitHub Projects](https://github.com/users/fatihtsaqifrp/projects/1/views/3), dan [Epic Jira WTP-39](https://fatihtools.atlassian.net/browse/WTP-39).
 
-[Mulai di komputer sendiri](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Aturan-Git-dan-Versi) · [Lihat roadmap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Roadmap) · [Panduan Render](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Panduan-Deploy-Render) · [Riwayat perubahan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Changelog)
+## Bantuan dan kontribusi
+
+- [Bantuan penggunaan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan) · [Tanya komunitas](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a)
+- [Laporkan bug atau usulkan fitur](https://github.com/fatihtsaqifrp/Myworkingtools/issues/new/choose) · [Laporkan kerentanan secara privat](https://github.com/fatihtsaqifrp/Myworkingtools/security/advisories/new)
+- [Panduan kontribusi](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/CONTRIBUTING.md) · [Kode etik](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/CODE_OF_CONDUCT.md) · [Aksesibilitas](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/ACCESSIBILITY.md)
