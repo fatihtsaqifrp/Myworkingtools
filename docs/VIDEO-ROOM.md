@@ -21,7 +21,7 @@ Server Node menerbitkan token singkat untuk satu ruang. Audio, video, dan pointe
 - [Deploy LiveKit](https://docs.livekit.io/transport/self-hosting/deployment/)
 - [Ports dan firewall LiveKit](https://docs.livekit.io/transport/self-hosting/ports-firewall/)
 
-RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Label **TURN** terlihat ketika pasangan koneksi terpilih menggunakan relay. Ukur keterlambatan media dan RTT dari perangkat berbeda pada jaringan produksi.
+RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Label **TURN** terlihat ketika pasangan koneksi terpilih menggunakan relay. Browser yang melaporkan protokol relay menampilkan **TURN UDP**, **TURN TCP**, atau **TURN TLS**.
 
 ## Uji lokal
 
@@ -31,6 +31,6 @@ RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika 
 
 Tes browser memakai tiga profil terpisah, kamera/mikrofon sintetis, dan layar sintetis untuk memeriksa jalur media lewat SFU lokal. Pemilihan layar asli, TURN pada jaringan yang memblokir UDP, dan performa pada perangkat fisik perlu diuji pada target deployment.
 
-Untuk memeriksa fallback relay, jalankan tes dengan `SMOKE_FORCE_TURN=1` pada deployment yang menyediakan TURN. Mode ini mewajibkan peserta tamu memilih pasangan ICE relay dan memeriksa label **TURN** sebelum menguji media. Gunakan perangkat kedua di jaringan lain untuk pemeriksaan lintas jaringan.
+Untuk memeriksa fallback relay, jalankan tes dengan `SMOKE_FORCE_TURN=1` pada deployment yang menyediakan TURN. Untuk memeriksa TURN TLS secara khusus, jalankan dengan `SMOKE_FORCE_TURN=tls`. Mode TLS hanya memberikan URL `turns:` kepada peserta tamu dan memeriksa label **TURN TLS** serta penerimaan media. Ini menguji jalur fallback tanpa mengubah pengaturan jaringan perangkat. Gunakan perangkat kedua di jaringan lain untuk pemeriksaan lintas jaringan.
 
 Model [MediaPipe Selfie Segmenter](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) oleh Google disajikan dari aplikasi. [Lisensi Apache 2.0](../public/video-effects/LICENSE.txt).
