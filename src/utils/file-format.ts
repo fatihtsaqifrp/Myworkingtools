@@ -30,6 +30,7 @@ const TOOL_FILE_FORMATS: Record<ToolId, ToolFileFormat> = {
   'multiplayer-games': { label: 'PNG', color: 'image' },
   'live-clipboard': { label: 'TXT / JPG', color: 'text' },
   photobox: { label: 'JPG', color: 'image' },
+  'video-room': { label: 'WEBM / MP4', color: 'image' },
   'link-shortener': { label: 'LINK', color: 'text' },
   'convert-documents': { label: 'PDF / DOCX / XLSX', color: 'document' },
   'engineering-suite': { label: 'TECH', color: 'text' },

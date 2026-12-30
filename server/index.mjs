@@ -1,6 +1,7 @@
 import { searchPublicAddresses, validatePublicAddressQuery } from './address-search.mjs';
 import { getClientIp, handleLiveRooms } from './live-rooms.mjs';
 import { createRateLimiter } from './rate-limit.mjs';
+import { handleVideoRooms } from './video-rooms.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -53,9 +54,22 @@ function getActiveTheme() {
   return activeTheme;
 }
 
-function setHeaders(response, arcade = null, legacyPage = false) {
+function setHeaders(response, arcade = null, legacyPage = false, videoRoom = false) {
   const threaded = arcade === 'threaded';
-  const permissions = 'camera=(self), microphone=(), geolocation=()';
+  const permissions = videoRoom ? 'camera=(self), microphone=(self), display-capture=(self), geolocation=()' : 'camera=(self), microphone=(), geolocation=()';
+  let videoConnections = '';
+  if (videoRoom) {
+    try {
+      const url = new URL(process.env.LIVEKIT_URL ?? '');
+      if (url.protocol === 'wss:') {
+        url.protocol = 'https:';
+        videoConnections = ' ' + url.origin + (url.hostname.endsWith('.livekit.cloud') ? ' https://*.livekit.cloud' : '');
+      } else if (url.protocol === 'ws:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+        url.protocol = 'http:';
+        videoConnections = ' ' + url.origin;
+      }
+    } catch { /* The room can display an unavailable message without an SFU. */ }
+  }
   // Itch's player delegates the capability to its nested HTML5 game frame.
   const isolation = ', cross-origin-isolated=(self "https://itch.io" "https://html.itch.zone")';
   const frameSources = threaded ? 'https://itch.io/embed-upload/'
@@ -66,7 +80,7 @@ function setHeaders(response, arcade = null, legacyPage = false) {
   response.setHeader('Permissions-Policy', permissions + (threaded ? isolation : ''));
   response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   response.setHeader('Cross-Origin-Embedder-Policy', arcade === 'standard' ? 'unsafe-none' : 'require-corp');
-  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + (legacyPage ? " 'unsafe-inline'" : "") + " 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" + (legacyPage ? '' : "; form-action 'self'") + (frameSources ? '; frame-src ' + frameSources : ''));
+  response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'" + (legacyPage ? " 'unsafe-inline'" : "") + " 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' ws: wss: blob: data: https://unpkg.com https://huggingface.co https://hf.co https://*.huggingface.co https://*.hf.co https://xaus.com https://proxy.cors.dev" + videoConnections + "; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" + (legacyPage ? '' : "; form-action 'self'") + (frameSources ? '; frame-src ' + frameSources : ''));
 }
 
 function json(response, status, body) {
@@ -648,6 +662,7 @@ const server = createServer(async (request, response) => {
       return response.end();
     }
     const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+    if (pathname === '/' && searchParams.has('videoRoom')) setHeaders(response, null, false, true);
     if ((request.method === 'GET' || request.method === 'HEAD') && (pathname === WEB_ARCADE_PATH || pathname === WEB_ARCADE_PATH + '/')) {
       // Scope the embed policy and CSP to the arcade document.
       setHeaders(response, searchParams.has('godot') ? 'threaded' : 'standard');
@@ -667,6 +682,7 @@ const server = createServer(async (request, response) => {
         <script src="/ilogbook-link.js?v=${encodeURIComponent(process.env.RENDER_GIT_COMMIT || 'local')}"></script></body></html>`);
     }
     if (pathname.startsWith('/api/live/')) return await handleLiveRooms(request, response, pathname, { json, isSameOrigin });
+    if (pathname === '/api/video-rooms') return await handleVideoRooms(request, response, { json, isSameOrigin, getClientIp, requestJson });
     if (pathname === '/api/health') return json(response, 200, { ok: true, release: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local', ...getGeminiHealth() });
     if (pathname === '/api/theme') return await updateTheme(request, response);
     if (pathname === '/api/short-links') return await createShortLink(request, response);

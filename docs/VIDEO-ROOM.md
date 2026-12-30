@@ -1,0 +1,30 @@
+# Ruang Video
+
+Buka **Lainnya → Ruang Video**. Isi nama, pilih apakah kamera dan mikrofon ingin diaktifkan, lalu pilih **Buat ruang**. Salin undangan untuk peserta lain. Setiap ruang menampung hingga delapan peserta. Tautan memberi akses masuk, jadi bagikan hanya kepada peserta yang diundang.
+
+Saat berbagi layar, pilih **Pointer** lalu gerakkan penunjuk di atas pratinjau layar bersama di Ruang Video. Peserta yang membuka layar tersebut akan melihat titik merah. Pointer menunjuk konten di rapat. Untuk kembali ke pekerjaan lain, ganti tab atau jendela yang dibagikan melalui dialog browser.
+
+**Blur latar** memproses kamera di perangkat saat diaktifkan. Matikan bila perangkat terasa lambat. Ketersediaan blur, berbagi layar, dan audio tab bergantung pada browser serta OS. Gunakan Chromium desktop untuk alur lengkap.
+
+**Rekam lokal** mengambil layar yang sedang ditampilkan atau grid kamera, serta audio rapat yang tersedia. Nama perekam tampil di ruang. Beri tahu peserta sebelum merekam. Biarkan tab terlihat selama merekam. Hasil sementara ada di memori tab dan berhenti pada batas 256 MiB. Klik **Unduh rekaman** sebelum menutup tab. Format bergantung pada dukungan browser. Rekaman tidak dikirim ke server.
+
+## Konfigurasi produksi
+
+Atur `LIVEKIT_URL` (alamat `wss://`), `LIVEKIT_API_KEY`, dan `LIVEKIT_API_SECRET` di layanan Node pada Render. Gunakan endpoint LiveKit Cloud atau LiveKit yang dikelola sendiri. Simpan kredensial pada server dan gunakan proyek LiveKit terpisah untuk aplikasi ini. Rotasi kredensial melalui konfigurasi deployment bila diperlukan.
+
+Server Node menerbitkan token singkat untuk satu ruang. Audio, video, dan pointer melewati SFU LiveKit. Penyesuaian kualitas video mengikuti ukuran tampilan serta kapasitas koneksi. Untuk self-hosted, ikuti konfigurasi UDP dan TURN TLS LiveKit, serta pilih lokasi server dekat peserta. Batasi kuota provider dan pantau pemakaian bandwidth sebelum membuka akses lebih luas.
+
+- [Deploy LiveKit](https://docs.livekit.io/transport/self-hosting/deployment/)
+- [Ports dan firewall LiveKit](https://docs.livekit.io/transport/self-hosting/ports-firewall/)
+
+RTT di ruang mengukur waktu pulang-pergi antara browser dan server media ketika statistik tersedia. Ukur juga keterlambatan media dari perangkat berbeda pada jaringan produksi. Angka RTT lokal tidak mewakili latensi antarpeserta di internet.
+
+## Uji lokal
+
+1. Jalankan `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1`.
+2. Jalankan `npm run build`, lalu start aplikasi dengan `LIVEKIT_URL=ws://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret npm start`. Kredensial bawaan ini hanya untuk server pengembangan loopback.
+3. Jalankan `npm run test:video-room:browser` dengan Chromium Playwright terpasang. Gunakan `SMOKE_URL` bila alamat aplikasi berbeda dari `http://127.0.0.1:10000/`.
+
+Tes browser memakai tiga profil terpisah, kamera/mikrofon sintetis, dan layar sintetis untuk memeriksa jalur media lewat SFU lokal. Pemilihan layar asli, TURN pada jaringan yang memblokir UDP, dan performa pada perangkat fisik perlu diuji pada target deployment.
+
+Model [MediaPipe Selfie Segmenter](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) oleh Google disajikan dari aplikasi. [Lisensi Apache 2.0](../public/video-effects/LICENSE.txt).

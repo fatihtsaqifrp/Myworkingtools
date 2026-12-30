@@ -1,0 +1,484 @@
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import {
+  AudioLines, Circle, Copy, Download, Mic, MicOff, MonitorUp, MousePointer2, PhoneOff,
+  ScanFace, UsersRound, Video, VideoOff,
+} from 'lucide-react';
+import {
+  ConnectionState, LocalVideoTrack, Room, RoomEvent, Track, VideoPresets,
+  type LocalParticipant, type RemoteParticipant,
+} from 'livekit-client';
+import { recordLocally, type LocalRecording } from './video-room/recording';
+import './video-room/room.css';
+
+const POINTER_TOPIC = 'fwt.pointer.v1';
+const INVITE = /^[A-Za-z0-9_-]{32}$/;
+const participantName = (participant: LocalParticipant | RemoteParticipant) => participant.name || 'Peserta';
+const errorMessages: Record<string, string> = {
+  configuration: 'Layanan panggilan belum dikonfigurasi.',
+  missing: 'Ruang sudah berakhir atau tautannya tidak valid. Minta undangan baru.',
+  full: 'Ruang sudah penuh.',
+  rate: 'Terlalu banyak percobaan. Coba lagi sebentar.',
+  capacity: 'Layanan sedang penuh. Coba lagi sebentar.',
+  provider: 'Server panggilan tidak dapat dijangkau.',
+};
+
+function readInvite(value: string) {
+  try {
+    const code = new URLSearchParams(new URL(value).hash.slice(1)).get('room');
+    return INVITE.test(code ?? '') ? code ?? '' : '';
+  } catch {
+    return INVITE.test(value) ? value : '';
+  }
+}
+
+function inviteLink(code: string) {
+  const url = new URL('/', location.origin);
+  url.searchParams.set('videoRoom', '');
+  url.hash = new URLSearchParams({ room: code }).toString();
+  return url.href;
+}
+
+function VideoTrack({ track, source, videoRef }: { track: Track; source: 'camera' | 'screen'; videoRef?: React.RefObject<HTMLVideoElement | null> }) {
+  const ownRef = useRef<HTMLVideoElement>(null);
+  const ref = videoRef ?? ownRef;
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    track.attach(video);
+    return () => { track.detach(video); };
+  }, [track, ref]);
+  return <video ref={ref} muted playsInline autoPlay data-recording-source={source} />;
+}
+
+function RemoteAudio({ track }: { track: Track }) {
+  const ref = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const audio = ref.current;
+    if (!audio) return;
+    track.attach(audio);
+    return () => { track.detach(audio); };
+  }, [track]);
+  return <audio ref={ref} autoPlay />;
+}
+
+function videoBounds(video: HTMLVideoElement) {
+  const { width, height, left, top } = video.getBoundingClientRect();
+  if (!width || !height || !video.videoWidth || !video.videoHeight) return null;
+  const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+  const w = video.videoWidth * scale;
+  const h = video.videoHeight * scale;
+  return { x: (width - w) / 2, y: (height - h) / 2, w, h, left, top };
+}
+
+function ScreenStage({ room, owner, track, pointerEnabled }: {
+  room: Room; owner: LocalParticipant | RemoteParticipant; track: Track; pointerEnabled: boolean;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const pointer = useRef<HTMLSpanElement>(null);
+  const lastSent = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isPresenter = owner.identity === room.localParticipant.identity;
+
+  function show(x: number, y: number) {
+    const element = pointer.current;
+    const box = video.current && videoBounds(video.current);
+    if (!box || !element) return;
+    element.dataset.x = String(x);
+    element.dataset.y = String(y);
+    element.style.transform = `translate(${box.x + x * box.w}px, ${box.y + y * box.h}px)`;
+    element.hidden = false;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { element.hidden = true; }, 700);
+  }
+
+  useEffect(() => {
+    function receive(data: Uint8Array, sender?: RemoteParticipant, _kind?: unknown, topic?: string) {
+      if (topic !== POINTER_TOPIC || sender?.identity !== owner.identity || data.byteLength !== 4) return;
+      const payload = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      show(payload.getUint16(0) / 65535, payload.getUint16(2) / 65535);
+    }
+    room.on(RoomEvent.DataReceived, receive);
+    return () => {
+      room.off(RoomEvent.DataReceived, receive);
+      clearTimeout(timer.current);
+      if (pointer.current) pointer.current.hidden = true;
+    };
+  }, [room, owner.identity]);
+
+  function move(event: PointerEvent<HTMLDivElement>) {
+    if (!pointerEnabled || !isPresenter || !video.current || performance.now() - lastSent.current < 40) return;
+    const box = videoBounds(video.current);
+    if (!box) return;
+    const x = (event.clientX - box.left - box.x) / box.w;
+    const y = (event.clientY - box.top - box.y) / box.h;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    lastSent.current = performance.now();
+    show(x, y);
+    const data = new Uint8Array(4);
+    const payload = new DataView(data.buffer);
+    payload.setUint16(0, Math.round(x * 65535));
+    payload.setUint16(2, Math.round(y * 65535));
+    void room.localParticipant.publishData(data, { reliable: false, topic: POINTER_TOPIC }).catch(() => {});
+  }
+
+  return <div className={`video-room__screen ${pointerEnabled && isPresenter ? 'video-room__screen--pointer' : ''}`} onPointerMove={move} onPointerDown={move}>
+    <VideoTrack track={track} source="screen" videoRef={video} />
+    <span className="video-room__pointer" ref={pointer} hidden aria-hidden="true" />
+    <span className="video-room__video-label">Layar · {participantName(owner)}</span>
+  </div>;
+}
+
+function saveFile(blob: Blob) {
+  const location = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = location;
+  link.download = `ruang-video-${new Date().toISOString().replace(/[:.]/g, '-')}.${blob.type.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(location), 30_000);
+}
+
+export default function VideoRoomTool() {
+  const [room] = useState(() => new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
+    audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180] },
+    dataStream: { maxPayloadByteLength: 65_536, maxOpenStreamsPerParticipant: 4 },
+  }));
+  const [name, setName] = useState('');
+  const [code, setCode] = useState(() => readInvite(location.href));
+  const [ready, setReady] = useState<boolean | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [startMic, setStartMic] = useState(false);
+  const [error, setError] = useState('');
+  const [hint, setHint] = useState('');
+  const [changing, setChanging] = useState(false);
+  const [, refresh] = useState(0);
+  const [screenOwner, setScreenOwner] = useState('');
+  const [pointer, setPointer] = useState(false);
+  const [blur, setBlur] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [saved, setSaved] = useState<Blob | null>(null);
+  const [rtt, setRtt] = useState<number | null>(null);
+  const stage = useRef<HTMLElement>(null);
+  const previewVideo = useRef<HTMLVideoElement>(null);
+  const previewStream = useRef<MediaStream | null>(null);
+  const recorder = useRef<LocalRecording | null>(null);
+  const alive = useRef(false);
+  const connecting = useRef<AbortController | null>(null);
+  const deliberateExit = useRef(false);
+
+  useEffect(() => {
+    alive.current = true;
+    const controller = new AbortController();
+    void fetch('/api/video-rooms', { signal: controller.signal })
+      .then(async (response) => response.ok && Boolean((await response.json()).configured))
+      .then(setReady).catch(() => { if (!controller.signal.aborted) setReady(false); });
+
+    const redraw = () => refresh((value) => value + 1);
+    const disconnected = () => {
+      void recorder.current?.stop();
+      setConnected(false);
+      setBlur(false);
+      setPointer(false);
+      setScreenOwner('');
+      setRtt(null);
+      if (!deliberateExit.current) setError('Panggilan terputus. Masuk kembali untuk melanjutkan.');
+    };
+    const events = [
+      RoomEvent.ParticipantConnected, RoomEvent.ParticipantDisconnected, RoomEvent.TrackPublished,
+      RoomEvent.TrackUnpublished, RoomEvent.TrackSubscribed, RoomEvent.TrackUnsubscribed,
+      RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted,
+      RoomEvent.ParticipantAttributesChanged, RoomEvent.ActiveSpeakersChanged, RoomEvent.ConnectionQualityChanged,
+      RoomEvent.ConnectionStateChanged, RoomEvent.AudioPlaybackStatusChanged,
+    ];
+    events.forEach((event) => room.on(event, redraw));
+    room.on(RoomEvent.Disconnected, disconnected);
+    return () => {
+      alive.current = false;
+      controller.abort();
+      connecting.current?.abort();
+      events.forEach((event) => room.off(event, redraw));
+      room.off(RoomEvent.Disconnected, disconnected);
+      void (recorder.current?.stop() ?? Promise.resolve()).finally(() => { void room.disconnect(); });
+    };
+  }, [room]);
+
+  useEffect(() => {
+    if (!preview || connected || joining) return;
+    let stopped = false;
+    const open = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
+        if (stopped) { stream.getTracks().forEach((track) => track.stop()); return; }
+        previewStream.current = stream;
+        if (previewVideo.current) previewVideo.current.srcObject = stream;
+      } catch {
+        if (!stopped) {
+          setPreview(false);
+          setError('Kamera tidak tersedia. Periksa izin browser atau masuk tanpa kamera.');
+        }
+      }
+    };
+    void open();
+    return () => {
+      stopped = true;
+      previewStream.current?.getTracks().forEach((track) => track.stop());
+      previewStream.current = null;
+    };
+  }, [preview, connected, joining]);
+
+  useEffect(() => {
+    if (!connected) return;
+    const timer = setInterval(async () => {
+      const participants = [room.localParticipant, ...room.remoteParticipants.values()];
+      const track = participants.flatMap((person) => [...person.trackPublications.values()])
+        .find((publication) => publication.track)?.track;
+      try {
+        const report = await track?.getRTCStatsReport();
+        if (room.state === ConnectionState.Disconnected) return;
+        const pair = Array.from(report?.values() ?? []).find((entry) =>
+          entry.type === 'candidate-pair' && entry.nominated && entry.state === 'succeeded' && typeof entry.currentRoundTripTime === 'number');
+        setRtt(pair ? Math.round(pair.currentRoundTripTime * 1000) : null);
+      } catch { setRtt(null); }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [connected, room]);
+
+  useEffect(() => {
+    if (!recording && !saved) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ''; }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [recording, saved]);
+
+  async function join(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (connecting.current || !ready || !name.trim()) return;
+    const invite = code.trim() && readInvite(code.trim());
+    if (code.trim() && !invite) { setError('Masukkan tautan undangan atau kode ruang yang valid.'); return; }
+    const attempt = new AbortController();
+    connecting.current = attempt;
+    deliberateExit.current = false;
+    setError('');
+    setHint('');
+    setJoining(true);
+    previewStream.current?.getTracks().forEach((track) => track.stop());
+    try {
+      const response = await fetch('/api/video-rooms', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: attempt.signal,
+        body: JSON.stringify({ action: invite ? 'join' : 'create', name, room: invite || undefined }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(errorMessages[data.error] ?? 'Ruang tidak bisa dibuka. Periksa jaringan dan coba lagi.');
+      await room.connect(data.url, data.token);
+      if (attempt.signal.aborted) { await room.disconnect(); return; }
+      setCode(data.room);
+      history.replaceState(history.state, '', inviteLink(data.room));
+      setConnected(true);
+      void room.startAudio().catch(() => {});
+      const permissions = await Promise.allSettled([
+        ...(preview ? [room.localParticipant.setCameraEnabled(true)] : []),
+        ...(startMic ? [room.localParticipant.setMicrophoneEnabled(true)] : []),
+      ]);
+      if (!attempt.signal.aborted && permissions.some((result) => result.status === 'rejected')) {
+        setError('Anda sudah masuk. Kamera atau mikrofon belum aktif. Periksa izin browser.');
+      }
+    } catch (cause) {
+      if (!attempt.signal.aborted) {
+        setError(cause instanceof Error && Object.values(errorMessages).includes(cause.message)
+          ? cause.message : 'Ruang tidak bisa dibuka. Periksa jaringan dan coba lagi.');
+      }
+    } finally {
+      connecting.current = null;
+      if (!attempt.signal.aborted) setJoining(false);
+    }
+  }
+
+  const local = room.localParticipant;
+  const participants = [local, ...room.remoteParticipants.values()];
+  const screens = participants.filter((person) => person.getTrackPublication(Track.Source.ScreenShare)?.track);
+  const presenter = screens.find((person) => person.identity === screenOwner) ?? screens[0];
+  const screen = presenter?.getTrackPublication(Track.Source.ScreenShare)?.track;
+  const recorders = participants.filter((person) => person.attributes.fwtRecording === 'yes' || (person === local && recording));
+  const sharing = local.isScreenShareEnabled;
+
+  async function media(job: () => Promise<unknown>, message: string) {
+    if (changing) return;
+    setChanging(true);
+    setError('');
+    try { await job(); }
+    catch { setError(message); }
+    finally { if (alive.current) setChanging(false); }
+  }
+
+  async function leave() {
+    deliberateExit.current = true;
+    await recorder.current?.stop();
+    await room.disconnect();
+    setConnected(false);
+    setPreview(false);
+    setStartMic(false);
+    setHint('');
+  }
+
+  function toggleCamera() {
+    return media(async () => {
+      await local.setCameraEnabled(!local.isCameraEnabled);
+      if (!local.isCameraEnabled) {
+        const camera = local.getTrackPublication(Track.Source.Camera)?.track;
+        if (camera instanceof LocalVideoTrack) await camera.stopProcessor();
+        setBlur(false);
+      }
+    }, 'Kamera belum bisa diubah. Periksa izin browser.');
+  }
+
+  function toggleBlur() {
+    return media(async () => {
+      const camera = local.getTrackPublication(Track.Source.Camera)?.track;
+      if (!(camera instanceof LocalVideoTrack) || !local.isCameraEnabled) throw new Error();
+      if (blur) {
+        await camera.stopProcessor();
+        setBlur(false);
+        return;
+      }
+      const effects = await import('@livekit/track-processors');
+      if (!effects.supportsBackgroundProcessors()) throw new Error();
+      await camera.setProcessor(effects.BackgroundProcessor({
+        mode: 'background-blur',
+        blurRadius: 10,
+        assetPaths: {
+          tasksVisionFileSet: '/assets/video-effects-0.10.14',
+          modelAssetPath: '/video-effects/selfie-segmenter-v1.tflite',
+        },
+      }));
+      setBlur(true);
+    }, 'Blur tidak tersedia di browser atau perangkat ini. Panggilan tetap berjalan.');
+  }
+
+  async function toggleRecord() {
+    if (recorder.current) { await recorder.current.stop(); return; }
+    if (saved) { setHint('Unduh rekaman sebelumnya sebelum mulai lagi.'); return; }
+    if (!stage.current || changing) return;
+    await media(async () => {
+      try {
+        recorder.current = await recordLocally(
+          stage.current!,
+          () => [local, ...room.remoteParticipants.values()].flatMap((person) =>
+            [...person.audioTrackPublications.values()].flatMap((publication) =>
+              publication.track && !publication.isMuted ? [publication.track.mediaStreamTrack] : [])),
+          () => local.setAttributes({ fwtRecording: 'yes' }),
+          (blob, limited) => {
+            recorder.current = null;
+            void local.setAttributes({ fwtRecording: 'no' }).catch(() => {});
+            if (!alive.current) { saveFile(blob); return; }
+            setRecording(false);
+            setSaved(blob);
+            setHint(limited ? 'Batas ukuran tercapai. Unduh rekaman untuk menyimpannya.' : 'Rekaman siap diunduh.');
+          },
+          () => {
+            recorder.current = null;
+            void local.setAttributes({ fwtRecording: 'no' }).catch(() => {});
+            if (alive.current) { setRecording(false); setError('Rekaman berhenti karena masalah di browser.'); }
+          },
+        );
+        if (!alive.current) { await recorder.current.stop(); return; }
+        setRecording(true);
+      } catch (cause) {
+        void local.setAttributes({ fwtRecording: 'no' }).catch(() => {});
+        throw cause;
+      }
+    }, 'Rekaman lokal tidak dapat dimulai. Coba Chromium desktop atau periksa izin audio.');
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(inviteLink(code));
+      setHint('Tautan undangan disalin.');
+    } catch { setHint('Salin tautan undangan dari bilah alamat.'); }
+  }
+
+  return <section className="video-room">
+    <header className="video-room__header">
+      <div>
+        <h1>Ruang Video</h1>
+        {connected && <p><UsersRound size={16} /> {participants.length}/8 peserta
+          <span aria-label="Kualitas koneksi">· {room.state === ConnectionState.Reconnecting ? 'Menyambung ulang' : local.connectionQuality === 'excellent' || local.connectionQuality === 'good' ? 'Koneksi baik' : local.connectionQuality === 'poor' ? 'Koneksi lemah' : 'Terhubung'}
+            {rtt !== null ? ` · RTT ${rtt} ms` : ''}</span></p>}
+      </div>
+      {connected && <button type="button" onClick={() => void copy()}><Copy size={17} /> Salin undangan</button>}
+    </header>
+    {error && <p className="video-room__status video-room__status--error" role="alert">{error}</p>}
+    {hint && <p className="video-room__status" role="status">{hint}</p>}
+    {saved && <div className="video-room__download">
+      <button type="button" onClick={() => { saveFile(saved); setSaved(null); setHint('Unduhan rekaman dimulai.'); }}><Download size={17} /> Unduh rekaman</button>
+      <span>{(saved.size / 1024 / 1024).toFixed(1)} MB · tersimpan sementara di tab ini</span>
+    </div>}
+    {!connected ? <div className="video-room__lobby">
+      <div className="video-room__preview">
+        {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <><VideoOff size={36} /><span>Kamera mati</span></>}
+      </div>
+      <form onSubmit={(event) => void join(event)}>
+        <h2>{code ? 'Bergabung ke ruang' : 'Siap untuk panggilan?'}</h2>
+        <label>Nama tampilan<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama Anda" required maxLength={48} autoComplete="name" /></label>
+        <label>Tautan atau kode ruang
+          <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Kosongkan untuk membuat ruang" autoComplete="off" spellCheck={false} maxLength={400} />
+        </label>
+        <div className="video-room__options">
+          <label><input type="checkbox" checked={preview} disabled={joining} onChange={(event) => setPreview(event.target.checked)} /> Kamera</label>
+          <label><input type="checkbox" checked={startMic} disabled={joining} onChange={(event) => setStartMic(event.target.checked)} /> Mikrofon saat masuk</label>
+        </div>
+        {ready === false && <p className="video-room__status">Layanan panggilan belum dikonfigurasi.</p>}
+        <button className="video-room__primary ts-button" type="submit" disabled={ready !== true || joining}>
+          <Video size={18} /> {joining ? 'Menyambung…' : code ? 'Bergabung' : 'Buat ruang'}
+        </button>
+      </form>
+    </div> : <>
+      {recorders.length > 0 && <p className="video-room__recording" role="status"><Circle size={12} fill="currentColor" /> Merekam lokal · {recorders.map(participantName).join(', ')}</p>}
+      {!room.canPlaybackAudio && <button type="button" onClick={() => void room.startAudio()}><AudioLines size={17} /> Aktifkan suara panggilan</button>}
+      <section ref={stage} className="video-room__stage" aria-label="Video peserta dan layar bersama">
+        {screen && presenter && <ScreenStage key={screen.sid ?? presenter.identity} track={screen} owner={presenter} room={room} pointerEnabled={pointer} />}
+        {screens.length > 1 && <label className="video-room__screen-select">Layar aktif
+          <select value={presenter?.identity} onChange={(event) => setScreenOwner(event.target.value)}>
+            {screens.map((person) => <option key={person.identity} value={person.identity}>{participantName(person)}</option>)}
+          </select>
+        </label>}
+        <div className={`video-room__tiles ${screen ? 'video-room__tiles--strip' : ''}`}>
+          {participants.map((person) => {
+            const camera = person.getTrackPublication(Track.Source.Camera);
+            const label = participantName(person) + (person === local ? ' (Anda)' : '');
+            return <article key={person.identity} className="video-room__tile" data-speaking={person.isSpeaking} data-recording-participant={label}>
+              {camera?.track && !camera.isMuted
+                ? <VideoTrack track={camera.track} source="camera" />
+                : <div className="video-room__avatar" aria-hidden="true">{Array.from(participantName(person))[0]?.toUpperCase()}</div>}
+              <div className="video-room__video-label">{!person.isMicrophoneEnabled && <MicOff size={14} aria-label="Mikrofon mati" />} {label}</div>
+              {person !== local && [...person.audioTrackPublications.values()].map((publication) =>
+                publication.track && <RemoteAudio key={publication.trackSid} track={publication.track} />)}
+            </article>;
+          })}
+        </div>
+      </section>
+      <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
+        <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
+          () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled), 'Mikrofon belum bisa diubah. Periksa izin browser.',
+        )}>{local.isMicrophoneEnabled ? <Mic size={18} /> : <MicOff size={18} />} Mikrofon</button>
+        <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
+          {local.isCameraEnabled ? <Video size={18} /> : <VideoOff size={18} />} Kamera
+        </button>
+        <button type="button" disabled={changing || !navigator.mediaDevices?.getDisplayMedia} aria-pressed={sharing} onClick={() => void media(async () => {
+          await local.setScreenShareEnabled(!sharing, { audio: true, resolution: { width: 1920, height: 1080, frameRate: 15 } });
+          if (!sharing) setScreenOwner(local.identity);
+          else setPointer(false);
+        }, 'Layar belum dibagikan. Pilih layar dan izinkan akses di browser.')}><MonitorUp size={18} /> {sharing ? 'Stop berbagi' : 'Bagikan layar'}</button>
+        <button type="button" disabled={!sharing} aria-pressed={sharing && pointer} onClick={() => { setScreenOwner(local.identity); setPointer(!pointer); }}><MousePointer2 size={18} /> Pointer</button>
+        <button type="button" disabled={changing || !local.isCameraEnabled} aria-pressed={blur} onClick={() => void toggleBlur()}><ScanFace size={18} /> Blur latar</button>
+        <button type="button" disabled={changing} aria-pressed={recording} onClick={() => void toggleRecord()}><Circle size={17} fill={recording ? 'currentColor' : 'none'} /> {recording ? 'Stop rekam' : 'Rekam lokal'}</button>
+        <button type="button" className="video-room__leave" disabled={changing} onClick={() => void leave()}><PhoneOff size={18} /> Keluar</button>
+      </div>
+      <p className="video-room__privacy">Beri tahu peserta sebelum merekam. Rekaman dibuat di perangkat ini. Biarkan tab tetap terlihat agar video terekam lancar.</p>
+    </>}
+  </section>;
+}

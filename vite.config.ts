@@ -20,6 +20,9 @@ export default defineConfig({
     }, {
       rename: { stripBase: true }, src: 'node_modules/paddle-ort/dist/ort-wasm-simd-threaded.jsep.{mjs,wasm}',
       dest: 'assets/paddle-ort-1.24.3',
+    }, {
+      rename: { stripBase: true }, src: 'node_modules/@mediapipe/tasks-vision/wasm/vision_wasm*.{js,wasm}',
+      dest: 'assets/video-effects-0.10.14',
     }] }),
     react(),
     tailwindcss(),
@@ -58,7 +61,7 @@ export default defineConfig({
           'assets/{background-removal.worker,AIStudioTool,useOfficeWorker,OcrEnginePicker,image-plus,loader-circle,natural-sort}-*.js',
           'assets/{LanguageContext,createLucideIcon,preload-helper,rolldown-runtime,jsx-runtime}-*.js',
         ],
-        navigateFallbackDenylist: [/^\/downloads\//, /^\/templates\//, /^\/(?:third-party-licenses|fonts\/(?:smart-mailing|instrument-sans|fredoka)\/OFL)\.txt$/, /^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i],
+        navigateFallbackDenylist: [/^\/downloads\//, /^\/templates\//, /^\/(?:third-party-licenses|fonts\/(?:smart-mailing|instrument-sans|fredoka)\/OFL)\.txt$/, /^\/web-arcade\/?(?:\?|$)/, /^\/ilogbook-automation(?:\/.*)?$/, /^\/[a-z0-9][a-z0-9_-]{2,31}\/?$/i, /^\/\?[^#]*\bvideoRoom(?:=|&|$)/],
         runtimeCaching: [
           {
             urlPattern: /\/fonts\/smart-mailing\/NotoSans-Regular\.ttf$|\/assets\/(?:smart-mailing-(?:import|pdf)\.worker-[^/]+\.js|pdf\.worker\.min-[^/]+\.mjs)$/,
