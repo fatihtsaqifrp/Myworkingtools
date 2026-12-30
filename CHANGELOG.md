@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2026-12-31
+
+- 2026-12-31 · `42b46f3` · `v2.0.5.0` — feat(ux): pass local PDF and OCR results between tools
+
 ## 2026-12-30
 
 - 2026-12-30 · `6166939` · `v2.0.4.4` — fix(ux): open PDF image extraction and streamline tool discovery
