@@ -23,6 +23,7 @@ export type ToolId =
   | 'embed-arcade'
   | 'live-clipboard'
   | 'photobox'
+  | 'video-room'
   | 'link-shortener'
   | 'convert-documents'
   | 'engineering-suite'

@@ -15,6 +15,7 @@ API ini dipakai aplikasi fatihworkingtools sendiri dan bukan kontrak publik yang
 | `POST` | `/api/live/rooms/:code/events` | Relay satu objek JSON ke anggota room lain |
 | `POST` | `/api/live/rooms/:code/leave` | Keluarkan anggota dan pindahkan host bila perlu |
 | `POST` | `/api/live/rooms/:code/close` | Anggota Clipboard menutup sesi untuk semua perangkat |
+| `GET`, `POST` | `/api/video-rooms` | Baca status konfigurasi atau minta token sementara untuk membuat atau bergabung ke satu ruang LiveKit |
 | `POST` | `/api/ocr` | OCR file multipart melalui OCR.space; dibatasi ukuran dan request per IP |
 | `POST` | `/api/remove-background-cloud` | Kirim gambar ke withoutBG; batas body 20 MB |
 | `GET` | `/api/withoutbg/credits` | Ambil kredit withoutBG |

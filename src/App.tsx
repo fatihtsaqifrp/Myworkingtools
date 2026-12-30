@@ -55,6 +55,7 @@ const FinanceTool = lazy(() => import('./components/tools/FinanceTool').then((mo
 const SplitBillTool = lazy(() => import('./components/tools/SplitBillTool').then((module) => ({ default: module.SplitBillTool })));
 const FriendshipTrackerTool = lazy(() => import('./components/tools/FriendshipTrackerTool').then((module) => ({ default: module.FriendshipTrackerTool })));
 const PhotoboxTool = lazy(() => import('./components/tools/PhotoboxTool').then((module) => ({ default: module.PhotoboxTool })));
+const VideoRoomTool = lazy(() => import('./components/tools/VideoRoomTool'));
 const LinkShortenerTool = lazy(() => import('./components/tools/LinkShortenerTool').then((module) => ({ default: module.LinkShortenerTool })));
 const PasswordGeneratorTool = lazy(() => import('./components/tools/PasswordGeneratorTool').then((module) => ({ default: module.PasswordGeneratorTool })));
 const AgeCalculatorTool = lazy(() => import('./components/tools/AgeCalculatorTool').then((module) => ({ default: module.AgeCalculatorTool })));
@@ -104,6 +105,7 @@ function AppContent() {
     const params = new URLSearchParams(location.search);
     if (arcadePage && params.has('godot')) return 'embed-arcade';
     if (!arcadePage && params.has('liveClipboard')) return 'live-clipboard';
+    if (!arcadePage && params.has('videoRoom')) return 'video-room';
     if (params.has('liveGame') || params.get('miniGames') === 'multiplayer') return 'multiplayer-games';
     if (params.get('miniGames') === 'local') return 'games';
     return arcadePage ? 'embed-arcade' : null;
@@ -216,6 +218,10 @@ function AppContent() {
       location.assign(tool === 'games' ? WEB_ARCADE_PATH + '?miniGames=local' : WEB_ARCADE_PATH);
       return;
     }
+    if (tool === 'video-room' && activeTool !== 'video-room') {
+      location.assign('/?videoRoom');
+      return;
+    }
     if (arcadePage && !isGameTool(tool)) {
       location.assign('/');
       return;
@@ -234,6 +240,10 @@ function AppContent() {
       if (url.hash.startsWith('#key=')) url.hash = '';
     }
     if (tool !== 'multiplayer-games') url.searchParams.delete('liveGame');
+    if (tool !== 'video-room') {
+      url.searchParams.delete('videoRoom');
+      if (url.hash.startsWith('#room=')) url.hash = '';
+    }
     if (url.href !== location.href) history.replaceState(history.state, '', url);
     setActiveTool(tool);
   }
@@ -263,7 +273,7 @@ function AppContent() {
       />
 
       {/* Main Content Area */}
-        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
+        <main className={`relative z-10 mx-auto w-full flex-1 ${activeTool === 'convert-documents' || activeTool === 'clinical-calculator' || activeTool === 'document-scanner' || activeTool === 'menstrual-tracker' || activeTool === 'ilogbook-health' || activeTool === 'finance' || activeTool === 'finance-personal' || activeTool === 'finance-business' || activeTool === 'split-bill' || activeTool === 'ai-research-studio' || activeTool === 'photobox' || activeTool === 'video-room' || activeTool === 'smart-mailing' ? 'max-w-[1800px] px-3 py-3 sm:px-8 sm:py-4 lg:px-12' : activeTool ? 'max-w-5xl px-3 py-3 sm:px-6 sm:py-4' : 'pb-6'}`}>
         {activeTool ? (
           <div className="tool-workspace" data-tool={activeTool}>
             <div className="tool-return">
@@ -322,6 +332,7 @@ function AppContent() {
               {activeTool === 'split-bill' && <SplitBillTool />}
               {activeTool === 'friendship-tracker' && <FriendshipTrackerTool />}
               {activeTool === 'photobox' && <PhotoboxTool seasonalTheme={seasonalTheme} />}
+              {activeTool === 'video-room' && <VideoRoomTool />}
               {activeTool === 'link-shortener' && <LinkShortenerTool />}
               {activeTool === 'site-backup' && <SiteDataBackupTool />}
               {activeTool === 'password-generator' && <PasswordGeneratorTool />}

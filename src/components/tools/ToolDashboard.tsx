@@ -9,7 +9,7 @@ import {
   Quote, Search, LayoutGrid, List, SlidersHorizontal, MapPinned, Clipboard, Printer, CalendarDays, Calculator, Combine, Crop, Eraser, FileImage, Camera, Link2, HardDrive, Hash, Clock3, ListTodo, Timer, GraduationCap, Shuffle, BookOpenCheck, CircleDot,
   FileSearch, FileSignature, Files, FileText, Film, Gamepad2, Image, Images, KeyRound, Minimize2, ScanLine,
   PanelsTopLeft, QrCode, ScanText, Scissors, Shield, Sparkles, Table2, Wrench, Wallet, Receipt, Star, X, Command,
-  type LucideIcon,
+  Video, type LucideIcon,
 } from 'lucide-react';
 import { CategoryArt, type Category } from './CategoryArt';
 import type { ToolId } from '../../types';
@@ -67,6 +67,7 @@ const TOOLS: ToolItem[] = [
   { id: 'games', title: 'Permainan', description: 'Game lokal, multiplayer, dan koleksi game web dalam satu tempat.', group: 'Lainnya' },
   { id: 'live-clipboard', title: 'Universal Clipboard & Live Drop', description: 'Kirim teks dan gambar terenkripsi antarperangkat.', group: 'Lainnya' },
   { id: 'photobox', title: 'Photobox', description: 'Ambil foto, pilih grid retro, dan unduh kolase.', group: 'Lainnya' },
+  { id: 'video-room', title: 'Ruang Video', description: 'Rapat lewat tautan, bagikan layar, dan rekam di perangkat.', group: 'Lainnya' },
   { id: 'link-shortener', title: 'Pemendek Link', description: 'Buat link ringkas dengan akhiran yang bisa kamu pilih.', group: 'Lainnya' },
   { id: 'site-backup', title: 'Backup lokal', description: 'Unduh dan pulihkan data situs melalui file backup di perangkatmu.', group: 'Lainnya' },
   { id: 'password-generator', title: 'Pembuat Password', description: 'Buat password acak yang aman langsung di perangkatmu.', group: 'Lainnya' },
@@ -212,6 +213,7 @@ const seasonalCopyEN: Partial<Record<SeasonalTheme, { name: string; eyebrow: str
 };
 
 const TOOL_ICONS: Partial<Record<ToolId, LucideIcon>> = {
+  'video-room': Video,
   'background-remover': Eraser, 'bulk-ocr': ScanText, merge: Combine, split: Scissors,
   organize: PanelsTopLeft, crop: Crop, compress: Minimize2, sign: FileSignature,
   img2pdf: Images, pdf2img: FileImage, 'convert-documents': Files, ocr: FileSearch,
