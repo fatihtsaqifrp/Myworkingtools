@@ -1,19 +1,42 @@
 # Roadmap Myworkingtools v3.0 Revamp
 
-Target rilis **31 Desember 2027**. Target release candidate **1 Desember 2027**. Periode di bawah adalah jendela rencana untuk refinement sprint. [Epic Jira WTP-39](https://fatihtools.atlassian.net/browse/WTP-39)
+Target rilis **31 Desember 2027**. Target release candidate **1 Desember 2027**. Jendela di bawah sudah terjadwal sebagai sprint mendatang di papan SCRUM WTP. Mulai 14 Januari setelah sprint yang sedang aktif. [Epic Jira WTP-39](https://fatihtools.atlassian.net/browse/WTP-39)
 
 Myworkingtools sudah memiliki alat mandiri, handoff file sekali pakai, cadangan lokal, serta ruang video. Revamp memprioritaskan proyek yang bisa dibuka kembali, rangkaian tindakan berulang, dan jalur pemulihan yang teruji.
 
-| Urutan | Periode 2027 | Deliverable | Jira |
+[Timeline GitHub Projects](https://github.com/users/fatihtsaqifrp/projects/1/views/3) · [Milestone GitHub v3.0](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/4) · [Rilis Jira v3.0](https://fatihtools.atlassian.net/jira/software/projects/WTP/versions/10000)
+
+| Tahap | Jadwal 2027 (WIB) | Jira | GitHub |
 | --- | --- | --- | --- |
-| 1 | Jan–Feb | Buka kembali proyek lokal dari dashboard | [WTP-41](https://fatihtools.atlassian.net/browse/WTP-41) |
-| 2 | Mar–Apr | Simpan resep dokumen yang bisa dijalankan ulang | [WTP-46](https://fatihtools.atlassian.net/browse/WTP-46) |
-| 3 | Mei–Jun | Uji perangkat dan pulihkan rapat setelah ganti jaringan | [WTP-44](https://fatihtools.atlassian.net/browse/WTP-44) |
-| 4 | Jul–Agu | Photobox bersama dengan sesi dua peserta | [WTP-28](https://fatihtools.atlassian.net/browse/WTP-28) |
-| 5 | Sep | Rekonsiliasi mutasi tanpa menduplikasi transaksi | [WTP-42](https://fatihtools.atlassian.net/browse/WTP-42) |
-| 6 | Okt | Pulihkan isi cadangan per modul dengan pratinjau perubahan | [WTP-45](https://fatihtools.atlassian.net/browse/WTP-45) |
-| 7 | Nov | Buka kutipan Notebook Riset langsung ke sumber | [WTP-43](https://fatihtools.atlassian.net/browse/WTP-43) |
-| 8 | Des | Validasi release candidate dan siapkan rilis v3.0 | [WTP-40](https://fatihtools.atlassian.net/browse/WTP-40) |
+| 1. Proyek lokal | 2027-01-14 → 2027-02-28 | [WTP-41](https://fatihtools.atlassian.net/browse/WTP-41) | [#40](https://github.com/fatihtsaqifrp/Myworkingtools/issues/40) |
+| 2. Resep dokumen | 2027-03-01 → 2027-04-30 | [WTP-46](https://fatihtools.atlassian.net/browse/WTP-46) | [#45](https://github.com/fatihtsaqifrp/Myworkingtools/issues/45) |
+| 3. Kesiapan rapat | 2027-05-01 → 2027-06-30 | [WTP-44](https://fatihtools.atlassian.net/browse/WTP-44) | [#43](https://github.com/fatihtsaqifrp/Myworkingtools/issues/43) |
+| 4. Photobox bersama | 2027-07-01 → 2027-08-31 | [WTP-28](https://fatihtools.atlassian.net/browse/WTP-28) | [#19](https://github.com/fatihtsaqifrp/Myworkingtools/issues/19) |
+| 5. Rekonsiliasi keuangan | 2027-09-01 → 2027-09-30 | [WTP-42](https://fatihtools.atlassian.net/browse/WTP-42) | [#42](https://github.com/fatihtsaqifrp/Myworkingtools/issues/42) |
+| 6. Pemulihan data | 2027-10-01 → 2027-10-31 | [WTP-45](https://fatihtools.atlassian.net/browse/WTP-45) | [#41](https://github.com/fatihtsaqifrp/Myworkingtools/issues/41) |
+| 7. Sitasi riset dan beta | 2027-11-01 → 2027-11-15 | [WTP-43](https://fatihtools.atlassian.net/browse/WTP-43) | [#44](https://github.com/fatihtsaqifrp/Myworkingtools/issues/44) |
+| 8. Mini revamp UI | 2027-11-16 → 2027-11-30 | [WTP-47](https://fatihtools.atlassian.net/browse/WTP-47) | [#47](https://github.com/fatihtsaqifrp/Myworkingtools/issues/47) |
+| 9. Release candidate dan rilis | 2027-12-01 → 2027-12-31 | [WTP-40](https://fatihtools.atlassian.net/browse/WTP-40) | [#46](https://github.com/fatihtsaqifrp/Myworkingtools/issues/46) |
+
+```mermaid
+gantt
+    title Myworkingtools v3.0 · 2027
+    dateFormat YYYY-MM-DD
+    axisFormat %b
+    section Pengembangan
+    Proyek lokal :p0, 2027-01-14, 2027-02-28
+    Resep dokumen :p1, 2027-03-01, 2027-04-30
+    Kesiapan rapat :p2, 2027-05-01, 2027-06-30
+    Photobox bersama :p3, 2027-07-01, 2027-08-31
+    Rekonsiliasi keuangan :p4, 2027-09-01, 2027-09-30
+    Pemulihan data :p5, 2027-10-01, 2027-10-31
+    Sitasi riset dan beta :p6, 2027-11-01, 2027-11-15
+    section Penyelesaian
+    Mini revamp UI :u, 2027-11-16, 2027-11-30
+    Release candidate :milestone, rc, 2027-12-01, 0d
+    Stabilisasi rilis :r, 2027-12-01, 2027-12-31
+    Rilis v3.0 :milestone, launch, 2027-12-31, 0d
+```
 
 ## Temuan dan kriteria penerimaan
 
@@ -57,7 +80,13 @@ Teks sitasi sudah muncul di jawaban. Tambahkan tautan dari sitasi yang valid ke 
 
 [Referensi pembanding](https://blog.google/innovation-and-ai/products/notebooklm-goes-global-support-for-websites-slides-fact-check/)
 
-### 8. Validasi release candidate dan siapkan rilis v3.0
+### 8. Mini revamp UI dan showcase
+
+Pada 16–30 November, rapikan hierarki dashboard, aksi utama PDF, serta kepadatan kontrol Ruang Video. Gunakan logo, palet dan tema musiman yang ada. Cek keyboard, fokus, kontras dan overflow pada desktop dan mobile.
+
+Simpan bukti di WTP-47: sebelum/sesudah, keputusan desain, tes dan PR. Untuk demo 3–5 menit, buka proyek lokal, jalankan resep dokumen dengan data sintetis, kemudian tunjukkan hasil dan pemulihan saat batal.
+
+### 9. Validasi release candidate dan siapkan rilis v3.0
 
 Target RC 1 Desember dan rilis 31 Desember 2027. Bekukan fitur, verifikasi staging lalu produksi, uji upgrade PWA dan pemulihan data v2, jalankan latihan rollback, dan perbarui changelog serta flowchart. Jalur wajib: dokumen, data dan video.
 
