@@ -11,8 +11,9 @@ import { recordLocally, type LocalRecording } from './video-room/recording';
 import { readVideoNetworkStats, type VideoNetworkStats } from './video-room/network-stats';
 import { useMeetingChat } from './video-room/meeting-chat';
 import { ChatPanel } from './video-room/ChatPanel';
-import { BrandMark } from '../layout/BrandMark';
+import { BrandMark, BrandName } from '../layout/BrandMark';
 import type { SeasonalTheme } from '../layout/SeasonalEffects';
+import { toolWordmark } from '../layout/tool-wordmark';
 import './video-room/room.css';
 
 const POINTER_TOPIC = 'fwt.pointer.v1';
@@ -527,7 +528,7 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
         {standalone || fullscreen
           ? <span className="video-room__brand">
             <BrandMark theme={seasonalTheme} />
-            <span className="brand-name"><strong>fatih<span>working</span>tools</strong></span>
+            <BrandName name={toolWordmark('video-room')} />
           </span>
           : <span className="video-room__mark"><BrandMark theme={seasonalTheme} /></span>}
         <div>
@@ -544,10 +545,12 @@ export default function VideoRoomTool({ standalone = false, seasonalTheme, darkM
         {connected && <button type="button" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Salin undangan</button>}
         {document.fullscreenEnabled && <button type="button" aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
           title={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
-          {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
+          {fullscreen ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
+          {fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
         </button>}
         {!standalone && <a className="video-room__link" aria-label="Buka tab rapat" title="Buka tab rapat" href={inviteLink(readInvite(code.trim()), true)} target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={17} />
+          <ExternalLink size={17} aria-hidden="true" />
+          {!document.fullscreenEnabled && 'Tab rapat'}
         </a>}
         {(standalone || fullscreen) && <button type="button" aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
           title={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'} onClick={onToggleDarkMode}>

@@ -79,3 +79,22 @@
 @keyframes brand-flag { 50% { transform: skewY(-9deg) scaleX(.9); } }
 @keyframes brand-flight { 50% { translate: 2px -3px; rotate: -6deg; } }
 @keyframes brand-hop { 50% { translate: 0 -10%; } }
+
+/* Keep the wordmark silhouette, with a type treatment for each family. */
+.brand-name[data-wordmark]:not([data-wordmark="working"]) strong span {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor, transparent 65%);
+  text-underline-offset: .13em;
+}
+.brand-name:is([data-wordmark="pdf"], [data-wordmark="sheet"], [data-wordmark="office"], [data-wordmark="convert"]) strong span {
+  font: 750 .86em/1 "Instrument Sans", sans-serif;
+  letter-spacing: .045em;
+}
+.brand-name:is([data-wordmark="game"], [data-wordmark="code"], [data-wordmark="engineer"], [data-wordmark="calc"], [data-wordmark="number"], [data-wordmark="time"]) strong span {
+  font: 750 .83em/1 ui-monospace, monospace;
+  letter-spacing: -.035em;
+}
+.brand-name:is([data-wordmark="vidcall"], [data-wordmark="photobox"], [data-wordmark="media"], [data-wordmark="image"]) strong span {
+  font-style: italic;
+  padding-inline-end: .06em;
+}
