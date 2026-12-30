@@ -267,6 +267,7 @@ function AppContent() {
   }
 
   function dismissMeeting() {
+    setMeetingConnected(false);
     setMeetingMinimized(false);
     const url = new URL(location.href);
     url.searchParams.delete('videoRoom');

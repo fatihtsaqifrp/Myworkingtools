@@ -358,7 +358,11 @@ try {
   }
   await button(guest, 'Keluar').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 1, 'Tamu masih tampil setelah keluar.');
+  await button(host, 'Kecilkan rapat').click();
+  await floating.waitFor();
   await button(host, 'Keluar').click();
+  await floating.waitFor({ state: 'detached' });
+  assert.equal(new URL(host.url()).searchParams.has('videoRoom'), false);
   assert.deepEqual(errors, []);
   console.log(`Video room smoke passed. Host: ${rtt}. Guest: ${guestRtt}. Pointer observation including browser automation: ${pointerLatency} ms.`);
 } catch (error) {
