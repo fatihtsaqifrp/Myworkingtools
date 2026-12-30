@@ -11,6 +11,8 @@ import { recordLocally, type LocalRecording } from './video-room/recording';
 import { readVideoNetworkStats, type VideoNetworkStats } from './video-room/network-stats';
 import { useMeetingChat } from './video-room/meeting-chat';
 import { ChatPanel } from './video-room/ChatPanel';
+import { BrandMark } from '../layout/BrandMark';
+import type { SeasonalTheme } from '../layout/SeasonalEffects';
 import './video-room/room.css';
 
 const POINTER_TOPIC = 'fwt.pointer.v1';
@@ -141,8 +143,27 @@ function saveFile(blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(location), 30_000);
 }
 
-export default function VideoRoomTool({ standalone = false, darkMode, onToggleDarkMode }: {
-  standalone?: boolean; darkMode: boolean; onToggleDarkMode: () => void;
+function DevicePicker({ kind, label, devices, value, onChange, disabled }: {
+  kind: 'audioinput' | 'videoinput';
+  label: string;
+  devices: MediaDeviceInfo[];
+  value: string;
+  onChange: (deviceId: string) => void;
+  disabled: boolean;
+}) {
+  const inputs = devices.filter((device) => device.kind === kind && device.deviceId && device.deviceId !== 'default');
+  return <label>{label}
+    <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Default sistem</option>
+      {inputs.map((device, index) => <option key={device.deviceId} value={device.deviceId}>
+        {device.label || `${label} ${index + 1}`}
+      </option>)}
+    </select>
+  </label>;
+}
+
+export default function VideoRoomTool({ standalone = false, seasonalTheme, darkMode, onToggleDarkMode }: {
+  standalone?: boolean; seasonalTheme: SeasonalTheme; darkMode: boolean; onToggleDarkMode: () => void;
 }) {
   const [room] = useState(() => new Room({
     adaptiveStream: true,
@@ -165,6 +186,9 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
   const peopleButton = useRef<HTMLButtonElement>(null);
   const [preview, setPreview] = useState(false);
   const [startMic, setStartMic] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [cameraDevice, setCameraDevice] = useState('');
+  const [micDevice, setMicDevice] = useState('');
   const [error, setError] = useState('');
   const [hint, setHint] = useState('');
   const [changing, setChanging] = useState(false);
@@ -234,14 +258,64 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
   }, []);
 
   useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.enumerateDevices) return;
+    let active = true;
+    const update = async () => {
+      const inputs = await media.enumerateDevices().catch(() => null);
+      if (!active || !inputs) return;
+      setDevices(inputs);
+      setCameraDevice((id) => inputs.some((device) => device.deviceId === id) ? id : '');
+      setMicDevice((id) => inputs.some((device) => device.deviceId === id) ? id : '');
+    };
+    void update();
+    media.addEventListener('devicechange', update);
+    return () => {
+      active = false;
+      media.removeEventListener('devicechange', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!startMic || connected || joining) return;
+    let stopped = false;
+    const checkMicrophone = async () => {
+      try {
+        const media = navigator.mediaDevices;
+        const stream = await media.getUserMedia({ audio: micDevice ? { deviceId: { exact: micDevice } } : true });
+        try {
+          if (stopped) return;
+          const inputs = await media.enumerateDevices().catch(() => null);
+          if (!stopped && inputs) setDevices(inputs);
+        } finally {
+          stream.getTracks().forEach((track) => track.stop());
+        }
+      } catch {
+        if (!stopped) {
+          setStartMic(false);
+          setError('Mikrofon tidak tersedia. Periksa izin browser atau masuk tanpa mikrofon.');
+        }
+      }
+    };
+    void checkMicrophone();
+    return () => { stopped = true; };
+  }, [startMic, micDevice, connected, joining]);
+
+  useEffect(() => {
     if (!preview || connected || joining) return;
     let stopped = false;
     const open = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 } }, audio: false });
+        const media = navigator.mediaDevices;
+        const stream = await media.getUserMedia({
+          video: { width: { ideal: 640 }, deviceId: cameraDevice ? { exact: cameraDevice } : undefined },
+          audio: false,
+        });
         if (stopped) { stream.getTracks().forEach((track) => track.stop()); return; }
         previewStream.current = stream;
         if (previewVideo.current) previewVideo.current.srcObject = stream;
+        const inputs = await media.enumerateDevices().catch(() => null);
+        if (!stopped && inputs) setDevices(inputs);
       } catch {
         if (!stopped) {
           setPreview(false);
@@ -255,7 +329,7 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
       previewStream.current?.getTracks().forEach((track) => track.stop());
       previewStream.current = null;
     };
-  }, [preview, connected, joining]);
+  }, [preview, cameraDevice, connected, joining]);
 
   useEffect(() => {
     if (!connected) return;
@@ -308,8 +382,8 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
       setConnected(true);
       void room.startAudio().catch(() => {});
       const permissions = await Promise.allSettled([
-        ...(preview ? [room.localParticipant.setCameraEnabled(true)] : []),
-        ...(startMic ? [room.localParticipant.setMicrophoneEnabled(true)] : []),
+        ...(preview ? [room.localParticipant.setCameraEnabled(true, { deviceId: cameraDevice || undefined })] : []),
+        ...(startMic ? [room.localParticipant.setMicrophoneEnabled(true, { deviceId: micDevice || undefined })] : []),
       ]);
       if (!attempt.signal.aborted && permissions.some((result) => result.status === 'rejected')) {
         setError('Anda sudah masuk. Kamera atau mikrofon belum aktif. Periksa izin browser.');
@@ -365,7 +439,7 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
 
   function toggleCamera() {
     return media(async () => {
-      await local.setCameraEnabled(!local.isCameraEnabled);
+      await local.setCameraEnabled(!local.isCameraEnabled, { deviceId: cameraDevice || undefined });
       if (!local.isCameraEnabled) {
         const camera = local.getTrackPublication(Track.Source.Camera)?.track;
         if (camera instanceof LocalVideoTrack) await camera.stopProcessor();
@@ -446,11 +520,16 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
     } catch { setHint('Layar penuh tidak tersedia. Gunakan tab rapat untuk tampilan fokus.'); }
   }
 
-  return <section ref={panel} className={`video-room ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
+  return <section ref={panel} className={`video-room${standalone ? '' : ' video-room--embedded'} ${connected ? 'video-room--in-call' : 'video-room--prejoin'}`}
     onKeyDown={(event) => { if (event.key === 'Escape' && sidePanel && !document.fullscreenElement) closePanel(); }}>
     <header className="video-room__header">
       <div className="video-room__identity">
-        <div className="video-room__mark" aria-hidden="true"><Video size={20} /></div>
+        {standalone || fullscreen
+          ? <span className="video-room__brand">
+            <BrandMark theme={seasonalTheme} />
+            <span className="brand-name"><strong>fatih<span>working</span>tools</strong></span>
+          </span>
+          : <span className="video-room__mark"><BrandMark theme={seasonalTheme} /></span>}
         <div>
           <h1>Ruang Video</h1>
           {connected && <p><UsersRound size={14} aria-hidden="true" /> {participants.length}/8 peserta
@@ -461,7 +540,7 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
       </div>
       {recorders.length > 0 && connected && <p className="video-room__recording" role="status"><Circle size={10} fill="currentColor" /> Merekam lokal · {recorders.map(participantName).join(', ')}</p>}
       <div className="video-room__header-actions">
-        {!connected && <a className="video-room__link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Semua alat</a>}
+        {standalone && !connected && <a className="video-room__link" href="/"><ArrowLeft size={16} aria-hidden="true" /> Semua alat</a>}
         {connected && <button type="button" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Salin undangan</button>}
         {document.fullscreenEnabled && <button type="button" aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
           title={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'} aria-pressed={fullscreen} onClick={() => void toggleFullscreen()}>
@@ -470,10 +549,10 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
         {!standalone && <a className="video-room__link" aria-label="Buka tab rapat" title="Buka tab rapat" href={inviteLink(readInvite(code.trim()), true)} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={17} />
         </a>}
-        <button type="button" aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+        {(standalone || fullscreen) && <button type="button" aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
           title={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'} onClick={onToggleDarkMode}>
           {darkMode ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
+        </button>}
       </div>
     </header>
     {error && <p className="video-room__status video-room__status--error" role="alert">{error}</p>}
@@ -483,9 +562,31 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
       <span>{(saved.size / 1024 / 1024).toFixed(1)} MB · tersimpan sementara di tab ini</span>
     </div>}
     {!connected ? <div className="video-room__lobby">
-      <div className="video-room__preview">
-        {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <div className="video-room__preview-off"><VideoOff size={29} /><span>Kamera mati</span></div>}
-        <div className="video-room__video-label">{name.trim() || 'Pratinjau Anda'}</div>
+      <div className="video-room__preflight">
+        <div className="video-room__preview" data-camera={preview && !joining}>
+          {preview && !joining ? <video ref={previewVideo} muted playsInline autoPlay /> : <div className="video-room__preview-off">
+            <VideoOff size={28} aria-hidden="true" /><span>Kamera mati</span>
+          </div>}
+          <div className="video-room__preview-name">{name.trim() || 'Pratinjau Anda'}</div>
+          <div className="video-room__device-controls" role="group" aria-label="Kontrol sebelum masuk">
+            <button type="button" aria-label="Mikrofon saat masuk" aria-pressed={startMic} disabled={joining}
+              onClick={() => { setError(''); setStartMic(!startMic); }}>
+              {startMic ? <Mic size={19} aria-hidden="true" /> : <MicOff size={19} aria-hidden="true" />}
+              Mikrofon
+            </button>
+            <button type="button" aria-pressed={preview} disabled={joining}
+              onClick={() => { setError(''); setPreview(!preview); }}>
+              {preview ? <Video size={19} aria-hidden="true" /> : <VideoOff size={19} aria-hidden="true" />}
+              Kamera
+            </button>
+          </div>
+        </div>
+        <div className="video-room__device-pickers">
+          <DevicePicker kind="audioinput" label="Perangkat mikrofon" devices={devices} value={micDevice}
+            onChange={setMicDevice} disabled={joining} />
+          <DevicePicker kind="videoinput" label="Perangkat kamera" devices={devices} value={cameraDevice}
+            onChange={setCameraDevice} disabled={joining} />
+        </div>
       </div>
       <form onSubmit={(event) => void join(event)}>
         <h2>{code ? 'Bergabung ke ruang' : 'Siap untuk panggilan?'}</h2>
@@ -493,10 +594,6 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
         <label>Tautan atau kode ruang
           <input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Kosongkan untuk membuat ruang" autoComplete="off" spellCheck={false} maxLength={400} />
         </label>
-        <div className="video-room__options">
-          <label><input type="checkbox" checked={preview} disabled={joining} onChange={(event) => setPreview(event.target.checked)} /> Kamera</label>
-          <label><input type="checkbox" checked={startMic} disabled={joining} onChange={(event) => setStartMic(event.target.checked)} /> Mikrofon saat masuk</label>
-        </div>
         {ready === false && <p className="video-room__status">Layanan panggilan belum dikonfigurasi.</p>}
         <button className="video-room__primary" type="submit" disabled={ready !== true || joining}>
           <Video size={17} /> {joining ? 'Menyambung…' : code ? 'Bergabung' : 'Buat ruang'}
@@ -552,7 +649,7 @@ export default function VideoRoomTool({ standalone = false, darkMode, onToggleDa
       <footer className="video-room__footer">
         <div className="video-room__toolbar" role="group" aria-label="Kontrol rapat">
           <button type="button" disabled={changing} aria-pressed={local.isMicrophoneEnabled} onClick={() => void media(
-            () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled), 'Mikrofon belum bisa diubah. Periksa izin browser.',
+            () => local.setMicrophoneEnabled(!local.isMicrophoneEnabled, { deviceId: micDevice || undefined }), 'Mikrofon belum bisa diubah. Periksa izin browser.',
           )}>{local.isMicrophoneEnabled ? <Mic size={19} /> : <MicOff size={19} />} Mikrofon</button>
           <button type="button" disabled={changing} aria-pressed={local.isCameraEnabled} onClick={() => void toggleCamera()}>
             {local.isCameraEnabled ? <Video size={19} /> : <VideoOff size={19} />} Kamera
