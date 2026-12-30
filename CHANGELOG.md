@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2026-12-30
 
+- 2026-12-30 · `198d4aa` · `v2.0.0.42` — feat(video): WTP-25 add group calls, screen pointer and local recording
 - 2026-12-30 · `6ddd04c` · `v2.0.0.40` — fix(backup): include itinerary and preview restores (WTP-21 WTP-22 WTP-23 WTP-24)
 - 2026-12-30 · `13d1053` · `v2.0.0.38` — docs: WTP-15 add a guest demo guide
 - 2026-12-30 · `1b23c44` · `v2.0.0.36` — fix(security): WTP-20 harden public request boundaries
