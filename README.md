@@ -16,6 +16,7 @@
 
 | Saya ingin… | Panduan |
 | --- | --- |
+| Mencoba aplikasi sebagai tamu | [Demo Working Tools](docs/WTP-DEMO.md) |
 | Mencari alat | [Katalog lengkap](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Daftar-Fitur-dan-Modul) · [Dokumen dan PDF](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Dokumen-dan-PDF) · [Keuangan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Keuangan) · [Pelacak siklus](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Pelacak-Siklus) |
 | Memindahkan data | [Cadangan dan privasi](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Cadangan-dan-Privasi) · [Bantuan](https://github.com/fatihtsaqifrp/Myworkingtools/wiki/Bantuan) |
 | Bertanya atau berbagi ide | [Tanya jawab](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/q-a) · [Ide komunitas](https://github.com/fatihtsaqifrp/Myworkingtools/discussions/categories/ideas) · [Semua diskusi](https://github.com/fatihtsaqifrp/Myworkingtools/discussions) |
