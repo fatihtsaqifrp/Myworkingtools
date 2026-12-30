@@ -13,6 +13,8 @@ import { SiteDataBackupTool } from './components/tools/SiteDataBackupTool';
 import type { ToolId } from './types';
 import type { SuiteTab } from './components/tools/OfficeSuiteTool';
 import type { ToolIntent } from './utils/tool-intent';
+import { createToolFileHandoff, type FileTarget } from './utils/pending-tool-files';
+import { ToolFileHandoff } from './components/common/ToolFileHandoff';
 import { SeasonalEffects, type SeasonalTheme } from './components/layout/SeasonalEffects';
 import { getScheduledSeasonalTheme } from './utils/seasonal-schedule.mjs';
 import { LanguageProvider } from './i18n/LanguageContext';
@@ -117,10 +119,12 @@ function AppContent() {
   const [meetingMinimized, setMeetingMinimized] = useState(false);
   const [officeTab, setOfficeTab] = useState<SuiteTab>('docs');
   const [toolIntent, setToolIntent] = useState<ToolIntent>();
+  const [fileHandoff] = useState(createToolFileHandoff);
   const [search, setSearch] = useState('');
   const [compact, setCompact] = useState(false);
   const dashboardPosition = useRef({ y: 0, id: '' });
   useLayoutEffect(() => {
+    fileHandoff.keepOnly(activeTool);
     if (activeTool) {
       window.scrollTo(0, 0);
       document.querySelector<HTMLElement>('.tool-back')?.focus({ preventScroll: true });
@@ -129,7 +133,7 @@ function AppContent() {
       window.scrollTo(0, y);
       if (id) document.getElementById(id)?.focus({ preventScroll: true });
     }
-  }, [activeTool]);
+  }, [activeTool, fileHandoff]);
   const [dashboardGroup, setDashboardGroup] = useState<string | null>(null);
   const destination = useDirectoryLabel(activeTool ? dashboardGroup : null, activeTool ? search : '');
   const returnLabel = language === 'en' ? `Back to ${destination}` : `Kembali ke ${destination}`;
@@ -215,6 +219,7 @@ function AppContent() {
   const [selectedTheme, setSelectedTheme] = useState<SeasonalTheme>('default');
 
   function selectTool(tool: ToolId | null, intent?: ToolIntent) {
+    fileHandoff.keepOnly(tool);
     if (!activeTool && !tool) {
       setSearch('');
       setDashboardGroup(null);
@@ -267,6 +272,12 @@ function AppContent() {
     if (tool === 'office-suite' && activeTool !== tool) setOfficeTab(intent?.toolId === tool ? intent.tab : 'docs');
     setToolIntent(intent?.toolId === tool ? intent : undefined);
     setActiveTool(tool);
+  }
+
+  function sendToolFile(target: FileTarget, file: File) {
+    if (target === activeTool || !fileHandoff.offer(target, file)) return false;
+    selectTool(target);
+    return true;
   }
 
   function dismissMeeting() {
@@ -328,6 +339,7 @@ function AppContent() {
 
             {/* Active Tool View */}
             <Suspense fallback={<div className="tool-loading rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-500" role="status">{t.loadingTool}</div>}>
+              <ToolFileHandoff.Provider value={{ activeTool, send: sendToolFile, take: fileHandoff.take }}>
               <div className="tool-content">
               {activeTool === 'merge' && <MergeTool />}
               {activeTool === 'split' && <SplitTool />}
@@ -362,7 +374,7 @@ function AppContent() {
               {activeTool === 'engineering-workbook' && <EngineeringWorkbookTool />}
               {activeTool === 'clinical-calculator' && <ClinicalCalculatorTool initialModule={toolIntent?.toolId === activeTool ? toolIntent.module : undefined} />}
               {activeTool === 'ilogbook-health' && <IlogbookHealthTool />}
-              {activeTool === 'document-scanner' && <DocumentScannerTool onSelectTool={selectTool} />}
+              {activeTool === 'document-scanner' && <DocumentScannerTool />}
               {activeTool === 'menstrual-tracker' && <MenstrualTrackerTool />}
               {(activeTool === 'finance' || activeTool === 'finance-personal') && <FinanceTool key="personal-finance" initialBook="personal" initialSection={toolIntent?.toolId === 'finance-personal' ? toolIntent.section : undefined} />}
               {activeTool === 'finance-business' && <FinanceTool key="business-finance" initialBook="business" initialSection={toolIntent?.toolId === activeTool ? toolIntent.section : undefined} />}
@@ -385,6 +397,7 @@ function AppContent() {
               {activeTool === 'timer-stopwatch' && <TimerStopwatchTool />}
               {activeTool === 'date-workday' && <DateWorkdayTool />}
               </div>
+              </ToolFileHandoff.Provider>
             </Suspense>
           </div>
         ) : (

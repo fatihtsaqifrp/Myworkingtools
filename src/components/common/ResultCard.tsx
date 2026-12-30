@@ -2,6 +2,14 @@ import { useState } from 'react';
 import type { ProcessResult } from '../../types';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { canHandoffPdf, pdfHandoffFile, pdfHandoffTargets } from '../../utils/pending-tool-files';
+import { useToolFileHandoff } from './ToolFileHandoff';
+
+const handoffLabels = {
+  compress: { id: 'Kompres PDF', en: 'Compress PDF' },
+  sign: { id: 'Tanda Tangan & Stempel', en: 'Sign & Stamp' },
+  protect: { id: 'Sensor PDF', en: 'Redact PDF' },
+};
 
 interface ResultCardProps {
   result: ProcessResult;
@@ -9,6 +17,7 @@ interface ResultCardProps {
   onReset: () => void;
   title?: string;
   isZip?: boolean;
+  hasRedactAction?: boolean;
 }
 
 export function ResultCard({
@@ -17,9 +26,11 @@ export function ResultCard({
   onReset,
   title,
   isZip = false,
+  hasRedactAction = false,
 }: ResultCardProps) {
   const { language, t } = useLanguage();
   const [fileName, setFileName] = useState(result.fileName);
+  const handoff = useToolFileHandoff();
 
   const sizeSavings =
     result.originalSize && result.resultSize && result.originalSize > result.resultSize
@@ -99,6 +110,20 @@ export function ResultCard({
           Mulai Baru
         </button>
       </div>
+      {handoff && canHandoffPdf(result, isZip) && (
+        <details className="space-y-2">
+          <summary className="cursor-pointer text-xs font-semibold text-gray-700">
+            {language === 'id' ? 'Lanjutkan di alat lain' : 'Continue in another tool'}
+          </summary>
+          <div className="flex flex-wrap gap-2">
+            {pdfHandoffTargets.filter((target) => target !== handoff.activeTool && !(hasRedactAction && target === 'protect')).map((target) => (
+              <button key={target} type="button" onClick={() => handoff.send(target, pdfHandoffFile(result, fileName))} className="rounded-lg border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                {handoffLabels[target][language]}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

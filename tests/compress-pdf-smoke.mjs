@@ -15,8 +15,8 @@ try {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
   await page.getByPlaceholder('Mau ngapain? Cari alat di sini...').fill('Kompres PDF');
-  await page.getByRole('button').filter({ hasText: 'Kompres PDF' }).first().click();
-  await page.getByText(/Langkah: pilih PDF, tentukan kualitas/i).waitFor({ state: 'visible' });
+  await page.locator('#open-compress').click();
+  await page.getByText(/Pilih kualitas untuk memperkecil PDF hasil pindai/i).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Coba dengan contoh' }).click();
   await page.getByRole('button', { name: 'Mulai Kompresi PDF' }).click();
   await page.getByRole('heading', { name: 'Kompresi PDF Selesai' }).waitFor({ state: 'visible', timeout: 30000 });
@@ -30,7 +30,7 @@ try {
   assert.ok(exampleBytes.byteLength > 0);
   await page.getByRole('button', { name: 'Mulai Baru' }).click();
   await page.getByRole('button', { name: 'Switch to English' }).click();
-  await page.getByText(/Steps: choose a PDF, select quality/i).waitFor({ state: 'visible' });
+  await page.getByText(/Select a quality level for your scan/i).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Try an example' }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Ganti ke Bahasa Indonesia' }).click();
   const fixture = { name: 'scan.pdf', mimeType: 'application/pdf', buffer: await readFile('test-fixtures/scan.pdf') };

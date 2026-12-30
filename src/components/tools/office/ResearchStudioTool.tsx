@@ -7,6 +7,7 @@ import mermaid from 'mermaid';
 import { requestAi } from '../../../utils/ai-request';
 import { MarkdownResponse } from '../../common/MarkdownResponse';
 import { useLanguage } from '../../../i18n/LanguageContext';
+import { useToolFileHandoff } from '../../common/ToolFileHandoff';
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 type Tab = 'chat' | 'summary' | 'flashcards' | 'mindmap' | 'slides' | 'paraphrase';
@@ -47,8 +48,15 @@ function openNotebookDb() { return new Promise<IDBDatabase>((resolve, reject) =>
 async function loadNotebook() { const db = await openNotebookDb(); return new Promise<StudioDoc[]>((resolve, reject) => { const request = db.transaction('notebooks', 'readonly').objectStore('notebooks').get('current'); request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result as StudioDoc[] : []); request.onerror = () => reject(request.error); }); }
 async function saveNotebook(docs: StudioDoc[]) { const db = await openNotebookDb(); return new Promise<void>((resolve, reject) => { const transaction = db.transaction('notebooks', 'readwrite'); transaction.objectStore('notebooks').put(docs, 'current'); transaction.oncomplete = () => resolve(); transaction.onerror = () => reject(transaction.error); }); }
 
+async function readTextSource(file: File): Promise<StudioDoc | null> {
+  const text = (await file.text()).trim();
+  if (!text) return null;
+  return { id: `${file.name}-${file.lastModified}-${file.size}`, name: file.name, pages: [{ file: file.name, page: 1, text: text.slice(0, 250_000) }] };
+}
+
 export function ResearchStudioTool() {
   const { language } = useLanguage();
+  const takeHandoff = useToolFileHandoff()?.take;
   const [tab, setTab] = useState<Tab>('chat');
   const [docs, setDocs] = useState<StudioDoc[]>([]);
   const [notebookReady, setNotebookReady] = useState(false);
@@ -75,7 +83,26 @@ export function ResearchStudioTool() {
   const pdfTask = useRef<pdfjs.PDFDocumentLoadingTask | null>(null);
   const chatViewport = useRef<HTMLDivElement | null>(null);
   const [mindmapSvg, setMindmapSvg] = useState('');
-  useEffect(() => { localStorage.removeItem('fwt_gemini_studio_api_key'); void loadNotebook().then((saved) => { setDocs(saved); setSelectedDocIds(saved.map((doc) => doc.id)); }).catch(() => setError('Notebook lokal belum bisa dibaca. Coba muat ulang halaman.')).finally(() => setNotebookReady(true)); }, []);
+  useEffect(() => {
+    let active = true;
+    localStorage.removeItem('fwt_gemini_studio_api_key');
+    void loadNotebook().catch(() => null).then(async (saved) => {
+      if (!active) return;
+      const pending = takeHandoff?.('ai-research-studio');
+      const source = pending ? await readTextSource(pending) : null;
+      if (!active) return;
+      const existing = saved ?? [];
+      setDocs(source ? [...existing.filter((doc) => doc.id !== source.id), source] : existing);
+      setSelectedDocIds(source ? [source.id] : existing.map((doc) => doc.id));
+      if (saved) setNotebookReady(true);
+      else setError('Notebook lokal belum bisa dibaca. Sumber sesi ini tidak disimpan.');
+    }).catch(() => {
+      if (!active) return;
+      takeHandoff?.('ai-research-studio');
+      setError('Notebook lokal belum bisa dibaca. Coba muat ulang halaman.');
+    });
+    return () => { active = false; };
+  }, [takeHandoff]);
   useEffect(() => { if (notebookReady) void saveNotebook(docs).catch(() => setError('Sumber gagal disimpan ke penyimpanan lokal perangkat.')); }, [docs, notebookReady]);
   useEffect(() => { if (tab === 'chat' && chatViewport.current) chatViewport.current.scrollTo({ top: chatViewport.current.scrollHeight, behavior: 'smooth' }); }, [tab, chatHistory, pendingQuestion]);
   const pages = useMemo(() => docs.filter((doc) => selectedDocIds.includes(doc.id)).flatMap((doc) => doc.pages), [docs, selectedDocIds]);
@@ -125,8 +152,8 @@ export function ResearchStudioTool() {
       for (const file of textFiles) {
         if (cancelled.current) break;
         setProgress(`Membaca ${file.name}…`);
-        const text = (await file.text()).trim();
-        if (text) extracted.push({ id: `${file.name}-${file.lastModified}-${file.size}`, name: file.name, pages: [{ file: file.name, page: 1, text: text.slice(0, 250_000) }] });
+        const source = await readTextSource(file);
+        if (source) extracted.push(source);
       }
       for (const file of selected.filter((item) => /\.pdf$/i.test(item.name))) {
         if (cancelled.current) break;

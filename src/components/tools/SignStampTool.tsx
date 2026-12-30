@@ -5,9 +5,11 @@ import type { ProcessResult, SignatureStamp } from '../../types';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { createPdfExampleFile } from '../../utils/pdf-example';
+import { useToolFileHandoff } from '../common/ToolFileHandoff';
 
 export function SignStampTool() {
   const { language } = useLanguage();
+  const takeHandoff = useToolFileHandoff()?.take;
   const [file, setFile] = useState<File | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -34,23 +36,44 @@ export function SignStampTool() {
   const isDrawingRef = useRef(false);
   const fileBufferRef = useRef<ArrayBuffer | null>(null);
   const pdfDocRef = useRef<any>(null);
+  const stampWorker = useRef<Worker | null>(null);
+  useEffect(() => () => stampWorker.current?.terminate(), []);
 
-  const handleLoadPdf = async (selectedFile: File) => {
-    try {
-      const buf = await selectedFile.arrayBuffer();
-      fileBufferRef.current = buf.slice(0);
+  useEffect(() => {
+    setPagePreviewUrl('');
+    if (!file) return;
+    let active = true;
+    let task: ReturnType<typeof pdfjsLib.getDocument> | undefined;
+    void (async () => {
+      try {
+        const bytes = await file.arrayBuffer();
+        if (!active) return;
+        fileBufferRef.current = bytes.slice(0);
+        task = pdfjsLib.getDocument({ data: bytes });
+        const doc = await task.promise;
+        if (!active) return;
+        pdfDocRef.current = doc;
+        setTotalPages(doc.numPages);
+        setPageNumber(1);
+        const { dataUrl } = await renderPageToDataUrl(doc, 1, 1.2, 0.85);
+        if (active) setPagePreviewUrl(dataUrl);
+      } catch (error) {
+        if (active) setError(error instanceof Error ? error.message : 'Gagal memuat PDF');
+      }
+    })();
+    return () => {
+      active = false;
+      fileBufferRef.current = null;
+      pdfDocRef.current = null;
+      void task?.destroy().catch(() => undefined);
+    };
+  }, [file]);
 
-      const task = pdfjsLib.getDocument({ data: buf });
-      const doc = await task.promise;
-      pdfDocRef.current = doc;
-      setTotalPages(doc.numPages);
-      setPageNumber(1);
-
-      await renderCurrentPage(doc, 1);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat PDF');
-    }
-  };
+  useEffect(() => {
+    const pending = takeHandoff?.('sign');
+    if (!pending) return;
+    setFile(pending);
+  }, [takeHandoff]);
 
   const loadExample = async () => {
     try {
@@ -59,7 +82,6 @@ export function SignStampTool() {
       setStampType('text');
       setTextStamp(language === 'id' ? 'CONTOH' : 'SAMPLE');
       setFile(sample);
-      await handleLoadPdf(sample);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : (language === 'id' ? 'Tidak bisa membuat file contoh.' : 'Could not create the example file.'));
     }
@@ -189,7 +211,7 @@ export function SignStampTool() {
   }, [stampType, textStamp, stampColor]);
 
   const handleApplySignature = () => {
-    if (!fileBufferRef.current || !signatureDataUrl) return;
+    if (!fileBufferRef.current || !signatureDataUrl || stampWorker.current) return;
 
     setIsProcessing(true);
     setError(null);
@@ -197,6 +219,16 @@ export function SignStampTool() {
     const worker = new Worker(new URL('../../workers/watermark.worker.ts', import.meta.url), {
       type: 'module',
     });
+    stampWorker.current = worker;
+    const finishWorker = () => {
+      worker.terminate();
+      stampWorker.current = null;
+      setIsProcessing(false);
+    };
+    worker.onerror = () => {
+      setError('Gagal memproses tanda tangan.');
+      finishWorker();
+    };
 
     const stamp: SignatureStamp = {
       type: stampType,
@@ -222,12 +254,11 @@ export function SignStampTool() {
           elapsedSeconds,
           speedPagesPerSec: elapsedSeconds > 0 ? msg.totalPages / elapsedSeconds : 0,
         });
-        setIsProcessing(false);
-        worker.terminate();
+        setFile(null);
+        finishWorker();
       } else if (msg.type === 'error') {
         setError(msg.error);
-        setIsProcessing(false);
-        worker.terminate();
+        finishWorker();
       }
     };
 
@@ -259,12 +290,7 @@ export function SignStampTool() {
         <DropZone
           multiple={false}
           allowFolder={false}
-          onFilesSelected={(files) => {
-            if (files[0]) {
-              setFile(files[0]);
-              handleLoadPdf(files[0]);
-            }
-          }}
+          onFilesSelected={(files) => { if (files[0]) setFile(files[0]); }}
           title="Pilih dokumen PDF untuk ditandatangani"
           subtitle="Tanda tangan dibubuhkan langsung tanpa merusak format berkas"
         />

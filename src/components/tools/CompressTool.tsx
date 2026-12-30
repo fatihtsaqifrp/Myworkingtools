@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { PDFDocument } from 'pdf-lib';
 import { DropZone } from '../common/DropZone';
 import { ProgressBar } from '../common/ProgressBar';
@@ -8,9 +8,11 @@ import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
 import { formatBytes } from '../../utils/natural-sort';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { createPdfExampleFile } from '../../utils/pdf-example';
+import { useToolFileHandoff } from '../common/ToolFileHandoff';
 
 export function CompressTool() {
   const { language } = useLanguage();
+  const takeHandoff = useToolFileHandoff()?.take;
   const [file, setFile] = useState<File | null>(null);
   const [level, setLevel] = useState<CompressionLevel>('medium');
 
@@ -19,7 +21,13 @@ export function CompressTool() {
   const [result, setResult] = useState<ProcessResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const isCancelledRef = useRef(false);
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
+
+  useEffect(() => {
+    const pending = takeHandoff?.('compress');
+    if (pending) setFile(pending);
+  }, [takeHandoff]);
 
   const loadExample = async () => {
     try {
@@ -33,17 +41,22 @@ export function CompressTool() {
   };
 
   const handleStartCompress = async () => {
-    if (!file) return;
+    if (!file || job.current) return;
 
     setIsProcessing(true);
     setResult(null);
     setError(null);
-    isCancelledRef.current = false;
+    const controller = new AbortController();
+    job.current = controller;
+    const { signal } = controller;
     const startTime = Date.now();
+    let loadingTask: ReturnType<typeof pdfjsLib.getDocument> | undefined;
+    let completed: ProcessResult | undefined;
 
     try {
       const buffer = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: buffer });
+      signal.throwIfAborted();
+      loadingTask = pdfjsLib.getDocument({ data: buffer });
       const pdfDoc = await loadingTask.promise;
       const totalPages = pdfDoc.numPages;
 
@@ -60,11 +73,7 @@ export function CompressTool() {
       }
 
       for (let i = 1; i <= totalPages; i++) {
-        if (isCancelledRef.current) {
-          setIsProcessing(false);
-          setTelemetry(null);
-          return;
-        }
+        signal.throwIfAborted();
 
         const elapsed = (Date.now() - startTime) / 1000;
         const speed = i > 0 && elapsed > 0 ? i / elapsed : 0;
@@ -82,6 +91,7 @@ export function CompressTool() {
         });
 
         const { blob, width, height } = await renderPageToDataUrl(pdfDoc, i, scale, quality, 'blob');
+        signal.throwIfAborted();
         const imgBytes = await blob.arrayBuffer();
 
         const embeddedImage = await newPdfDoc.embedJpg(imgBytes);
@@ -102,11 +112,13 @@ export function CompressTool() {
         }
       }
 
+      signal.throwIfAborted();
       const compressedBytes = await newPdfDoc.save({ useObjectStreams: false });
+      signal.throwIfAborted();
       const compressedBlob = new Blob([compressedBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
       const elapsed = (Date.now() - startTime) / 1000;
 
-      setResult({
+      completed = {
         blob: compressedBlob,
         fileName: `${file.name.replace(/\.pdf$/i, '')}_compressed`,
         totalPages,
@@ -114,19 +126,23 @@ export function CompressTool() {
         resultSize: compressedBlob.size,
         elapsedSeconds: elapsed,
         speedPagesPerSec: totalPages > 0 && elapsed > 0 ? totalPages / elapsed : 0,
-      });
-
-      setIsProcessing(false);
+      };
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengompresi PDF');
+      if (!signal.aborted) setError(err instanceof Error ? err.message : 'Gagal mengompresi PDF');
+    } finally {
+      await loadingTask?.destroy().catch(() => undefined);
+      job.current = null;
+      if (completed && !signal.aborted) {
+        setResult(completed);
+        setFile(null);
+      }
       setIsProcessing(false);
+      setTelemetry(null);
     }
   };
 
   const handleCancel = () => {
-    isCancelledRef.current = true;
-    setIsProcessing(false);
-    setTelemetry(null);
+    job.current?.abort();
   };
 
   return (

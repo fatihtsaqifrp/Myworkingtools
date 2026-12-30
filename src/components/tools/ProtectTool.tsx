@@ -5,7 +5,7 @@ import { ResultCard } from '../common/ResultCard';
 import type { ProcessResult } from '../../types';
 import { formatBytes } from '../../utils/natural-sort';
 import { pdfjsLib, renderPageToDataUrl } from '../../utils/pdfjs-config';
-import { takePendingToolFile } from '../../utils/pending-tool-files';
+import { useToolFileHandoff } from '../common/ToolFileHandoff';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { createPdfExampleFile } from '../../utils/pdf-example';
 import { readPdfMetadata, sanitizePdfMetadata } from '../../utils/pdf-metadata.mjs';
@@ -13,6 +13,7 @@ import type { PdfMetadata } from '../../utils/pdf-metadata.mjs';
 
 export function ProtectTool() {
   const { language } = useLanguage();
+  const takeHandoff = useToolFileHandoff()?.take;
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<'redact' | 'unlock' | 'metadata'>('redact');
   const [metadata, setMetadata] = useState<PdfMetadata | null>(null);
@@ -31,25 +32,49 @@ export function ProtectTool() {
 
   const fileBufferRef = useRef<ArrayBuffer | null>(null);
 
-  const handleFileSelect = async (selected: File) => {
-    try {
-      setError(null);
-      setResult(null);
-      setFile(selected);
-      const buf = await selected.arrayBuffer();
-      fileBufferRef.current = buf.slice(0);
-      setMetadata(await readPdfMetadata(buf));
-
-      const task = pdfjsLib.getDocument({ data: buf });
-      const doc = await task.promise;
-      setTotalPages(doc.numPages);
-
-      const { dataUrl } = await renderPageToDataUrl(doc, 1, 1.2, 0.85);
-      setPagePreviewUrl(dataUrl);
-    } catch {
-      setError('Gagal membaca PDF');
-    }
+  const handleFileSelect = (selected: File) => {
+    setError(null);
+    setResult(null);
+    setFile(selected);
   };
+
+  useEffect(() => {
+    setPagePreviewUrl('');
+    if (!file) return;
+    let active = true;
+    let task: ReturnType<typeof pdfjsLib.getDocument> | undefined;
+    const releasePreview = () => {
+      const preview = task;
+      task = undefined;
+      return preview?.destroy().catch(() => undefined);
+    };
+    void (async () => {
+      try {
+        const buf = await file.arrayBuffer();
+        if (!active) return;
+        fileBufferRef.current = buf.slice(0);
+        const info = await readPdfMetadata(buf);
+        if (!active) return;
+        setMetadata(info);
+        task = pdfjsLib.getDocument({ data: buf });
+        const doc = await task.promise;
+        if (!active) return;
+        setTotalPages(doc.numPages);
+        const { dataUrl } = await renderPageToDataUrl(doc, 1, 1.2, 0.85);
+        if (!active) return;
+        setPagePreviewUrl(dataUrl);
+      } catch {
+        if (active) setError('Gagal membaca PDF');
+      } finally {
+        await releasePreview();
+      }
+    })();
+    return () => {
+      active = false;
+      fileBufferRef.current = null;
+      void releasePreview();
+    };
+  }, [file]);
 
   const loadExample = async () => {
     const example = await createPdfExampleFile('contoh-sensor.pdf', ['CONTOH: DATA RAHASIA']);
@@ -59,13 +84,13 @@ export function ProtectTool() {
     const fileBytes = new Uint8Array(bytes.length);
     fileBytes.set(bytes);
     setMode('redact');
-    await handleFileSelect(new File([fileBytes.buffer], example.name, { type: 'application/pdf' }));
+    handleFileSelect(new File([fileBytes.buffer], example.name, { type: 'application/pdf' }));
   };
 
   useEffect(() => {
-    const pendingFile = takePendingToolFile('protect');
+    const pendingFile = takeHandoff?.('protect');
     if (pendingFile) void handleFileSelect(pendingFile);
-  }, []);
+  }, [takeHandoff]);
 
   const handleExecute = async () => {
     if (!file || !fileBufferRef.current) return;
@@ -174,6 +199,7 @@ export function ProtectTool() {
           speedPagesPerSec: 0,
         });
       }
+      setFile(null);
       setIsProcessing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memproses keamanan dokumen');

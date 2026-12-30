@@ -65,6 +65,10 @@ try {
   const { readFile } = await import('node:fs/promises');
   const output = await readFile(await (await download).path(), 'utf8');
   assert.match(output, /a.png[\s\S]*Tagihan Kopi Susu[\s\S]*b.png[\s\S]*25.000/);
+  await page.getByRole('button', { name: 'Buka di Notebook Riset' }).click();
+  await page.getByText('hasil_ocr.txt', { exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'Rangkuman' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Buat rangkuman' }).isDisabled(), true);
   assert.deepEqual(uploads, []);
   console.log('PaddleOCR passed PDF, batch, cloud consent and local processing checks.');
 } finally {

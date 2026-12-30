@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, RotateCcw, X } from 'lucide-react';
 import { DropZone } from '../common/DropZone';
 import { formatBytes, formatDuration } from '../../utils/natural-sort';
-import { takePendingToolFile } from '../../utils/pending-tool-files';
+import { useToolFileHandoff } from '../common/ToolFileHandoff';
+import { ResearchHandoffButton } from '../common/ResearchHandoffButton';
 import { useLanguage } from '../../i18n/LanguageContext';
 
 const OCR_FUNCTION_URL = '/api/ocr';
@@ -19,8 +20,10 @@ interface OcrResponse {
 
 export function OcrTool() {
   const { language } = useLanguage();
+  const takeHandoff = useToolFileHandoff()?.take;
   const [file, setFile] = useState<File | null>(null);
   const [extractedText, setExtractedText] = useState('');
+  const [ocrComplete, setOcrComplete] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,12 +93,12 @@ export function OcrTool() {
   useEffect(() => () => abortControllerRef.current?.abort(), []);
 
   useEffect(() => {
-    const pendingFile = takePendingToolFile('ocr');
+    const pendingFile = takeHandoff?.('ocr');
     if (!pendingFile) return;
     setFile(pendingFile);
     setExtractedText('');
     setError(null);
-  }, []);
+  }, [takeHandoff]);
 
   useEffect(() => {
     if (file || isProcessing) return;
@@ -139,6 +142,7 @@ export function OcrTool() {
         const { readLocalFiles } = await import('../../utils/paddle-ocr');
         const pages = await readLocalFiles([file], controller.signal, setDetail);
         controller.signal.throwIfAborted();
+        setOcrComplete(pages.every((page) => Boolean(page.trim())));
         setExtractedText(pages.join('\n\n'));
         setElapsedSeconds((performance.now() - startTime) / 1000);
         return;
@@ -168,6 +172,7 @@ export function OcrTool() {
         throw new Error('Tidak ada teks yang berhasil dibaca dari file ini.');
       }
 
+      setOcrComplete(true);
       setExtractedText(result.text.trim());
       setElapsedSeconds((performance.now() - startTime) / 1000);
       const processingTime = Number(result.processingTimeMs);
@@ -237,13 +242,14 @@ export function OcrTool() {
     }
   };
 
+  const outputName = `${file?.name.replace(/\.[^.]+$/, '') || 'hasil_ocr'}_ocr.txt`;
   const handleDownloadTxt = () => {
     if (!extractedText) return;
     const blob = new Blob([extractedText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${file?.name.replace(/\.[^.]+$/, '') || 'hasil_ocr'}_ocr.txt`;
+    a.download = outputName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
@@ -388,6 +394,8 @@ export function OcrTool() {
             rows={12}
             className="w-full rounded-md border border-gray-200 bg-gray-50 p-3 font-mono text-xs text-gray-800 focus:outline-none"
           />
+
+          {ocrComplete && <ResearchHandoffButton text={extractedText} fileName={outputName} />}
 
           <BackButton
             onClick={() => {
