@@ -108,15 +108,15 @@
   text-decoration-color: color-mix(in srgb, currentColor, transparent 65%);
   text-underline-offset: .13em;
 }
-.brand-name:is([data-wordmark="pdf"], [data-wordmark="kotakkotak"], [data-wordmark="mejakerja"], [data-wordmark="sulapfile"]) .brand-word {
+.brand-name:is([data-wordmark="merge"], [data-wordmark="grid"], [data-wordmark="desk"], [data-wordmark="convert"]) .brand-word {
   font: 750 .86em/1 "Instrument Sans", sans-serif;
   letter-spacing: .045em;
 }
-.brand-name:is([data-wordmark="game"], [data-wordmark="mabar"], [data-wordmark="arkade"], [data-wordmark="ngoprek"], [data-wordmark="bengkel"], [data-wordmark="itungin"], [data-wordmark="sebutangka"], [data-wordmark="tiktek"]) .brand-word {
+.brand-name:is([data-wordmark="play"], [data-wordmark="party"], [data-wordmark="arcade"], [data-wordmark="tinker"], [data-wordmark="forge"], [data-wordmark="crunch"], [data-wordmark="spell"], [data-wordmark="tick"]) .brand-word {
   font: 750 .83em/1 ui-monospace, monospace;
   letter-spacing: -.035em;
 }
-.brand-name:is([data-wordmark="vidcall"], [data-wordmark="cekrik"], [data-wordmark="potongklip"], [data-wordmark="ciutfoto"]) .brand-word {
+.brand-name:is([data-wordmark="huddle"], [data-wordmark="snap"], [data-wordmark="trim"], [data-wordmark="resize"]) .brand-word {
   font-style: italic;
   padding-inline-end: .06em;
 }

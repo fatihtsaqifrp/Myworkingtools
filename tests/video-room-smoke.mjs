@@ -98,7 +98,7 @@ try {
   await host.goto(url);
   await host.getByLabel('Nama tampilan').fill('Presenter Sintetis');
   assert.equal(await host.locator('.seasonal-navbar .brand-mark').count(), 1);
-  assert.equal(await host.locator('.seasonal-navbar .brand-name strong').innerText(), 'fatihvidcalltools');
+  assert.equal(await host.locator('.seasonal-navbar .brand-name strong').innerText(), 'fatihhuddletools');
   assert.equal(await button(host, 'Layar penuh').innerText(), 'Layar penuh');
   const lobbyCamera = button(host, 'Kamera');
   const lobbyMic = button(host, 'Mikrofon saat masuk');
@@ -174,7 +174,7 @@ try {
   await button(host, 'Layar penuh').click();
   await eventually(() => host.evaluate(() => document.fullscreenElement?.classList.contains('video-room')), 'Ruang tidak masuk layar penuh.');
   assert.equal(await host.locator(':fullscreen .video-room__brand .brand-mark').count(), 1);
-  assert.equal(await host.locator(':fullscreen .video-room__brand strong').innerText(), 'fatihvidcalltools');
+  assert.equal(await host.locator(':fullscreen .video-room__brand strong').innerText(), 'fatihhuddletools');
   await button(host, 'Keluar layar penuh').click();
   await eventually(() => host.evaluate(() => document.fullscreenElement === null), 'Ruang masih layar penuh.');
   assert.equal(await host.locator('.video-room__tile').count(), 2);
@@ -187,7 +187,7 @@ try {
   await meetingTab.getByLabel('Nama tampilan').fill('Pengamat Sintetis');
   assert.equal(await meetingTab.locator('.app-shell').count(), 0);
   assert.equal(await meetingTab.locator('.video-room__brand .brand-mark').count(), 1);
-  assert.equal(await meetingTab.locator('.video-room__brand strong').innerText(), 'fatihvidcalltools');
+  assert.equal(await meetingTab.locator('.video-room__brand strong').innerText(), 'fatihhuddletools');
   await button(meetingTab, 'Bergabung').click();
   await eventually(async () => await host.locator('.video-room__tile').count() === 3, 'Peserta ketiga tidak masuk.');
   await playable(meetingTab.locator('video[data-recording-source="camera"]'));

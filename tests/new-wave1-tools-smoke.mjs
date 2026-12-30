@@ -31,17 +31,17 @@ try {
   await page.getByRole('button', { name: 'Enable dark mode' }).click();
   assert.notEqual(await accentText(), 'rgb(185, 28, 28)');
   await page.getByRole('button', { name: 'Enable light mode' }).click();
-  await page.getByRole('button', { name: /^fatihpdftools/ }).click();
+  await page.getByRole('button', { name: /^fatihmergetools/ }).click();
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
-  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'pdf');
+  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'merge');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await search.fill('Split PDF');
   await page.getByRole('button', { name: /^Split PDF/ }).click();
-  await page.getByRole('button', { name: /^fatihbelahtools/ }).waitFor();
-  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'pdf');
+  await page.getByRole('button', { name: /^fatihsplittools/ }).waitFor();
+  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'merge');
   assert.equal(await outgoingWord.evaluate((element) => element.getAnimations().length), 0);
   assert.equal(await logoFill(), 'rgb(185, 28, 28)');
-  await page.getByRole('button', { name: /^fatihbelahtools/ }).click();
+  await page.getByRole('button', { name: /^fatihsplittools/ }).click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   await search.fill('Office Suite');
@@ -52,17 +52,17 @@ try {
   assert.equal(await logoFill(), 'rgb(21, 128, 61)');
   await page.getByRole('button', { name: 'Slides', exact: true }).click();
   assert.equal(await logoFill(), 'rgb(194, 65, 12)');
-  await page.getByRole('button', { name: /^fatihmejakerjatools/ }).click();
+  await page.getByRole('button', { name: /^fatihdesktools/ }).click();
 
   const game = await context.newPage();
   await game.goto(new URL('/?miniGames=local', page.url()).href);
-  await game.getByRole('button', { name: /^fatihgametools/ }).waitFor();
+  await game.getByRole('button', { name: /^fatihplaytools/ }).waitFor();
   await game.goto(new URL('/?miniGames=multiplayer', page.url()).href);
-  await game.getByRole('button', { name: /^fatihmabartools/ }).waitFor();
+  await game.getByRole('button', { name: /^fatihpartytools/ }).waitFor();
   await game.close();
   await search.fill('number to words');
   await page.getByRole('button', { name: /Number to Words/ }).click();
-  await page.getByRole('button', { name: /^fatihsebutangkatools/ }).waitFor();
+  await page.getByRole('button', { name: /^fatihspelltools/ }).waitFor();
   await page.getByLabel('Number (Indonesian format)').fill('2.500.000.250');
   await page.getByRole('button', { name: 'Convert' }).click();
   await page.getByText('dua miliar lima ratus juta dua ratus lima puluh', { exact: true }).waitFor();
