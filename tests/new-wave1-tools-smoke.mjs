@@ -17,13 +17,15 @@ try {
   await page.screenshot({ path: `${artifactDir}/dashboard-mobile.png`, fullPage: true });
   const search = page.locator('input[type="search"]');
   const wordmark = page.locator('.seasonal-navbar .wordmark');
+  const outgoingWord = wordmark.locator('.brand-word--outgoing');
   const logoFill = () => wordmark.locator('.brand-symbol rect').first().evaluate((tile) => getComputedStyle(tile).fill);
-  const accentText = () => wordmark.locator('strong span').evaluate((text) => getComputedStyle(text).color);
+  const accentText = () => wordmark.locator('.brand-word:not(.brand-word--outgoing)').evaluate((text) => getComputedStyle(text).color);
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
   await search.fill('Merge PDFs');
   await page.getByRole('button', { name: /^Merge PDFs/ }).click();
   await page.getByRole('heading', { name: 'Merge PDFs', level: 2 }).waitFor();
   assert.equal(await page.locator('.seasonal-navbar .format-chip').count(), 0);
+  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'working');
   assert.equal(await logoFill(), 'rgb(185, 28, 28)');
   assert.equal(await accentText(), 'rgb(185, 28, 28)');
   await page.getByRole('button', { name: 'Enable dark mode' }).click();
@@ -31,11 +33,16 @@ try {
   await page.getByRole('button', { name: 'Enable light mode' }).click();
   await page.getByRole('button', { name: /^fatihpdftools/ }).click();
   await page.getByRole('button', { name: /^fatihworkingtools/ }).waitFor();
+  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'pdf');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await search.fill('Split PDF');
   await page.getByRole('button', { name: /^Split PDF/ }).click();
   await page.getByRole('button', { name: /^fatihbelahtools/ }).waitFor();
+  assert.equal(await outgoingWord.getAttribute('data-previous-word'), 'pdf');
+  assert.equal(await outgoingWord.evaluate((element) => element.getAnimations().length), 0);
   assert.equal(await logoFill(), 'rgb(185, 28, 28)');
   await page.getByRole('button', { name: /^fatihbelahtools/ }).click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   await search.fill('Office Suite');
   await page.getByRole('button', { name: /^Office Suite/ }).click();
