@@ -1,5 +1,7 @@
 # Inventaris Aplikasi
 
+Lihat [flowchart dan alur fitur](FEATURE-FLOWS.md) untuk rute yang tersedia saat ini.
+
 Inventaris ini diambil dari README, `src/types/index.ts`, `src/components/tools/ToolDashboard.tsx`, `src/App.tsx`, server, dan workers pada baseline `2776897f13fc181a0c3bf7830bd4ed126eed163f`.
 
 ## Alat dan komponen
