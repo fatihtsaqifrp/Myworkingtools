@@ -8,6 +8,10 @@ Status tiap pekerjaan mengikuti Issue terkait. Buka tautannya untuk melihat pemb
 - [Dokumen dan data lokal](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/2) · Pemrosesan berkas dan pemulihan data
 - [Verifikasi alat dan layanan](https://github.com/fatihtsaqifrp/Myworkingtools/milestone/3) · Kalkulator serta konfigurasi server
 
+## Myworkingtools v3.0 Revamp
+
+Target rilis 31 Desember 2027. Lihat [roadmap v3.0 dan referensi produk](https://github.com/fatihtsaqifrp/Myworkingtools/blob/main/docs/ROADMAP-V3.md) serta [Epic WTP-39](https://fatihtools.atlassian.net/browse/WTP-39).
+
 ## Daftar pekerjaan
 
 | Fokus | Pekerjaan |
