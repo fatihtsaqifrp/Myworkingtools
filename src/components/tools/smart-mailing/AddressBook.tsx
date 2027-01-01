@@ -173,9 +173,26 @@ export default function AddressBook({
     </div>
     <BillingCostCenters currentCode={centerCode ?? ''} codes={centerCodes} centers={state.costCenters ?? {}} contacts={state.addresses}
       onSave={(center) => {
-        if (update((current) => ({ ...current, costCenters: { ...current.costCenters, [costCenterKey(center.code)]: center } }))) {
-          setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
-        }
+        const saved = update((current) => ({ ...current, costCenters: { ...current.costCenters, [costCenterKey(center.code)]: center } }));
+        if (saved) setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
+        return saved;
+      }} onDelete={(code) => {
+        const deleted = update((current) => {
+          const key = costCenterKey(code);
+          const costCenters = { ...current.costCenters };
+          const master = costCenters[key];
+          if (!master) return current;
+          for (const [outletKey, outlet] of Object.entries(costCenters)) {
+            if (!outlet.profileCode || costCenterKey(outlet.profileCode) !== key) continue;
+            costCenters[outletKey] = {
+              ...master, code: outlet.code, profileCode: undefined, termDays: outlet.termDays ?? master.termDays,
+            };
+          }
+          delete costCenters[key];
+          return { ...current, costCenters };
+        });
+        if (deleted) setMessage(t(`Cost center ${code} dihapus.`, `Cost center ${code} deleted.`));
+        return deleted;
       }} onImport={(file) => {
         let result = { added: 0, skipped: 0, ambiguous: 0, linked: 0 };
         const saved = update((current) => {

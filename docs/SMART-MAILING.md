@@ -16,6 +16,8 @@ Untuk mengisi master dari daftar alamat klinik, buka **Buku Alamat → Cost cent
 
 File impor yang memuat master penagihan UB dapat menautkan outlet yang sudah ada ke satu master. Di **Cost center**, buka master UB untuk mengatur alamat penerbit, kontak piutang, rekening, dan BM yang dipakai saat membuat dokumen. Outlet yang terhubung menampilkan sumber ini dan menyediakan tombol **Edit master UB**. Nama klinik pada dokumen tetap mengikuti Excel.
 
+Cari dan pilih cost center untuk membuka formnya. Gunakan **Hapus** untuk menghapus cost center yang dipilih. Jika master UB dihapus, outlet yang terhubung menyimpan salinan pengaturan penagihan efektif dan tautannya ke master dilepas. Kontak tetap tersimpan di Buku Alamat.
+
 Tanggal jatuh tempo mengikuti Excel. Jika kosong, invoice memakai termin dari master cost center jika diatur. Nominal yang dicetak mengikuti **Total Invoice**. Kolom **Pajak** dapat ditampilkan sebagai informasi tanpa mengubah total dari Excel.
 
 Tanggal awal mengikuti hari di WIB. Salinan Excel mengisi tanggal kosong untuk invoice terpilih dan mempertahankan tanggal yang sudah terisi. Aplikasi membuat kolom **Tanggal Invoice** bila belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa. Maksimal 500 invoice dapat dicetak atau diekspor per batch.
