@@ -45,3 +45,7 @@ export function billingPaperDimensions(settings: BillingPrintSettings) {
 export function billingSlots(settings: BillingPrintSettings, kind: BillingKind) {
   return kind === 'kwitansi' ? settings.receiptsPerSheet : 1;
 }
+
+export function billingPacketGroupsByKind(settings: BillingPrintSettings) {
+  return settings.kinds.length === 1 || settings.grouping === 'kind';
+}

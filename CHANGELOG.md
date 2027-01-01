@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2027-01-01
 
+- 2027-01-01 · `2a6dece` · `v2.0.7.20` — fix: honor two receipts per sheet in receipt-only PDF packets
 - 2027-01-01 · `84e0e23` · `v2.0.7.18` — fix: improve cost center editor and support deletion
 - 2027-01-01 · `add3491` · `v2.0.7.16` — feat: share billing details across cost centers in a business unit
 - 2027-01-01 · `08d693f` · `v2.0.7.14` — feat: import Smart Mailing cost centers from JSON
