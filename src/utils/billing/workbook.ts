@@ -267,14 +267,50 @@ export async function datedWorkbook(workbook: BillingWorkbook, sheet: BillingShe
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }
 
-export function starterWorkbook(): ArrayBuffer {
-  const sheet = XLSX.utils.aoa_to_sheet([[
-    'Cost Center', 'Nama Klinik', 'Debitur', 'Nomor Invoice', 'Jumlah Pasien',
-    'Total Invoice', 'Tanggal Invoice', 'Jatuh Tempo', 'Bulan Layanan',
-    'Tahun Pelayanan', 'Pajak', 'Alamat', 'Telp', 'Uraian Pembayaran',
-  ]]);
-  sheet['!cols'] = [18, 28, 30, 24, 15, 18, 18, 18, 19, 18, 16, 38, 20, 44].map((wch) => ({ wch }));
+export async function starterWorkbook(center: { code: string; clinic: string }): Promise<ArrayBuffer> {
+  const columns = [
+    ['Cost Center', 18], ['Nama Klinik', 50], ['Debitur', 45], ['Nomor Invoice', 26],
+    ['Jumlah Pasien', 16], ['Total Invoice', 19], ['Bulan Layanan', 18], ['Tahun Pelayanan', 18],
+    ['Pajak', 16], ['Uraian Pembayaran', 44], ['Tanggal Invoice', 18], ['Jatuh Tempo', 18],
+  ] as const;
+  const rows = Array.from({ length: 100 }, () => [center.code, center.clinic]);
+  const sheet = XLSX.utils.aoa_to_sheet([columns.map(([header]) => header), ...rows]);
+  sheet['!cols'] = columns.map(([, wch]) => ({ wch }));
+  sheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: columns.length - 1 } }) };
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, 'Penagihan');
-  return XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+
+  const zip = await JSZip.loadAsync(XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }));
+  const sheetPath = 'xl/worksheets/sheet1.xml';
+  const sheetXml = await xmlPart(zip, sheetPath);
+  const styles = await xmlPart(zip, 'xl/styles.xml');
+  const fonts = styles.getElementsByTagNameNS(SHEET_NS, 'fonts')[0];
+  const cellFormats = styles.getElementsByTagNameNS(SHEET_NS, 'cellXfs')[0];
+  if (!fonts?.firstElementChild || !cellFormats?.firstElementChild) throw new Error('Gaya kertas kerja tidak tersedia.');
+  const boldFont = fonts.firstElementChild.cloneNode(true) as Element;
+  boldFont.prepend(styles.createElementNS(SHEET_NS, 'b'));
+  const headerFormat = cellFormats.firstElementChild.cloneNode(true) as Element;
+  headerFormat.setAttribute('fontId', String(fonts.childElementCount));
+  headerFormat.setAttribute('applyFont', '1');
+  const headerStyle = String(cellFormats.childElementCount);
+  fonts.append(boldFont);
+  cellFormats.append(headerFormat);
+  fonts.setAttribute('count', String(fonts.childElementCount));
+  cellFormats.setAttribute('count', String(cellFormats.childElementCount));
+  const headerRow = sheetXml.getElementsByTagNameNS(SHEET_NS, 'row')[0];
+  for (const cell of headerRow.children) cell.setAttribute('s', headerStyle);
+
+  const view = sheetXml.getElementsByTagNameNS(SHEET_NS, 'sheetView')[0];
+  if (view) {
+    const pane = sheetXml.createElementNS(SHEET_NS, 'pane');
+    pane.setAttribute('state', 'frozen');
+    pane.setAttribute('ySplit', '1');
+    pane.setAttribute('topLeftCell', 'A2');
+    pane.setAttribute('activePane', 'bottomLeft');
+    view.prepend(pane);
+  }
+  const serializer = new XMLSerializer();
+  zip.file(sheetPath, serializer.serializeToString(sheetXml));
+  zip.file('xl/styles.xml', serializer.serializeToString(styles));
+  return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }

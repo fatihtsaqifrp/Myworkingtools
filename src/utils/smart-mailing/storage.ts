@@ -140,6 +140,7 @@ export function migrateMailingState(value: unknown): MailingState {
         && (entry.signer === undefined || str(entry.signer, 160))
         && (entry.role === undefined || str(entry.role, 160))
         && (entry.accountingCode === undefined || validAccountingCode(entry.accountingCode))
+        && (entry.outletName === undefined || str(entry.outletName, 1000))
         && (entry.profileCode === undefined || (typeof entry.profileCode === 'string' && key(entry.profileCode)
           && costCenterKey(entry.profileCode) !== id)))))
     || !list(value.groups, 1000, (group) => object(group) && key(group.id) && key(group.name) && list(group.addressIds, 10_000, key))

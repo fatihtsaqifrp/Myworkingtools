@@ -1,6 +1,6 @@
 import type { BillingKind } from './documents';
 
-import type { CostCenter } from '../smart-mailing/model';
+import type { Address, CostCenter } from '../smart-mailing/model';
 
 export interface SavedBillingTemplate {
   id: string;
@@ -23,6 +23,12 @@ export function costCenterCode(row: { costCenter: string; clinic: string }) {
   const code = /\bKF[.\s-]*(\d+)\b/i.exec(row.clinic)?.[1]
     ?? /^KLINIK\s+(\d{3,4})\b/i.exec(row.clinic)?.[1];
   return code ? `KF.${code}` : row.clinic;
+}
+
+export function clinicCostCenterCode(address: Address) {
+  const alias = address.fields.alias?.trim() ?? '';
+  const number = /^(?:KF[.\s-]*)?(\d{3,4})$/i.exec(alias)?.[1];
+  return number ? `KF.${number}` : costCenterCode({ costCenter: '', clinic: address.fields.companyName ?? '' });
 }
 
 function transaction(change?: (current: BillingMaster) => BillingMaster): Promise<BillingMaster> {
