@@ -9,7 +9,7 @@ import { datedWorkbook, validDate, type BillingRow, type BillingWorkbook } from 
 export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const documentKinds = ['billing', 'kwitansi', 'tanda-terima'] as const;
 export type BillingKind = typeof documentKinds[number];
-export type BillingIdentity = { company: string; city: string; signer: string; role: string; bank: string; period: string; notes: string };
+export type BillingIdentity = { company: string; city: string; signer: string; role: string; bank: string; period: string; description: string; notes: string };
 export type BillingTemplates = Record<BillingKind, ArrayBuffer>;
 export interface BillingMark { png: Uint8Array; width: number; height: number }
 
@@ -182,7 +182,8 @@ export function billingValues(row: BillingRow, fallbackDate: string, identity: B
   return {
     ...row.fields, Debitur: row.customer, NomorInvoice: row.invoice, Tanggal: date, Jumlah: rupiah(row.amount),
     Terbilang: words.charAt(0).toUpperCase() + words.slice(1), Klinik: row.clinic,
-    PeriodeLayanan: period, Uraian: period ? `Pemeriksaan – ${period}` : 'Pemeriksaan',
+    PeriodeLayanan: period,
+    Uraian: row.description || identity.description?.trim() || (period ? `Pemeriksaan – ${period}` : 'Pemeriksaan'),
     CostCenter: code, JumlahPasien: row.patients, Pajak: row.tax === null ? '' : rupiah(row.tax),
     JatuhTempo: validDate(due) ? dateLabel(due) : '',
     Alamat: issuerAddress, Telepon: issuerPhone, Perusahaan: (profile && issuer?.fields.companyName) || identity.company.trim() || issuer?.fields.companyName || row.clinic,
