@@ -8,6 +8,7 @@ import { indexAddresses, searchAddresses } from '../../../utils/smart-mailing/se
 import { Button, Field, Toggle, fieldName, useDebounced, useMailingText, type Update } from './controls';
 
 import BillingCostCenters from './BillingCostCenters';
+import { importCostCenters } from '../../../utils/billing/import-cost-centers';
 
 const AddressFinder = lazy(() => import('./AddressFinder'));
 const PAGE_SIZE = 80;
@@ -175,6 +176,21 @@ export default function AddressBook({
         if (update((current) => ({ ...current, costCenters: { ...current.costCenters, [costCenterKey(center.code)]: center } }))) {
           setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
         }
+      }} onImport={(file) => {
+        let result = { added: 0, skipped: 0, ambiguous: 0 };
+        const saved = update((current) => {
+          const next = importCostCenters(current, file);
+          result = next;
+          return next.state;
+        });
+        if (saved) {
+          const { added, skipped, ambiguous } = result;
+          setMessage(t(
+            `${added} cost center ditambahkan. ${skipped} sudah ada. ${ambiguous} kode atau alamat ambigu dilewati.`,
+            `${added} cost centers added. ${skipped} already existed. ${ambiguous} ambiguous codes or addresses skipped.`,
+          ));
+        }
+        return saved;
       }} />
     {message && <p role="status">{message}</p>}
   </section>;

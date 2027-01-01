@@ -20,8 +20,9 @@ export const emptyBillingMaster: BillingMaster = { templates: [], chosen: {} };
 
 export function costCenterCode(row: { costCenter: string; clinic: string }) {
   if (row.costCenter) return row.costCenter;
-  const code = /\bKF[.\s-]*(\d+)\b/i.exec(row.clinic);
-  return code ? `KF.${code[1]}` : row.clinic;
+  const code = /\bKF[.\s-]*(\d+)\b/i.exec(row.clinic)?.[1]
+    ?? /^KLINIK\s+(\d{3,4})\b/i.exec(row.clinic)?.[1];
+  return code ? `KF.${code}` : row.clinic;
 }
 
 function transaction(change?: (current: BillingMaster) => BillingMaster): Promise<BillingMaster> {
