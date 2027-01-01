@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, useDebounced, useMailingText } from './controls';
 import { downloadFile } from '../../../utils/smart-mailing/download';
-import type { Address, CostCenter } from '../../../utils/smart-mailing/model';
+import { costCenterKey, type Address, type CostCenter } from '../../../utils/smart-mailing/model';
 import { parsePages } from '../../../utils/smart-mailing/print';
-import { billingContacts, indexBillingRecipients } from '../../../utils/billing/addresses';
+import { billingContacts, indexBillingClinicNames, indexBillingRecipients } from '../../../utils/billing/addresses';
 import { readBillingWorkbook, starterWorkbook, todayInJakarta, validDate, type BillingWorkbook } from '../../../utils/billing/workbook';
 import {
   billingArchive, billingTags, billingValues, DOCX_TYPE, documentKinds, readMark, readTemplate, renderBillingDocument, starterTemplate,
@@ -83,6 +83,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   const [date, setDate] = useState(todayInJakarta);
   const [identity, setIdentity] = useState(emptyIdentity);
   const [senderId, setSenderId] = useState<string>();
+  const [templateCenterKey, setTemplateCenterKey] = useState('');
   const [master, setMaster] = useState(emptyBillingMaster);
   const [defaultTemplates, setDefaultTemplates] = useState<BillingTemplates>();
   const [templateProblem, setTemplateProblem] = useState('');
@@ -106,6 +107,13 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   const matchRecipient = useMemo(() => indexBillingRecipients(addressBook), [addressBook]);
   const contacts = useMemo(() => new Map(addressBook.map((entry) => [entry.id, entry])), [addressBook]);
   const addresses = useMemo(() => ({ issuer, recipient: matchRecipient, centers: costCenters, contacts }), [issuer, matchRecipient, costCenters, contacts]);
+  const templateCenters = useMemo(() => {
+    const clinicName = indexBillingClinicNames(addressBook);
+    return Object.values(costCenters ?? {}).map((entry) => ({
+      key: costCenterKey(entry.code), code: entry.accountingCode || entry.code, clinic: clinicName(entry),
+    })).sort((a, b) => (a.clinic || a.code).localeCompare(b.clinic || b.code));
+  }, [addressBook, costCenters]);
+  const templateCenter = templateCenters.find((entry) => entry.key === templateCenterKey);
   const routing = row && billingContacts(addresses, row);
   const centerCodes = useMemo(() => sheet?.rows.map(costCenterCode) ?? [], [sheet]);
   const recipient = row && matchRecipient(row.customer);
@@ -256,6 +264,15 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
     });
   }
 
+  function downloadWorkbookTemplate() {
+    if (!templateCenter?.clinic) return;
+    void run(async () => {
+      const code = templateCenter.code.replace(/[<>:"/\\|?*]+/g, '-').slice(0, 100);
+      downloadFile(`kertas-kerja-billing-${code}.xlsx`, await starterWorkbook(templateCenter),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    });
+  }
+
   function downloadArchive() {
     if (!workbook || !sheet || !templates || !validIssueDate || selection === 'workbook') return;
     void run(async () => {
@@ -323,13 +340,32 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
               : recipient === null ? t('Nama atau alias cocok dengan beberapa entri', 'Multiple entries match the name or alias')
                 : t('Belum cocok dengan nama atau alias di Buku Alamat', 'No matching name or alias in the Address Book')}</p>}
           </div>}
-          <div className="smail-row">
-            <Button onClick={() => onOpenAddresses(routing?.record?.code ?? routing?.code, centerCodes)}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
-            <Button onClick={() => void run(async () => downloadFile('template-kertas-kerja-billing.xlsx', starterWorkbook(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))}>
-              {t('Unduh contoh Excel', 'Download Excel template')}
-            </Button>
-          </div>
+          <Button onClick={() => onOpenAddresses(routing?.record?.code ?? routing?.code, centerCodes)}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
         </div>
+        <details>
+          <summary>{t('Unduh kertas kerja dari Cost Center', 'Download worksheet from a cost center')}</summary>
+          <div className="smail-row smail-bottom">
+            <Field label={t('Cost Center untuk kertas kerja', 'Cost center for worksheet')}>
+              <select disabled={!templateCenters.length} value={templateCenter?.key ?? ''}
+                onChange={(event) => setTemplateCenterKey(event.target.value)}>
+                <option value="">{t('Pilih Cost Center', 'Select a cost center')}</option>
+                {templateCenters.map((entry) => <option key={entry.key} value={entry.key}>
+                  {entry.clinic ? `${entry.code} — ${entry.clinic}` : entry.code}
+                </option>)}
+              </select>
+            </Field>
+            <Button disabled={!templateCenter?.clinic} className="smail-primary" onClick={downloadWorkbookTemplate}>
+              {t('Unduh template Excel', 'Download Excel template')}
+            </Button>
+            {templateCenter && !templateCenter.clinic && <Button onClick={() => onOpenAddresses(templateCenter.key, centerCodes)}>
+              {t('Lengkapi Nama Klinik', 'Set clinic name')}
+            </Button>}
+          </div>
+          {!templateCenters.length && <p className="smail-muted">{t(
+            'Tambahkan atau impor Cost Center dari Buku Alamat terlebih dahulu.',
+            'Add or import a cost center in the Address Book first.',
+          )}</p>}
+        </details>
         <details>
           <summary>{t('Template, stempel, dan pengaturan lain', 'Templates, stamps and other settings')}</summary>
           <div className="smail-stack">

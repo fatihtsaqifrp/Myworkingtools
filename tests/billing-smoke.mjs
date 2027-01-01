@@ -150,11 +150,22 @@ try {
   assert.equal(await invoice.locator('option').count(), 3);
   assert.equal(await page.getByRole('combobox', { name: /^Alamat penerbit/ }).inputValue(), issuer.id);
   await page.getByText('5, 6, 7', { exact: false }).waitFor();
+  await page.getByText('Unduh kertas kerja dari Cost Center', { exact: true }).click();
+  const downloadTemplate = page.getByRole('button', { name: 'Unduh template Excel', exact: true });
+  assert.ok(await downloadTemplate.isDisabled());
+  await page.getByRole('combobox', { name: 'Cost Center untuk kertas kerja' }).selectOption('KF.0007');
   const excelDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Unduh contoh Excel', exact: true }).click();
+  await downloadTemplate.click();
   const seedBook = XLSX.read(await readFile(await (await excelDownload).path()));
-  assert.equal(seedBook.Sheets.Penagihan.A1.v, 'Cost Center');
-  assert.equal(seedBook.Sheets.Penagihan.N1.v, 'Uraian Pembayaran');
+  const seedSheet = seedBook.Sheets.Penagihan;
+  assert.deepEqual(XLSX.utils.sheet_to_json(seedSheet, { header: 1 })[0], [
+    'Cost Center', 'Nama Klinik', 'Debitur', 'Nomor Invoice', 'Jumlah Pasien', 'Total Invoice',
+    'Bulan Layanan', 'Tahun Pelayanan', 'Pajak', 'Uraian Pembayaran', 'Tanggal Invoice', 'Jatuh Tempo',
+  ]);
+  assert.equal(seedSheet.A2.v, 'KF.0007');
+  assert.equal(seedSheet.B2.v, 'KLINIK KF.0007 - JUANDA');
+  assert.equal(seedSheet.B101.v, seedSheet.B2.v);
+  assert.equal(seedSheet.C2, undefined);
   const openMaster = () => page.getByRole('button', { name: 'Kelola Buku Alamat', exact: true }).click();
   const backToBilling = () => page.getByRole('button', { name: 'Kembali ke Billing', exact: true }).click();
   await openMaster();

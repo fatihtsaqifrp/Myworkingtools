@@ -188,7 +188,7 @@ export default function AddressBook({
           for (const [outletKey, outlet] of Object.entries(costCenters)) {
             if (!outlet.profileCode || costCenterKey(outlet.profileCode) !== key) continue;
             costCenters[outletKey] = {
-              ...master, code: outlet.code, accountingCode: outlet.accountingCode, profileCode: undefined, termDays: outlet.termDays ?? master.termDays,
+              ...master, code: outlet.code, accountingCode: outlet.accountingCode, outletName: outlet.outletName, profileCode: undefined, termDays: outlet.termDays ?? master.termDays,
             };
           }
           delete costCenters[key];

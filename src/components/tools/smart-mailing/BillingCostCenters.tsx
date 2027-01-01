@@ -1,7 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Plus, Search, Trash2 } from 'lucide-react';
 import { addressName, costCenterKey, type Address, type AddressFile, type CostCenter } from '../../../utils/smart-mailing/model';
-import { billingAddressLine, costCenterProfile } from '../../../utils/billing/addresses';
+import { billingAddressLine, costCenterProfile, indexBillingClinicNames } from '../../../utils/billing/addresses';
 import { validAddressFile } from '../../../utils/smart-mailing/storage';
 import { Button, Field, useMailingText } from './controls';
 
@@ -17,6 +17,8 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
 }) {
   const { t } = useMailingText();
   const initial = centers[costCenterKey(currentCode)];
+  const clinicName = useMemo(() => indexBillingClinicNames(contacts), [contacts]);
+  const [outletName, setOutletName] = useState(initial?.outletName ?? '');
   const [code, setCode] = useState(currentCode);
   const startEditing = Boolean(currentCode) || !Object.keys(centers).length;
   const [editingKey, setEditingKey] = useState<string | null>(initial ? costCenterKey(initial.code) : startEditing ? '' : null);
@@ -53,7 +55,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
     const issuer = contactsById.get((master ?? entry).issuerId);
     const collector = contactsById.get((master ?? entry).collectorId);
     const title = localIssuer && localIssuer.id !== master?.issuerId ? addressName(localIssuer) : '';
-    const subtitle = title && title !== entry.code ? title : !master && issuer ? addressName(issuer) : '';
+    const subtitle = entry.outletName || (title && title !== entry.code ? title : !master && issuer ? addressName(issuer) : '');
     const match = [entry.code, entry.accountingCode, subtitle, master?.code, issuer && addressName(issuer), collector?.fields.pic]
       .some((field) => field && costCenterKey(field).includes(searchKey));
     return match ? [{ entry, master, subtitle }] : [];
@@ -68,6 +70,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
     const saved = centers[costCenterKey(next)];
     setEditingKey(saved ? costCenterKey(saved.code) : '');
     setCode(next);
+    setOutletName(saved?.outletName ?? '');
     setSaveError('');
     setIssuerId(saved?.issuerId ?? '');
     setCollectorId(saved?.collectorId ?? '');
@@ -93,7 +96,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
       return;
     }
     if (onSave({
-      code: value, issuerId, collectorId, termDays: term === '' ? null : Number(term),
+      code: value, issuerId, collectorId, outletName: outletName.trim(), termDays: term === '' ? null : Number(term),
       bank: bank.trim(), signer: signer.trim(), role: jobTitle.trim(), profileCode: profileCode || undefined,
     })) {
       setEditingKey(key);
@@ -213,6 +216,10 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
             <datalist id="billing-center-codes">
               {suggestions.map((entry) => <option key={entry} value={entry} />)}
             </datalist>
+          </Field>
+          <Field label={t('Nama Klinik', 'Clinic name')}>
+            <input value={outletName} maxLength={1000} onChange={(event) => setOutletName(event.target.value)}
+              placeholder={saved ? clinicName({ ...saved, outletName: '' }) : undefined} />
           </Field>
           {saved?.accountingCode && <Field label={t('Kode Cost Center Odoo', 'Odoo cost center code')}>
             <input value={saved.accountingCode} readOnly />

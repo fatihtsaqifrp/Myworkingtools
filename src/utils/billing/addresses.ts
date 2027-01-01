@@ -1,4 +1,4 @@
-import { costCenterCode } from './master';
+import { clinicCostCenterCode, costCenterCode } from './master';
 import { costCenterKey, type Address, type CostCenter } from '../smart-mailing/model';
 
 const nameKey = (value: string) => value.normalize('NFKC').toLocaleLowerCase('id')
@@ -16,6 +16,28 @@ export function indexBillingRecipients(addresses: Address[]) {
     }
   }
   return (company: string) => index.get(nameKey(company));
+}
+
+export function indexBillingClinicNames(addresses: Address[]) {
+  const byCode = new Map<string, string | null>();
+  const contacts = new Map(addresses.map((address) => [address.id, address]));
+  const isClinic = (name: string) => /\b(?:klinik|labklin|laboratorium)\b/i.test(name);
+  for (const address of addresses) {
+    const name = address.fields.companyName?.trim();
+    if (!address.roles.includes('sender') || !name || !isClinic(name)) continue;
+    for (const value of [clinicCostCenterCode(address), address.fields.alias ?? '']) {
+      const code = costCenterKey(value);
+      if (code) byCode.set(code, byCode.has(code) && byCode.get(code) !== name ? null : name);
+    }
+  }
+  return (center: CostCenter) => {
+    const linkedName = contacts.get(center.issuerId)?.fields.companyName?.trim();
+    return center.outletName?.trim()
+      || byCode.get(costCenterKey(center.code))
+      || byCode.get(costCenterKey(center.accountingCode ?? ''))
+      || (linkedName && isClinic(linkedName) ? linkedName : '')
+      || (isClinic(center.code) ? center.code : '');
+  };
 }
 
 export function billingAddressLine(entry?: Address | null) {

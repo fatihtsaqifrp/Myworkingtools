@@ -1,13 +1,6 @@
 import { addressKey, costCenterKey, type Address, type AddressFile, type CostCenter, type MailingState } from '../smart-mailing/model.ts';
 import { importAddresses } from '../smart-mailing/storage.ts';
-import { costCenterCode } from './master.ts';
-
-function clinicCode(address: Address) {
-  const alias = address.fields.alias?.trim() ?? '';
-  const number = /^(?:KF[.\s-]*)?(\d{3,4})$/i.exec(alias)?.[1];
-  const name = address.fields.companyName ?? '';
-  return number ? `KF.${number}` : costCenterCode({ costCenter: '', clinic: name });
-}
+import { clinicCostCenterCode } from './master.ts';
 
 function sourcesFor(address: Address) {
   return address.sources.flatMap(({ url, cells }) => url && cells ? [JSON.stringify([url, cells])] : []);
@@ -29,7 +22,7 @@ function importStandaloneCostCenters(state: MailingState, file: AddressFile) {
   const candidates = new Map<string, Address | null>();
   for (const address of file.addresses) {
     if (!address.roles.includes('sender')) continue;
-    const code = costCenterKey(clinicCode(address));
+    const code = costCenterKey(clinicCostCenterCode(address));
     if (!code) continue;
     if (!candidates.has(code)) candidates.set(code, address);
     else {
@@ -82,7 +75,7 @@ function importStandaloneCostCenters(state: MailingState, file: AddressFile) {
 
   const issuers = new Set<string>();
   for (const [code, contact] of matched) {
-    added[code] = { code, issuerId: contact.id, collectorId: '', termDays: null };
+    added[code] = { code, outletName: contact.fields.companyName, issuerId: contact.id, collectorId: '', termDays: null };
     if (!contact.roles.includes('sender')) issuers.add(contact.id);
   }
   const addresses = issuers.size
@@ -128,6 +121,7 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
   centers[profileKey] = {
     code: previous?.code ?? profile.code,
     accountingCode: previous?.accountingCode,
+    outletName: previous?.outletName,
     issuerId: (legacyOffice ? importedIssuer : previous?.issuerId) || importedIssuer || '',
     collectorId: previous?.collectorId || contactByKey.get(addressKey(collector)) || '',
     bank: previous?.bank || profile.bank,
@@ -140,12 +134,13 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
   }
 
   const clinicContacts = new Map(file.addresses.filter((address) => address.roles.includes('sender'))
-    .map((address) => [costCenterKey(clinicCode(address)), contactByKey.get(addressKey(address))]));
+    .map((address) => [costCenterKey(clinicCostCenterCode(address)), address]));
   let added = previous ? 0 : 1;
   let skipped = previous ? 1 : 0;
   let linked = 0;
   for (const key of new Set(profile.outletCodes.map(costCenterKey))) {
     const outlet = centers[key];
+    const clinic = clinicContacts.get(key);
     if (outlet?.profileCode && costCenterKey(outlet.profileCode) !== profileKey) {
       throw new Error(`Cost center ${key} sudah menggunakan master ${outlet.profileCode}.`);
     }
@@ -157,7 +152,8 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
     if (!outlet?.profileCode) linked++;
     centers[key] = {
       ...(outlet ?? { code: key, collectorId: '', termDays: null }),
-      issuerId: outlet?.issuerId || clinicContacts.get(key) || '',
+      issuerId: outlet?.issuerId || (clinic && contactByKey.get(addressKey(clinic))) || '',
+      outletName: outlet?.outletName || clinic?.fields.companyName,
       accountingCode: profile.accountingCodes?.[key] ?? outlet?.accountingCode,
       profileCode: centers[profileKey].code,
     };
