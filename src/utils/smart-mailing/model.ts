@@ -22,7 +22,19 @@ export type Address = {
 
 export type Review = { reason: string; source: Source };
 export type ImportReport = { found: number; processed: number; duplicates: number; review: Review[] };
-export type AddressFile = { version: 1; seedVersion?: string; addresses: Address[]; report?: ImportReport };
+export type AddressFile = {
+  version: 1; seedVersion?: string; addresses: Address[]; report?: ImportReport;
+  billingProfile?: BillingProfileImport;
+};
+export type BillingProfileImport = {
+  code: string;
+  issuerAddressId: string;
+  collectorAddressId: string;
+  outletCodes: string[];
+  bank: string;
+  signer: string;
+  role: string;
+};
 export type Group = { id: string; name: string; addressIds: string[] };
 
 export const FONTS = [
@@ -77,6 +89,7 @@ export type Job = {
 export type Batch = { id: string; name: string; snapshot: JobSnapshot };
 export type CostCenter = {
   code: string; issuerId: string; collectorId: string; termDays: number | null; bank?: string;
+  profileCode?: string; signer?: string; role?: string;
 };
 export const costCenterKey = (value: string) =>
   value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('id');

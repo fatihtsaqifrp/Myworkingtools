@@ -153,14 +153,15 @@ export function billingValues(row: BillingRow, fallbackDate: string, identity: B
   const fractionDigits = Number.isInteger(row.amount) ? 0 : 2;
   const words = toTerbilang(row.amount.toFixed(fractionDigits).replace('.', ','), { rupiah: true });
   const period = row.period || identity.period.trim();
-  const { code, center, issuer, collector } = billingContacts(addresses, row);
+  const { code, center, issuer, collector, profile, missingProfile } = billingContacts(addresses, row);
+  if (missingProfile) throw new Error(`Master penagihan untuk cost center ${code} tidak ditemukan.`);
   if (center && ((center.issuerId && !addresses?.contacts?.has(center.issuerId)) || (center.collectorId && !collector))) {
     throw new Error(`Perbarui Buku Alamat untuk cost center ${code}. Kontak yang tersimpan tidak tersedia.`);
   }
   const recipient = addresses?.recipient(row.customer);
   const issuerAddress = issuer ? billingAddressLine(issuer) : row.address;
   const issuerPhone = issuer ? issuer.fields.phone ?? '' : row.phone;
-  const city = identity.city.trim() || issuer?.fields.city || '';
+  const city = (profile && issuer?.fields.city) || identity.city.trim() || issuer?.fields.city || '';
   const termDays = center?.termDays;
   const due = row.dueDate || (termDays != null
     ? new Date(Date.parse(invoiceDate) + termDays * 86_400_000).toISOString().slice(0, 10) : '');
@@ -170,13 +171,13 @@ export function billingValues(row: BillingRow, fallbackDate: string, identity: B
     PeriodeLayanan: period, Uraian: period ? `Pemeriksaan – ${period}` : 'Pemeriksaan',
     CostCenter: code, JumlahPasien: row.patients, Pajak: row.tax === null ? '' : rupiah(row.tax),
     JatuhTempo: validDate(due) ? dateLabel(due) : '',
-    Alamat: issuerAddress, Telepon: issuerPhone, Perusahaan: identity.company.trim() || issuer?.fields.companyName || row.clinic,
+    Alamat: issuerAddress, Telepon: issuerPhone, Perusahaan: (profile && issuer?.fields.companyName) || identity.company.trim() || issuer?.fields.companyName || row.clinic,
     AlamatPenerbit: issuerAddress, TeleponPenerbit: issuerPhone,
     AlamatPenerima: billingAddressLine(recipient), TeleponPenerima: recipient?.fields.phone ?? '',
     Penagih: collector?.fields.pic || collector?.fields.companyName || '',
     AlamatPenagih: billingAddressLine(collector), TeleponPenagih: collector?.fields.phone ?? '', EmailPenagih: collector?.fields.email ?? '',
     Kota: city, TanggalTerbit: [city, date].filter(Boolean).join(', '),
-    Penandatangan: identity.signer.trim(), Jabatan: identity.role.trim(), Rekening: center?.bank || identity.bank.trim(),
+    Penandatangan: center?.signer || identity.signer.trim(), Jabatan: center?.role || identity.role.trim(), Rekening: center?.bank || identity.bank.trim(),
     Catatan: identity.notes.trim(),
   };
 }

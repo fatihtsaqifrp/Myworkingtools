@@ -89,9 +89,24 @@ function validSnapshot(value: unknown): value is JobSnapshot {
 const validReport = (value: unknown) => object(value) && ['found', 'processed', 'duplicates'].every((field) => integer(value[field], 0, 100_000))
   && list(value.review, 10_000, (review) => object(review) && str(review.reason, 100) && validSource(review.source));
 
+function validBillingProfile(value: unknown, addresses: Address[]) {
+  if (!object(value) || typeof value.code !== 'string' || !key(value.code)
+    || typeof value.issuerAddressId !== 'string' || !key(value.issuerAddressId)
+    || typeof value.collectorAddressId !== 'string' || !key(value.collectorAddressId)
+    || !str(value.bank, 160) || !str(value.signer, 160) || !str(value.role, 160)
+    || !Array.isArray(value.outletCodes) || value.outletCodes.length === 0 || value.outletCodes.length > 10_000) return false;
+  const code = costCenterKey(value.code);
+  const contacts = new Map(addresses.map((address) => [address.id, address]));
+  return hasUniqueIds(addresses)
+    && Boolean(contacts.get(value.issuerAddressId)?.roles.includes('sender'))
+    && contacts.has(value.collectorAddressId)
+    && value.outletCodes.every((entry) => typeof entry === 'string' && key(entry) && costCenterKey(entry) !== code);
+}
+
 export function validAddressFile(value: unknown): value is AddressFile {
   return object(value) && value.version === 1 && list(value.addresses, 10_000, validAddress)
-    && (value.seedVersion === undefined || key(value.seedVersion)) && (value.report === undefined || validReport(value.report));
+    && (value.seedVersion === undefined || key(value.seedVersion)) && (value.report === undefined || validReport(value.report))
+    && (value.billingProfile === undefined || validBillingProfile(value.billingProfile, value.addresses as Address[]));
 }
 
 export function migrateMailingState(value: unknown): MailingState {
@@ -103,7 +118,11 @@ export function migrateMailingState(value: unknown): MailingState {
         && key(entry.code) && costCenterKey(String(entry.code)) === id
         && str(entry.issuerId, 500) && str(entry.collectorId, 500)
         && (entry.termDays === null || integer(entry.termDays, 0, 365))
-        && (entry.bank === undefined || str(entry.bank, 160)))))
+        && (entry.bank === undefined || str(entry.bank, 160))
+        && (entry.signer === undefined || str(entry.signer, 160))
+        && (entry.role === undefined || str(entry.role, 160))
+        && (entry.profileCode === undefined || (typeof entry.profileCode === 'string' && key(entry.profileCode)
+          && costCenterKey(entry.profileCode) !== id)))))
     || !list(value.groups, 1000, (group) => object(group) && key(group.id) && key(group.name) && list(group.addressIds, 10_000, key))
     || !list(value.templates, 1000, validTemplate) || !hasUniqueIds(value.templates as Template[])
     || !object(settings) || !['senderId', 'templateId', 'defaultSenderId', 'defaultTemplateId'].every((field) => str(settings[field], 500))

@@ -14,6 +14,8 @@ Buka **Lainnya → Smart Mailing — Cetak Alamat Surat**. Pada **Cetak cepat**,
 
 Untuk mengisi master dari daftar alamat klinik, buka **Buku Alamat → Cost center → Impor cost center dari JSON**. Pilih JSON Buku Alamat Smart Mailing, lalu klik **Terapkan impor cost center**. Entri Pengirim menjadi penerbit untuk kode kliniknya. Jika kode kosong, master memakai nama klinik lengkap sesuai Excel. Alamat yang sudah diimpor dapat dipakai ulang. Cost center yang sudah ada, termasuk rekening, termin, dan penagihnya, tetap dipertahankan.
 
+File impor yang memuat master penagihan UB dapat menautkan outlet yang sudah ada ke satu master. Di **Cost center**, buka master UB untuk mengatur alamat penerbit, kontak piutang, rekening, dan BM yang dipakai saat membuat dokumen. Outlet yang terhubung menampilkan sumber ini dan menyediakan tombol **Edit master UB**. Nama klinik pada dokumen tetap mengikuti Excel.
+
 Tanggal jatuh tempo mengikuti Excel. Jika kosong, invoice memakai termin dari master cost center jika diatur. Nominal yang dicetak mengikuti **Total Invoice**. Kolom **Pajak** dapat ditampilkan sebagai informasi tanpa mengubah total dari Excel.
 
 Tanggal awal mengikuti hari di WIB. Salinan Excel mengisi tanggal kosong untuk invoice terpilih dan mempertahankan tanggal yang sudah terisi. Aplikasi membuat kolom **Tanggal Invoice** bila belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa. Maksimal 500 invoice dapat dicetak atau diekspor per batch.
