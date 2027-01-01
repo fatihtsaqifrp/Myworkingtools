@@ -47,6 +47,12 @@ try {
     localStorage.setItem('fwt-language', 'id');
     const key = 'smart-mailing:v1:workspace';
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data));
+    const open = window.open.bind(window);
+    window.open = (...args) => {
+      const tab = open(...args);
+      if (tab) tab.print = () => { tab.document.body.dataset.printRequested = 'true'; };
+      return tab;
+    };
   }, mailing);
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('input[type="search"]').first().fill('Smart Mailing');
@@ -138,7 +144,7 @@ try {
   await invoice.selectOption('0');
   await date.fill('2027-01-05');
   await preview();
-  const selection = page.getByRole('combobox', { name: /^Invoice untuk dicetak/ });
+  const selection = page.getByRole('combobox', { name: /^Invoice untuk diproses/ });
   await selection.selectOption('current');
   const single = await archive('Unduh ZIP dan Excel');
   const signedLater = await wordZip(single, '001_INV-2026-01/kwitansi.docx');
@@ -226,7 +232,12 @@ try {
       columnWidths: [7900, 6400],
       rows: [new TableRow({ children: [
         new TableCell({ children: [new Paragraph('{Debitur}'), new Paragraph('{Jumlah}')] }),
-        new TableCell({ children: [new Paragraph('{NomorInvoice}'), new Paragraph('{Tanggal}'), new Paragraph('{@Bubuhan}')] }),
+        new TableCell({ children: [
+          new Paragraph('{NomorInvoice}'),
+          new Paragraph('{Tanggal}'),
+          new Paragraph('{@Bubuhan}'),
+          new Paragraph({ text: 'Nama Penandatangan Dokumen Contoh untuk Cetak', indent: { left: 2100, right: 2200 } }),
+        ] }),
       ] })],
     })] }],
   }));
@@ -239,14 +250,17 @@ try {
   await templateInput.setInputFiles(file('lebar.docx', wide));
   await page.getByLabel('Template Tanda terima (.docx)', { exact: true }).setInputFiles(file('kontinu.docx', continuous));
   await selection.selectOption('all');
-  async function printedPages(label, expectedCount) {
-    await page.getByRole('button', { name: label, exact: true }).click();
-    await preview();
+  async function pdfPages(buttonName, expectedCount, packet = false) {
     const popupEvent = page.waitForEvent('popup');
-    await page.getByRole('button', { name: `Cetak ${label}`, exact: true }).click();
+    await page.getByRole('button', { name: buttonName, exact: true }).click();
     const popup = await popupEvent;
     await popup.waitForFunction(() => document.querySelector('header button')?.disabled === false);
     assert.equal(await popup.locator('.billing-print-sheet').count(), expectedCount);
+    if (packet) {
+      await popup.locator('body[data-print-requested="true"]').waitFor();
+      assert.equal(await popup.locator('.billing-print-sheet[data-receipts]').count(), 0);
+      assert.equal(await popup.locator('.billing-print-slot').count(), expectedCount);
+    }
     const bytes = await popup.pdf({ preferCSSPageSize: true, printBackground: true });
     await popup.close();
     const pdf = await PDFDocument.load(bytes);
@@ -266,8 +280,14 @@ try {
       await task.destroy();
     }
   }
+  async function printedPages(label, expectedCount) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await preview();
+    return pdfPages(`Cetak ${label}`, expectedCount);
+  }
   const receipts = await printedPages('Kwitansi', 2);
   assert.ok(receipts[0].some((item) => item.str === 'INV/2026/01' && item.transform[5] > 420));
+  assert.ok(receipts[0].some((item) => item.str === 'Nama Penandatangan Dokumen Contoh untuk Cetak'));
   assert.ok(receipts[0].some((item) => item.str === 'INV/2026/02' && item.transform[5] < 420));
   assert.ok(receipts[1].some((item) => item.str === 'INV/2026/05' && item.transform[5] > 420));
   const acknowledgments = await printedPages('Tanda terima', 3);
@@ -286,6 +306,25 @@ try {
   assert.ok(billing[0].some((item) => item.str === 'Petugas Piutang Satu'));
   assert.ok(billing[1].some((item) => item.str === 'Petugas Piutang Dua'));
 
+  await selection.selectOption('current');
+  const packet = await pdfPages('Simpan paket PDF', 3, true);
+  assert.ok(packet[0].some((item) => item.str === 'Catatan pengembalian QA'));
+  assert.ok(packet[1].some((item) => item.str === 'INV/2026/01'));
+  assert.ok(packet[2].some((item) => item.str === 'INVOICE'));
+  assert.ok(packet.every((items) => items.some((item) => item.str?.includes('PT Contoh Satu'))));
+
+  await selection.selectOption('range');
+  await page.getByLabel('Rentang nomor urut', { exact: true }).fill('2-3');
+  const packetRange = await pdfPages('Simpan paket PDF', 6, true);
+  for (const [index, number] of ['02', '05'].entries()) {
+    const [delivery, receipt, invoicePage] = packetRange.slice(index * 3, index * 3 + 3);
+    assert.ok(delivery.some((item) => item.str === 'Catatan pengembalian QA'));
+    assert.ok(receipt.some((item) => item.str === `INV/2026/${number}`));
+    assert.ok(invoicePage.some((item) => item.str === 'INVOICE'));
+    assert.ok([delivery, receipt, invoicePage].every((items) =>
+      items.some((item) => item.str?.includes(`INV/2026/${number}`))));
+  }
+
   await page.reload();
   await page.locator('input[type="search"]').first().fill('Smart Mailing');
   await page.getByRole('button').filter({ hasText: 'Smart Mailing' }).first().click();
@@ -297,7 +336,7 @@ try {
   await stored.locator('option').filter({ hasText: 'lebar.docx' }).waitFor({ state: 'attached' });
   assert.equal(await stored.locator('option:checked').innerText(), 'lebar.docx');
   assert.deepEqual(errors, []);
-  console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill and A4 batch printing.');
+  console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill, A4 batch printing and ordered PDF packets.');
 } finally {
   await browser.close();
 }

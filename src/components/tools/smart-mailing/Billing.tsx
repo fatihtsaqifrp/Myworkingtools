@@ -10,7 +10,7 @@ import {
   type BillingIdentity, type BillingKind, type BillingMark, type BillingTemplates,
 } from '../../../utils/billing/documents';
 import { costCenterCode, emptyBillingMaster, readBillingMaster, updateBillingMaster } from '../../../utils/billing/master';
-import { billingPrintLimit, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
+import { billingPrintLimit, renderBillingPacket, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
 
 const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', notes: '' };
 const identityFields = [
@@ -176,7 +176,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
     }
   }
 
-  function printBatch() {
+  function printBatch(packet = false) {
     if (!templates || !validIssueDate || busy) return;
     const tab = window.open('', '_blank');
     if (!tab) {
@@ -189,19 +189,35 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         if (!rows.length || rows.length > billingPrintLimit) {
           throw new Error(t('Pilih 1–500 invoice per batch cetak.', 'Select 1–500 invoices per print batch.'));
         }
-        const { root, button, status: printStatus } = setupBillingPrintWindow(tab, label(kind), t('Cetak / Simpan PDF', 'Print / Save PDF'));
-        await renderBillingSheets(root, kind, rows.length, (index) => {
+        const packetName = rows.length === 1
+          ? rows[0].invoice.replace(/[<>:"/\\|?*]+/g, '-').slice(0, 100)
+          : date;
+        const title = packet ? `Billing - ${packetName}` : label(kind);
+        const { root, button, status: printStatus } = setupBillingPrintWindow(tab, title, t('Cetak / Simpan PDF', 'Print / Save PDF'));
+        const documentAt = (index: number, entry: BillingKind) => {
           if (tab.closed) throw new Error(t('Tab cetak ditutup.', 'The print tab was closed.'));
-          return renderBillingDocument(templates[kind], billingValues(rows[index], date, identity, addresses), marks);
-        }, (done) => {
-          const progress = t(`Menyiapkan ${done} dari ${rows.length} invoice…`, `Preparing ${done} of ${rows.length} invoices…`);
-          printStatus.textContent = progress;
-          setStatus(progress);
-        });
-        printStatus.textContent = t('Lembar siap dicetak.', 'Sheets are ready.');
+          try {
+            return renderBillingDocument(templates[entry], billingValues(rows[index], date, identity, addresses), marks);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            throw new Error(`${rows[index].invoice} · ${label(entry)} — ${message}`);
+          }
+        };
+        const progress = (done: number) => {
+          const text = t(`Menyiapkan ${done} dari ${rows.length} invoice…`, `Preparing ${done} of ${rows.length} invoices…`);
+          printStatus.textContent = text;
+          setStatus(text);
+        };
+        progress(0);
+        if (packet) await renderBillingPacket(root, rows.length, documentAt, progress);
+        else await renderBillingSheets(root, kind, rows.length, (index) => documentAt(index, kind), progress);
+        printStatus.textContent = packet
+          ? t('Pilih Simpan sebagai PDF di dialog cetak.', 'Choose Save as PDF in the print dialog.')
+          : t('Lembar siap dicetak.', 'Sheets are ready.');
         button.disabled = false;
-        setStatus(t('Lembar cetak sudah dibuka.', 'The print sheets are open.'));
+        setStatus(packet ? t('Paket PDF siap disimpan.', 'The PDF packet is ready to save.') : t('Lembar cetak sudah dibuka.', 'The print sheets are open.'));
         tab.focus();
+        if (packet) tab.print();
       } catch (error) {
         tab.close();
         throw error;
@@ -374,7 +390,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         : t('Satu dokumen per lembar.', 'One document per sheet.')}</p>
       {master.chosen[kind] && <p className="smail-muted">{t('Teks tetap, seperti alamat atau rekening yang ditulis langsung di template Word, dicetak sesuai template.', 'Fixed text in the Word template, such as addresses or account details, prints as written.')}</p>}
       <fieldset disabled={busy} className="smail-row smail-bottom">
-        <Field label={t('Invoice untuk dicetak', 'Invoices to print')}>
+        <Field label={t('Invoice untuk diproses', 'Invoices to process')}>
           <select value={selection} onChange={(event) => {
             const value = event.target.value;
             if (value === 'all' || value === 'current' || value === 'range') setSelection(value);
@@ -387,7 +403,8 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         {selection === 'range' && <Field label={t('Rentang nomor urut', 'Range of invoice positions')}>
           <input value={range} placeholder="1-3, 7" onChange={(event) => setRange(event.target.value)} />
         </Field>}
-        <Button className="smail-primary" disabled={!preview?.bytes} onClick={printBatch}>{t('Cetak', 'Print')} {label(kind)}</Button>
+        <Button className="smail-primary" disabled={!templates || !validIssueDate} onClick={() => printBatch(true)}>{t('Simpan paket PDF', 'Save PDF packet')}</Button>
+        <Button disabled={!preview?.bytes} onClick={() => printBatch()}>{t('Cetak', 'Print')} {label(kind)}</Button>
         <Button disabled={!templates || !validIssueDate} onClick={downloadArchive}>{t('Unduh ZIP dan Excel', 'Download ZIP and Excel')}</Button>
         <Button disabled={!preview?.bytes} onClick={() => preview?.bytes && downloadFile(`${kind}.docx`, preview.bytes, DOCX_TYPE)}>{t('Unduh DOCX ini', 'Download this DOCX')}</Button>
       </fieldset>

@@ -66,6 +66,26 @@ function fillEvenOnlyReferences(body: { props: SectionReferences; children: { se
   }
 }
 
+function fitTableIndents(flow: HTMLElement) {
+  const view = flow.ownerDocument.defaultView;
+  if (!view) return;
+  for (const paragraph of flow.querySelectorAll<HTMLElement>('td > p, th > p')) {
+    const width = paragraph.parentElement?.clientWidth ?? 0;
+    if (!width || !paragraph.textContent?.trim() || paragraph.clientWidth >= width * .6) continue;
+    const style = view.getComputedStyle(paragraph);
+    const start = Math.max(0, parseFloat(style.marginInlineStart) || 0);
+    const end = Math.max(0, parseFloat(style.marginInlineEnd) || 0);
+    if (start + end < width * .4) continue;
+    // Word's absolute indents can consume most of a table cell after fitting it to A4.
+    const marginLimit = width * .04;
+    paragraph.style.marginInlineStart = `${Math.min(start, marginLimit)}px`;
+    paragraph.style.marginInlineEnd = `${Math.min(end, marginLimit)}px`;
+    if (start >= width * .2 && end >= width * .2 && ['start', 'left'].includes(style.textAlign)) {
+      paragraph.style.textAlign = 'center';
+    }
+  }
+}
+
 async function fitDocument(host: HTMLElement, bytes: ArrayBuffer) {
   const doc = host.ownerDocument;
   const shadow = host.attachShadow({ mode: 'open' });
@@ -98,6 +118,7 @@ async function fitDocument(host: HTMLElement, bytes: ArrayBuffer) {
     ...Array.from(flow.querySelectorAll('img'), (image) => image.decode().catch(() => undefined)),
   ]);
 
+  fitTableIndents(flow);
   const bounds = flow.getBoundingClientRect();
   const density = bounds.width / flow.offsetWidth || 1;
   let left = 0;
@@ -119,9 +140,9 @@ async function fitDocument(host: HTMLElement, bytes: ArrayBuffer) {
   host.dataset.scale = String(scale);
 }
 
-export async function renderBillingSheets(
+async function renderSheets(
   root: HTMLElement | ShadowRoot,
-  kind: BillingKind,
+  slotsPerSheet: number,
   count: number,
   documentAt: (index: number) => ArrayBuffer,
   progress?: (done: number) => void,
@@ -132,7 +153,6 @@ export async function renderBillingSheets(
   const sheets = doc.createElement('div');
   sheets.className = sheetsClass;
   root.replaceChildren(style, sheets);
-  const slotsPerSheet = kind === 'kwitansi' ? 2 : 1;
 
   for (let index = 0; index < count; index += slotsPerSheet) {
     const sheet = doc.createElement('div');
@@ -151,6 +171,30 @@ export async function renderBillingSheets(
     progress?.(end);
     if (progress) await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
+}
+
+export function renderBillingSheets(
+  root: HTMLElement | ShadowRoot,
+  kind: BillingKind,
+  count: number,
+  documentAt: (index: number) => ArrayBuffer,
+  progress?: (done: number) => void,
+) {
+  return renderSheets(root, kind === 'kwitansi' ? 2 : 1, count, documentAt, progress);
+}
+
+const packetOrder = ['tanda-terima', 'kwitansi', 'billing'] as const satisfies readonly BillingKind[];
+
+export function renderBillingPacket(
+  root: HTMLElement,
+  count: number,
+  documentAt: (index: number, kind: BillingKind) => ArrayBuffer,
+  progress: (done: number) => void,
+) {
+  return renderSheets(root, 1, count * packetOrder.length, (index) =>
+    documentAt(Math.floor(index / packetOrder.length), packetOrder[index % packetOrder.length]), (done) => {
+    if (done % packetOrder.length === 0) progress(done / packetOrder.length);
+  });
 }
 
 export function setupBillingPrintWindow(tab: Window, title: string, printLabel: string) {
