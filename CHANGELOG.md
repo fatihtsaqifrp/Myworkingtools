@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2027-01-01
 
+- 2027-01-01 · `e93d806` · `v2.0.7.30` — fix: download a billing worksheet for all outlets in a business unit
 - 2027-01-01 · `9f60791` · `v2.0.7.28` — feat: generate billing worksheets from a selected cost center
 - 2027-01-01 · `e2e5cf6` · `v2.0.7.26` — feat: support per-invoice payment descriptions
 - 2027-01-01 · `a1472c7` · `v2.0.7.24` — feat: import Odoo outlet codes and clear cost center masters
