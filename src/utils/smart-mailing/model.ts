@@ -31,6 +31,7 @@ export type BillingProfileImport = {
   issuerAddressId: string;
   collectorAddressId: string;
   outletCodes: string[];
+  accountingCodes?: Record<string, string>;
   bank: string;
   signer: string;
   role: string;
@@ -89,7 +90,7 @@ export type Job = {
 export type Batch = { id: string; name: string; snapshot: JobSnapshot };
 export type CostCenter = {
   code: string; issuerId: string; collectorId: string; termDays: number | null; bank?: string;
-  profileCode?: string; signer?: string; role?: string;
+  profileCode?: string; signer?: string; role?: string; accountingCode?: string;
 };
 export const costCenterKey = (value: string) =>
   value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('id');

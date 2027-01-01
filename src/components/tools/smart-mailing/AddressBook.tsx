@@ -173,7 +173,10 @@ export default function AddressBook({
     </div>
     <BillingCostCenters currentCode={centerCode ?? ''} codes={centerCodes} centers={state.costCenters ?? {}} contacts={state.addresses}
       onSave={(center) => {
-        const saved = update((current) => ({ ...current, costCenters: { ...current.costCenters, [costCenterKey(center.code)]: center } }));
+        const key = costCenterKey(center.code);
+        const saved = update((current) => ({
+          ...current, costCenters: { ...current.costCenters, [key]: { ...current.costCenters?.[key], ...center } },
+        }));
         if (saved) setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
         return saved;
       }} onDelete={(code) => {
@@ -185,13 +188,17 @@ export default function AddressBook({
           for (const [outletKey, outlet] of Object.entries(costCenters)) {
             if (!outlet.profileCode || costCenterKey(outlet.profileCode) !== key) continue;
             costCenters[outletKey] = {
-              ...master, code: outlet.code, profileCode: undefined, termDays: outlet.termDays ?? master.termDays,
+              ...master, code: outlet.code, accountingCode: outlet.accountingCode, profileCode: undefined, termDays: outlet.termDays ?? master.termDays,
             };
           }
           delete costCenters[key];
           return { ...current, costCenters };
         });
         if (deleted) setMessage(t(`Cost center ${code} dihapus.`, `Cost center ${code} deleted.`));
+        return deleted;
+      }} onDeleteAll={() => {
+        const deleted = update((current) => ({ ...current, costCenters: {} }));
+        if (deleted) setMessage(t('Semua cost center dihapus.', 'All cost centers deleted.'));
         return deleted;
       }} onImport={(file) => {
         let result = { added: 0, skipped: 0, ambiguous: 0, linked: 0 };

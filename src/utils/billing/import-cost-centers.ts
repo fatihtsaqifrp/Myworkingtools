@@ -109,6 +109,14 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
   if (!issuer || !collector) throw new Error('Kontak penerbit atau penagihan untuk master UB tidak ditemukan.');
   if (previous?.profileCode) throw new Error(`Cost center ${profile.code} sudah menggunakan master lain.`);
 
+  const existingCodes = new Map(Object.entries(state.costCenters ?? {}).flatMap(([key, entry]) =>
+    entry.accountingCode ? [[costCenterKey(entry.accountingCode), key] as const] : []));
+  for (const [outlet, accountingCode] of Object.entries(profile.accountingCodes ?? {})) {
+    const code = costCenterKey(accountingCode);
+    if ((code !== outlet && state.costCenters?.[code]) || (existingCodes.has(code) && existingCodes.get(code) !== outlet)) {
+      throw new Error(`Kode akuntansi ${code} sudah dipakai oleh cost center lain.`);
+    }
+  }
   const imported = importAddresses(state, { version: 1, addresses: file.addresses });
   const contactByKey = new Map(imported.addresses.map((contact) => [addressKey(contact), contact.id]));
   const centers = { ...imported.costCenters };
@@ -119,6 +127,7 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
   const legacyOffice = !masterKeys.has(profileKey) && oldIssuer && costCenterKey(oldIssuer.fields.companyName ?? '') === profileKey;
   centers[profileKey] = {
     code: previous?.code ?? profile.code,
+    accountingCode: previous?.accountingCode,
     issuerId: (legacyOffice ? importedIssuer : previous?.issuerId) || importedIssuer || '',
     collectorId: previous?.collectorId || contactByKey.get(addressKey(collector)) || '',
     bank: previous?.bank || profile.bank,
@@ -130,6 +139,8 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
     throw new Error('Penerbit atau kontak penagihan master UB gagal ditautkan.');
   }
 
+  const clinicContacts = new Map(file.addresses.filter((address) => address.roles.includes('sender'))
+    .map((address) => [costCenterKey(clinicCode(address)), contactByKey.get(addressKey(address))]));
   let added = previous ? 0 : 1;
   let skipped = previous ? 1 : 0;
   let linked = 0;
@@ -145,7 +156,9 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
     else skipped++;
     if (!outlet?.profileCode) linked++;
     centers[key] = {
-      ...(outlet ?? { code: key, issuerId: '', collectorId: '', termDays: null }),
+      ...(outlet ?? { code: key, collectorId: '', termDays: null }),
+      issuerId: outlet?.issuerId || clinicContacts.get(key) || '',
+      accountingCode: profile.accountingCodes?.[key] ?? outlet?.accountingCode,
       profileCode: centers[profileKey].code,
     };
   }

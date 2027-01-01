@@ -428,7 +428,8 @@ try {
   await page.getByText('Impor cost center dari JSON', { exact: true }).click();
   const ubProfile = {
     code: 'UB QA', issuerAddressId: issuer.id, collectorAddressId: collector.id,
-    outletCodes: ['QA-001', 'KF.0007'], bank: 'Bank Uji\nRekening UB',
+    outletCodes: ['QA-001', 'KF.0007'], accountingCodes: { 'QA-001': 'QAODOO0001', 'KF.0007': 'QAODOO0002' },
+    bank: 'Bank Uji\nRekening UB',
     signer: 'BM Uji', role: 'Manajer Uji',
   };
   const updatedAccount = 'No. Rek. 1234567890\nA/N Perusahaan Contoh\nBank Uji Cabang Bogor';
@@ -447,7 +448,7 @@ try {
     }
   }
   await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
-  await page.getByText('Cost center — QA-001 · UB QA · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
+  await page.getByText('Cost center — QAODOO0001 · UB QA · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Billing', exact: true }).click();
   await preview();
   const sharedArchive = await archive('Unduh ZIP dan Excel');
@@ -466,6 +467,12 @@ try {
   const shortNote = page.locator('.smail-billing-preview');
   await shortNote.getByText('Bank Uji - 1234567890', { exact: true }).waitFor();
   await shortNote.getByText('+62 810-0000-001', { exact: true }).waitFor();
+  const accountingWorkbook = XLSX.read(original);
+  accountingWorkbook.Sheets.Penagihan.H3.v = 'QAODOO0001';
+  await page.getByLabel('Kertas kerja Excel (.xlsx)').setInputFiles(file('odoo.xlsx',
+    XLSX.write(accountingWorkbook, { type: 'buffer', bookType: 'xlsx' })));
+  await page.getByText('Cost center — QAODOO0001 · UB QA · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
+  await preview();
   await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
   await page.getByRole('button', { name: 'Cost center', exact: true }).click();
   const centerSearch = page.getByRole('searchbox', { name: 'Cari cost center' });
@@ -500,6 +507,21 @@ try {
   const afterOutletDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
   assert.equal(afterOutletDelete.costCenters['KF.0007'], undefined);
   assert.equal(afterOutletDelete.addresses.length, afterMasterDelete.addresses.length);
+  await centerSearch.fill('QAODOO0001');
+  await centerList.getByRole('button', { name: 'Edit QA-001', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Hapus semua', exact: true }).click();
+  const bulkDialog = page.getByRole('dialog', { name: 'Hapus semua cost center?' });
+  await bulkDialog.getByRole('button', { name: 'Batal', exact: true }).click();
+  await centerList.getByRole('button', { name: 'Edit QA-001', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Hapus semua', exact: true }).click();
+  await bulkDialog.getByRole('button', { name: 'Hapus semua cost center', exact: true }).click();
+  await page.getByText('Semua cost center dihapus.', { exact: true }).waitFor();
+  const afterBulkDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
+  assert.deepEqual(afterBulkDelete.costCenters, {});
+  assert.deepEqual(afterBulkDelete.addresses, afterOutletDelete.addresses);
+  await page.reload();
+  const afterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
+  assert.deepEqual(afterReload.costCenters, {});
   assert.deepEqual(errors, []);
   console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill, A4 batch printing and ordered PDF packets.');
 } finally {

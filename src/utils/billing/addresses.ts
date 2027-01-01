@@ -42,10 +42,15 @@ export function billingContacts(addresses: BillingAddressBook | undefined, row: 
   const code = costCenterCode(row);
   const key = costCenterKey(code);
   const numericCode = /^\d{3,4}$/.test(key) ? `KF.${key}` : '';
-  const center = addresses?.centers?.[key] ?? (numericCode ? addresses?.centers?.[numericCode] : undefined);
+  const centers = addresses?.centers;
+  const direct = centers?.[key] ?? (numericCode ? centers?.[numericCode] : undefined);
+  const matches = !direct && key && centers ? Object.values(centers).filter((entry) =>
+    row.costCenter ? entry.accountingCode && costCenterKey(entry.accountingCode) === key
+      : nameKey(entry.code) === nameKey(code)) : [];
+  const center = direct ?? (matches.length === 1 ? matches[0] : undefined);
   const profile = costCenterProfile(addresses?.centers, center);
   const billingCenter = profile ? { ...profile, termDays: center?.termDays ?? profile.termDays } : center;
   const issuer = (billingCenter ? addresses?.contacts?.get(billingCenter.issuerId) : undefined) ?? addresses?.issuer;
   const collector = billingCenter ? addresses?.contacts?.get(billingCenter.collectorId) : undefined;
-  return { code, center: billingCenter, profile, issuer, collector, missingProfile: Boolean(center?.profileCode && !profile) };
+  return { code: center?.accountingCode ?? code, record: center, center: billingCenter, profile, issuer, collector, missingProfile: Boolean(center?.profileCode && !profile) };
 }
