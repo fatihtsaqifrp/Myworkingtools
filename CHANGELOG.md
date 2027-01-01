@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2027-01-01
 
+- 2027-01-01 · `3a8bfe9` · `v2.0.7.12` — feat(WTP-55): add flexible billing PDF layouts
 - 2027-01-01 · `0af520b` · `v2.0.7.10` — fix(WTP-54): save organized billing PDF packets
 - 2027-01-01 · `aa549a0` · `v2.0.7.8` — fix(WTP-54): manage cost centers in the address book
 - 2027-01-01 · `1425eca` · `v2.0.7.6` — fix(WTP-54): simplify billing, master cost centers and print receipts two-up
