@@ -363,8 +363,30 @@ try {
       items.some((item) => item.str?.includes(`INV/2026/${number}`))));
   }
 
-  await selection.selectOption('workbook');
+  await selection.selectOption('all');
+  await page.getByRole('button', { name: 'Kwitansi', exact: true }).click();
   await page.getByText('Atur layout cetak dan PDF', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Tanda terima', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Billing', exact: true }).uncheck();
+  const receiptPreview = page.locator('.smail-billing-preview[aria-busy="false"]');
+  const upper = receiptPreview.locator('.billing-print-slot').nth(0);
+  const lower = receiptPreview.locator('.billing-print-slot').nth(1);
+  await upper.getByText('INV/2026/01', { exact: true }).waitFor();
+  await lower.getByText('INV/2026/02', { exact: true }).waitFor();
+  const receiptPacket = await pdfPages('Pratinjau paket PDF', 2, { twoUp: 2 });
+  assert.ok(receiptPacket[0].some((item) => item.str === 'INV/2026/01' && item.transform[5] > 420));
+  assert.ok(receiptPacket[0].some((item) => item.str === 'INV/2026/02' && item.transform[5] < 420));
+  assert.ok(receiptPacket[1].some((item) => item.str === 'INV/2026/05' && item.transform[5] > 420));
+  await invoice.selectOption('2');
+  await upper.getByText('INV/2026/05', { exact: true }).waitFor();
+  assert.equal(await receiptPreview.locator('.billing-print-slot').count(), 1);
+  await invoice.selectOption('0');
+  await page.getByLabel('Kwitansi per lembar').selectOption('1');
+  const singleReceiptPacket = await pdfPages('Pratinjau paket PDF', 3, { twoUp: 0 });
+  assert.ok(singleReceiptPacket[1].some((item) => item.str === 'INV/2026/02'));
+  await page.getByRole('button', { name: 'Reset layout', exact: true }).click();
+
+  await selection.selectOption('workbook');
   await page.getByLabel('Ukuran kertas PDF').selectOption('A5');
   await page.getByLabel('Orientasi PDF').selectOption('landscape');
   await page.getByLabel('Susunan paket PDF').selectOption('kind');

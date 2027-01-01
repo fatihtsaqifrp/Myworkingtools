@@ -44,12 +44,12 @@ export function BillingPrintOptions({ settings, onChange, kind, labels, disabled
             <option value="landscape">{t('Lanskap', 'Landscape')}</option>
           </select>
         </Field>
-        <Field label={t('Susunan paket PDF', 'PDF packet grouping')}>
+        {settings.kinds.length > 1 && <Field label={t('Susunan paket PDF', 'PDF packet grouping')}>
           <select value={settings.grouping} onChange={(event) => update({ grouping: event.target.value === 'kind' ? 'kind' : 'invoice' })}>
             <option value="invoice">{t('Urut per invoice', 'Group by invoice')}</option>
             <option value="kind">{t('Kelompokkan per jenis dokumen', 'Group by document type')}</option>
           </select>
-        </Field>
+        </Field>}
         <Field label={t('Kwitansi per lembar', 'Receipts per sheet')}>
           <select value={settings.receiptsPerSheet} onChange={(event) => update({ receiptsPerSheet: event.target.value === '2' ? 2 : 1 })}>
             <option value="1">1</option>
@@ -57,9 +57,9 @@ export function BillingPrintOptions({ settings, onChange, kind, labels, disabled
           </select>
         </Field>
       </div>
-      {settings.receiptsPerSheet === 2 && <p className="smail-muted">{t(
-        'Dua per lembar berlaku saat mencetak kwitansi saja atau saat paket dikelompokkan per jenis dokumen.',
-        'Two per sheet applies to receipt-only printing and packets grouped by document type.',
+      {settings.receiptsPerSheet === 2 && settings.kinds.length > 1 && settings.kinds.includes('kwitansi') && settings.grouping === 'invoice' && <p className="smail-muted">{t(
+        'Untuk memuat dua kwitansi per lembar dalam paket campuran, pilih Kelompokkan per jenis dokumen.',
+        'To fit two receipts per sheet in a mixed packet, choose Group by document type.',
       )}</p>}
       <div>
         <h3>{t('Isi dan urutan paket PDF', 'PDF packet contents and order')}</h3>

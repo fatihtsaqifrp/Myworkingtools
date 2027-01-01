@@ -1,6 +1,6 @@
 import type { BillingKind } from './documents';
 import { parseAsync, renderDocument, type Options } from 'docx-preview';
-import { billingPaperDimensions, billingSlots, type BillingPrintSettings } from './print-settings';
+import { billingPacketGroupsByKind, billingPaperDimensions, billingSlots, type BillingPrintSettings } from './print-settings';
 
 const sheetsClass = 'billing-print-sheets';
 const documentClass = 'billing-document';
@@ -155,7 +155,7 @@ function* sheetsForKind(kind: BillingKind, count: number, settings: BillingPrint
 }
 
 function* sheetsForPacket(count: number, settings: BillingPrintSettings): Generator<PrintSheet> {
-  if (settings.grouping === 'kind') {
+  if (billingPacketGroupsByKind(settings)) {
     for (const kind of settings.kinds) yield* sheetsForKind(kind, count, settings);
   } else {
     for (let index = 0; index < count; index++) {
@@ -166,7 +166,7 @@ function* sheetsForPacket(count: number, settings: BillingPrintSettings): Genera
 
 export function billingPacketSheetCount(count: number, settings: BillingPrintSettings) {
   return settings.kinds.reduce((total, kind) => total + Math.ceil(
-    count / (settings.grouping === 'kind' ? billingSlots(settings, kind) : 1),
+    count / (billingPacketGroupsByKind(settings) ? billingSlots(settings, kind) : 1),
   ), 0);
 }
 

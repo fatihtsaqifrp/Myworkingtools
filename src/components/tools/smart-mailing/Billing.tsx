@@ -27,7 +27,7 @@ const identityFields = [
 const imageKinds = ['stamp', 'signature'] as const;
 type Images = Partial<Record<typeof imageKinds[number], { name: string; mark: BillingMark }>>;
 
-function DocumentPreview({ bytes, kind, settings }: { bytes: ArrayBuffer; kind: BillingKind; settings: BillingPrintSettings }) {
+function DocumentPreview({ bytes, kind, settings }: { bytes: readonly ArrayBuffer[]; kind: BillingKind; settings: BillingPrintSettings }) {
   const viewport = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const { t } = useMailingText();
@@ -40,15 +40,20 @@ function DocumentPreview({ bytes, kind, settings }: { bytes: ArrayBuffer; kind: 
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: 'open' });
     const content = document.createElement('div');
     shadow.replaceChildren(content);
-    const { width } = billingPaperDimensions(settings);
+    const { width, height } = billingPaperDimensions(settings);
     const resize = () => {
-      content.style.zoom = String(Math.min(.9, view.clientWidth / (width * 96 / 25.4 + 16)));
+      const pixelsPerMm = 96 / 25.4;
+      const widthFit = view.clientWidth / (width * pixelsPerMm + 16);
+      const maxHeight = parseFloat(getComputedStyle(view).maxHeight);
+      const heightFit = kind === 'kwitansi' && settings.receiptsPerSheet === 2 && Number.isFinite(maxHeight)
+        ? (maxHeight - 24) / (height * pixelsPerMm) : 1;
+      content.style.zoom = String(Math.min(.9, widthFit, heightFit));
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(view);
     let active = true;
-    void renderBillingSheets(content, kind, 1, settings, () => bytes).then(() => {
+    void renderBillingSheets(content, kind, bytes.length, settings, (index) => bytes[index]).then(() => {
       if (active) { view.scrollTop = 0; setStatus('ready'); }
     }).catch(() => {
       if (!active) return;
@@ -146,6 +151,33 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
     }
   }, [active, row, templates, validIssueDate, kind, date, previewIdentity, addresses, marks]);
 
+  const batchRows = useMemo(() => {
+    if (selection === 'workbook') return workbook?.sheets.flatMap((entry) => entry.rows) ?? [];
+    if (!sheet || !row) return [];
+    if (selection === 'current') return [row];
+    if (selection === 'all') return sheet.rows;
+    try {
+      return range.trim() ? parsePages(range, sheet.rows.length).map((index) => sheet.rows[index - 1]) : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [selection, workbook, sheet, row, range]);
+
+  const sheetPreview = useMemo(() => {
+    if (!preview?.bytes || !templates) return undefined;
+    const index = row ? batchRows?.indexOf(row) ?? -1 : -1;
+    if (kind !== 'kwitansi' || printSettings.receiptsPerSheet === 1 || index < 0 || !batchRows) {
+      return { bytes: [preview.bytes] };
+    }
+    const start = index - index % 2;
+    try {
+      return { bytes: batchRows.slice(start, start + 2).map((entry) => entry === row ? preview.bytes
+        : renderBillingDocument(templates[kind], billingValues(entry, date, previewIdentity, addresses), marks)) };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [preview, templates, row, batchRows, kind, printSettings.receiptsPerSheet, date, previewIdentity, addresses, marks]);
+
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
     setProblem('');
@@ -170,16 +202,8 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   }
 
   function selectedRows() {
-    if (selection === 'workbook') return workbook?.sheets.flatMap((entry) => entry.rows) ?? [];
-    if (!sheet || !row) return [];
-    if (selection === 'current') return [row];
-    if (selection === 'all') return sheet.rows;
-    try {
-      if (!range.trim()) throw new Error();
-      return parsePages(range, sheet.rows.length).map((index) => sheet.rows[index - 1]);
-    } catch {
-      throw new Error(t('Isi rentang dengan nomor urut invoice yang valid, misalnya 1-3, 7.', 'Enter valid invoice positions, for example 1-3, 7.'));
-    }
+    if (batchRows) return batchRows;
+    throw new Error(t('Isi rentang dengan nomor urut invoice yang valid, misalnya 1-3, 7.', 'Enter valid invoice positions, for example 1-3, 7.'));
   }
 
   function printBatch(packet = false) {
@@ -393,7 +417,9 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         </div>
       </div>
       <BillingPrintOptions settings={printSettings} onChange={setPrintSettings} kind={kind} labels={labels} disabled={busy} />
-      <p className="smail-muted">{printSettings.paper} · {printSettings.landscape ? t('Lanskap', 'Landscape') : t('Potret', 'Portrait')} · {t('Pratinjau invoice terpilih', 'Preview of selected invoice')}</p>
+      <p className="smail-muted">{printSettings.paper} · {printSettings.landscape ? t('Lanskap', 'Landscape') : t('Potret', 'Portrait')} · {kind === 'kwitansi' && sheetPreview?.bytes
+        ? t(`Pratinjau lembar kwitansi (${sheetPreview.bytes.length} invoice)`, `Receipt sheet preview (${sheetPreview.bytes.length} invoices)`)
+        : t('Pratinjau invoice terpilih', 'Preview of selected invoice')}</p>
       <fieldset disabled={busy} className="smail-row smail-bottom">
         <Field label={t('Invoice untuk diproses', 'Invoices to process')}>
           <select value={selection} onChange={(event) => {
@@ -412,11 +438,12 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         <Button className="smail-primary" disabled={!templates || !validIssueDate} onClick={() => printBatch(true)}>{t('Pratinjau paket PDF', 'Preview PDF packet')}</Button>
         <Button disabled={!templates || !validIssueDate} onClick={() => printBatch()}>{t('Cetak', 'Print')} {label(kind)}</Button>
         <Button disabled={!templates || !validIssueDate || selection === 'workbook'} onClick={downloadArchive}>{t('Unduh ZIP dan Excel', 'Download ZIP and Excel')}</Button>
-        <Button disabled={!preview?.bytes} onClick={() => preview?.bytes && downloadFile(`${kind}.docx`, preview.bytes, DOCX_TYPE)}>{t('Unduh DOCX ini', 'Download this DOCX')}</Button>
+        <Button disabled={!preview?.bytes} onClick={() => preview?.bytes && downloadFile(`${kind}.docx`, preview.bytes, DOCX_TYPE)}>{t('Unduh DOCX invoice terpilih', 'Download selected invoice DOCX')}</Button>
       </fieldset>
       {!validIssueDate && <p className="smail-issue" role="alert">{t('Isi tanggal yang valid.', 'Enter a valid date.')}</p>}
       {preview?.error && <p className="smail-issue" role="alert">{preview.error}</p>}
-      {preview?.bytes && <DocumentPreview bytes={preview.bytes} kind={kind} settings={printSettings} />}
+      {sheetPreview?.error && <p className="smail-issue" role="alert">{sheetPreview.error}</p>}
+      {sheetPreview?.bytes && <DocumentPreview bytes={sheetPreview.bytes} kind={kind} settings={printSettings} />}
     </section> : null}
     {(problem || templateProblem) && <p className="smail-issue" role="alert">{problem || templateProblem}</p>}
     {status && <p role="status" className="smail-muted">{status}</p>}
