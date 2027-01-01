@@ -319,7 +319,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
                 : t('Belum cocok dengan nama atau alias di Buku Alamat', 'No matching name or alias in the Address Book')}</p>}
           </div>}
           <div className="smail-row">
-            <Button onClick={() => onOpenAddresses(routing?.code, centerCodes)}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
+            <Button onClick={() => onOpenAddresses(routing?.record?.code ?? routing?.code, centerCodes)}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
             <Button onClick={() => void run(async () => downloadFile('template-kertas-kerja-billing.xlsx', starterWorkbook(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))}>
               {t('Unduh contoh Excel', 'Download Excel template')}
             </Button>

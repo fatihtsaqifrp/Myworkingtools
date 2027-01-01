@@ -5,13 +5,14 @@ import { billingAddressLine, costCenterProfile } from '../../../utils/billing/ad
 import { validAddressFile } from '../../../utils/smart-mailing/storage';
 import { Button, Field, useMailingText } from './controls';
 
-export default function BillingCostCenters({ currentCode, codes, centers, contacts, onSave, onImport, onDelete }: {
+export default function BillingCostCenters({ currentCode, codes, centers, contacts, onSave, onImport, onDelete, onDeleteAll }: {
   currentCode: string;
   codes: string[];
   centers: Record<string, CostCenter>;
   contacts: Address[];
   onSave: (center: CostCenter) => boolean;
   onDelete: (code: string) => boolean;
+  onDeleteAll: () => boolean;
   onImport: (file: AddressFile) => boolean;
 }) {
   const { t } = useMailingText();
@@ -21,6 +22,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
   const [editingKey, setEditingKey] = useState<string | null>(initial ? costCenterKey(initial.code) : startEditing ? '' : null);
   const [query, setQuery] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [deleteAll, setDeleteAll] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const deleteDialog = useRef<HTMLDialogElement>(null);
@@ -52,7 +54,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
     const collector = contactsById.get((master ?? entry).collectorId);
     const title = localIssuer && localIssuer.id !== master?.issuerId ? addressName(localIssuer) : '';
     const subtitle = title && title !== entry.code ? title : !master && issuer ? addressName(issuer) : '';
-    const match = [entry.code, subtitle, master?.code, issuer && addressName(issuer), collector?.fields.pic]
+    const match = [entry.code, entry.accountingCode, subtitle, master?.code, issuer && addressName(issuer), collector?.fields.pic]
       .some((field) => field && costCenterKey(field).includes(searchKey));
     return match ? [{ entry, master, subtitle }] : [];
   });
@@ -86,7 +88,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
     const value = code.trim();
     if (!value) return;
     const key = costCenterKey(value);
-    if (!editingKey && centers[key]) {
+    if (!editingKey && (centers[key] || savedCenters.some((entry) => entry.accountingCode && costCenterKey(entry.accountingCode) === key))) {
       setSaveError(t('Kode ini sudah tersimpan. Pilih dari daftar untuk mengedit.', 'This code already exists. Select it in the list to edit it.'));
       return;
     }
@@ -99,8 +101,13 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
     }
   }
 
+  function confirmDelete(all: boolean) {
+    setDeleteAll(all);
+    requestAnimationFrame(() => deleteDialog.current?.showModal());
+  }
+
   function remove() {
-    if (!saved || !onDelete(saved.code)) return;
+    if (!(deleteAll ? onDeleteAll() : saved && onDelete(saved.code))) return;
     deleteDialog.current?.close();
     closeEditor();
   }
@@ -129,9 +136,14 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
   return <div className="smail-stack smail-centers">
     <div className="smail-row smail-split smail-center-toolbar">
       <h2>{t('Cost center tersimpan', 'Saved cost centers')} <small>({savedCenters.length})</small></h2>
-      <Button className="smail-primary" onClick={() => selectCode('')}>
-        <Plus size={16} aria-hidden="true" />{t('Tambah cost center', 'Add cost center')}
-      </Button>
+      <div className="smail-row">
+        <Button className="smail-primary" onClick={() => selectCode('')}>
+          <Plus size={16} aria-hidden="true" />{t('Tambah cost center', 'Add cost center')}
+        </Button>
+        {!!savedCenters.length && <Button className="smail-danger" onClick={() => confirmDelete(true)}>
+          {t('Hapus semua', 'Delete all')}
+        </Button>}
+      </div>
     </div>
     <details className="smail-center-import">
       <summary>{t('Impor cost center dari JSON', 'Import cost centers from JSON')}</summary>
@@ -174,6 +186,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
               aria-pressed={editingKey === costCenterKey(entry.code)} onClick={() => selectCode(entry.code)}>
               <strong>{entry.code}</strong>
               {subtitle && <small>{subtitle}</small>}
+              {entry.accountingCode && <small>{entry.accountingCode}</small>}
               {master && <small>{t('Master', 'Master')} {master.code}</small>}
             </button>
           </li>)}
@@ -189,7 +202,7 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
       }}>
         <div className="smail-row smail-split smail-center-editor-head">
           <h3 id={titleId} ref={editorHeading} tabIndex={-1}>{saved ? `Edit ${saved.code}` : t('Cost center baru', 'New cost center')}</h3>
-          {saved && <Button className="smail-danger" onClick={() => deleteDialog.current?.showModal()}>
+          {saved && <Button className="smail-danger" onClick={() => confirmDelete(false)}>
             <Trash2 size={16} aria-hidden="true" />{t('Hapus', 'Delete')}
           </Button>}
         </div>
@@ -201,6 +214,9 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
               {suggestions.map((entry) => <option key={entry} value={entry} />)}
             </datalist>
           </Field>
+          {saved?.accountingCode && <Field label={t('Kode Cost Center Odoo', 'Odoo cost center code')}>
+            <input value={saved.accountingCode} readOnly />
+          </Field>}
           <Field label={t('Master penagihan UB', 'Business unit billing master')}>
             <select value={profileCode} onChange={(event) => setProfileCode(event.target.value)} disabled={hasOutlets}>
               <option value="">{t('Gunakan isian cost center ini', 'Use this cost center’s settings')}</option>
@@ -253,16 +269,20 @@ export default function BillingCostCenters({ currentCode, codes, centers, contac
       </form>}
     </div>
     <dialog ref={deleteDialog} className="smail-center-dialog" aria-labelledby={deleteTitleId}>
-      {saved && <div className="smail-stack">
-        <h3 id={deleteTitleId}>{t(`Hapus ${saved.code}?`, `Delete ${saved.code}?`)}</h3>
-        <p>{outletCount ? t(
+      {(deleteAll || saved) && <div className="smail-stack">
+        <h3 id={deleteTitleId}>{deleteAll ? t('Hapus semua cost center?', 'Delete all cost centers?')
+          : t(`Hapus ${saved?.code}?`, `Delete ${saved?.code}?`)}</h3>
+        <p>{deleteAll ? t(
+          `Semua ${savedCenters.length} cost center, termasuk master UB dan pengaturan penagihannya, akan dihapus. Alamat dan kontak tetap tersimpan di Buku Alamat.`,
+          `All ${savedCenters.length} cost centers, including business unit masters and their billing settings, will be deleted. Address Book contacts will be kept.`,
+        ) : outletCount ? t(
           `${outletCount} outlet akan memakai salinan pengaturan penagihan saat ini. Tautan ke master akan dilepas.`,
           `${outletCount} outlets will keep a copy of their current billing settings and will be unlinked from this master.`,
         ) : t('Cost center ini akan dihapus. Alamat penerbit dan kontak tetap tersimpan di Buku Alamat.',
           'This cost center will be deleted. Its issuer and collection contacts will remain in the Address Book.')}</p>
         <div className="smail-row smail-center-dialog-actions">
           <Button autoFocus onClick={() => deleteDialog.current?.close()}>{t('Batal', 'Cancel')}</Button>
-          <Button className="smail-center-delete" onClick={remove}>{t('Hapus cost center', 'Delete cost center')}</Button>
+          <Button className="smail-center-delete" onClick={remove}>{deleteAll ? t('Hapus semua cost center', 'Delete all cost centers') : t('Hapus cost center', 'Delete cost center')}</Button>
         </div>
       </div>}
     </dialog>

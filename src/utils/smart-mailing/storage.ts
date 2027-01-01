@@ -89,6 +89,23 @@ function validSnapshot(value: unknown): value is JobSnapshot {
 const validReport = (value: unknown) => object(value) && ['found', 'processed', 'duplicates'].every((field) => integer(value[field], 0, 100_000))
   && list(value.review, 10_000, (review) => object(review) && str(review.reason, 100) && validSource(review.source));
 
+const validAccountingCode = (value: unknown) => str(value, 160) && key(value);
+
+function validAccountingCodes(value: unknown, codes: Set<string>, master: string) {
+  if (value === undefined) return true;
+  if (!object(value)) return false;
+  const assigned = new Set<string>();
+  for (const [outlet, rawCode] of Object.entries(value)) {
+    const key = costCenterKey(outlet);
+    if (!codes.has(key) || key !== outlet || typeof rawCode !== 'string' || !validAccountingCode(rawCode)) return false;
+    const code = costCenterKey(rawCode);
+    if (code === master || assigned.has(code) || (codes.has(code) && code !== key)) return false;
+    assigned.add(code);
+  }
+  return true;
+}
+
+
 function validBillingProfile(value: unknown, addresses: Address[]) {
   if (!object(value) || typeof value.code !== 'string' || !key(value.code)
     || typeof value.issuerAddressId !== 'string' || !key(value.issuerAddressId)
@@ -100,7 +117,8 @@ function validBillingProfile(value: unknown, addresses: Address[]) {
   return hasUniqueIds(addresses)
     && Boolean(contacts.get(value.issuerAddressId)?.roles.includes('sender'))
     && contacts.has(value.collectorAddressId)
-    && value.outletCodes.every((entry) => typeof entry === 'string' && key(entry) && costCenterKey(entry) !== code);
+    && value.outletCodes.every((entry) => typeof entry === 'string' && key(entry) && costCenterKey(entry) !== code)
+    && validAccountingCodes(value.accountingCodes, new Set(value.outletCodes.map(costCenterKey)), code);
 }
 
 export function validAddressFile(value: unknown): value is AddressFile {
@@ -121,6 +139,7 @@ export function migrateMailingState(value: unknown): MailingState {
         && (entry.bank === undefined || str(entry.bank, 160))
         && (entry.signer === undefined || str(entry.signer, 160))
         && (entry.role === undefined || str(entry.role, 160))
+        && (entry.accountingCode === undefined || validAccountingCode(entry.accountingCode))
         && (entry.profileCode === undefined || (typeof entry.profileCode === 'string' && key(entry.profileCode)
           && costCenterKey(entry.profileCode) !== id)))))
     || !list(value.groups, 1000, (group) => object(group) && key(group.id) && key(group.name) && list(group.addressIds, 10_000, key))
