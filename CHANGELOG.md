@@ -2,6 +2,10 @@
 
 Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan jika ada pada pesan commit. Entri terbaru ditampilkan lebih dahulu.
 
+## 2027-01-01
+
+- 2027-01-01 · `b5a14c4` · `v2.0.7.4` — feat: add billing and delivery notes to Smart Mailing
+
 ## 2026-12-31
 
 - 2026-12-31 · `644c1fc` · `v2.0.7.2` — chore: WTP-38 remove unused PDF panel and legacy Photobox assets

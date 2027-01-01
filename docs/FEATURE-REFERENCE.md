@@ -51,7 +51,7 @@ Untuk alur langkah demi langkah, lihat [flowchart fitur](FEATURE-FLOWS.md). Untu
 | **42. Universal Clipboard & Live Drop** | Pasangkan perangkat pakai link atau QR, atau masukkan PIN dan kunci undangan. Kirim teks dan screenshot terenkripsi AES-GCM, salin atau unduh hasil, dan hapus sesi dari perangkat yang terhubung. |
 | **43. Mini Games Multiplayer** | Buka tab Multiplayer dari kartu Permainan. Mainkan Tarik Tambang, Kapal Perang, Susun 4, Duel Refleks, Lantai Dansa, Kanvas Kartu Pos, dan Bom Waktu untuk 2–8 pemain dengan lobi dan skor langsung. |
 
-**Smart Mailing — Cetak Alamat Surat** tersedia di Lainnya. Kelola buku alamat, template dalam mm, antrean banyak penerima, PDF vektor, dan riwayat lokal. Lihat [panduan Smart Mailing](SMART-MAILING.md) untuk impor seed privat, kalibrasi, dan pencarian alamat publik.
+**Smart Mailing — Cetak Alamat Surat** tersedia di Lainnya. Kelola buku alamat, template dalam mm, antrean banyak penerima, PDF vektor, dan riwayat lokal. Tab **Billing & tanda terima** membuat dokumen Word dari Excel, mengisi tanggal kosong, dan membubuhkan gambar stempel atau tanda tangan. Lihat [panduan Smart Mailing](SMART-MAILING.md) untuk impor seed privat, kalibrasi, dan pencarian alamat publik.
 
 ### Suite dan modul tambahan
 

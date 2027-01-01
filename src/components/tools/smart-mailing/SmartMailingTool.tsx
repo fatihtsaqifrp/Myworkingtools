@@ -8,12 +8,13 @@ import { Button, Field, MailingLanguage } from './controls';
 import QuickPrint, { type Draft } from './QuickPrint';
 import './smart-mailing.css';
 
+const Billing = lazy(() => import('./Billing'));
 const AddressBook = lazy(() => import('./AddressBook'));
 const TemplateDesigner = lazy(() => import('./TemplateDesigner'));
 const PrintHistory = lazy(() => import('./PrintHistory'));
 const ImportExport = lazy(() => import('./ImportExport'));
 const SettingsPanel = lazy(() => import('./PaperSettings'));
-const tabs = ['quick', 'addresses', 'templates', 'history', 'import', 'settings'] as const;
+const tabs = ['quick', 'billing', 'addresses', 'templates', 'history', 'import', 'settings'] as const;
 
 function readWorkspace() {
   try { return { state: loadMailing(localStorage), problem: '' }; }
@@ -26,6 +27,7 @@ export default function SmartMailingTool() {
   const [initial] = useState(readWorkspace);
   const [state, setState] = useState(initial.state);
   const [tab, setTab] = useState<typeof tabs[number]>('quick');
+  const [hasOpenedBilling, setHasOpenedBilling] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftNumber, setDraftNumber] = useState(0);
@@ -34,7 +36,7 @@ export default function SmartMailingTool() {
   const [batchSnapshot, setBatchSnapshot] = useState<JobSnapshot | null>(null);
   const [batchName, setBatchName] = useState('');
   const labels = [
-    t('Cetak cepat', 'Quick Print'), t('Buku alamat', 'Address Book'), t('Editor template', 'Template Designer'),
+    t('Cetak cepat', 'Quick Print'), t('Billing & tanda terima', 'Billing & delivery notes'), t('Buku alamat', 'Address Book'), t('Editor template', 'Template Designer'),
     t('Riwayat cetak', 'Print History'), t('Impor & ekspor', 'Import & Export'), t('Pengaturan', 'Settings'),
   ];
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function SmartMailingTool() {
   }
   function navigate(next: typeof tabs[number]) {
     setTab(next);
+    if (next === 'billing') setHasOpenedBilling(true);
     setMessage('');
     if (next === 'addresses') setAddressContext({ role: 'recipient', query: '', ai: false });
   }
@@ -141,6 +144,7 @@ export default function SmartMailingTool() {
       <div hidden={tab !== 'quick'}>
         <QuickPrint key={draftNumber} state={state} update={update} queue={queue} setQueue={setQueue} draft={draft} goAddresses={goAddresses} saveBatch={saveBatch} record={record}/>
       </div>
+      {hasOpenedBilling && <div hidden={tab !== 'billing'}><Billing /></div>}
       {tab === 'addresses' && <AddressBook key={addressContext.role + addressContext.query + addressContext.ai} state={state} update={update}
         initialQuery={addressContext.query} initialRole={addressContext.role} showFinder={addressContext.ai} onChoose={useAddress}/>}
       {tab === 'templates' && <TemplateDesigner state={state} update={update} error={setMessage}/>}

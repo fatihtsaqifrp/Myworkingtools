@@ -181,10 +181,11 @@ try {
   assert.equal(JSON.parse(backup.data.localStorage[key]).seedVersions[0], 'smoke-test');
   if (testFont) assert.equal(backup.data.smartMailingAssets.length, 1);
   await page.evaluate((k) => localStorage.removeItem(k), key);
-  page.once('dialog', (dialog) => dialog.accept());
-  const reload = page.waitForEvent('load');
   await page.getByLabel('Pulihkan dari file').setInputFiles(backupPath);
-  await reload;
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button', { name: 'Pulihkan sekarang', exact: true }).click(),
+  ]);
   assert.equal((await state()).batches[0].name, 'Smoke batch');
 
   // Confirm that the same workers, preview, and local data remain usable after their first online use.

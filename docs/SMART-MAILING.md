@@ -2,6 +2,16 @@
 
 Buka **Lainnya → Smart Mailing — Cetak Alamat Surat**. Pada **Cetak cepat**, pilih pengirim, centang beberapa penerima, tentukan salinan per penerima, dan pilih template serta kertas. Gunakan pratinjau PDF untuk memeriksa halaman. Mode berpasangan menghasilkan satu kotak penerima dan satu kotak pengirim untuk setiap surat. Catatan pekerjaan membedakan PDF dibuat, pencetakan diminta, dan cetak dikonfirmasi pengguna.
 
+## Billing dan tanda terima
+
+1. Buka **Billing & tanda terima** dan unggah kertas kerja `.xlsx`. Siapkan kolom **Debitur**, **Nomor Invoice**, dan **Total Invoice** atau **Total tagihan**. Nominal perlu bertipe angka. Kolom **Nama Klinik**, **Bulan Layanan**, **Tahun Pelayanan**, **Alamat**, dan **Telp** bersifat opsional.
+2. Pilih invoice dan klik **Buat pratinjau**. Template bawaan berisi kwitansi ukuran 210 × 140 mm dan tanda terima A4. Isi data penerbit dan penandatangan jika diperlukan. Gunakan periode layanan di pengaturan untuk baris yang kolom periodenya kosong.
+3. Unggah gambar stempel atau tanda tangan PNG/JPG jika diperlukan. Unduh DOCX untuk dicetak dari Word, atau unduh ZIP untuk invoice terpilih maupun seluruh invoice valid dalam sheet. ZIP memuat pasangan dokumen per invoice dan salinan kertas kerja.
+
+Tanggal awal mengikuti hari di WIB. Pada salinan Excel, tanggal ini mengisi sel kosong di kolom **Tanggal Invoice** untuk invoice yang disertakan dalam ZIP. Aplikasi mempertahankan tanggal yang sudah terisi dan membuat kolom tanggal jika belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa sebelum mencetak. Satu ZIP mendukung hingga 500 invoice.
+
+Buat template sendiri di Word atau mulai dari **Unduh template**. Letakkan `{Debitur}`, `{NomorInvoice}`, `{Tanggal}` atau `{TanggalTerbit}`, dan `{Jumlah}` pada posisi data masing-masing, lalu unggah DOCX yang sudah disiapkan. Untuk membubuhkan gambar, tempatkan `{@Bubuhan}` pada paragraf tersendiri di badan dokumen. Daftar tag tambahan tersedia di pengaturan template. Excel, DOCX, stempel, dan tanda tangan diproses di browser.
+
 ## Seed privat
 
 `REKAPAN ALAMAT.xlsx` tidak dikirim bersama aplikasi publik. Pengelola data yang berwenang dapat menjalankan perintah berikut dengan Node.js 22.18 atau lebih baru.
@@ -39,3 +49,5 @@ npm start
 ```
 
 Dengan server berjalan, jalankan `npm run test:smart-mailing:browser` untuk menguji alur impor, template, PDF, mock AI, backup dan pemakaian offline. Screenshot uji berada di `test-artifacts/smart-mailing/` dan dibuat dengan data uji. Atur `SMOKE_URL` jika server menggunakan port lain.
+
+Jalankan `node tests/billing-smoke.mjs` dengan Vite aktif untuk memeriksa tanggal Excel, template Word, bubuhan gambar, dan ekspor satu invoice atau satu batch.
