@@ -267,13 +267,13 @@ export async function datedWorkbook(workbook: BillingWorkbook, sheet: BillingShe
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
 }
 
-export async function starterWorkbook(center: { code: string; clinic: string }): Promise<ArrayBuffer> {
+export async function starterWorkbook(outlets: readonly { code: string; clinic: string }[], rowsPerOutlet: number): Promise<ArrayBuffer> {
   const columns = [
     ['Cost Center', 18], ['Nama Klinik', 50], ['Debitur', 45], ['Nomor Invoice', 26],
     ['Jumlah Pasien', 16], ['Total Invoice', 19], ['Bulan Layanan', 18], ['Tahun Pelayanan', 18],
     ['Pajak', 16], ['Uraian Pembayaran', 44], ['Tanggal Invoice', 18], ['Jatuh Tempo', 18],
   ] as const;
-  const rows = Array.from({ length: 100 }, () => [center.code, center.clinic]);
+  const rows = outlets.flatMap(({ code, clinic }) => Array.from({ length: rowsPerOutlet }, () => [code, clinic]));
   const sheet = XLSX.utils.aoa_to_sheet([columns.map(([header]) => header), ...rows]);
   sheet['!cols'] = columns.map(([, wch]) => ({ wch }));
   sheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: columns.length - 1 } }) };

@@ -173,7 +173,8 @@ try {
   const issuerSelect = page.getByRole('combobox', { name: /^Penerbit untuk cost center/ });
   const collectorSelect = page.getByRole('combobox', { name: /^Kontak penagihan untuk cost center/ });
   const days = page.getByLabel(/^Termin/);
-  async function saveCenter(sender, handler, term, account) {
+  async function saveCenter(sender, handler, term, account, clinic) {
+    await page.getByRole('textbox', { name: 'Nama Klinik', exact: true }).fill(clinic);
     await issuerSelect.selectOption(sender);
     await collectorSelect.selectOption(handler);
     await days.fill(term);
@@ -181,12 +182,12 @@ try {
     await page.getByRole('button', { name: 'Simpan cost center', exact: true }).click();
     await page.getByText('Master cost center tersimpan.', { exact: true }).waitFor();
   }
-  await saveCenter(issuer.id, collector.id, '14', 'Rekening QA 001');
+  await saveCenter(issuer.id, collector.id, '14', 'Rekening QA 001', 'Klinik Uji Satu');
   await backToBilling();
   await invoice.selectOption('1');
   await openMaster();
   assert.equal(await page.getByLabel(/^Kode atau nama cost center/).inputValue(), 'QA-002');
-  await saveCenter(issuerTwo.id, collectorTwo.id, '7', 'Rekening QA 002');
+  await saveCenter(issuerTwo.id, collectorTwo.id, '7', 'Rekening QA 002', 'Klinik Uji Dua');
   assert.equal(await page.evaluate(() =>
     JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')).costCenters['QA-002'].termDays), 7);
   await backToBilling();
@@ -472,6 +473,17 @@ try {
   await page.getByText('Cost center — QAODOO0001 · UB QA · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Billing', exact: true }).click();
   await preview();
+  await page.getByText('Unduh kertas kerja dari Cost Center', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Cost Center untuk kertas kerja' }).selectOption('UB QA');
+  await page.getByText('Satu Excel untuk 2 outlet.', { exact: false }).waitFor();
+  const unitDownload = page.waitForEvent('download');
+  await downloadTemplate.click();
+  const unitWorkbook = XLSX.read(await readFile(await (await unitDownload).path()));
+  const unitRows = XLSX.utils.sheet_to_json(unitWorkbook.Sheets.Penagihan, { header: 1 });
+  assert.deepEqual(unitRows.slice(1), [
+    ['QAODOO0002', 'KLINIK KF.0007 - JUANDA'],
+    ['QAODOO0001', 'Klinik Uji Satu'],
+  ]);
   const sharedArchive = await archive('Unduh ZIP dan Excel');
   const sharedBill = await wordZip(sharedArchive, Object.keys(sharedArchive.files).find((name) => name.startsWith('001_') && name.endsWith('/billing.docx')));
   const sharedXml = await assertMarks(sharedBill, 0);
