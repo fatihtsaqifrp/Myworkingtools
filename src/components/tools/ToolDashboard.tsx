@@ -77,7 +77,7 @@ const TOOLS: ToolItem[] = [
   { id: 'dev-utilities', title: 'Timestamp, UUID & Cron', description: 'Ubah waktu, buat UUID, dan pahami jadwal cron.', group: 'Engineering' },
   { id: 'world-clock', title: 'Jam Dunia & Zona Waktu', description: 'Bandingkan jam kota dan ubah waktu rapat lintas zona.', group: 'Lainnya' },
   { id: 'todo-habits', title: 'To-do & Habit Tracker', description: 'Catat tugas, kebiasaan harian, dan streak secara lokal.', group: 'Lainnya' },
-  { id: 'smart-mailing', title: 'Smart Mailing — Cetak Alamat Surat', description: 'Kelola alamat pengirim dan penerima, atur template amplop atau label, lalu cetak banyak surat dalam satu PDF.', group: 'Lainnya' },
+  { id: 'smart-mailing', title: 'Smart Mailing — Cetak Alamat Surat', description: 'Cetak alamat surat, amplop, atau label. Buat billing, kwitansi, dan tanda terima dari Excel.', group: 'Lainnya' },
   { id: 'itinerary', title: 'Itinerary Perjalanan', description: 'Susun jadwal liburan harian, cek bentrok, buka rute dan pantau anggaran.', group: 'Lainnya' },
   { id: 'quick-notes', title: 'Catatan Cepat', description: 'Tulis, cari, beri tag, sematkan, dan ekspor catatan Markdown lokal.', group: 'Lainnya' },
   { id: 'timer-stopwatch', title: 'Timer & Stopwatch', description: 'Atur hitung mundur atau stopwatch lokal yang akurat di tab latar.', group: 'Lainnya' },
