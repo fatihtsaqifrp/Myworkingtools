@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2027-01-01
 
+- 2027-01-01 · `add3491` · `v2.0.7.16` — feat: share billing details across cost centers in a business unit
 - 2027-01-01 · `08d693f` · `v2.0.7.14` — feat: import Smart Mailing cost centers from JSON
 - 2027-01-01 · `3a8bfe9` · `v2.0.7.12` — feat(WTP-55): add flexible billing PDF layouts
 - 2027-01-01 · `0af520b` · `v2.0.7.10` — fix(WTP-54): save organized billing PDF packets

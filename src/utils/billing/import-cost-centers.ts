@@ -24,7 +24,7 @@ function indexContacts(addresses: Address[], keysFor: (address: Address) => stri
   return index;
 }
 
-export function importCostCenters(state: MailingState, file: AddressFile) {
+function importStandaloneCostCenters(state: MailingState, file: AddressFile) {
   const existing = state.costCenters ?? {};
   const candidates = new Map<string, Address | null>();
   for (const address of file.addresses) {
@@ -95,4 +95,59 @@ export function importCostCenters(state: MailingState, file: AddressFile) {
     skipped,
     ambiguous,
   };
+}
+
+export function importCostCenters(state: MailingState, file: AddressFile) {
+  const profile = file.billingProfile;
+  if (!profile) return { ...importStandaloneCostCenters(state, file), linked: 0 };
+
+  const profileKey = costCenterKey(profile.code);
+  const previous = state.costCenters?.[profileKey];
+  const fileContacts = new Map(file.addresses.map((address) => [address.id, address]));
+  const issuer = fileContacts.get(profile.issuerAddressId);
+  const collector = fileContacts.get(profile.collectorAddressId);
+  if (!issuer || !collector) throw new Error('Kontak penerbit atau penagihan untuk master UB tidak ditemukan.');
+  if (previous?.profileCode) throw new Error(`Cost center ${profile.code} sudah menggunakan master lain.`);
+
+  const imported = importAddresses(state, { version: 1, addresses: file.addresses });
+  const contactByKey = new Map(imported.addresses.map((contact) => [addressKey(contact), contact.id]));
+  const centers = { ...imported.costCenters };
+  const masterKeys = new Set(Object.values(centers).flatMap((entry) =>
+    entry.profileCode ? [costCenterKey(entry.profileCode)] : []));
+  const oldIssuer = state.addresses.find((contact) => contact.id === previous?.issuerId);
+  const importedIssuer = contactByKey.get(addressKey(issuer));
+  const legacyOffice = !masterKeys.has(profileKey) && oldIssuer && costCenterKey(oldIssuer.fields.companyName ?? '') === profileKey;
+  centers[profileKey] = {
+    code: previous?.code ?? profile.code,
+    issuerId: (legacyOffice ? importedIssuer : previous?.issuerId) || importedIssuer || '',
+    collectorId: previous?.collectorId || contactByKey.get(addressKey(collector)) || '',
+    bank: previous?.bank || profile.bank,
+    signer: previous?.signer || profile.signer,
+    role: previous?.role || profile.role,
+    termDays: previous?.termDays ?? null,
+  };
+  if (!centers[profileKey].issuerId || !centers[profileKey].collectorId) {
+    throw new Error('Penerbit atau kontak penagihan master UB gagal ditautkan.');
+  }
+
+  let added = previous ? 0 : 1;
+  let skipped = previous ? 1 : 0;
+  let linked = 0;
+  for (const key of new Set(profile.outletCodes.map(costCenterKey))) {
+    const outlet = centers[key];
+    if (outlet?.profileCode && costCenterKey(outlet.profileCode) !== profileKey) {
+      throw new Error(`Cost center ${key} sudah menggunakan master ${outlet.profileCode}.`);
+    }
+    if (masterKeys.has(key)) {
+      throw new Error(`Cost center ${key} sudah menjadi master bagi outlet lain.`);
+    }
+    if (!outlet) added++;
+    else skipped++;
+    if (!outlet?.profileCode) linked++;
+    centers[key] = {
+      ...(outlet ?? { code: key, issuerId: '', collectorId: '', termDays: null }),
+      profileCode: centers[profileKey].code,
+    };
+  }
+  return { state: { ...imported, costCenters: centers }, added, skipped, ambiguous: 0, linked };
 }

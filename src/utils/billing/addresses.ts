@@ -33,12 +33,19 @@ export interface BillingAddressBook {
   recipient: (name: string) => Address | null | undefined;
 }
 
+export function costCenterProfile(centers: Record<string, CostCenter> | undefined, center?: CostCenter) {
+  const profile = center?.profileCode ? centers?.[costCenterKey(center.profileCode)] : undefined;
+  return profile?.profileCode ? undefined : profile;
+}
+
 export function billingContacts(addresses: BillingAddressBook | undefined, row: { costCenter: string; clinic: string }) {
   const code = costCenterCode(row);
   const key = costCenterKey(code);
   const numericCode = /^\d{3,4}$/.test(key) ? `KF.${key}` : '';
   const center = addresses?.centers?.[key] ?? (numericCode ? addresses?.centers?.[numericCode] : undefined);
-  const issuer = (center ? addresses?.contacts?.get(center.issuerId) : undefined) ?? addresses?.issuer;
-  const collector = center ? addresses?.contacts?.get(center.collectorId) : undefined;
-  return { code, center, issuer, collector };
+  const profile = costCenterProfile(addresses?.centers, center);
+  const billingCenter = profile ? { ...profile, termDays: center?.termDays ?? profile.termDays } : center;
+  const issuer = (billingCenter ? addresses?.contacts?.get(billingCenter.issuerId) : undefined) ?? addresses?.issuer;
+  const collector = billingCenter ? addresses?.contacts?.get(billingCenter.collectorId) : undefined;
+  return { code, center: billingCenter, profile, issuer, collector, missingProfile: Boolean(center?.profileCode && !profile) };
 }

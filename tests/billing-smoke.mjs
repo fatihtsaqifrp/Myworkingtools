@@ -92,7 +92,7 @@ try {
   await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
   await page.getByRole('button', { name: 'Cost center', exact: true }).click();
   await page.getByRole('button', { name: 'Edit QA-001', exact: true }).click();
-  assert.equal(await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).inputValue(), 'Rekening lama QA');
+  assert.equal(await page.getByRole('textbox', { name: /^Rekening penagihan/ }).inputValue(), 'Rekening lama QA');
   await page.getByText('Impor cost center dari JSON', { exact: true }).click();
   const costCenterFile = {
     name: 'klinik.json', mimeType: 'application/json',
@@ -165,7 +165,7 @@ try {
     await issuerSelect.selectOption(sender);
     await collectorSelect.selectOption(handler);
     await days.fill(term);
-    await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).fill(account);
+    await page.getByRole('textbox', { name: /^Rekening penagihan/ }).fill(account);
     await page.getByRole('button', { name: 'Simpan cost center', exact: true }).click();
     await page.getByText('Master cost center tersimpan.', { exact: true }).waitFor();
   }
@@ -401,6 +401,39 @@ try {
   const stored = page.getByRole('combobox', { name: /^Template Kwitansi/ });
   await stored.locator('option').filter({ hasText: 'lebar.docx' }).waitFor({ state: 'attached' });
   assert.equal(await stored.locator('option:checked').innerText(), 'lebar.docx');
+  await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
+  await page.getByRole('button', { name: 'Cost center', exact: true }).click();
+  await page.getByText('Impor cost center dari JSON', { exact: true }).click();
+  const ubProfile = {
+    code: 'UB QA', issuerAddressId: issuer.id, collectorAddressId: collector.id,
+    outletCodes: ['QA-001', 'KF.0007'], bank: 'Bank Uji\nRekening UB',
+    signer: 'BM Uji', role: 'Manajer Uji',
+  };
+  const ubFile = file('ub.json', Buffer.from(JSON.stringify({ version: 1, addresses: [issuer, collector], billingProfile: ubProfile })));
+  for (const [count, message] of [[2, '2 outlet baru'], [0, '0 outlet baru']]) {
+    await page.getByLabel('File JSON cost center').setInputFiles(ubFile);
+    await page.getByRole('button', { name: 'Terapkan impor cost center' }).click();
+    await page.getByText(`UB QA siap. ${message} ditautkan ke master penagihan.`, { exact: true }).waitFor();
+    if (count) {
+      await page.getByRole('button', { name: 'Edit KF.0007', exact: true }).click();
+      assert.equal(await page.getByLabel('Master penagihan UB').inputValue(), 'UB QA');
+      assert.equal(await page.getByLabel('Rekening penagihan (opsional)').inputValue(), ubProfile.bank);
+      await page.getByRole('button', { name: 'Edit master UB' }).click();
+      await page.getByLabel('Rekening penagihan (opsional)').fill('Rekening UB diedit');
+      await page.getByRole('button', { name: 'Simpan cost center' }).click();
+    }
+  }
+  await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
+  await page.getByText('Cost center — QA-001 · UB QA · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Billing', exact: true }).click();
+  await preview();
+  const sharedArchive = await archive('Unduh ZIP dan Excel');
+  const sharedBill = await wordZip(sharedArchive, Object.keys(sharedArchive.files).find((name) => name.startsWith('001_') && name.endsWith('/billing.docx')));
+  const sharedXml = await assertMarks(sharedBill, 0);
+  for (const expected of ['Rekening UB diedit', 'BM Uji', 'Jl. Sumber Master 12', 'Petugas Piutang Satu', 'PT Contoh Satu']) {
+    assert.ok(sharedXml.includes(expected), expected);
+  }
+  assert.ok(!sharedXml.includes('Rekening lama QA'));
   assert.deepEqual(errors, []);
   console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill, A4 batch printing and ordered PDF packets.');
 } finally {

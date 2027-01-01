@@ -177,15 +177,18 @@ export default function AddressBook({
           setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
         }
       }} onImport={(file) => {
-        let result = { added: 0, skipped: 0, ambiguous: 0 };
+        let result = { added: 0, skipped: 0, ambiguous: 0, linked: 0 };
         const saved = update((current) => {
           const next = importCostCenters(current, file);
           result = next;
           return next.state;
         });
         if (saved) {
-          const { added, skipped, ambiguous } = result;
-          setMessage(t(
+          const { added, skipped, ambiguous, linked } = result;
+          setMessage(file.billingProfile ? t(
+            `${file.billingProfile.code} siap. ${linked} outlet baru ditautkan ke master penagihan.`,
+            `${file.billingProfile.code} is ready. ${linked} outlets newly linked to the billing master.`,
+          ) : t(
             `${added} cost center ditambahkan. ${skipped} sudah ada. ${ambiguous} kode atau alamat ambigu dilewati.`,
             `${added} cost centers added. ${skipped} already existed. ${ambiguous} ambiguous codes or addresses skipped.`,
           ));

@@ -288,7 +288,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
           {row && <div className="smail-muted">
             <p>{t('Outlet dari Excel', 'Outlet from Excel')}{row.clinic ? ` — ${row.clinic}` : ` — ${t('Kosong', 'Empty')}`}</p>
             <p>{t('Alamat penerbit', 'Issuer address')} — {routing?.issuer ? routing.issuer.fields.companyName || t('Buku Alamat', 'Address Book') : t('Kolom Alamat Excel', 'Excel address column')}</p>
-            {!!routing?.code && <p>Cost center — {routing.code}{routing.collector ? ` · ${t('Penagih', 'Collector')} ${routing.collector.fields.pic || routing.collector.fields.companyName || ''}` : ''}</p>}
+            {!!routing?.code && <p>Cost center — {routing.code}{routing.profile ? ` · ${routing.profile.code}` : ''}{routing.collector ? ` · ${t('Penagih', 'Collector')} ${routing.collector.fields.pic || routing.collector.fields.companyName || ''}` : ''}</p>}
             {kind !== 'kwitansi' && <p>{t('Alamat penerima', 'Recipient address')} — {recipient
               ? t('Buku Alamat', 'Address Book')
               : recipient === null ? t('Nama atau alias cocok dengan beberapa entri', 'Multiple entries match the name or alias')
