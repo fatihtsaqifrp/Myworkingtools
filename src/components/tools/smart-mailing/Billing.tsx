@@ -110,10 +110,19 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   const templateCenters = useMemo(() => {
     const clinicName = indexBillingClinicNames(addressBook);
     return Object.values(costCenters ?? {}).map((entry) => ({
-      key: costCenterKey(entry.code), code: entry.accountingCode || entry.code, clinic: clinicName(entry),
+      key: costCenterKey(entry.code),
+      code: entry.accountingCode || entry.code,
+      clinic: clinicName(entry),
+      masterKey: costCenterKey(entry.profileCode ?? ''),
     })).sort((a, b) => (a.clinic || a.code).localeCompare(b.clinic || b.code));
   }, [addressBook, costCenters]);
   const templateCenter = templateCenters.find((entry) => entry.key === templateCenterKey);
+  const templateMasters = new Set(templateCenters.map((entry) => entry.masterKey).filter(Boolean));
+  const unitSelected = Boolean(templateCenter && templateMasters.has(templateCenter.key));
+  const templateOutlets = unitSelected
+    ? templateCenters.filter((entry) => entry.masterKey === templateCenter?.key)
+    : templateCenter ? [templateCenter] : [];
+  const missingClinic = templateOutlets.find((entry) => !entry.clinic);
   const routing = row && billingContacts(addresses, row);
   const centerCodes = useMemo(() => sheet?.rows.map(costCenterCode) ?? [], [sheet]);
   const recipient = row && matchRecipient(row.customer);
@@ -265,10 +274,10 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   }
 
   function downloadWorkbookTemplate() {
-    if (!templateCenter?.clinic) return;
+    if (!templateCenter || !templateOutlets.length || missingClinic) return;
     void run(async () => {
       const code = templateCenter.code.replace(/[<>:"/\\|?*]+/g, '-').slice(0, 100);
-      downloadFile(`kertas-kerja-billing-${code}.xlsx`, await starterWorkbook(templateCenter),
+      downloadFile(`kertas-kerja-billing-${code}.xlsx`, await starterWorkbook(templateOutlets, unitSelected ? 1 : 100),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     });
   }
@@ -349,18 +358,24 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
               <select disabled={!templateCenters.length} value={templateCenter?.key ?? ''}
                 onChange={(event) => setTemplateCenterKey(event.target.value)}>
                 <option value="">{t('Pilih Cost Center', 'Select a cost center')}</option>
-                {templateCenters.map((entry) => <option key={entry.key} value={entry.key}>
-                  {entry.clinic ? `${entry.code} — ${entry.clinic}` : entry.code}
-                </option>)}
+                {templateCenters.filter((entry) => templateMasters.has(entry.key)).map((entry) =>
+                  <option key={entry.key} value={entry.key}>{entry.code}{t(' — semua outlet', ' — all outlets')}</option>)}
+                {templateCenters.filter((entry) => !templateMasters.has(entry.key)).map((entry) =>
+                  <option key={entry.key} value={entry.key}>{entry.clinic ? `${entry.code} — ${entry.clinic}` : entry.code}</option>)}
+
               </select>
             </Field>
-            <Button disabled={!templateCenter?.clinic} className="smail-primary" onClick={downloadWorkbookTemplate}>
+            <Button disabled={!templateOutlets.length || Boolean(missingClinic)} className="smail-primary" onClick={downloadWorkbookTemplate}>
               {t('Unduh template Excel', 'Download Excel template')}
             </Button>
-            {templateCenter && !templateCenter.clinic && <Button onClick={() => onOpenAddresses(templateCenter.key, centerCodes)}>
-              {t('Lengkapi Nama Klinik', 'Set clinic name')}
+            {missingClinic && <Button onClick={() => onOpenAddresses(missingClinic.key, centerCodes)}>
+              {t(`Lengkapi Nama Klinik untuk ${missingClinic.code}`, `Set clinic name for ${missingClinic.code}`)}
             </Button>}
           </div>
+          {unitSelected && <p className="smail-muted">{t(
+            `Satu Excel untuk ${templateOutlets.length} outlet. Salin baris outlet jika perlu membuat lebih dari satu invoice.`,
+            `One workbook for ${templateOutlets.length} outlets. Copy an outlet’s row for additional invoices.`,
+          )}</p>}
           {!templateCenters.length && <p className="smail-muted">{t(
             'Tambahkan atau impor Cost Center dari Buku Alamat terlebih dahulu.',
             'Add or import a cost center in the Address Book first.',
