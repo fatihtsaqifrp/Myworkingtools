@@ -21,10 +21,10 @@ const drawing = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessing
 const requiredTags = ['Debitur', 'NomorInvoice', 'Tanggal', 'Jumlah'];
 export const billingTags = [
   ...requiredTags, 'Terbilang', 'Klinik', 'PeriodeLayanan', 'Uraian', 'Alamat', 'Telepon',
-  'Perusahaan', 'Kota', 'TanggalTerbit', 'Penandatangan', 'Jabatan', 'Rekening', 'Catatan',
+  'Perusahaan', 'Kota', 'TanggalTerbit', 'Penandatangan', 'Jabatan', 'Rekening', 'RekeningRingkas', 'Catatan',
   'AlamatPenerbit', 'TeleponPenerbit', 'AlamatPenerima', 'TeleponPenerima',
   'CostCenter', 'JumlahPasien', 'Pajak', 'JatuhTempo',
-  'Penagih', 'AlamatPenagih', 'TeleponPenagih', 'EmailPenagih',
+  'Penagih', 'AlamatPenagih', 'TeleponPenagih', 'TeleponPenagihInternasional', 'EmailPenagih',
 ];
 
 const mm = (size: number) => Math.round(size * 1440 / 25.4);
@@ -147,6 +147,18 @@ function rupiah(value: number) {
   return `Rp ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}`;
 }
 
+function compactBankAccount(bank: string) {
+  const lines = bank.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const account = lines.map((line) => /^no\.?\s*rek(?:ening)?\.?\s*:?\s*([0-9][0-9 .-]*)$/i.exec(line)?.[1]).find(Boolean);
+  const bankName = lines.map((line) => /^(.+?)\s+cab(?:ang)?\.?\s+/i.exec(line)?.[1]).find(Boolean);
+  return account && bankName ? `${bankName.trim()} - ${account.trim()}` : lines.join(' ');
+}
+
+function billingContactPhone(phone: string) {
+  const match = /^(?:0|\+?62)(8\d{2})(\d{4})(\d{3,4})$/.exec(phone.replace(/[\s-]/g, ''));
+  return match ? `+62 ${match[1]}-${match[2]}-${match[3]}` : phone;
+}
+
 export function billingValues(row: BillingRow, fallbackDate: string, identity: BillingIdentity, addresses?: BillingAddressBook) {
   const invoiceDate = row.date || fallbackDate;
   const date = dateLabel(invoiceDate);
@@ -161,6 +173,8 @@ export function billingValues(row: BillingRow, fallbackDate: string, identity: B
   const recipient = addresses?.recipient(row.customer);
   const issuerAddress = issuer ? billingAddressLine(issuer) : row.address;
   const issuerPhone = issuer ? issuer.fields.phone ?? '' : row.phone;
+  const collectorPhone = collector?.fields.phone ?? '';
+  const bank = center?.bank || identity.bank.trim();
   const city = (profile && issuer?.fields.city) || identity.city.trim() || issuer?.fields.city || '';
   const termDays = center?.termDays;
   const due = row.dueDate || (termDays != null
@@ -175,9 +189,9 @@ export function billingValues(row: BillingRow, fallbackDate: string, identity: B
     AlamatPenerbit: issuerAddress, TeleponPenerbit: issuerPhone,
     AlamatPenerima: billingAddressLine(recipient), TeleponPenerima: recipient?.fields.phone ?? '',
     Penagih: collector?.fields.pic || collector?.fields.companyName || '',
-    AlamatPenagih: billingAddressLine(collector), TeleponPenagih: collector?.fields.phone ?? '', EmailPenagih: collector?.fields.email ?? '',
+    AlamatPenagih: billingAddressLine(collector), TeleponPenagih: collectorPhone, TeleponPenagihInternasional: billingContactPhone(collectorPhone), EmailPenagih: collector?.fields.email ?? '',
     Kota: city, TanggalTerbit: [city, date].filter(Boolean).join(', '),
-    Penandatangan: center?.signer || identity.signer.trim(), Jabatan: center?.role || identity.role.trim(), Rekening: center?.bank || identity.bank.trim(),
+    Penandatangan: center?.signer || identity.signer.trim(), Jabatan: center?.role || identity.role.trim(), Rekening: bank, RekeningRingkas: compactBankAccount(bank),
     Catatan: identity.notes.trim(),
   };
 }

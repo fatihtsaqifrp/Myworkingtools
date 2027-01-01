@@ -431,6 +431,7 @@ try {
     outletCodes: ['QA-001', 'KF.0007'], bank: 'Bank Uji\nRekening UB',
     signer: 'BM Uji', role: 'Manajer Uji',
   };
+  const updatedAccount = 'No. Rek. 1234567890\nA/N Perusahaan Contoh\nBank Uji Cabang Bogor';
   const ubFile = file('ub.json', Buffer.from(JSON.stringify({ version: 1, addresses: [issuer, collector], billingProfile: ubProfile })));
   for (const [count, message] of [[2, '2 outlet baru'], [0, '0 outlet baru']]) {
     await page.getByLabel('File JSON cost center').setInputFiles(ubFile);
@@ -441,7 +442,7 @@ try {
       assert.equal(await page.getByLabel('Master penagihan UB').inputValue(), 'UB QA');
       assert.equal(await page.getByLabel('Rekening penagihan (opsional)').inputValue(), ubProfile.bank);
       await page.getByRole('button', { name: 'Edit master UB' }).click();
-      await page.getByLabel('Rekening penagihan (opsional)').fill('Rekening UB diedit');
+      await page.getByLabel('Rekening penagihan (opsional)').fill(updatedAccount);
       await page.getByRole('button', { name: 'Simpan cost center' }).click();
     }
   }
@@ -452,10 +453,19 @@ try {
   const sharedArchive = await archive('Unduh ZIP dan Excel');
   const sharedBill = await wordZip(sharedArchive, Object.keys(sharedArchive.files).find((name) => name.startsWith('001_') && name.endsWith('/billing.docx')));
   const sharedXml = await assertMarks(sharedBill, 0);
-  for (const expected of ['Rekening UB diedit', 'BM Uji', 'Jl. Sumber Master 12', 'Petugas Piutang Satu', 'PT Contoh Satu']) {
+  for (const expected of ['No. Rek. 1234567890', 'A/N Perusahaan Contoh', 'Bank Uji Cabang Bogor', 'BM Uji', 'Jl. Sumber Master 12', 'Petugas Piutang Satu', 'PT Contoh Satu']) {
     assert.ok(sharedXml.includes(expected), expected);
   }
   assert.ok(!sharedXml.includes('Rekening lama QA'));
+  await page.getByLabel('Template Billing (.docx)', { exact: true }).setInputFiles(file('catatan-billing.docx', await template([
+    '{Debitur}', '{NomorInvoice}', '{Tanggal}', '{Jumlah}', '{RekeningRingkas}', '{TeleponPenagihInternasional}',
+  ])));
+  await page.getByRole('combobox', { name: 'Template Billing', exact: true })
+    .locator('option:checked').filter({ hasText: 'catatan-billing.docx' }).waitFor({ state: 'attached' });
+  await preview();
+  const shortNote = page.locator('.smail-billing-preview');
+  await shortNote.getByText('Bank Uji - 1234567890', { exact: true }).waitFor();
+  await shortNote.getByText('+62 810-0000-001', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
   await page.getByRole('button', { name: 'Cost center', exact: true }).click();
   const centerSearch = page.getByRole('searchbox', { name: 'Cari cost center' });
@@ -479,7 +489,7 @@ try {
   assert.equal(afterMasterDelete.costCenters['UB QA'], undefined);
   for (const code of ['QA-001', 'KF.0007']) {
     assert.equal(afterMasterDelete.costCenters[code].profileCode, undefined);
-    assert.equal(afterMasterDelete.costCenters[code].bank, 'Rekening UB diedit');
+    assert.equal(afterMasterDelete.costCenters[code].bank, updatedAccount);
   }
   await centerSearch.fill('KF.0007');
   await centerList.getByRole('button', { name: 'Edit KF.0007', exact: true }).click();
