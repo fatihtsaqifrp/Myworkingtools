@@ -11,9 +11,9 @@ import * as XLSX from 'xlsx';
 const workbook = XLSX.utils.book_new();
 const worksheet = XLSX.utils.aoa_to_sheet([
   ['Rekap Billing'],
-  ['Debitur', 'Nomor Invoice', 'Total Invoice', 'Tanggal Invoice', 'Nama Klinik', 'BULAN LAYANAN', 'TAHUN PELAYANAN', 'Cost Center', 'Jatuh Tempo', 'Jumlah Pasien', 'Pajak'],
+  ['Debitur', 'Nomor Invoice', 'Total Invoice', 'Tanggal Invoice', 'Nama Klinik', 'BULAN LAYANAN', 'TAHUN PELAYANAN', 'Cost Center', 'Jatuh Tempo', 'Jumlah Pasien', 'Pajak', 'Uraian Pembayaran'],
   ['PT Contoh Satu', 'INV/2026/01', 420000, null, 'Klinik QA', 'Desember', 2026, 'QA-001', null, 10, 46200],
-  ['PT Contoh Dua', 'INV/2026/02', 95000.5, new Date('2026-12-16T00:00:00Z'), 'Klinik QA', null, null, 'QA-002', new Date('2027-01-16T00:00:00Z'), 3, 10000],
+  ['PT Contoh Dua', 'INV/2026/02', 95000.5, new Date('2026-12-16T00:00:00Z'), 'Klinik QA', null, null, 'QA-002', new Date('2027-01-16T00:00:00Z'), 3, 10000, 'Paket MCU karyawan shift malam'],
   ['PT Tanpa Nominal', 'INV/2026/03'],
   ['PT Ganda', 'INV/2026/04', 500],
   ['PT Ganda Lagi', 'INV/2026/04', 500],
@@ -154,6 +154,7 @@ try {
   await page.getByRole('button', { name: 'Unduh contoh Excel', exact: true }).click();
   const seedBook = XLSX.read(await readFile(await (await excelDownload).path()));
   assert.equal(seedBook.Sheets.Penagihan.A1.v, 'Cost Center');
+  assert.equal(seedBook.Sheets.Penagihan.N1.v, 'Uraian Pembayaran');
   const openMaster = () => page.getByRole('button', { name: 'Kelola Buku Alamat', exact: true }).click();
   const backToBilling = () => page.getByRole('button', { name: 'Kembali ke Billing', exact: true }).click();
   await openMaster();
@@ -193,6 +194,14 @@ try {
   assert.match(receipt, /Jl\. Sumber Master 12/);
   const acknowledgment = await wordZip(single, '001_INV-2026-01/tanda-terima.docx');
   assert.match(await acknowledgment.file('word/document.xml').async('string'), /Jl\. Penerima Master 19/);
+  assert.match(receipt, /Pemeriksaan – Desember 2026/);
+  const descriptionDefault = page.getByRole('textbox', { name: /^Uraian pembayaran default/ });
+  await descriptionDefault.fill('Biaya layanan laboratorium');
+  const documentPreview = page.locator('.smail-billing-preview[aria-busy="false"]');
+  await documentPreview.getByText('Untuk pembayaran: Biaya layanan laboratorium', { exact: true }).waitFor();
+  await invoice.selectOption('1');
+  await documentPreview.getByText('Untuk pembayaran: Paket MCU karyawan shift malam', { exact: true }).waitFor();
+  await descriptionDefault.fill('');
   await invoice.selectOption('2');
   await page.getByText('Outlet dari Excel — KLINIK KF.0007 - JUANDA', { exact: true }).waitFor();
   await page.getByText('Alamat penerbit — KLINIK KF.0007 - JUANDA', { exact: true }).waitFor();
@@ -237,6 +246,7 @@ try {
   assert.match(secondBillText, /ar2@example\.test/);
   assert.match(secondBillText, /Rekening QA 002/);
   assert.match(secondBillText, /Jl\. Cost Center 7/);
+  assert.match(secondBillText, /Paket MCU karyawan shift malam/);
   assert.match(secondBillText, /Jatuh tempo: 16 Januari 2027/);
   assert.doesNotMatch(secondBillText, /Petugas Piutang Satu/);
   const sheetBytes = await batch.file('kertas-kerja-bertanggal.xlsx').async('uint8array');

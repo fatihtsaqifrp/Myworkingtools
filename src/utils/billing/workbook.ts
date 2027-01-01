@@ -18,6 +18,7 @@ const aliases = {
   year: ['tahun pelayanan', 'tahun layanan'],
   address: ['alamat'],
   phone: ['telp', 'telepon'],
+  description: ['uraian pembayaran', 'untuk pembayaran', 'deskripsi pembayaran', 'keterangan pembayaran', 'uraian'],
 };
 
 export interface BillingRow {
@@ -32,6 +33,7 @@ export interface BillingRow {
   patients: string;
   tax: number | null;
   period: string;
+  description: string;
   address: string;
   phone: string;
   fields: Record<string, string>;
@@ -106,7 +108,7 @@ function inspectSheet(name: string, sheet: XLSX.WorkSheet, date1904: boolean): B
     const seen = new Set<string>();
     const duplicates = new Set<string>();
     const clinic = column('clinic'), month = column('month'), year = column('year');
-    const address = column('address'), phone = column('phone');
+    const address = column('address'), phone = column('phone'), description = column('description');
     const center = column('center'), due = column('due'), patients = column('patients'), tax = column('tax');
     for (let rowIndex = headerRow + 1; rowIndex <= range.e.r; rowIndex++) {
       const debtor = text(rowIndex, customer), number = text(rowIndex, invoice);
@@ -135,7 +137,7 @@ function inspectSheet(name: string, sheet: XLSX.WorkSheet, date1904: boolean): B
         patients: text(rowIndex, patients),
         tax: taxCell?.t === 'n' && Number.isFinite(taxCell.v) ? Number(taxCell.v) : null,
         period: [text(rowIndex, month), text(rowIndex, year)].filter(Boolean).join(' '),
-        address: text(rowIndex, address), phone: text(rowIndex, phone),
+        address: text(rowIndex, address), phone: text(rowIndex, phone), description: text(rowIndex, description),
         fields: Object.fromEntries(headers.flatMap((name, index) => name ? [[name, text(rowIndex, index)]] : [])),
       });
     }
@@ -269,9 +271,9 @@ export function starterWorkbook(): ArrayBuffer {
   const sheet = XLSX.utils.aoa_to_sheet([[
     'Cost Center', 'Nama Klinik', 'Debitur', 'Nomor Invoice', 'Jumlah Pasien',
     'Total Invoice', 'Tanggal Invoice', 'Jatuh Tempo', 'Bulan Layanan',
-    'Tahun Pelayanan', 'Pajak', 'Alamat', 'Telp',
+    'Tahun Pelayanan', 'Pajak', 'Alamat', 'Telp', 'Uraian Pembayaran',
   ]]);
-  sheet['!cols'] = [18, 28, 30, 24, 15, 18, 18, 18, 19, 18, 16, 38, 20].map((wch) => ({ wch }));
+  sheet['!cols'] = [18, 28, 30, 24, 15, 18, 18, 18, 19, 18, 16, 38, 20, 44].map((wch) => ({ wch }));
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, 'Penagihan');
   return XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });

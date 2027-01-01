@@ -14,7 +14,7 @@ import { billingPacketSheetCount, renderBillingPacket, renderBillingSheets, setu
 import { billingPaperDimensions, billingSlots, defaultBillingPrintSettings, type BillingPrintSettings } from '../../../utils/billing/print-settings';
 import { BillingPrintOptions } from './BillingPrintOptions';
 
-const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', notes: '' };
+const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', description: '', notes: '' };
 const identityFields = [
   ['company', 'Nama penerbit', 'Issuer name'],
   ['city', 'Kota penerbit', 'City of issue'],
@@ -283,6 +283,11 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
           </Field>
           <Field label={t('Tanggal untuk baris kosong (WIB)', 'Date for undated rows (Jakarta time)')}>
             <input type="date" value={date} min={workbook?.date1904 ? '1904-01-01' : '1900-01-01'} max="9999-12-31" onChange={(event) => setDate(event.target.value)} />
+          </Field>
+          <Field label={t('Uraian pembayaran default (opsional)', 'Default payment description (optional)')}>
+            <input value={identity.description} onChange={(event) => setIdentity({ ...identity, description: event.target.value })}
+              placeholder={t('Contoh: Medical check-up karyawan', 'Example: Employee medical check-up')} />
+            <small>{t('Dipakai jika kolom Uraian Pembayaran di Excel kosong.', 'Used when the Excel payment description is blank.')}</small>
           </Field>
         </div>
         {sheet && <div className="smail-fields">
