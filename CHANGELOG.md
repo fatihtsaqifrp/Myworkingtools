@@ -4,6 +4,7 @@ Riwayat lengkap commit repo, dari commit pertama hingga HEAD. Versi dicantumkan 
 
 ## 2027-01-01
 
+- 2027-01-01 · `a1472c7` · `v2.0.7.24` — feat: import Odoo outlet codes and clear cost center masters
 - 2027-01-01 · `40fccc5` · `v2.0.7.22` — fix: support compact account and phone lines in billing notes
 - 2027-01-01 · `2a6dece` · `v2.0.7.20` — fix: honor two receipts per sheet in receipt-only PDF packets
 - 2027-01-01 · `84e0e23` · `v2.0.7.18` — fix: improve cost center editor and support deletion
