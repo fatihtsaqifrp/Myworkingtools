@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Sparkles, Star } from 'lucide-react';
 import {
-  ADDRESS_FIELDS, addressKey, addressName, id, newAddress,
+  ADDRESS_FIELDS, addressKey, addressName, costCenterKey, id, newAddress,
   type Address, type AddressField, type MailingState, type Role,
 } from '../../../utils/smart-mailing/model';
 import { indexAddresses, searchAddresses } from '../../../utils/smart-mailing/search';
 import { Button, Field, Toggle, fieldName, useDebounced, useMailingText, type Update } from './controls';
+
+import BillingCostCenters from './BillingCostCenters';
 
 const AddressFinder = lazy(() => import('./AddressFinder'));
 const PAGE_SIZE = 80;
@@ -63,13 +65,18 @@ export function AddressEditor({ address, onSave, onCancel }: { address: Address;
   </form>;
 }
 
-export default function AddressBook({ state, update, initialQuery = '', initialRole = 'recipient', showFinder = false, onChoose }: {
+export default function AddressBook({
+  state, update, initialQuery = '', initialRole = 'recipient', showFinder = false, onChoose,
+  centerCode, centerCodes = [], onReturnToBilling,
+}: {
   state: MailingState; update: Update; initialQuery?: string; initialRole?: Role; showFinder?: boolean;
   onChoose: (address: Address, role: Role) => void;
+  centerCode?: string; centerCodes?: string[]; onReturnToBilling?: () => void;
 }) {
   const { en, t } = useMailingText();
   const [query, setQuery] = useState(initialQuery);
   const [role, setRole] = useState<Role>(initialRole);
+  const [showCenters, setShowCenters] = useState(centerCode !== undefined);
   const [filter, setFilter] = useState('all');
   const [category, setCategory] = useState('');
   const [group, setGroup] = useState('');
@@ -136,18 +143,46 @@ export default function AddressBook({ state, update, initialQuery = '', initialR
       };
       return { ...current, addresses: current.addresses.filter((entry) => !keys.has(entry.id)).map((entry) => entry.id === address.id ? merged : entry),
         groups: current.groups.map((entry) => ({ ...entry, addressIds: [...new Set(entry.addressIds.map((key) => keys.has(key) ? address.id : key))] })),
+        costCenters: current.costCenters && Object.fromEntries(Object.entries(current.costCenters).map(([key, center]) => [key, {
+          ...center,
+          issuerId: keys.has(center.issuerId) ? address.id : center.issuerId,
+          collectorId: keys.has(center.collectorId) ? address.id : center.collectorId,
+        }])),
         settings: { ...current.settings, senderId: keys.has(current.settings.senderId) ? address.id : current.settings.senderId,
           defaultSenderId: keys.has(current.settings.defaultSenderId) ? address.id : current.settings.defaultSenderId } };
     });
   };
 
+  const sections = <div className="smail-row">
+    {(['recipient', 'sender'] as const).map((item) => {
+      const active = !showCenters && role === item;
+      return <Button aria-pressed={active} className={active ? 'smail-active' : ''} key={item}
+        onClick={() => { setShowCenters(false); setRole(item); setSelected([]); setPage(0); setMessage(''); }}>
+        {item === 'sender' ? t('Pengirim', 'Senders') : t('Penerima', 'Recipients')}
+      </Button>;
+    })}
+    <Button aria-pressed={showCenters} className={showCenters ? 'smail-active' : ''} onClick={() => { setShowCenters(true); setMessage(''); }}>
+      Cost center
+    </Button>
+  </div>;
+  if (showCenters) return <section className="smail-panel smail-stack">
+    <div className="smail-row smail-split">
+      {sections}
+      {onReturnToBilling && <Button onClick={onReturnToBilling}>{t('Kembali ke Billing', 'Back to Billing')}</Button>}
+    </div>
+    <BillingCostCenters currentCode={centerCode ?? ''} codes={centerCodes} centers={state.costCenters ?? {}} contacts={state.addresses}
+      onSave={(center) => {
+        if (update((current) => ({ ...current, costCenters: { ...current.costCenters, [costCenterKey(center.code)]: center } }))) {
+          setMessage(t('Master cost center tersimpan.', 'Cost center saved.'));
+        }
+      }} />
+    {message && <p role="status">{message}</p>}
+  </section>;
+
   return <div className="smail-stack">
     <section className="smail-panel smail-stack">
       <div className="smail-row smail-split">
-        <div className="smail-row">
-          {(['recipient', 'sender'] as const).map((item) => <Button aria-pressed={role === item} className={role === item ? 'smail-active' : ''} key={item}
-            onClick={() => { setRole(item); setSelected([]); setPage(0); }}>{item === 'sender' ? t('Pengirim', 'Senders') : t('Penerima', 'Recipients')}</Button>)}
-        </div>
+        {sections}
         <div className="smail-row">
           <Button onClick={() => setFinder(true)}><Sparkles size={15} aria-hidden="true"/>{t('Cari alamat publik dengan Gemini', 'Find public address with Gemini')}</Button>
           <Button className="smail-primary" onClick={() => { setFinder(false); setEditor(newAddress(role)); }}>{t('Tambah alamat', 'Add address')}</Button>

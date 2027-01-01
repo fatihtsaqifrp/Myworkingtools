@@ -1,12 +1,6 @@
 import type { BillingKind } from './documents';
 
-export interface CostCenter {
-  code: string;
-  issuerId: string;
-  collectorId: string;
-  termDays: number | null;
-  bank?: string;
-}
+import type { CostCenter } from '../smart-mailing/model';
 
 export interface SavedBillingTemplate {
   id: string;
@@ -16,16 +10,13 @@ export interface SavedBillingTemplate {
 }
 
 export interface BillingMaster {
-  centers: Record<string, CostCenter>;
+  /** Previously saved cost centers, migrated to the Smart Mailing workspace. */
+  centers?: Record<string, CostCenter>;
   templates: SavedBillingTemplate[];
   chosen: Partial<Record<BillingKind, string>>;
 }
 
-export const emptyBillingMaster: BillingMaster = { centers: {}, templates: [], chosen: {} };
-
-export function costCenterKey(code: string) {
-  return code.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('id');
-}
+export const emptyBillingMaster: BillingMaster = { templates: [], chosen: {} };
 
 export function costCenterCode(row: { costCenter: string; clinic: string }) {
   if (row.costCenter) return row.costCenter;

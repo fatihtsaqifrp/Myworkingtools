@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useLanguage } from '../../../i18n/LanguageContext';
 import { freshState, id, type Address, type JobSnapshot, type MailingState, type QueueItem, type Role } from '../../../utils/smart-mailing/model';
+import { readBillingMaster } from '../../../utils/billing/master';
 import { loadMailing, MAILING_KEY, updateMailing } from '../../../utils/smart-mailing/storage';
 import { Button, Field, MailingLanguage } from './controls';
 import QuickPrint, { type Draft } from './QuickPrint';
@@ -31,7 +32,7 @@ export default function SmartMailingTool() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftNumber, setDraftNumber] = useState(0);
-  const [addressContext, setAddressContext] = useState<{ role: Role; query: string; ai: boolean }>({ role: 'recipient', query: '', ai: false });
+  const [addressContext, setAddressContext] = useState<{ role: Role; query: string; ai: boolean; centerCode?: string; centerCodes?: string[] }>({ role: 'recipient', query: '', ai: false });
   const [message, setMessage] = useState('');
   const [batchSnapshot, setBatchSnapshot] = useState<JobSnapshot | null>(null);
   const [batchName, setBatchName] = useState('');
@@ -49,6 +50,19 @@ export default function SmartMailingTool() {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
+  useEffect(() => {
+    if (initial.problem || initial.state.costCenters !== undefined) return;
+    let active = true;
+    void readBillingMaster().then(({ centers }) => {
+      if (!active || !centers || !Object.keys(centers).length) return;
+      setState(updateMailing(localStorage, (current) => ({
+        ...current, costCenters: { ...centers, ...current.costCenters },
+      })));
+    }).catch(() => {
+      if (active) setMessage(en ? 'Existing cost centers could not be imported.' : 'Master cost center lama gagal dimuat.');
+    });
+    return () => { active = false; };
+  }, [en, initial]);
   function update(operation: (current: MailingState) => MailingState) {
     try {
       setState(updateMailing(localStorage, operation));
@@ -70,6 +84,10 @@ export default function SmartMailingTool() {
   }
   function goAddresses(role: Role, query = '', ai = false) {
     setAddressContext({ role, query, ai });
+    setTab('addresses');
+  }
+  function goBillingAddresses(code?: string, codes?: string[]) {
+    setAddressContext({ role: 'sender', query: '', ai: false, centerCode: code ?? '', centerCodes: codes });
     setTab('addresses');
   }
   function useAddress(address: Address, role: Role) {
@@ -144,9 +162,15 @@ export default function SmartMailingTool() {
       <div hidden={tab !== 'quick'}>
         <QuickPrint key={draftNumber} state={state} update={update} queue={queue} setQueue={setQueue} draft={draft} goAddresses={goAddresses} saveBatch={saveBatch} record={record}/>
       </div>
-      {hasOpenedBilling && <div hidden={tab !== 'billing'}><Billing addressBook={state.addresses} defaultSenderId={state.settings.senderId || state.settings.defaultSenderId} active={tab === 'billing'} onOpenAddresses={() => goAddresses('sender')} /></div>}
+      {hasOpenedBilling && <div hidden={tab !== 'billing'}>
+        <Billing addressBook={state.addresses} costCenters={state.costCenters}
+          defaultSenderId={state.settings.senderId || state.settings.defaultSenderId}
+          active={tab === 'billing'} onOpenAddresses={goBillingAddresses} />
+      </div>}
       {tab === 'addresses' && <AddressBook key={addressContext.role + addressContext.query + addressContext.ai} state={state} update={update}
-        initialQuery={addressContext.query} initialRole={addressContext.role} showFinder={addressContext.ai} onChoose={useAddress}/>}
+        initialQuery={addressContext.query} initialRole={addressContext.role} showFinder={addressContext.ai} onChoose={useAddress}
+        centerCode={addressContext.centerCode} centerCodes={addressContext.centerCodes}
+        onReturnToBilling={addressContext.centerCode === undefined ? undefined : () => navigate('billing')} />}
       {tab === 'templates' && <TemplateDesigner state={state} update={update} error={setMessage}/>}
       {tab === 'history' && <PrintHistory state={state} update={update} edit={loadDraft} record={record} saveBatch={saveBatch}/>}
       {tab === 'import' && <ImportExport state={state} update={update}/>}

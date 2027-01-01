@@ -45,11 +45,31 @@ try {
   mailing.settings.defaultSenderId = issuer.id;
   await page.addInitScript((data) => {
     localStorage.setItem('fwt-language', 'id');
-    localStorage.setItem('smart-mailing:v1:workspace', JSON.stringify(data));
+    const key = 'smart-mailing:v1:workspace';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data));
   }, mailing);
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('input[type="search"]').first().fill('Smart Mailing');
+  await page.evaluate(({ sender, handler }) => new Promise((resolve, reject) => {
+    const db = indexedDB.open('smart-mailing-billing-master', 1);
+    db.onupgradeneeded = () => db.result.createObjectStore('master');
+    db.onerror = () => reject(db.error);
+    db.onsuccess = () => {
+      const transaction = db.result.transaction('master', 'readwrite');
+      transaction.objectStore('master').put({
+        centers: { 'QA-001': { code: 'QA-001', issuerId: sender, collectorId: handler, termDays: 12, bank: 'Rekening lama QA' } },
+        templates: [],
+        chosen: {},
+      }, 'library');
+      transaction.oncomplete = () => { db.result.close(); resolve(); };
+      transaction.onabort = () => { db.result.close(); reject(transaction.error); };
+    };
+  }), { sender: issuer.id, handler: collector.id });
   await page.getByRole('button').filter({ hasText: 'Smart Mailing' }).first().click();
+  await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
+  await page.getByRole('button', { name: 'Cost center', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit QA-001', exact: true }).click();
+  assert.equal(await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).inputValue(), 'Rekening lama QA');
   await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
 
   const upload = page.getByLabel('Kertas kerja Excel (.xlsx)');
@@ -91,7 +111,10 @@ try {
   await page.getByRole('button', { name: 'Unduh contoh Excel', exact: true }).click();
   const seedBook = XLSX.read(await readFile(await (await excelDownload).path()));
   assert.equal(seedBook.Sheets.Penagihan.A1.v, 'Cost Center');
-  await page.getByText('Master cost center', { exact: true }).click();
+  const openMaster = () => page.getByRole('button', { name: 'Kelola Buku Alamat', exact: true }).click();
+  const backToBilling = () => page.getByRole('button', { name: 'Kembali ke Billing', exact: true }).click();
+  await openMaster();
+  assert.equal(await page.getByLabel(/^Kode atau nama cost center/).inputValue(), 'QA-001');
   const issuerSelect = page.getByRole('combobox', { name: /^Penerbit untuk cost center/ });
   const collectorSelect = page.getByRole('combobox', { name: /^Kontak penagihan untuk cost center/ });
   const days = page.getByLabel(/^Termin/);
@@ -104,8 +127,14 @@ try {
     await page.getByText('Master cost center tersimpan.', { exact: true }).waitFor();
   }
   await saveCenter(issuer.id, collector.id, '14', 'Rekening QA 001');
+  await backToBilling();
   await invoice.selectOption('1');
+  await openMaster();
+  assert.equal(await page.getByLabel(/^Kode atau nama cost center/).inputValue(), 'QA-002');
   await saveCenter(issuerTwo.id, collectorTwo.id, '7', 'Rekening QA 002');
+  assert.equal(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')).costCenters['QA-002'].termDays), 7);
+  await backToBilling();
   await invoice.selectOption('0');
   await date.fill('2027-01-05');
   await preview();

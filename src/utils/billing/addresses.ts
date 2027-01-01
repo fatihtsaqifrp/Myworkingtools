@@ -1,5 +1,5 @@
-import { costCenterCode, costCenterKey, type CostCenter } from './master';
-import type { Address } from '../smart-mailing/model';
+import { costCenterCode } from './master';
+import { costCenterKey, type Address, type CostCenter } from '../smart-mailing/model';
 
 const nameKey = (value: string) => value.normalize('NFKC').toLocaleLowerCase('id')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();

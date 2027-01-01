@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, useDebounced, useMailingText } from './controls';
 import { downloadFile } from '../../../utils/smart-mailing/download';
-import type { Address } from '../../../utils/smart-mailing/model';
+import type { Address, CostCenter } from '../../../utils/smart-mailing/model';
 import { parsePages } from '../../../utils/smart-mailing/print';
 import { billingContacts, indexBillingRecipients } from '../../../utils/billing/addresses';
 import { readBillingWorkbook, starterWorkbook, todayInJakarta, validDate, type BillingWorkbook } from '../../../utils/billing/workbook';
@@ -9,8 +9,7 @@ import {
   billingArchive, billingTags, billingValues, DOCX_TYPE, documentKinds, readMark, readTemplate, renderBillingDocument, starterTemplate,
   type BillingIdentity, type BillingKind, type BillingMark, type BillingTemplates,
 } from '../../../utils/billing/documents';
-import { costCenterCode, costCenterKey, emptyBillingMaster, readBillingMaster, updateBillingMaster } from '../../../utils/billing/master';
-import BillingCostCenters from './BillingCostCenters';
+import { costCenterCode, emptyBillingMaster, readBillingMaster, updateBillingMaster } from '../../../utils/billing/master';
 import { billingPrintLimit, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
 
 const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', notes: '' };
@@ -62,10 +61,11 @@ function DocumentPreview({ bytes, kind }: { bytes: ArrayBuffer; kind: BillingKin
   </div>;
 }
 
-export default function Billing({ addressBook, defaultSenderId, onOpenAddresses, active }: {
+export default function Billing({ addressBook, costCenters, defaultSenderId, onOpenAddresses, active }: {
   addressBook: Address[];
+  costCenters?: Record<string, CostCenter>;
   defaultSenderId: string;
-  onOpenAddresses: () => void;
+  onOpenAddresses: (code?: string, codes?: string[]) => void;
   active: boolean;
 }) {
   const { t } = useMailingText();
@@ -95,7 +95,7 @@ export default function Billing({ addressBook, defaultSenderId, onOpenAddresses,
   const issuer = senders.find((entry) => entry.id === (senderId ?? defaultSenderId));
   const matchRecipient = useMemo(() => indexBillingRecipients(addressBook), [addressBook]);
   const contacts = useMemo(() => new Map(addressBook.map((entry) => [entry.id, entry])), [addressBook]);
-  const addresses = useMemo(() => ({ issuer, recipient: matchRecipient, centers: master.centers, contacts }), [issuer, matchRecipient, master.centers, contacts]);
+  const addresses = useMemo(() => ({ issuer, recipient: matchRecipient, centers: costCenters, contacts }), [issuer, matchRecipient, costCenters, contacts]);
   const routing = row && billingContacts(addresses, row);
   const centerCodes = useMemo(() => sheet?.rows.map(costCenterCode) ?? [], [sheet]);
   const recipient = row && matchRecipient(row.customer);
@@ -272,28 +272,12 @@ export default function Billing({ addressBook, defaultSenderId, onOpenAddresses,
                 : t('Belum cocok dengan nama atau alias di Buku Alamat', 'No matching name or alias in the Address Book')}</p>}
           </div>}
           <div className="smail-row">
-            <Button onClick={onOpenAddresses}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
+            <Button onClick={() => onOpenAddresses(routing?.code, centerCodes)}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
             <Button onClick={() => void run(async () => downloadFile('template-kertas-kerja-billing.xlsx', starterWorkbook(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))}>
               {t('Unduh contoh Excel', 'Download Excel template')}
             </Button>
           </div>
         </div>
-        <details>
-          <summary>Master cost center</summary>
-          <BillingCostCenters
-            key={routing?.code || 'empty'}
-            currentCode={routing?.code || ''}
-            codes={centerCodes}
-            centers={master.centers}
-            contacts={addressBook}
-            onSave={(center) => void run(async () => {
-              setMaster(await updateBillingMaster((current) => ({
-                ...current, centers: { ...current.centers, [costCenterKey(center.code)]: center },
-              })));
-              setStatus(t('Master cost center tersimpan.', 'Cost center saved.'));
-            })}
-          />
-        </details>
         <details>
           <summary>{t('Template, stempel, dan pengaturan lain', 'Templates, stamps and other settings')}</summary>
           <div className="smail-stack">

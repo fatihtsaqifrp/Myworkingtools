@@ -75,10 +75,17 @@ export type Job = {
   status: 'generated' | 'print-requested' | 'printed';
 };
 export type Batch = { id: string; name: string; snapshot: JobSnapshot };
+export type CostCenter = {
+  code: string; issuerId: string; collectorId: string; termDays: number | null; bank?: string;
+};
+export const costCenterKey = (value: string) =>
+  value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleUpperCase('id');
+
 export type AssetMetadata = { id: string; name: string; format: 'ttf' | 'otf' | 'png' | 'jpg' };
 export type MailingState = {
   version: 1;
   addresses: Address[]; groups: Group[]; templates: Template[]; settings: Settings;
+  costCenters?: Record<string, CostCenter>;
   paperPresets: { name: string; paper: Paper }[];
   printerPresets: { name: string; x: number; y: number }[];
   history: Job[]; batches: Batch[]; assets: AssetMetadata[];
