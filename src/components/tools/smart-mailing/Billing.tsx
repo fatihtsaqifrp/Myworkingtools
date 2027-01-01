@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, Field, useMailingText } from './controls';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Field, useDebounced, useMailingText } from './controls';
 import { downloadFile } from '../../../utils/smart-mailing/download';
-import { readBillingWorkbook, todayInJakarta, validDate, type BillingRow, type BillingWorkbook } from '../../../utils/billing/workbook';
+import type { Address } from '../../../utils/smart-mailing/model';
+import { parsePages } from '../../../utils/smart-mailing/print';
+import { billingContacts, indexBillingRecipients } from '../../../utils/billing/addresses';
+import { readBillingWorkbook, starterWorkbook, todayInJakarta, validDate, type BillingWorkbook } from '../../../utils/billing/workbook';
 import {
   billingArchive, billingTags, billingValues, DOCX_TYPE, documentKinds, readMark, readTemplate, renderBillingDocument, starterTemplate,
   type BillingIdentity, type BillingKind, type BillingMark, type BillingTemplates,
 } from '../../../utils/billing/documents';
+import { costCenterCode, costCenterKey, emptyBillingMaster, readBillingMaster, updateBillingMaster } from '../../../utils/billing/master';
+import BillingCostCenters from './BillingCostCenters';
+import { billingPrintLimit, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
 
 const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', notes: '' };
 const identityFields = [
@@ -18,80 +24,122 @@ const identityFields = [
   ['notes', 'Catatan tanda terima', 'Delivery note'],
 ] as const;
 const imageKinds = ['stamp', 'signature'] as const;
-const noImages = { stamp: null, signature: null };
-type Documents = Record<BillingKind, ArrayBuffer>;
-type Images = Record<typeof imageKinds[number], { name: string; mark: BillingMark } | null>;
-interface Prepared {
-  documents: Documents;
-  templates: BillingTemplates;
-  row: BillingRow;
-}
+type Images = Partial<Record<typeof imageKinds[number], { name: string; mark: BillingMark }>>;
 
-function DocumentPreview({ bytes }: { bytes: ArrayBuffer }) {
+function DocumentPreview({ bytes, kind }: { bytes: ArrayBuffer; kind: BillingKind }) {
+  const viewport = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const { t } = useMailingText();
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
     const element = host.current;
-    if (!element) return;
+    const view = viewport.current;
+    if (!element || !view) return;
+    setStatus('loading');
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: 'open' });
-    const container = document.createElement('div');
-    container.inert = true;
+    const content = document.createElement('div');
+    shadow.replaceChildren(content);
+    const resize = () => {
+      content.style.zoom = String(Math.min(.9, view.clientWidth / 810));
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(view);
     let active = true;
-    shadow.replaceChildren(container);
-    void import('docx-preview').then(({ renderAsync }) => renderAsync(bytes, container, container, {
-      useBase64URL: true, renderAltChunks: false, renderChanges: false, renderComments: false,
-      inWrapper: true, className: 'billing-document',
-    })).then(() => {
-      if (!active) return;
-      container.querySelectorAll('a').forEach((link) => link.removeAttribute('href'));
-      container.inert = false;
-      setStatus('ready');
+    void renderBillingSheets(content, kind, 1, () => bytes).then(() => {
+      if (active) { view.scrollTop = 0; setStatus('ready'); }
     }).catch(() => {
       if (!active) return;
-      container.replaceChildren();
+      content.replaceChildren();
       setStatus('error');
     });
-    return () => { active = false; container.remove(); };
-  }, [bytes]);
-  return <div className="smail-preview-viewport" aria-busy={status === 'loading'}>
+    return () => { active = false; observer.disconnect(); content.remove(); };
+  }, [bytes, kind]);
+  return <div className="smail-preview-viewport smail-billing-preview" ref={viewport} aria-busy={status === 'loading'}>
     {status === 'loading' && <p role="status">{t('Memuat pratinjau…', 'Loading preview…')}</p>}
-    {status === 'error' && <p role="status">{t('Pratinjau gagal dimuat. Dokumen bisa diunduh dan dibuka di Word.', 'Preview failed. Download the document and open it in Word.')}</p>}
+    {status === 'error' && <p role="status">{t('Pratinjau gagal dimuat. DOCX tetap dapat diunduh.', 'Preview failed. You can still download the DOCX.')}</p>}
     <div ref={host} />
   </div>;
 }
 
-function renderPair(templates: BillingTemplates, values: Record<string, string>, marks: BillingMark[] = []): Documents {
-  const render = (kind: BillingKind) => {
-    try {
-      return renderBillingDocument(templates[kind], values, marks);
-    } catch (error) {
-      throw new Error(`${kind === 'kwitansi' ? 'Kwitansi' : 'Tanda terima'}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  };
-  return { kwitansi: render('kwitansi'), 'tanda-terima': render('tanda-terima') };
-}
-
-export default function Billing() {
+export default function Billing({ addressBook, defaultSenderId, onOpenAddresses, active }: {
+  addressBook: Address[];
+  defaultSenderId: string;
+  onOpenAddresses: () => void;
+  active: boolean;
+}) {
   const { t } = useMailingText();
   const [workbook, setWorkbook] = useState<BillingWorkbook | null>(null);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [rowIndex, setRowIndex] = useState(0);
   const [date, setDate] = useState(todayInJakarta);
   const [identity, setIdentity] = useState(emptyIdentity);
-  const [files, setFiles] = useState<Partial<Record<BillingKind, File>>>({});
-  const [images, setImages] = useState<Images>(noImages);
-  const [prepared, setPrepared] = useState<Prepared | null>(null);
-  const [previewRevision, setPreviewRevision] = useState(0);
+  const [senderId, setSenderId] = useState<string>();
+  const [master, setMaster] = useState(emptyBillingMaster);
+  const [defaultTemplates, setDefaultTemplates] = useState<BillingTemplates>();
+  const [templateProblem, setTemplateProblem] = useState('');
+  const [images, setImages] = useState<Images>({});
   const [kind, setKind] = useState<BillingKind>('kwitansi');
+  const [selection, setSelection] = useState<'all' | 'current' | 'range'>('all');
+  const [range, setRange] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [status, setStatus] = useState('');
   const sheet = workbook?.sheets[sheetIndex];
   const row = sheet?.rows[rowIndex];
-  const label = (entry: BillingKind) => entry === 'kwitansi'
-    ? t('Kwitansi', 'Billing receipt') : t('Tanda terima', 'Delivery acknowledgment');
-  const marksOf = (entries: Images) => imageKinds.flatMap((entry) => entries[entry]?.mark ?? []);
+  const validIssueDate = validDate(date) && !(workbook?.date1904 && date < '1904-01-01');
+  const labels = { billing: 'Billing', kwitansi: t('Kwitansi', 'Billing receipt'), 'tanda-terima': t('Tanda terima', 'Delivery acknowledgment') };
+  const label = (entry: BillingKind) => labels[entry];
+  const marks = useMemo(() => imageKinds.flatMap((entry) => images[entry]?.mark ?? []), [images]);
+  const senders = addressBook.filter((entry) => entry.roles.includes('sender'));
+  const issuer = senders.find((entry) => entry.id === (senderId ?? defaultSenderId));
+  const matchRecipient = useMemo(() => indexBillingRecipients(addressBook), [addressBook]);
+  const contacts = useMemo(() => new Map(addressBook.map((entry) => [entry.id, entry])), [addressBook]);
+  const addresses = useMemo(() => ({ issuer, recipient: matchRecipient, centers: master.centers, contacts }), [issuer, matchRecipient, master.centers, contacts]);
+  const routing = row && billingContacts(addresses, row);
+  const centerCodes = useMemo(() => sheet?.rows.map(costCenterCode) ?? [], [sheet]);
+  const recipient = row && matchRecipient(row.customer);
+  const previewIdentity = useDebounced(identity, 160);
+
+  useEffect(() => {
+    let current = true;
+    void readBillingMaster().then((value) => {
+      if (current) setMaster(value);
+    }).catch((error) => {
+      if (current) setProblem(error instanceof Error ? error.message : String(error));
+    });
+    return () => { current = false; };
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    void Promise.all([starterTemplate('billing'), starterTemplate('kwitansi'), starterTemplate('tanda-terima')])
+      .then(([billing, kwitansi, acknowledgment]) => {
+        if (current) setDefaultTemplates({ billing, kwitansi, 'tanda-terima': acknowledgment });
+      }).catch((error) => {
+        if (current) setTemplateProblem(error instanceof Error ? error.message : String(error));
+      });
+    return () => { current = false; };
+  }, []);
+
+  const templates = useMemo(() => {
+    if (!defaultTemplates) return undefined;
+    const activeTemplates = { ...defaultTemplates };
+    for (const entry of documentKinds) {
+      const custom = master.templates.find((option) => option.id === master.chosen[entry] && option.kind === entry);
+      if (custom) activeTemplates[entry] = custom.bytes;
+    }
+    return activeTemplates;
+  }, [defaultTemplates, master.chosen, master.templates]);
+
+  const preview = useMemo(() => {
+    if (!active || !row || !templates || !validIssueDate) return undefined;
+    try {
+      return { bytes: renderBillingDocument(templates[kind], billingValues(row, date, previewIdentity, addresses), marks) };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [active, row, templates, validIssueDate, kind, date, previewIdentity, addresses, marks]);
 
   const run = async (operation: () => Promise<void>) => {
     setBusy(true);
@@ -109,76 +157,103 @@ export default function Billing() {
 
   function importSheet(file?: File) {
     setWorkbook(null);
-    setPrepared(null);
     setSheetIndex(0);
     setRowIndex(0);
+    setSelection('all');
+    setRange('');
     if (file) void run(async () => setWorkbook(await readBillingWorkbook(file)));
   }
 
-  function prepare() {
-    if (!row || !validDate(date)) return;
+  function selectedRows() {
+    if (!sheet || !row) return [];
+    if (selection === 'current') return [row];
+    if (selection === 'all') return sheet.rows;
+    try {
+      if (!range.trim()) throw new Error();
+      return parsePages(range, sheet.rows.length).map((index) => sheet.rows[index - 1]);
+    } catch {
+      throw new Error(t('Isi rentang dengan nomor urut invoice yang valid, misalnya 1-3, 7.', 'Enter valid invoice positions, for example 1-3, 7.'));
+    }
+  }
+
+  function printBatch() {
+    if (!templates || !validIssueDate || busy) return;
+    const tab = window.open('', '_blank');
+    if (!tab) {
+      setProblem(t('Izinkan tab baru untuk membuka lembar cetak.', 'Allow a new tab to open the print sheets.'));
+      return;
+    }
     void run(async () => {
-      const [kwitansi, acknowledgment] = await Promise.all(documentKinds.map((entry) => {
-        const file = files[entry];
-        return file ? readTemplate(file) : starterTemplate(entry);
-      }));
-      const templates: BillingTemplates = { kwitansi, 'tanda-terima': acknowledgment };
-      const documents = renderPair(templates, billingValues(row, date, identity), marksOf(images));
-      setPrepared({ templates, documents, row });
-      setPreviewRevision((revision) => revision + 1);
-      setKind('kwitansi');
+      try {
+        const rows = selectedRows();
+        if (!rows.length || rows.length > billingPrintLimit) {
+          throw new Error(t('Pilih 1–500 invoice per batch cetak.', 'Select 1–500 invoices per print batch.'));
+        }
+        const { root, button, status: printStatus } = setupBillingPrintWindow(tab, label(kind), t('Cetak / Simpan PDF', 'Print / Save PDF'));
+        await renderBillingSheets(root, kind, rows.length, (index) => {
+          if (tab.closed) throw new Error(t('Tab cetak ditutup.', 'The print tab was closed.'));
+          return renderBillingDocument(templates[kind], billingValues(rows[index], date, identity, addresses), marks);
+        }, (done) => {
+          const progress = t(`Menyiapkan ${done} dari ${rows.length} invoice…`, `Preparing ${done} of ${rows.length} invoices…`);
+          printStatus.textContent = progress;
+          setStatus(progress);
+        });
+        printStatus.textContent = t('Lembar siap dicetak.', 'Sheets are ready.');
+        button.disabled = false;
+        setStatus(t('Lembar cetak sudah dibuka.', 'The print sheets are open.'));
+        tab.focus();
+      } catch (error) {
+        tab.close();
+        throw error;
+      }
     });
   }
 
-  function applyImage(entry: typeof imageKinds[number], file?: File) {
-    if (!prepared) return;
+  function downloadArchive() {
+    if (!workbook || !sheet || !templates || !validIssueDate) return;
     void run(async () => {
-      const next = { ...images, [entry]: file ? { name: file.name, mark: await readMark(file) } : null };
-      const documents = renderPair(prepared.templates, billingValues(prepared.row, date, identity), marksOf(next));
-      setImages(next);
-      setPrepared({ ...prepared, documents });
-      setPreviewRevision((revision) => revision + 1);
-    });
-  }
-
-  function downloadArchive(all: boolean) {
-    if (!workbook || !sheet || !prepared) return;
-    const rows = all ? sheet.rows : [prepared.row];
-    void run(async () => {
-      const archive = await billingArchive({
-        workbook, sheet, rows, date, identity, templates: prepared.templates, marks: marksOf(images),
-        progress: (done) => setStatus(t(`Menyiapkan invoice ${done} dari ${rows.length}…`, `Preparing invoice ${done} of ${rows.length}…`)),
+      const rows = selectedRows();
+      if (!rows.length) return;
+      const bytes = await billingArchive({
+        workbook, sheet, rows, date, identity, templates, addresses, marks,
+        progress: (done) => setStatus(t(`Menyiapkan ${done} dari ${rows.length} invoice…`, `Preparing ${done} of ${rows.length} invoices…`)),
       });
-      downloadFile(`billing-${date}.zip`, archive, 'application/zip');
-      setStatus(t(`ZIP siap. ${rows.length} pasang dokumen dan satu kertas kerja.`, `ZIP ready. ${rows.length} document pairs and one worksheet.`));
+      downloadFile(`billing-${date}.zip`, bytes, 'application/zip');
+      setStatus(t('ZIP dengan DOCX dan salinan Excel bertanggal siap.', 'ZIP with DOCX files and a dated Excel copy is ready.'));
     });
   }
 
   return <div className="smail-stack">
     <section className="smail-panel smail-stack" aria-labelledby="billing-title">
       <div>
-        <h2 id="billing-title">{t('Billing dan tanda terima', 'Billing and delivery acknowledgments')}</h2>
-        <p className="smail-muted">{t('Buat satu kwitansi penagihan dan satu tanda terima per nomor invoice dari Excel.', 'Create one billing receipt and one delivery acknowledgment per invoice number in Excel.')}</p>
+        <h2 id="billing-title">{t('Billing, kwitansi, dan tanda terima', 'Billing, receipts and delivery acknowledgments')}</h2>
+        <p className="smail-muted">{t('Unggah Excel, pilih dokumen, lalu cetak.', 'Upload Excel, choose the document, then print.')}</p>
       </div>
-      <fieldset className="smail-stack" disabled={busy} onChange={() => { setPrepared(null); setStatus(''); setProblem(''); }}>
+      <fieldset className="smail-stack" disabled={busy}>
         <div className="smail-fields">
           <Field label={t('Kertas kerja Excel (.xlsx)', 'Excel worksheet (.xlsx)')}>
             <input type="file" accept=".xlsx" onChange={(event) => importSheet(event.currentTarget.files?.[0])} />
           </Field>
-          <Field label={t('Tanggal untuk baris yang belum bertanggal (WIB)', 'Default date for undated rows (Jakarta time)')}>
+          <Field label={t('Tanggal untuk baris kosong (WIB)', 'Date for undated rows (Jakarta time)')}>
             <input type="date" value={date} min={workbook?.date1904 ? '1904-01-01' : '1900-01-01'} max="9999-12-31" onChange={(event) => setDate(event.target.value)} />
           </Field>
         </div>
-        {workbook && <div className="smail-fields">
-          {workbook.sheets.length > 1 && <Field label="Sheet">
-            <select value={sheetIndex} onChange={(event) => { setSheetIndex(Number(event.target.value)); setRowIndex(0); }}>
-              {workbook.sheets.map((entry, index) => <option value={index} key={entry.name}>{entry.name}</option>)}
+        {sheet && <div className="smail-fields">
+          {(workbook?.sheets.length ?? 0) > 1 && <Field label="Sheet">
+            <select value={sheetIndex} onChange={(event) => { setSheetIndex(Number(event.target.value)); setRowIndex(0); setRange(''); }}>
+              {workbook?.sheets.map((entry, index) => <option value={index} key={entry.name}>{entry.name}</option>)}
             </select>
           </Field>}
           <Field label={t('Invoice untuk pratinjau', 'Invoice to preview')}>
-            <select value={rowIndex} disabled={!sheet?.rows.length} onChange={(event) => setRowIndex(Number(event.target.value))}>
-              {!sheet?.rows.length && <option value="0">{t('Belum ada baris invoice yang valid', 'No valid invoice rows')}</option>}
-              {sheet?.rows.map((entry, index) => <option key={entry.rowIndex} value={index}>{entry.invoice} — {entry.customer}</option>)}
+            <select value={rowIndex} disabled={!sheet.rows.length} onChange={(event) => setRowIndex(Number(event.target.value))}>
+              {!sheet.rows.length && <option value="0">{t('Belum ada invoice yang valid', 'No valid invoices')}</option>}
+              {sheet.rows.map((entry, index) => <option key={entry.rowIndex} value={index}>{index + 1}. {entry.invoice} — {entry.customer}</option>)}
+            </select>
+          </Field>
+          <Field label={routing?.center?.issuerId ? t('Alamat penerbit cadangan', 'Fallback issuer address') : t('Alamat penerbit', 'Issuer address')}>
+            <select value={issuer?.id ?? ''} onChange={(event) => setSenderId(event.target.value)}>
+              <option value="">{t('Kolom Alamat pada Excel', 'Excel address column')}</option>
+              {senders.map((entry) => <option key={entry.id} value={entry.id}>{[entry.fields.companyName, entry.fields.branch, entry.fields.city].filter(Boolean).join(' — ') || entry.fields.address}</option>)}
             </select>
           </Field>
         </div>}
@@ -186,89 +261,157 @@ export default function Billing() {
           {t('Periksa nomor invoice ganda, debitur, nominal angka, atau tanggal di baris Excel berikut.', 'Check duplicate invoice numbers, customer, numeric amount, or date on these Excel rows.')}
           {' '}{sheet.skipped.slice(0, 20).join(', ')}{sheet.skipped.length > 20 && ` +${sheet.skipped.length - 20}`}
         </p> : null}
-        <details className="smail-details">
-          <summary>{t('Opsional: atur penerbit dan template Word', 'Optional: set issuer details and Word templates')}</summary>
+        <div className="smail-row smail-split">
+          {row && <div className="smail-muted">
+            <p>{t('Outlet dari Excel', 'Outlet from Excel')}{row.clinic ? ` — ${row.clinic}` : ` — ${t('Kosong', 'Empty')}`}</p>
+            <p>{t('Alamat penerbit', 'Issuer address')} — {routing?.issuer ? routing.issuer.fields.companyName || t('Buku Alamat', 'Address Book') : t('Kolom Alamat Excel', 'Excel address column')}</p>
+            {!!routing?.code && <p>Cost center — {routing.code}{routing.collector ? ` · ${t('Penagih', 'Collector')} ${routing.collector.fields.pic || routing.collector.fields.companyName || ''}` : ''}</p>}
+            {kind !== 'kwitansi' && <p>{t('Alamat penerima', 'Recipient address')} — {recipient
+              ? t('Buku Alamat', 'Address Book')
+              : recipient === null ? t('Nama atau alias cocok dengan beberapa entri', 'Multiple entries match the name or alias')
+                : t('Belum cocok dengan nama atau alias di Buku Alamat', 'No matching name or alias in the Address Book')}</p>}
+          </div>}
+          <div className="smail-row">
+            <Button onClick={onOpenAddresses}>{t('Kelola Buku Alamat', 'Manage addresses')}</Button>
+            <Button onClick={() => void run(async () => downloadFile('template-kertas-kerja-billing.xlsx', starterWorkbook(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))}>
+              {t('Unduh contoh Excel', 'Download Excel template')}
+            </Button>
+          </div>
+        </div>
+        <details>
+          <summary>Master cost center</summary>
+          <BillingCostCenters
+            key={routing?.code || 'empty'}
+            currentCode={routing?.code || ''}
+            codes={centerCodes}
+            centers={master.centers}
+            contacts={addressBook}
+            onSave={(center) => void run(async () => {
+              setMaster(await updateBillingMaster((current) => ({
+                ...current, centers: { ...current.centers, [costCenterKey(center.code)]: center },
+              })));
+              setStatus(t('Master cost center tersimpan.', 'Cost center saved.'));
+            })}
+          />
+        </details>
+        <details>
+          <summary>{t('Template, stempel, dan pengaturan lain', 'Templates, stamps and other settings')}</summary>
           <div className="smail-stack">
             <div className="smail-fields">
-              {identityFields.map(([key, id, en]) => <Field key={key} label={t(id, en)}>
-                <input value={identity[key]} maxLength={key === 'notes' ? 500 : 160} onChange={(event) => setIdentity({ ...identity, [key]: event.target.value })} />
-              </Field>)}
-            </div>
-            <p className="smail-muted">{t('Pakai template bawaan, unduh untuk diedit, atau unggah template Word sendiri. Ganti data contoh di Word dengan tag, lalu unggah kembali.', 'Use the starter layouts, download and edit them, or upload your own Word templates. Replace sample values in Word with tags before uploading.')}</p>
-            <div className="smail-fields">
               {documentKinds.map((entry) => <div className="smail-stack" key={entry}>
+                <Field label={`Template ${label(entry)}`}>
+                  <select value={master.chosen[entry] ?? ''} onChange={(event) => {
+                    const id = event.target.value;
+                    void run(async () => setMaster(await updateBillingMaster((current) => ({
+                      ...current, chosen: { ...current.chosen, [entry]: id || undefined },
+                    }))));
+                  }}>
+                    <option value="">{t('Template bawaan', 'Default template')}</option>
+                    {master.templates.filter((option) => option.kind === entry).map((option) =>
+                      <option value={option.id} key={option.id}>{option.name}</option>)}
+                  </select>
+                </Field>
                 <Field label={`Template ${label(entry)} (.docx)`}>
-                  <input type="file" accept=".docx" onChange={(event) => setFiles({ ...files, [entry]: event.currentTarget.files?.[0] })} />
+                  <input type="file" accept=".docx" onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = '';
+                    if (!file) return;
+                    void run(async () => {
+                      const bytes = await readTemplate(file);
+                      const id = crypto.randomUUID();
+                      setMaster(await updateBillingMaster((current) => ({
+                        ...current,
+                        templates: [...current.templates, { id, kind: entry, name: file.name, bytes }],
+                        chosen: { ...current.chosen, [entry]: id },
+                      })));
+                    });
+                  }} />
                 </Field>
                 <div className="smail-row">
                   <Button onClick={() => void run(async () => downloadFile(`template-${entry}.docx`, await starterTemplate(entry), DOCX_TYPE))}>
-                    {t('Unduh template', 'Download template')} {label(entry)}
+                    {t('Unduh bawaan', 'Download default')}
                   </Button>
-                  {files[entry] && <Button onClick={(event) => {
-                    const input = event.currentTarget.parentElement?.parentElement?.querySelector('input');
-                    if (input) input.value = '';
-                    setFiles({ ...files, [entry]: undefined });
-                    setPrepared(null);
-                    setProblem('');
-                  }}>{t('Pakai bawaan', 'Use default')}</Button>}
+                  {master.chosen[entry] && <Button onClick={() => {
+                    const id = master.chosen[entry];
+                    void run(async () => setMaster(await updateBillingMaster((current) => ({
+                      ...current,
+                      templates: current.templates.filter((option) => option.id !== id),
+                      chosen: current.chosen[entry] === id ? { ...current.chosen, [entry]: undefined } : current.chosen,
+                    }))));
+                  }}>{t('Hapus template ini', 'Remove this template')}</Button>}
                 </div>
               </div>)}
             </div>
+            <div className="smail-fields">
+              {imageKinds.map((entry) => <div className="smail-stack" key={entry}>
+                <Field label={entry === 'stamp' ? t('Stempel (PNG/JPG)', 'Stamp (PNG/JPG)') : t('Tanda tangan (PNG/JPG)', 'Signature (PNG/JPG)')}>
+                  <input type="file" accept="image/png,image/jpeg" onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file) void run(async () => setImages({ ...images, [entry]: { name: file.name, mark: await readMark(file) } }));
+                    event.currentTarget.value = '';
+                  }} />
+                </Field>
+                {images[entry] && <div className="smail-row">
+                  <small>{images[entry].name}</small>
+                  <Button onClick={() => setImages({ ...images, [entry]: undefined })}>{t('Lepas gambar', 'Remove image')}</Button>
+                </div>}
+              </div>)}
+            </div>
+            <details>
+              <summary>{t('Isi tambahan dokumen', 'Additional document fields')}</summary>
+              <div className="smail-fields">
+                {identityFields.map(([key, id, en]) => <Field key={key} label={t(id, en)}>
+                  <input value={identity[key]} maxLength={key === 'notes' ? 500 : 160} onChange={(event) => setIdentity({ ...identity, [key]: event.target.value })} />
+                </Field>)}
+              </div>
+            </details>
             <details>
               <summary>{t('Tag untuk template Word', 'Word template tags')}</summary>
-              <p className="smail-muted">{t('Wajib:', 'Required:')} <code>{'{Debitur} {NomorInvoice} {Tanggal} {Jumlah}'}</code></p>
-              <p className="smail-muted">{t('Tag {TanggalTerbit} bisa menggantikan {Tanggal}.', '{TanggalTerbit} can replace {Tanggal}.')}</p>
-              <p className="smail-muted">{t('Opsional:', 'Optional:')} <code>{billingTags.slice(4).map((tag) => `{${tag}}`).join(' ')}</code></p>
-              <p className="smail-muted">{t('Untuk gambar, letakkan tag ini dalam satu paragraf tersendiri di isi dokumen.', 'For images, place this tag in its own paragraph in the document body.')} <code>{'{@Bubuhan}'}</code></p>
-              {!!sheet?.headers.length && <p className="smail-muted">{t('Judul kolom Excel juga bisa digunakan persis seperti aslinya.', 'Exact Excel column names also work as tags.')} <code>{sheet.headers.map((tag) => `{${tag}}`).join(' ')}</code></p>}
+              <p className="smail-muted">{t('Pakai tag agar data berubah mengikuti invoice dan Buku Alamat. Teks yang diketik langsung di Word akan tetap tercetak.', 'Use tags to fill data from Excel and the Address Book. Text typed directly in Word is printed as written.')}</p>
+              <p className="smail-muted"><code>{billingTags.slice(0, 4).map((tag) => `{${tag}}`).join(' ')}</code> {t('wajib. {TanggalTerbit} bisa menggantikan {Tanggal}.', 'are required. {TanggalTerbit} can replace {Tanggal}.')}</p>
+              <p className="smail-muted"><code>{billingTags.slice(4).map((tag) => `{${tag}}`).join(' ')}</code></p>
+              <p className="smail-muted">{t('Untuk stempel dan tanda tangan, letakkan tag ini pada paragraf tersendiri.', 'For stamps and signatures, put this tag in its own paragraph.')} <code>{'{@Bubuhan}'}</code></p>
+              {!!sheet?.headers.length && <p className="smail-muted">{t('Tag judul kolom Excel', 'Excel header tags')} <code>{sheet.headers.map((tag) => `{${tag}}`).join(' ')}</code></p>}
             </details>
           </div>
         </details>
-        <div className="smail-row">
-          <Button className="smail-primary" disabled={!row || !validDate(date) || Boolean(workbook?.date1904 && date < '1904-01-01') || busy} onClick={prepare}>
-            {t('Buat pratinjau', 'Create preview')}
-          </Button>
-          {!prepared && marksOf(images).length > 0 && <Button onClick={() => { setImages(noImages); setProblem(''); }}>
-            {t('Lepas semua bubuhan', 'Remove all marks')}
-          </Button>}
-        </div>
       </fieldset>
     </section>
 
-    {prepared && <section className="smail-panel smail-stack" aria-labelledby="billing-preview">
-      <h2 id="billing-preview">{t('Pratinjau dokumen', 'Document preview')}</h2>
-      <div className="smail-row">
-        {documentKinds.map((entry) => <Button key={entry} aria-pressed={kind === entry} className={kind === entry ? 'smail-active' : ''} onClick={() => setKind(entry)}>{label(entry)}</Button>)}
-      </div>
-      <DocumentPreview key={`${kind}-${previewRevision}`} bytes={prepared.documents[kind]} />
-      <fieldset disabled={busy} className="smail-stack">
-        <p className="smail-muted">{t('Bubuhkan gambar stempel atau tanda tangan jika diperlukan. Gambar yang dipilih dipakai pada kedua dokumen di ZIP.', 'Add stamp or signature images if needed. The selected images appear on both documents in the ZIP.')}</p>
-        <div className="smail-fields">
-          {imageKinds.map((entry) => <div className="smail-stack" key={entry}>
-            <Field label={entry === 'stamp' ? t('Stempel (PNG/JPG)', 'Stamp (PNG/JPG)') : t('Tanda tangan (PNG/JPG)', 'Signature (PNG/JPG)')}>
-              <input type="file" accept="image/png,image/jpeg" onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                if (file) applyImage(entry, file);
-                event.currentTarget.value = '';
-              }} />
-            </Field>
-            {images[entry] && <div className="smail-row">
-              <small>{images[entry]?.name}</small><Button onClick={() => applyImage(entry)}>{t('Lepas gambar', 'Remove image')}</Button>
-            </div>}
-          </div>)}
-        </div>
+    {sheet?.rows.length ? <section className="smail-panel smail-stack" aria-labelledby="billing-preview">
+      <div className="smail-row smail-split">
+        <h2 id="billing-preview">{t('Pratinjau A4 portrait', 'A4 portrait preview')}</h2>
         <div className="smail-row">
-          <Button className="smail-primary" onClick={() => downloadArchive(false)}>{t('Unduh ZIP invoice ini', 'Download this invoice ZIP')}</Button>
-          {(sheet?.rows.length ?? 0) > 1 && <Button disabled={(sheet?.rows.length ?? 0) > 500} onClick={() => downloadArchive(true)}>
-            {t(`Unduh ZIP semua (${sheet?.rows.length})`, `Download all (${sheet?.rows.length})`)}
-          </Button>}
-          <Button onClick={() => downloadFile(`${kind}.docx`, prepared.documents[kind], DOCX_TYPE)}>{t('Unduh DOCX untuk dicetak', 'Download DOCX for printing')}</Button>
+          {documentKinds.map((entry) => <Button key={entry} disabled={busy} aria-pressed={kind === entry} className={kind === entry ? 'smail-active' : ''} onClick={() => setKind(entry)}>{label(entry)}</Button>)}
         </div>
-        {(sheet?.rows.length ?? 0) > 500 && <p className="smail-muted">{t('ZIP semua mendukung maksimal 500 invoice per sheet.', 'Downloading all supports up to 500 invoices per sheet.')}</p>}
-        <p className="smail-muted">{t('Cetak DOCX dari Word. ZIP menyertakan salinan Excel dengan tanggal invoice yang terisi.', 'Print the DOCX from Word. The ZIP includes an Excel copy with invoice dates filled in.')}</p>
+      </div>
+      <p className="smail-muted">{kind === 'kwitansi'
+        ? t('Dua kwitansi per lembar, atas dan bawah. Pratinjau menampilkan invoice yang dipilih.', 'Two receipts per sheet, top and bottom. Preview shows the selected invoice.')
+        : t('Satu dokumen per lembar.', 'One document per sheet.')}</p>
+      {master.chosen[kind] && <p className="smail-muted">{t('Teks tetap, seperti alamat atau rekening yang ditulis langsung di template Word, dicetak sesuai template.', 'Fixed text in the Word template, such as addresses or account details, prints as written.')}</p>}
+      <fieldset disabled={busy} className="smail-row smail-bottom">
+        <Field label={t('Invoice untuk dicetak', 'Invoices to print')}>
+          <select value={selection} onChange={(event) => {
+            const value = event.target.value;
+            if (value === 'all' || value === 'current' || value === 'range') setSelection(value);
+          }}>
+            <option value="all">{t(`Semua invoice (${sheet.rows.length})`, `All invoices (${sheet.rows.length})`)}</option>
+            <option value="current">{t('Invoice pada pratinjau', 'Invoice in preview')}</option>
+            <option value="range">{t('Rentang nomor urut', 'Range of invoice positions')}</option>
+          </select>
+        </Field>
+        {selection === 'range' && <Field label={t('Rentang nomor urut', 'Range of invoice positions')}>
+          <input value={range} placeholder="1-3, 7" onChange={(event) => setRange(event.target.value)} />
+        </Field>}
+        <Button className="smail-primary" disabled={!preview?.bytes} onClick={printBatch}>{t('Cetak', 'Print')} {label(kind)}</Button>
+        <Button disabled={!templates || !validIssueDate} onClick={downloadArchive}>{t('Unduh ZIP dan Excel', 'Download ZIP and Excel')}</Button>
+        <Button disabled={!preview?.bytes} onClick={() => preview?.bytes && downloadFile(`${kind}.docx`, preview.bytes, DOCX_TYPE)}>{t('Unduh DOCX ini', 'Download this DOCX')}</Button>
       </fieldset>
-    </section>}
-    {problem && <p className="smail-issue" role="alert">{problem}</p>}
+      {!validIssueDate && <p className="smail-issue" role="alert">{t('Isi tanggal yang valid.', 'Enter a valid date.')}</p>}
+      {preview?.error && <p className="smail-issue" role="alert">{preview.error}</p>}
+      {preview?.bytes && <DocumentPreview bytes={preview.bytes} kind={kind} />}
+    </section> : null}
+    {(problem || templateProblem) && <p className="smail-issue" role="alert">{problem || templateProblem}</p>}
     {status && <p role="status" className="smail-muted">{status}</p>}
   </div>;
 }

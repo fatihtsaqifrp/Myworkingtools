@@ -10,6 +10,10 @@ const aliases = {
   amount: ['total invoice', 'total tagihan', 'jumlah rp', 'jumlah'],
   date: ['tanggal invoice', 'tanggal faktur', 'tanggal tagihan', 'tanggal'],
   clinic: ['nama klinik', 'klinik', 'outlet'],
+  center: ['cost center', 'cost centre', 'kode cost center', 'kode cost centre', 'kode klinik'],
+  due: ['jatuh tempo', 'tanggal jatuh tempo', 'due date'],
+  patients: ['jumlah pasien', 'jumlah peserta'],
+  tax: ['pajak', 'ppn'],
   month: ['bulan layanan', 'bulan pelayanan'],
   year: ['tahun pelayanan', 'tahun layanan'],
   address: ['alamat'],
@@ -23,6 +27,10 @@ export interface BillingRow {
   amount: number;
   date: string;
   clinic: string;
+  costCenter: string;
+  dueDate: string;
+  patients: string;
+  tax: number | null;
   period: string;
   address: string;
   phone: string;
@@ -99,6 +107,7 @@ function inspectSheet(name: string, sheet: XLSX.WorkSheet, date1904: boolean): B
     const duplicates = new Set<string>();
     const clinic = column('clinic'), month = column('month'), year = column('year');
     const address = column('address'), phone = column('phone');
+    const center = column('center'), due = column('due'), patients = column('patients'), tax = column('tax');
     for (let rowIndex = headerRow + 1; rowIndex <= range.e.r; rowIndex++) {
       const debtor = text(rowIndex, customer), number = text(rowIndex, invoice);
       if (!debtor && !number) continue;
@@ -106,19 +115,26 @@ function inspectSheet(name: string, sheet: XLSX.WorkSheet, date1904: boolean): B
       const total = rawAmount?.t === 'n' ? Number(rawAmount.v) : Number.NaN;
       const dateCell = valueAt(rowIndex, date);
       const dateText = readDate(dateCell?.v, date1904);
+      const dueCell = valueAt(rowIndex, due);
+      const dueDate = readDate(dueCell?.v, date1904);
+      const taxCell = valueAt(rowIndex, tax);
       if (number) {
         if (seen.has(number)) duplicates.add(number);
         seen.add(number);
       }
       if (!debtor || !number || !Number.isFinite(total) || total < 0 || total >= 1e15
         || Math.abs(total - Number(total.toFixed(2))) > 0.000001
+        || dueCell?.t === 'e' || (dueDate && !validDate(dueDate))
         || dateCell?.t === 'e' || (dateText ? !validDate(dateText) : Boolean(dateCell?.f))) {
         skipped.push(rowIndex + 1);
         continue;
       }
       rows.push({
         rowIndex, customer: debtor, invoice: number, amount: total, date: dateText,
-        clinic: text(rowIndex, clinic), period: [text(rowIndex, month), text(rowIndex, year)].filter(Boolean).join(' '),
+        clinic: text(rowIndex, clinic), costCenter: text(rowIndex, center), dueDate,
+        patients: text(rowIndex, patients),
+        tax: taxCell?.t === 'n' && Number.isFinite(taxCell.v) ? Number(taxCell.v) : null,
+        period: [text(rowIndex, month), text(rowIndex, year)].filter(Boolean).join(' '),
         address: text(rowIndex, address), phone: text(rowIndex, phone),
         fields: Object.fromEntries(headers.flatMap((name, index) => name ? [[name, text(rowIndex, index)]] : [])),
       });
@@ -247,4 +263,16 @@ export async function datedWorkbook(workbook: BillingWorkbook, sheet: BillingShe
   }
   zip.file(path, serializer.serializeToString(sheetXml));
   return zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+}
+
+export function starterWorkbook(): ArrayBuffer {
+  const sheet = XLSX.utils.aoa_to_sheet([[
+    'Cost Center', 'Nama Klinik', 'Debitur', 'Nomor Invoice', 'Jumlah Pasien',
+    'Total Invoice', 'Tanggal Invoice', 'Jatuh Tempo', 'Bulan Layanan',
+    'Tahun Pelayanan', 'Pajak', 'Alamat', 'Telp',
+  ]]);
+  sheet['!cols'] = [18, 28, 30, 24, 15, 18, 18, 18, 19, 18, 16, 38, 20].map((wch) => ({ wch }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, 'Penagihan');
+  return XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
 }

@@ -144,7 +144,7 @@ export default function SmartMailingTool() {
       <div hidden={tab !== 'quick'}>
         <QuickPrint key={draftNumber} state={state} update={update} queue={queue} setQueue={setQueue} draft={draft} goAddresses={goAddresses} saveBatch={saveBatch} record={record}/>
       </div>
-      {hasOpenedBilling && <div hidden={tab !== 'billing'}><Billing /></div>}
+      {hasOpenedBilling && <div hidden={tab !== 'billing'}><Billing addressBook={state.addresses} defaultSenderId={state.settings.senderId || state.settings.defaultSenderId} active={tab === 'billing'} onOpenAddresses={() => goAddresses('sender')} /></div>}
       {tab === 'addresses' && <AddressBook key={addressContext.role + addressContext.query + addressContext.ai} state={state} update={update}
         initialQuery={addressContext.query} initialRole={addressContext.role} showFinder={addressContext.ai} onChoose={useAddress}/>}
       {tab === 'templates' && <TemplateDesigner state={state} update={update} error={setMessage}/>}
