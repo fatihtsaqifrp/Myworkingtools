@@ -35,7 +35,9 @@ export interface BillingAddressBook {
 
 export function billingContacts(addresses: BillingAddressBook | undefined, row: { costCenter: string; clinic: string }) {
   const code = costCenterCode(row);
-  const center = code ? addresses?.centers?.[costCenterKey(code)] : undefined;
+  const key = costCenterKey(code);
+  const numericCode = /^\d{3,4}$/.test(key) ? `KF.${key}` : '';
+  const center = addresses?.centers?.[key] ?? (numericCode ? addresses?.centers?.[numericCode] : undefined);
   const issuer = (center ? addresses?.contacts?.get(center.issuerId) : undefined) ?? addresses?.issuer;
   const collector = center ? addresses?.contacts?.get(center.collectorId) : undefined;
   return { code, center, issuer, collector };

@@ -44,8 +44,18 @@ try {
   collector.fields = { companyName: 'Tim Piutang QA', pic: 'Petugas Piutang Satu', email: 'ar1@example.test', phone: '08100000001' };
   const collectorTwo = newAddress('sender');
   collectorTwo.fields = { companyName: 'Tim Piutang Kedua QA', pic: 'Petugas Piutang Dua', email: 'ar2@example.test', phone: '08100000002' };
+  const juanda = newAddress('sender');
+  juanda.fields = { companyName: 'KLINIK KF.0007 - JUANDA', alias: 'KF.0007', address: 'Jl. Juanda QA 30', city: 'Bogor' };
+  const unnamedCode = newAddress('sender');
+  unnamedCode.fields = { companyName: 'KLINIK QA TANPA KODE', address: 'Jl. Klinik QA 2' };
+  const registered = newAddress('sender');
+  registered.fields = { companyName: 'KLINIK KF.0100 - QA', address: 'Jl. Klinik QA 1' };
+  const ambiguousFirst = newAddress('sender');
+  ambiguousFirst.fields = { companyName: 'KLINIK KF.0200 - QA SATU', address: 'Jl. QA 3' };
+  const ambiguousSecond = newAddress('sender');
+  ambiguousSecond.fields = { companyName: 'KLINIK KF.0200 - QA DUA', address: 'Jl. QA 4' };
   const mailing = freshState();
-  mailing.addresses = [issuer, recipient, issuerTwo, collector, collectorTwo];
+  mailing.addresses = [issuer, recipient, issuerTwo, collector, collectorTwo, juanda];
   mailing.settings.defaultSenderId = issuer.id;
   await page.addInitScript((data) => {
     localStorage.setItem('fwt-language', 'id');
@@ -67,7 +77,10 @@ try {
     db.onsuccess = () => {
       const transaction = db.result.transaction('master', 'readwrite');
       transaction.objectStore('master').put({
-        centers: { 'QA-001': { code: 'QA-001', issuerId: sender, collectorId: handler, termDays: 12, bank: 'Rekening lama QA' } },
+        centers: {
+          'QA-001': { code: 'QA-001', issuerId: sender, collectorId: handler, termDays: 12, bank: 'Rekening lama QA' },
+          'KF.0100': { code: 'KF.0100', issuerId: sender, collectorId: handler, termDays: 14, bank: 'Rekening terdaftar QA' },
+        },
         templates: [],
         chosen: {},
       }, 'library');
@@ -80,6 +93,26 @@ try {
   await page.getByRole('button', { name: 'Cost center', exact: true }).click();
   await page.getByRole('button', { name: 'Edit QA-001', exact: true }).click();
   assert.equal(await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).inputValue(), 'Rekening lama QA');
+  await page.getByText('Impor cost center dari JSON', { exact: true }).click();
+  const costCenterFile = {
+    name: 'klinik.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      version: 1, seedVersion: 'klinik-qa',
+      addresses: [juanda, unnamedCode, registered, ambiguousFirst, ambiguousSecond, recipient],
+    })),
+  };
+  const importCenters = async (result) => {
+    await page.getByLabel('File JSON cost center').setInputFiles(costCenterFile);
+    await page.getByRole('button', { name: 'Terapkan impor cost center', exact: true }).click();
+    await page.getByText(result, { exact: false }).waitFor();
+  };
+  await importCenters('2 cost center ditambahkan. 1 sudah ada. 1 kode atau alamat ambigu dilewati.');
+  await importCenters('0 cost center ditambahkan. 3 sudah ada. 1 kode atau alamat ambigu dilewati.');
+  const importedCenters = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
+  assert.equal(importedCenters.costCenters['KF.0007'].issuerId, juanda.id);
+  assert.equal(importedCenters.costCenters['KF.0100'].bank, 'Rekening terdaftar QA');
+  assert.equal(importedCenters.costCenters['KF.0200'], undefined);
+  assert.equal(importedCenters.addresses.length, mailing.addresses.length + 1);
   await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
 
   const upload = page.getByLabel('Kertas kerja Excel (.xlsx)');
@@ -162,6 +195,7 @@ try {
   assert.match(await acknowledgment.file('word/document.xml').async('string'), /Jl\. Penerima Master 19/);
   await invoice.selectOption('2');
   await page.getByText('Outlet dari Excel — KLINIK KF.0007 - JUANDA', { exact: true }).waitFor();
+  await page.getByText('Alamat penerbit — KLINIK KF.0007 - JUANDA', { exact: true }).waitFor();
   await invoice.selectOption('0');
   await page.getByText('Template, stempel, dan pengaturan lain', { exact: true }).click();
 

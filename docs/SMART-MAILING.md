@@ -12,6 +12,8 @@ Buka **Lainnya → Smart Mailing — Cetak Alamat Surat**. Pada **Cetak cepat**,
 
 **Buku Alamat → Cost center** menyimpan penerbit, kontak penagihan, rekening, dan termin per unit dalam master yang sama dengan Penerima dan Pengirim. Gunakan **Kelola Buku Alamat** dari Billing untuk membuka kode invoice yang sedang dipratinjau. Kolom **Cost Center** menjadi sumber utama. Jika kosong, aplikasi mengambil kode seperti **KF.0007** dari **Nama Klinik**, lalu memakai nama klinik lengkap bila tidak ada kode. Satu batch bisa memakai penerbit dan penagih yang berbeda untuk tiap invoice. Alamat penerbit dari master cost center didahulukan daripada penerbit umum di Billing.
 
+Untuk mengisi master dari daftar alamat klinik, buka **Buku Alamat → Cost center → Impor cost center dari JSON**. Pilih JSON Buku Alamat Smart Mailing, lalu klik **Terapkan impor cost center**. Entri Pengirim menjadi penerbit untuk kode kliniknya. Jika kode kosong, master memakai nama klinik lengkap sesuai Excel. Alamat yang sudah diimpor dapat dipakai ulang. Cost center yang sudah ada, termasuk rekening, termin, dan penagihnya, tetap dipertahankan.
+
 Tanggal jatuh tempo mengikuti Excel. Jika kosong, invoice memakai termin dari master cost center jika diatur. Nominal yang dicetak mengikuti **Total Invoice**. Kolom **Pajak** dapat ditampilkan sebagai informasi tanpa mengubah total dari Excel.
 
 Tanggal awal mengikuti hari di WIB. Salinan Excel mengisi tanggal kosong untuk invoice terpilih dan mempertahankan tanggal yang sudah terisi. Aplikasi membuat kolom **Tanggal Invoice** bila belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa. Maksimal 500 invoice dapat dicetak atau diekspor per batch.
