@@ -22,6 +22,10 @@ const worksheet = XLSX.utils.aoa_to_sheet([
 worksheet.C3 = { t: 'n', v: 420000, f: '210000*2' };
 XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['Petunjuk']]), 'Info');
 XLSX.utils.book_append_sheet(workbook, worksheet, 'Penagihan');
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+  ['Debitur', 'Nomor Invoice', 'Total Invoice'],
+  ['PT Cabang Lain', 'INV/2026/99', 125000],
+]), 'Cabang Lain');
 const original = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
 
 const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -203,7 +207,7 @@ try {
   assert.doesNotMatch(secondBillText, /Petugas Piutang Satu/);
   const sheetBytes = await batch.file('kertas-kerja-bertanggal.xlsx').async('uint8array');
   const dated = XLSX.read(sheetBytes, { cellDates: true });
-  assert.deepEqual(dated.SheetNames, ['Info', 'Penagihan']);
+  assert.deepEqual(dated.SheetNames, ['Info', 'Penagihan', 'Cabang Lain']);
   assert.equal(dated.Sheets.Penagihan.C3.f, '210000*2');
   assert.equal(dated.Sheets.Penagihan.D3.v.toISOString().slice(0, 10), '2027-01-05');
   assert.equal(dated.Sheets.Penagihan.D4.v.toISOString().slice(0, 10), '2026-12-16');
@@ -250,24 +254,24 @@ try {
   await templateInput.setInputFiles(file('lebar.docx', wide));
   await page.getByLabel('Template Tanda terima (.docx)', { exact: true }).setInputFiles(file('kontinu.docx', continuous));
   await selection.selectOption('all');
-  async function pdfPages(buttonName, expectedCount, packet = false) {
+  async function pdfPages(buttonName, expectedCount, { width = 595.28, height = 841.89, twoUp, cutLine } = {}) {
     const popupEvent = page.waitForEvent('popup');
     await page.getByRole('button', { name: buttonName, exact: true }).click();
     const popup = await popupEvent;
     await popup.waitForFunction(() => document.querySelector('header button')?.disabled === false);
     assert.equal(await popup.locator('.billing-print-sheet').count(), expectedCount);
-    if (packet) {
-      await popup.locator('body[data-print-requested="true"]').waitFor();
-      assert.equal(await popup.locator('.billing-print-sheet[data-receipts]').count(), 0);
-      assert.equal(await popup.locator('.billing-print-slot').count(), expectedCount);
-    }
+    assert.equal(await popup.locator('body[data-print-requested]').count(), 0);
+    if (twoUp !== undefined) assert.equal(await popup.locator('.billing-print-sheet[data-receipts]').count(), twoUp);
+    if (cutLine !== undefined) assert.equal(await popup.locator('.billing-print-sheet[data-cut-line]').count(), cutLine);
+    await popup.getByRole('button', { name: 'Cetak / Simpan PDF', exact: true }).click();
+    await popup.locator('body[data-print-requested="true"]').waitFor();
     const bytes = await popup.pdf({ preferCSSPageSize: true, printBackground: true });
     await popup.close();
     const pdf = await PDFDocument.load(bytes);
     assert.equal(pdf.getPageCount(), expectedCount);
     for (const pdfPage of pdf.getPages()) {
-      assert.ok(Math.abs(pdfPage.getWidth() - 595.28) < 1);
-      assert.ok(Math.abs(pdfPage.getHeight() - 841.89) < 1);
+      assert.ok(Math.abs(pdfPage.getWidth() - width) < 1);
+      assert.ok(Math.abs(pdfPage.getHeight() - height) < 1);
     }
     const task = getDocument({ data: Uint8Array.from(bytes), useSystemFonts: true });
     try {
@@ -307,7 +311,7 @@ try {
   assert.ok(billing[1].some((item) => item.str === 'Petugas Piutang Dua'));
 
   await selection.selectOption('current');
-  const packet = await pdfPages('Simpan paket PDF', 3, true);
+  const packet = await pdfPages('Pratinjau paket PDF', 3, { twoUp: 0 });
   assert.ok(packet[0].some((item) => item.str === 'Catatan pengembalian QA'));
   assert.ok(packet[1].some((item) => item.str === 'INV/2026/01'));
   assert.ok(packet[2].some((item) => item.str === 'INVOICE'));
@@ -315,7 +319,7 @@ try {
 
   await selection.selectOption('range');
   await page.getByLabel('Rentang nomor urut', { exact: true }).fill('2-3');
-  const packetRange = await pdfPages('Simpan paket PDF', 6, true);
+  const packetRange = await pdfPages('Pratinjau paket PDF', 6, { twoUp: 0 });
   for (const [index, number] of ['02', '05'].entries()) {
     const [delivery, receipt, invoicePage] = packetRange.slice(index * 3, index * 3 + 3);
     assert.ok(delivery.some((item) => item.str === 'Catatan pengembalian QA'));
@@ -324,6 +328,34 @@ try {
     assert.ok([delivery, receipt, invoicePage].every((items) =>
       items.some((item) => item.str?.includes(`INV/2026/${number}`))));
   }
+
+  await selection.selectOption('workbook');
+  await page.getByText('Atur layout cetak dan PDF', { exact: true }).click();
+  await page.getByLabel('Ukuran kertas PDF').selectOption('A5');
+  await page.getByLabel('Orientasi PDF').selectOption('landscape');
+  await page.getByLabel('Susunan paket PDF').selectOption('kind');
+  const printOptions = page.locator('details').filter({ has: page.locator('summary', { hasText: /^Atur layout cetak dan PDF$/ }) })
+    .filter({ has: page.getByLabel('Ukuran kertas PDF') });
+  await printOptions.getByRole('checkbox', { name: 'Tanda terima', exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Naikkan urutan Billing' }).click();
+  await page.getByRole('button', { name: 'Kwitansi', exact: true }).click();
+  await page.getByText('Margin, posisi, dan skala', { exact: true }).click();
+  await printOptions.getByLabel('Margin kiri (mm)', { exact: true }).fill('12');
+  await page.getByLabel('Skala dari ukuran pas (%)').fill('75');
+  await page.getByLabel('Posisi horizontal').selectOption('right');
+  await page.getByLabel('Posisi vertikal').selectOption('bottom');
+  await page.getByLabel('Jarak antarkwitansi (mm)').fill('6');
+  await page.getByLabel('Tampilkan garis potong').uncheck();
+  const customPacket = await pdfPages('Pratinjau paket PDF', 6, { width: 595.28, height: 419.53, twoUp: 2, cutLine: 0 });
+  assert.ok(customPacket.slice(0, 4).every((items) => items.some((item) => item.str === 'INVOICE')));
+  assert.ok(customPacket[3].some((item) => item.str?.includes('INV/2026/99')));
+  const lastReceipts = customPacket[5];
+  assert.ok(lastReceipts.some((item) => item.str === 'INV/2026/05' && item.transform[5] > 210));
+  assert.ok(lastReceipts.some((item) => item.str === 'INV/2026/99' && item.transform[5] < 210));
+  assert.ok(customPacket.every((items) => !items.some((item) => item.str === 'Catatan pengembalian QA')));
+  await page.getByRole('button', { name: 'Reset layout', exact: true }).click();
+  assert.equal(await page.getByLabel('Ukuran kertas PDF').inputValue(), 'A4');
+  assert.equal(await page.getByLabel('Kwitansi per lembar').inputValue(), '2');
 
   await page.reload();
   await page.locator('input[type="search"]').first().fill('Smart Mailing');

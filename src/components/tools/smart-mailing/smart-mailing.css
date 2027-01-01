@@ -129,3 +129,6 @@
   .app-shell:has(.smail) .seasonal-navbar .format-chip { display: none; }
 }
 .smail-billing-preview { max-height: 72vh; }
+.smail-billing-order { list-style: decimal inside; margin: 0; padding: 0; }
+.smail-billing-order li { min-height: 2.25rem; }
+.smail-billing-order .smail-button { padding-inline: .55rem; }

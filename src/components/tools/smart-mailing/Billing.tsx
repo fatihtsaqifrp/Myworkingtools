@@ -10,7 +10,9 @@ import {
   type BillingIdentity, type BillingKind, type BillingMark, type BillingTemplates,
 } from '../../../utils/billing/documents';
 import { costCenterCode, emptyBillingMaster, readBillingMaster, updateBillingMaster } from '../../../utils/billing/master';
-import { billingPrintLimit, renderBillingPacket, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
+import { billingPacketSheetCount, renderBillingPacket, renderBillingSheets, setupBillingPrintWindow } from '../../../utils/billing/print-layout';
+import { billingPaperDimensions, billingSlots, defaultBillingPrintSettings, type BillingPrintSettings } from '../../../utils/billing/print-settings';
+import { BillingPrintOptions } from './BillingPrintOptions';
 
 const emptyIdentity: BillingIdentity = { company: '', city: '', signer: '', role: '', bank: '', period: '', notes: '' };
 const identityFields = [
@@ -25,7 +27,7 @@ const identityFields = [
 const imageKinds = ['stamp', 'signature'] as const;
 type Images = Partial<Record<typeof imageKinds[number], { name: string; mark: BillingMark }>>;
 
-function DocumentPreview({ bytes, kind }: { bytes: ArrayBuffer; kind: BillingKind }) {
+function DocumentPreview({ bytes, kind, settings }: { bytes: ArrayBuffer; kind: BillingKind; settings: BillingPrintSettings }) {
   const viewport = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const { t } = useMailingText();
@@ -38,14 +40,15 @@ function DocumentPreview({ bytes, kind }: { bytes: ArrayBuffer; kind: BillingKin
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: 'open' });
     const content = document.createElement('div');
     shadow.replaceChildren(content);
+    const { width } = billingPaperDimensions(settings);
     const resize = () => {
-      content.style.zoom = String(Math.min(.9, view.clientWidth / 810));
+      content.style.zoom = String(Math.min(.9, view.clientWidth / (width * 96 / 25.4 + 16)));
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(view);
     let active = true;
-    void renderBillingSheets(content, kind, 1, () => bytes).then(() => {
+    void renderBillingSheets(content, kind, 1, settings, () => bytes).then(() => {
       if (active) { view.scrollTop = 0; setStatus('ready'); }
     }).catch(() => {
       if (!active) return;
@@ -53,7 +56,7 @@ function DocumentPreview({ bytes, kind }: { bytes: ArrayBuffer; kind: BillingKin
       setStatus('error');
     });
     return () => { active = false; observer.disconnect(); content.remove(); };
-  }, [bytes, kind]);
+  }, [bytes, kind, settings]);
   return <div className="smail-preview-viewport smail-billing-preview" ref={viewport} aria-busy={status === 'loading'}>
     {status === 'loading' && <p role="status">{t('Memuat pratinjau…', 'Loading preview…')}</p>}
     {status === 'error' && <p role="status">{t('Pratinjau gagal dimuat. DOCX tetap dapat diunduh.', 'Preview failed. You can still download the DOCX.')}</p>}
@@ -80,13 +83,15 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   const [templateProblem, setTemplateProblem] = useState('');
   const [images, setImages] = useState<Images>({});
   const [kind, setKind] = useState<BillingKind>('kwitansi');
-  const [selection, setSelection] = useState<'all' | 'current' | 'range'>('all');
+  const [selection, setSelection] = useState<'all' | 'workbook' | 'current' | 'range'>('all');
+  const [printSettings, setPrintSettings] = useState(defaultBillingPrintSettings);
   const [range, setRange] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [status, setStatus] = useState('');
   const sheet = workbook?.sheets[sheetIndex];
   const row = sheet?.rows[rowIndex];
+  const allInvoiceCount = workbook?.sheets.reduce((count, entry) => count + entry.rows.length, 0) ?? 0;
   const validIssueDate = validDate(date) && !(workbook?.date1904 && date < '1904-01-01');
   const labels = { billing: 'Billing', kwitansi: t('Kwitansi', 'Billing receipt'), 'tanda-terima': t('Tanda terima', 'Delivery acknowledgment') };
   const label = (entry: BillingKind) => labels[entry];
@@ -165,6 +170,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   }
 
   function selectedRows() {
+    if (selection === 'workbook') return workbook?.sheets.flatMap((entry) => entry.rows) ?? [];
     if (!sheet || !row) return [];
     if (selection === 'current') return [row];
     if (selection === 'all') return sheet.rows;
@@ -186,14 +192,14 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
     void run(async () => {
       try {
         const rows = selectedRows();
-        if (!rows.length || rows.length > billingPrintLimit) {
-          throw new Error(t('Pilih 1–500 invoice per batch cetak.', 'Select 1–500 invoices per print batch.'));
-        }
+        if (!rows.length) throw new Error(t('Pilih minimal satu invoice.', 'Select at least one invoice.'));
+        const totalSheets = packet ? billingPacketSheetCount(rows.length, printSettings) : Math.ceil(rows.length / billingSlots(printSettings, kind));
         const packetName = rows.length === 1
           ? rows[0].invoice.replace(/[<>:"/\\|?*]+/g, '-').slice(0, 100)
           : date;
         const title = packet ? `Billing - ${packetName}` : label(kind);
-        const { root, button, status: printStatus } = setupBillingPrintWindow(tab, title, t('Cetak / Simpan PDF', 'Print / Save PDF'));
+        const { root, button, status: printStatus } = setupBillingPrintWindow(tab, title,
+          t('Cetak / Simpan PDF', 'Print / Save PDF'), t('Kembali ke layout', 'Back to layout'), printSettings);
         const documentAt = (index: number, entry: BillingKind) => {
           if (tab.closed) throw new Error(t('Tab cetak ditutup.', 'The print tab was closed.'));
           try {
@@ -204,20 +210,21 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
           }
         };
         const progress = (done: number) => {
-          const text = t(`Menyiapkan ${done} dari ${rows.length} invoice…`, `Preparing ${done} of ${rows.length} invoices…`);
+          if (tab.closed) throw new Error(t('Tab cetak ditutup.', 'The print tab was closed.'));
+          const text = t(`Menyiapkan ${done} dari ${totalSheets} halaman…`, `Preparing ${done} of ${totalSheets} pages…`);
           printStatus.textContent = text;
           setStatus(text);
         };
         progress(0);
-        if (packet) await renderBillingPacket(root, rows.length, documentAt, progress);
-        else await renderBillingSheets(root, kind, rows.length, (index) => documentAt(index, kind), progress);
-        printStatus.textContent = packet
-          ? t('Pilih Simpan sebagai PDF di dialog cetak.', 'Choose Save as PDF in the print dialog.')
-          : t('Lembar siap dicetak.', 'Sheets are ready.');
+        if (packet) await renderBillingPacket(root, rows.length, printSettings, documentAt, progress);
+        else await renderBillingSheets(root, kind, rows.length, printSettings, documentAt, progress);
+        printStatus.textContent = t(
+          `${totalSheets} halaman · Pilih printer atau Simpan sebagai PDF di dialog cetak.`,
+          `${totalSheets} pages · Choose a printer or Save as PDF in the print dialog.`,
+        );
         button.disabled = false;
-        setStatus(packet ? t('Paket PDF siap disimpan.', 'The PDF packet is ready to save.') : t('Lembar cetak sudah dibuka.', 'The print sheets are open.'));
+        setStatus(t('Pratinjau cetak siap.', 'Print preview is ready.'));
         tab.focus();
-        if (packet) tab.print();
       } catch (error) {
         tab.close();
         throw error;
@@ -226,7 +233,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
   }
 
   function downloadArchive() {
-    if (!workbook || !sheet || !templates || !validIssueDate) return;
+    if (!workbook || !sheet || !templates || !validIssueDate || selection === 'workbook') return;
     void run(async () => {
       const rows = selectedRows();
       if (!rows.length) return;
@@ -256,7 +263,7 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         </div>
         {sheet && <div className="smail-fields">
           {(workbook?.sheets.length ?? 0) > 1 && <Field label="Sheet">
-            <select value={sheetIndex} onChange={(event) => { setSheetIndex(Number(event.target.value)); setRowIndex(0); setRange(''); }}>
+            <select value={sheetIndex} onChange={(event) => { setSheetIndex(Number(event.target.value)); setRowIndex(0); setRange(''); if (selection === 'workbook') setSelection('all'); }}>
               {workbook?.sheets.map((entry, index) => <option value={index} key={entry.name}>{entry.name}</option>)}
             </select>
           </Field>}
@@ -380,22 +387,21 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
 
     {sheet?.rows.length ? <section className="smail-panel smail-stack" aria-labelledby="billing-preview">
       <div className="smail-row smail-split">
-        <h2 id="billing-preview">{t('Pratinjau A4 portrait', 'A4 portrait preview')}</h2>
+        <h2 id="billing-preview">{t('Pratinjau cetak dan PDF', 'Print and PDF preview')}</h2>
         <div className="smail-row">
           {documentKinds.map((entry) => <Button key={entry} disabled={busy} aria-pressed={kind === entry} className={kind === entry ? 'smail-active' : ''} onClick={() => setKind(entry)}>{label(entry)}</Button>)}
         </div>
       </div>
-      <p className="smail-muted">{kind === 'kwitansi'
-        ? t('Dua kwitansi per lembar, atas dan bawah. Pratinjau menampilkan invoice yang dipilih.', 'Two receipts per sheet, top and bottom. Preview shows the selected invoice.')
-        : t('Satu dokumen per lembar.', 'One document per sheet.')}</p>
-      {master.chosen[kind] && <p className="smail-muted">{t('Teks tetap, seperti alamat atau rekening yang ditulis langsung di template Word, dicetak sesuai template.', 'Fixed text in the Word template, such as addresses or account details, prints as written.')}</p>}
+      <BillingPrintOptions settings={printSettings} onChange={setPrintSettings} kind={kind} labels={labels} disabled={busy} />
+      <p className="smail-muted">{printSettings.paper} · {printSettings.landscape ? t('Lanskap', 'Landscape') : t('Potret', 'Portrait')} · {t('Pratinjau invoice terpilih', 'Preview of selected invoice')}</p>
       <fieldset disabled={busy} className="smail-row smail-bottom">
         <Field label={t('Invoice untuk diproses', 'Invoices to process')}>
           <select value={selection} onChange={(event) => {
             const value = event.target.value;
-            if (value === 'all' || value === 'current' || value === 'range') setSelection(value);
+            if (value === 'all' || value === 'workbook' || value === 'current' || value === 'range') setSelection(value);
           }}>
             <option value="all">{t(`Semua invoice (${sheet.rows.length})`, `All invoices (${sheet.rows.length})`)}</option>
+            {allInvoiceCount > sheet.rows.length && <option value="workbook">{t(`Semua sheet untuk PDF (${allInvoiceCount})`, `All sheets for PDF (${allInvoiceCount})`)}</option>}
             <option value="current">{t('Invoice pada pratinjau', 'Invoice in preview')}</option>
             <option value="range">{t('Rentang nomor urut', 'Range of invoice positions')}</option>
           </select>
@@ -403,14 +409,14 @@ export default function Billing({ addressBook, costCenters, defaultSenderId, onO
         {selection === 'range' && <Field label={t('Rentang nomor urut', 'Range of invoice positions')}>
           <input value={range} placeholder="1-3, 7" onChange={(event) => setRange(event.target.value)} />
         </Field>}
-        <Button className="smail-primary" disabled={!templates || !validIssueDate} onClick={() => printBatch(true)}>{t('Simpan paket PDF', 'Save PDF packet')}</Button>
-        <Button disabled={!preview?.bytes} onClick={() => printBatch()}>{t('Cetak', 'Print')} {label(kind)}</Button>
-        <Button disabled={!templates || !validIssueDate} onClick={downloadArchive}>{t('Unduh ZIP dan Excel', 'Download ZIP and Excel')}</Button>
+        <Button className="smail-primary" disabled={!templates || !validIssueDate} onClick={() => printBatch(true)}>{t('Pratinjau paket PDF', 'Preview PDF packet')}</Button>
+        <Button disabled={!templates || !validIssueDate} onClick={() => printBatch()}>{t('Cetak', 'Print')} {label(kind)}</Button>
+        <Button disabled={!templates || !validIssueDate || selection === 'workbook'} onClick={downloadArchive}>{t('Unduh ZIP dan Excel', 'Download ZIP and Excel')}</Button>
         <Button disabled={!preview?.bytes} onClick={() => preview?.bytes && downloadFile(`${kind}.docx`, preview.bytes, DOCX_TYPE)}>{t('Unduh DOCX ini', 'Download this DOCX')}</Button>
       </fieldset>
       {!validIssueDate && <p className="smail-issue" role="alert">{t('Isi tanggal yang valid.', 'Enter a valid date.')}</p>}
       {preview?.error && <p className="smail-issue" role="alert">{preview.error}</p>}
-      {preview?.bytes && <DocumentPreview bytes={preview.bytes} kind={kind} />}
+      {preview?.bytes && <DocumentPreview bytes={preview.bytes} kind={kind} settings={printSettings} />}
     </section> : null}
     {(problem || templateProblem) && <p className="smail-issue" role="alert">{problem || templateProblem}</p>}
     {status && <p role="status" className="smail-muted">{status}</p>}
