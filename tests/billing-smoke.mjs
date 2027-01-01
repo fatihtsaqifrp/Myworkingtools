@@ -434,6 +434,40 @@ try {
     assert.ok(sharedXml.includes(expected), expected);
   }
   assert.ok(!sharedXml.includes('Rekening lama QA'));
+  await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
+  await page.getByRole('button', { name: 'Cost center', exact: true }).click();
+  const centerSearch = page.getByRole('searchbox', { name: 'Cari cost center' });
+  await centerSearch.fill('tidak ada pusat ini');
+  await page.getByText('Tidak ada cost center yang cocok.').waitFor();
+  await centerSearch.fill('UB QA');
+  const centerList = page.getByRole('list', { name: 'Daftar cost center' });
+  assert.equal(await centerList.getByRole('button').count(), 3);
+  await centerList.getByRole('button', { name: 'Edit UB QA', exact: true }).click();
+  const deleteMaster = page.getByRole('button', { name: 'Hapus', exact: true });
+  await deleteMaster.click();
+  let confirmation = page.getByRole('dialog', { name: 'Hapus UB QA?' });
+  await confirmation.getByText('2 outlet akan memakai salinan', { exact: false }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await deleteMaster.evaluate((element) => element === document.activeElement));
+  await deleteMaster.click();
+  await confirmation.getByRole('button', { name: 'Hapus cost center' }).click();
+  await page.getByText('Cost center UB QA dihapus.', { exact: true }).waitFor();
+  assert.ok(await centerSearch.evaluate((element) => element === document.activeElement));
+  const afterMasterDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
+  assert.equal(afterMasterDelete.costCenters['UB QA'], undefined);
+  for (const code of ['QA-001', 'KF.0007']) {
+    assert.equal(afterMasterDelete.costCenters[code].profileCode, undefined);
+    assert.equal(afterMasterDelete.costCenters[code].bank, 'Rekening UB diedit');
+  }
+  await centerSearch.fill('KF.0007');
+  await centerList.getByRole('button', { name: 'Edit KF.0007', exact: true }).click();
+  await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+  confirmation = page.getByRole('dialog', { name: 'Hapus KF.0007?' });
+  await confirmation.getByRole('button', { name: 'Hapus cost center' }).click();
+  await page.getByText('Cost center KF.0007 dihapus.', { exact: true }).waitFor();
+  const afterOutletDelete = await page.evaluate(() => JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')));
+  assert.equal(afterOutletDelete.costCenters['KF.0007'], undefined);
+  assert.equal(afterOutletDelete.addresses.length, afterMasterDelete.addresses.length);
   assert.deepEqual(errors, []);
   console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill, A4 batch printing and ordered PDF packets.');
 } finally {

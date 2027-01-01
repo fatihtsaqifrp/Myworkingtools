@@ -132,3 +132,55 @@
 .smail-billing-order { list-style: decimal inside; margin: 0; padding: 0; }
 .smail-billing-order li { min-height: 2.25rem; }
 .smail-billing-order .smail-button { padding-inline: .55rem; }
+
+.smail-centers .smail-primary, .smail-centers .smail-primary:hover:not(:disabled) { color: contrast-color(var(--smail-accent)); }
+.smail-centers { width: 100%; max-width: 76rem; margin-inline: auto; gap: .9rem; }
+.smail-center-toolbar { align-items: center; }
+.smail-center-toolbar h2 small { margin-inline-start: .25rem; font-weight: 500; }
+.smail-center-import { background: var(--smail-subtle); border-radius: 8px; padding: .65rem .8rem; }
+.smail-center-import .smail-stack { padding-top: .25rem; }
+.smail-center-workspace { display: grid; gap: 1rem; align-items: start; min-width: 0; }
+.smail-center-directory, .smail-center-editor, .smail-center-idle {
+  min-width: 0; border: 1px solid var(--smail-border); border-radius: 10px; background: var(--smail-surface);
+}
+.smail-center-directory { padding: .65rem; }
+.smail-center-search { position: relative; display: block; color: var(--smail-muted); }
+.smail-center-search svg { position: absolute; inset-inline-start: .65rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.smail .smail-center-search input { padding-inline-start: 2rem; }
+.smail-center-results { list-style: none; padding: .12rem .18rem .25rem; margin: .54rem 0 0; max-height: 18rem; overflow: auto; overscroll-behavior: contain; }
+.smail-center-results li + li { border-top: 1px solid var(--smail-border); }
+.smail-center-record {
+  display: grid; gap: .15rem; width: 100%; min-height: 44px; padding: .62rem .6rem; text-align: start; overflow-wrap: anywhere;
+  border-inline-start: 3px solid transparent; border-radius: 5px; color: var(--smail-text); cursor: pointer;
+}
+.smail-center-record:hover, .smail-center-record[aria-pressed="true"] { background: var(--smail-subtle); }
+.smail-center-record[aria-pressed="true"] { border-inline-start-color: var(--smail-accent); }
+.smail-center-record strong { font-size: .86rem; font-weight: 720; }
+.smail-center-record small { font-size: .78rem; }
+.smail .smail-center-no-results { padding: .85rem .2rem .2rem; }
+.smail-center-editor { display: grid; gap: .95rem; padding: clamp(.75rem, 2vw, 1.15rem); }
+.smail-center-editor h3, .smail-center-dialog h3 { font-size: 1.08rem; font-weight: 720; overflow-wrap: anywhere; margin: 0; }
+.smail-center-editor-head h3 { scroll-margin-top: .8rem; }
+.smail-center-editor-head { border-bottom: 1px solid var(--smail-border); padding-bottom: .75rem; }
+.smail-center-fields {
+  display: grid; gap: .68rem .8rem; margin: 0; min-width: 0; padding: .5rem 0 0; border: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.smail-center-fields legend { padding: 0; font-size: .86rem; font-weight: 720; color: var(--smail-text); }
+.smail-center-fields small { line-height: 1.4; }
+.smail .smail-center-fields :is(input[readonly], select:disabled, textarea:disabled, input:disabled) { background: var(--smail-subtle); opacity: 1; }
+.smail-center-linked { padding: .55rem .65rem; border-radius: 7px; background: var(--smail-subtle); }
+.smail-center-linked p { color: var(--smail-muted); font-size: .82rem; }
+.smail-center-editor-actions { padding-top: .65rem; border-top: 1px solid var(--smail-border); }
+.smail-center-idle { color: var(--smail-muted); padding: 1rem; }
+.smail-center-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(30rem, calc(100% - 2rem)); padding: 1.1rem;
+  border: 1px solid var(--smail-border); border-radius: 10px; background: var(--smail-surface); color: var(--smail-text);
+}
+.smail-center-dialog::backdrop { background: #10203780; }
+.smail-center-dialog-actions { justify-content: flex-end; padding-top: .3rem; }
+.smail .smail-center-delete, .smail .smail-center-delete:hover { color: #fff; background: #a52839; border-color: #a52839; }
+@media (min-width: 825px) {
+  .smail-center-workspace { grid-template-columns: minmax(15rem, .77fr) minmax(0, 1.75fr); }
+  .smail-center-results { max-height: min(33rem, 65vh); }
+}
