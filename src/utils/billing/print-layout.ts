@@ -1,7 +1,7 @@
 import type { BillingKind } from './documents';
 import { parseAsync, renderDocument, type Options } from 'docx-preview';
+import { billingPaperDimensions, billingSlots, type BillingPrintSettings } from './print-settings';
 
-export const billingPrintLimit = 500;
 const sheetsClass = 'billing-print-sheets';
 const documentClass = 'billing-document';
 
@@ -9,30 +9,29 @@ const sheetStyles = `
   .billing-print-sheet {
     position: relative;
     box-sizing: border-box;
-    width: 210mm;
-    height: 297mm;
+    width: var(--sheet-width);
+    height: var(--sheet-height);
     display: grid;
     grid-auto-rows: minmax(0, 1fr);
     background: white;
     color: black;
     overflow: hidden;
   }
-  .billing-print-sheet[data-receipts] { grid-template-rows: repeat(2, minmax(0, 1fr)); }
-  .billing-print-sheet[data-receipts]::after {
+  .billing-print-sheet[data-receipts] { grid-template-rows: repeat(2, minmax(0, 1fr)); row-gap: var(--receipt-gap); }
+  .billing-print-sheet[data-cut-line]::after {
     content: "";
     position: absolute;
-    inset: 50% 8mm auto;
+    inset: 50% var(--page-right) auto var(--page-left);
     border-top: 1px dashed #8b8b8b;
     pointer-events: none;
   }
-  .billing-print-slot { padding: 7mm 8mm; min-width: 0; min-height: 0; box-sizing: border-box; }
+  .billing-print-slot { padding: var(--page-top) var(--page-right) var(--page-bottom) var(--page-left); min-width: 0; min-height: 0; box-sizing: border-box; }
   .billing-print-slot > div { position: relative; width: 100%; height: 100%; }
   @media screen {
-    .billing-print-sheet { margin: 0 auto 12px; box-shadow: 0 1px 6px #0003; }
+    .billing-print-sheet { zoom: var(--screen-zoom, 1); margin: 0 auto 12px; box-shadow: 0 1px 6px #0003; }
     .billing-print-sheet:last-child { margin-bottom: 0; }
   }
   @media print {
-    @page { size: A4 portrait; margin: 0; }
     html, body { margin: 0 !important; padding: 0 !important; }
     body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     body > header { display: none !important; }
@@ -86,7 +85,7 @@ function fitTableIndents(flow: HTMLElement) {
   }
 }
 
-async function fitDocument(host: HTMLElement, bytes: ArrayBuffer) {
+async function fitDocument(host: HTMLElement, bytes: ArrayBuffer, placement: BillingPrintSettings['placement'][BillingKind]) {
   const doc = host.ownerDocument;
   const shadow = host.attachShadow({ mode: 'open' });
   const flow = doc.createElement('div');
@@ -133,71 +132,110 @@ async function fitDocument(host: HTMLElement, bytes: ArrayBuffer) {
     right = Math.max(right, (box.right - bounds.left) / density);
     bottom = Math.max(bottom, (box.bottom - bounds.top) / density);
   }
-  const scale = Math.min(1, host.clientWidth / (right - left), host.clientHeight / (bottom - top));
-  const x = (host.clientWidth - (right - left) * scale) / 2 - left * scale;
+  const scale = Math.min(1, host.clientWidth / (right - left), host.clientHeight / (bottom - top)) * placement.scale / 100;
+  const horizontal = { left: 0, center: .5, right: 1 }[placement.horizontal];
+  const vertical = { top: 0, center: .5, bottom: 1 }[placement.vertical];
+  const x = (host.clientWidth - (right - left) * scale) * horizontal - left * scale;
+  const y = (host.clientHeight - (bottom - top) * scale) * vertical - top * scale;
   flow.style.transformOrigin = 'top left';
-  flow.style.transform = `translate(${x}px, ${-top * scale}px) scale(${scale})`;
+  flow.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
   host.dataset.scale = String(scale);
 }
 
+type PrintDocument = { index: number; kind: BillingKind };
+type PrintSheet = { slots: 1 | 2; documents: PrintDocument[] };
+
+function* sheetsForKind(kind: BillingKind, count: number, settings: BillingPrintSettings): Generator<PrintSheet> {
+  const slots = billingSlots(settings, kind);
+  for (let index = 0; index < count; index += slots) {
+    const documents = [{ index, kind }];
+    if (slots === 2 && index + 1 < count) documents.push({ index: index + 1, kind });
+    yield { slots, documents };
+  }
+}
+
+function* sheetsForPacket(count: number, settings: BillingPrintSettings): Generator<PrintSheet> {
+  if (settings.grouping === 'kind') {
+    for (const kind of settings.kinds) yield* sheetsForKind(kind, count, settings);
+  } else {
+    for (let index = 0; index < count; index++) {
+      for (const kind of settings.kinds) yield { slots: 1, documents: [{ index, kind }] };
+    }
+  }
+}
+
+export function billingPacketSheetCount(count: number, settings: BillingPrintSettings) {
+  return settings.kinds.reduce((total, kind) => total + Math.ceil(
+    count / (settings.grouping === 'kind' ? billingSlots(settings, kind) : 1),
+  ), 0);
+}
+
 async function renderSheets(
-  root: HTMLElement | ShadowRoot,
-  slotsPerSheet: number,
-  count: number,
-  documentAt: (index: number) => ArrayBuffer,
+  root: HTMLElement,
+  settings: BillingPrintSettings,
+  plan: Iterable<PrintSheet>,
+  documentAt: (index: number, kind: BillingKind) => ArrayBuffer,
   progress?: (done: number) => void,
 ) {
   const doc = root.ownerDocument;
+  const { width, height } = billingPaperDimensions(settings);
   const style = doc.createElement('style');
-  style.textContent = sheetStyles;
+  style.textContent = `${sheetStyles}
+@page { size: ${width}mm ${height}mm; margin: 0; }`;
   const sheets = doc.createElement('div');
   sheets.className = sheetsClass;
+  sheets.style.setProperty('--sheet-width', `${width}mm`);
+  sheets.style.setProperty('--sheet-height', `${height}mm`);
+  sheets.style.setProperty('--receipt-gap', `${settings.receiptGap}mm`);
+  for (const [side, margin] of Object.entries(settings.margins)) {
+    sheets.style.setProperty(`--page-${side}`, `${margin}mm`);
+  }
   root.replaceChildren(style, sheets);
 
-  for (let index = 0; index < count; index += slotsPerSheet) {
+  let done = 0;
+  for (const { slots, documents } of plan) {
     const sheet = doc.createElement('div');
     sheet.className = 'billing-print-sheet';
-    if (slotsPerSheet === 2) sheet.dataset.receipts = '';
+    if (slots === 2) {
+      sheet.dataset.receipts = '';
+      if (settings.cutLine) sheet.dataset.cutLine = '';
+    }
     sheets.append(sheet);
-    const end = Math.min(index + slotsPerSheet, count);
-    for (let slot = index; slot < end; slot++) {
+    for (const { index, kind } of documents) {
       const section = doc.createElement('div');
       section.className = 'billing-print-slot';
       const host = doc.createElement('div');
       section.append(host);
       sheet.append(section);
-      await fitDocument(host, documentAt(slot));
+      await fitDocument(host, documentAt(index, kind), settings.placement[kind]);
     }
-    progress?.(end);
+    progress?.(++done);
     if (progress) await new Promise<void>((resolve) => setTimeout(resolve, 0));
   }
 }
 
 export function renderBillingSheets(
-  root: HTMLElement | ShadowRoot,
+  root: HTMLElement,
   kind: BillingKind,
   count: number,
-  documentAt: (index: number) => ArrayBuffer,
+  settings: BillingPrintSettings,
+  documentAt: (index: number, kind: BillingKind) => ArrayBuffer,
   progress?: (done: number) => void,
 ) {
-  return renderSheets(root, kind === 'kwitansi' ? 2 : 1, count, documentAt, progress);
+  return renderSheets(root, settings, sheetsForKind(kind, count, settings), documentAt, progress);
 }
-
-const packetOrder = ['tanda-terima', 'kwitansi', 'billing'] as const satisfies readonly BillingKind[];
 
 export function renderBillingPacket(
   root: HTMLElement,
   count: number,
+  settings: BillingPrintSettings,
   documentAt: (index: number, kind: BillingKind) => ArrayBuffer,
-  progress: (done: number) => void,
+  progress?: (done: number) => void,
 ) {
-  return renderSheets(root, 1, count * packetOrder.length, (index) =>
-    documentAt(Math.floor(index / packetOrder.length), packetOrder[index % packetOrder.length]), (done) => {
-    if (done % packetOrder.length === 0) progress(done / packetOrder.length);
-  });
+  return renderSheets(root, settings, sheetsForPacket(count, settings), documentAt, progress);
 }
 
-export function setupBillingPrintWindow(tab: Window, title: string, printLabel: string) {
+export function setupBillingPrintWindow(tab: Window, title: string, printLabel: string, backLabel: string, settings: BillingPrintSettings) {
   tab.document.title = title;
   const header = tab.document.createElement('header');
   header.style.cssText = 'position:sticky;top:0;z-index:100;padding:12px;background:#fff;border-bottom:1px solid #ddd;font:14px system-ui';
@@ -208,10 +246,18 @@ export function setupBillingPrintWindow(tab: Window, title: string, printLabel: 
   const status = tab.document.createElement('span');
   status.setAttribute('role', 'status');
   status.style.marginInlineStart = '12px';
-  header.append(button, status);
+  const back = tab.document.createElement('button');
+  back.textContent = backLabel;
+  back.style.marginInlineStart = '8px';
+  back.addEventListener('click', () => tab.close());
+  header.append(button, back, status);
   const root = tab.document.createElement('main');
   tab.document.body.style.margin = '0';
   tab.document.body.style.background = '#f3f6fa';
   tab.document.body.replaceChildren(header, root);
+  const { width } = billingPaperDimensions(settings);
+  const resize = () => root.style.setProperty('--screen-zoom', String(Math.min(1, root.clientWidth / (width * 96 / 25.4 + 16))));
+  resize();
+  tab.addEventListener('resize', resize);
   return { root, button, status };
 }
