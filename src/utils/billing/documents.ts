@@ -3,10 +3,11 @@ import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
 import JSZip from 'jszip';
 import { toTerbilang } from '../terbilang.mjs';
-import { datedWorkbook, type BillingRow, type BillingWorkbook } from './workbook';
+import { billingAddressLine, billingContacts, type BillingAddressBook } from './addresses';
+import { datedWorkbook, validDate, type BillingRow, type BillingWorkbook } from './workbook';
 
 export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-export const documentKinds = ['kwitansi', 'tanda-terima'] as const;
+export const documentKinds = ['billing', 'kwitansi', 'tanda-terima'] as const;
 export type BillingKind = typeof documentKinds[number];
 export type BillingIdentity = { company: string; city: string; signer: string; role: string; bank: string; period: string; notes: string };
 export type BillingTemplates = Record<BillingKind, ArrayBuffer>;
@@ -21,6 +22,9 @@ const requiredTags = ['Debitur', 'NomorInvoice', 'Tanggal', 'Jumlah'];
 export const billingTags = [
   ...requiredTags, 'Terbilang', 'Klinik', 'PeriodeLayanan', 'Uraian', 'Alamat', 'Telepon',
   'Perusahaan', 'Kota', 'TanggalTerbit', 'Penandatangan', 'Jabatan', 'Rekening', 'Catatan',
+  'AlamatPenerbit', 'TeleponPenerbit', 'AlamatPenerima', 'TeleponPenerima',
+  'CostCenter', 'JumlahPasien', 'Pajak', 'JatuhTempo',
+  'Penagih', 'AlamatPenagih', 'TeleponPenagih', 'EmailPenagih',
 ];
 
 const mm = (size: number) => Math.round(size * 1440 / 25.4);
@@ -33,11 +37,12 @@ const p = (text: string, options: { bold?: boolean; size?: number; after?: numbe
 
 const cell = (width: number, text: string, bold = false) => new TableCell({
   width: { size: width, type: WidthType.DXA },
-  children: [p(text, { bold, size: 20, after: 0 })],
+  children: text.split('\n').map((line) => p(line, { bold, size: 20, after: 0 })),
 });
 
 export async function starterTemplate(kind: BillingKind) {
   const receipt = kind === 'kwitansi';
+  const invoice = kind === 'billing';
   const widths = [mm(9), mm(54), mm(37), mm(37), mm(39)];
   const table = new Table({
     width: { size: mm(176), type: WidthType.DXA },
@@ -52,6 +57,20 @@ export async function starterTemplate(kind: BillingKind) {
         cell(widths[3], '{Jumlah}', true), cell(widths[4], ''),
       ] }),
     ],
+  });
+  const invoiceTable = new Table({
+    width: { size: mm(176), type: WidthType.DXA },
+    layout: TableLayoutType.FIXED,
+    columnWidths: [mm(127), mm(49)],
+    margins: { top: 110, bottom: 110, left: 95, right: 95 },
+    rows: [
+      ['Keterangan', 'Total'],
+      ['{Klinik} — {Debitur}\n{Uraian}\nJumlah peserta: {JumlahPasien}', '{Jumlah}'],
+      ['Pajak tercatat', '{Pajak}'],
+      ['Grand Total', '{Jumlah}'],
+    ].map(([description, value], index) => new TableRow({
+      children: [cell(mm(127), description, index === 0 || index === 3), cell(mm(49), value, index === 0 || index === 3)],
+    })),
   });
   const right = AlignmentType.RIGHT;
   const signOff = [
@@ -71,10 +90,10 @@ export async function starterTemplate(kind: BillingKind) {
       } },
       children: [
         p('{Perusahaan}', { bold: true, size: 29, after: 45 }),
-        p('{Alamat}', { size: 19, after: 35 }),
-        p('{Telepon}', { size: 19, after: 140 }),
+        p('{AlamatPenerbit}', { size: 19, after: 35 }),
+        p('{TeleponPenerbit}', { size: 19, after: 140 }),
         new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: '222222', space: 1 } } }),
-        p(receipt ? 'KWITANSI PENAGIHAN' : 'TANDA TERIMA', {
+        p(receipt ? 'KWITANSI PENAGIHAN' : invoice ? 'INVOICE' : 'TANDA TERIMA', {
           size: 31, bold: true, align: AlignmentType.CENTER, before: 200, after: 270,
         }),
         ...(receipt ? [
@@ -86,9 +105,27 @@ export async function starterTemplate(kind: BillingKind) {
           p('Jumlah: {Jumlah}', { bold: true, before: 60 }),
           p('{Rekening}', { size: 20 }),
           ...signOff,
+        ] : invoice ? [
+          p('Kepada Yth.', { after: 40 }),
+          p('{Debitur}', { bold: true, after: 40 }),
+          p('{AlamatPenerima}', { size: 20 }),
+          p('No. Invoice: {NomorInvoice}', { bold: true, align: right }),
+          p('Tanggal pembuatan: {Tanggal}', { align: right }),
+          p('Jatuh tempo: {JatuhTempo}', { align: right, after: 200 }),
+          invoiceTable,
+          p('Terbilang: {Terbilang}', { bold: true, before: 200 }),
+          p('{Rekening}', { size: 20, before: 200 }),
+          p('Kontak penagihan', { bold: true, before: 100, after: 55 }),
+          p('{Penagih}', { after: 45 }),
+          p('{TeleponPenagih}', { size: 20, after: 45 }),
+          p('{EmailPenagih}', { size: 20, after: 45 }),
+          p('{AlamatPenagih}', { size: 20 }),
+          ...signOff,
         ] : [
           p('Kepada Yth.'),
-          p('{Debitur}', { bold: true, after: 210 }),
+          p('{Debitur}', { bold: true, after: 55 }),
+          p('{AlamatPenerima}', { size: 20, after: 40 }),
+          p('{TeleponPenerima}', { size: 20, after: 210 }),
           p('Harap diterima faktur atau kwitansi tagihan berikut.', { after: 150 }),
           table,
           p('Diserahkan oleh', { align: right, before: 250, after: 0 }),
@@ -103,20 +140,43 @@ export async function starterTemplate(kind: BillingKind) {
   return (await Packer.toBlob(document)).arrayBuffer();
 }
 
-export function billingValues(row: BillingRow, fallbackDate: string, identity: BillingIdentity) {
-  const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' })
-    .format(new Date(`${row.date || fallbackDate}T00:00:00Z`));
+const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' });
+const dateLabel = (value: string) => dateFormat.format(new Date(`${value}T00:00:00Z`));
+function rupiah(value: number) {
+  const digits = Number.isInteger(value) ? 0 : 2;
+  return `Rp ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)}`;
+}
+
+export function billingValues(row: BillingRow, fallbackDate: string, identity: BillingIdentity, addresses?: BillingAddressBook) {
+  const invoiceDate = row.date || fallbackDate;
+  const date = dateLabel(invoiceDate);
   const fractionDigits = Number.isInteger(row.amount) ? 0 : 2;
-  const amount = new Intl.NumberFormat('id-ID', { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(row.amount);
   const words = toTerbilang(row.amount.toFixed(fractionDigits).replace('.', ','), { rupiah: true });
   const period = row.period || identity.period.trim();
+  const { code, center, issuer, collector } = billingContacts(addresses, row);
+  if (center && ((center.issuerId && !addresses?.contacts?.has(center.issuerId)) || (center.collectorId && !collector))) {
+    throw new Error(`Perbarui Buku Alamat untuk cost center ${code}. Kontak yang tersimpan tidak tersedia.`);
+  }
+  const recipient = addresses?.recipient(row.customer);
+  const issuerAddress = issuer ? billingAddressLine(issuer) : row.address;
+  const issuerPhone = issuer ? issuer.fields.phone ?? '' : row.phone;
+  const city = identity.city.trim() || issuer?.fields.city || '';
+  const termDays = center?.termDays;
+  const due = row.dueDate || (termDays != null
+    ? new Date(Date.parse(invoiceDate) + termDays * 86_400_000).toISOString().slice(0, 10) : '');
   return {
-    ...row.fields, Debitur: row.customer, NomorInvoice: row.invoice, Tanggal: date, Jumlah: `Rp ${amount}`,
+    ...row.fields, Debitur: row.customer, NomorInvoice: row.invoice, Tanggal: date, Jumlah: rupiah(row.amount),
     Terbilang: words.charAt(0).toUpperCase() + words.slice(1), Klinik: row.clinic,
     PeriodeLayanan: period, Uraian: period ? `Pemeriksaan – ${period}` : 'Pemeriksaan',
-    Alamat: row.address, Telepon: row.phone, Perusahaan: identity.company.trim() || row.clinic,
-    Kota: identity.city.trim(), TanggalTerbit: [identity.city.trim(), date].filter(Boolean).join(', '),
-    Penandatangan: identity.signer.trim(), Jabatan: identity.role.trim(), Rekening: identity.bank.trim(),
+    CostCenter: code, JumlahPasien: row.patients, Pajak: row.tax === null ? '' : rupiah(row.tax),
+    JatuhTempo: validDate(due) ? dateLabel(due) : '',
+    Alamat: issuerAddress, Telepon: issuerPhone, Perusahaan: identity.company.trim() || issuer?.fields.companyName || row.clinic,
+    AlamatPenerbit: issuerAddress, TeleponPenerbit: issuerPhone,
+    AlamatPenerima: billingAddressLine(recipient), TeleponPenerima: recipient?.fields.phone ?? '',
+    Penagih: collector?.fields.pic || collector?.fields.companyName || '',
+    AlamatPenagih: billingAddressLine(collector), TeleponPenagih: collector?.fields.phone ?? '', EmailPenagih: collector?.fields.email ?? '',
+    Kota: city, TanggalTerbit: [city, date].filter(Boolean).join(', '),
+    Penandatangan: identity.signer.trim(), Jabatan: identity.role.trim(), Rekening: center?.bank || identity.bank.trim(),
     Catatan: identity.notes.trim(),
   };
 }
@@ -243,17 +303,18 @@ export async function billingArchive(options: {
   rows: BillingRow[];
   date: string;
   identity: BillingIdentity;
+  addresses?: BillingAddressBook;
   templates: BillingTemplates;
   marks: BillingMark[];
   progress: (done: number) => void;
 }) {
-  const { workbook, sheet, rows, date, identity, templates, marks, progress } = options;
+  const { workbook, sheet, rows, date, identity, addresses, templates, marks, progress } = options;
   if (rows.length > 500) throw new Error('Maksimal 500 invoice per ZIP.');
   const zip = new JSZip();
   for (const [index, row] of rows.entries()) {
     const label = row.invoice.replace(/[<>:"/\\|?*\x00-\x1f]+/g, '-').slice(0, 70).replace(/[. ]+$/, '') || 'invoice';
     const prefix = `${String(index + 1).padStart(3, '0')}_${label}`;
-    const values = billingValues(row, date, identity);
+    const values = billingValues(row, date, identity, addresses);
     for (const kind of documentKinds) {
       try {
         zip.file(`${prefix}/${kind}.docx`, renderBillingDocument(templates[kind], values, marks));

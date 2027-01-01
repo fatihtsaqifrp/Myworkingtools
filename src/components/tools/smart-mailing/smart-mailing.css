@@ -128,3 +128,4 @@
   .app-shell:has(.smail) { overflow-x: clip; }
   .app-shell:has(.smail) .seasonal-navbar .format-chip { display: none; }
 }
+.smail-billing-preview { max-height: 72vh; }

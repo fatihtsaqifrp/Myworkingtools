@@ -2,15 +2,21 @@
 
 Buka **Lainnya → Smart Mailing — Cetak Alamat Surat**. Pada **Cetak cepat**, pilih pengirim, centang beberapa penerima, tentukan salinan per penerima, dan pilih template serta kertas. Gunakan pratinjau PDF untuk memeriksa halaman. Mode berpasangan menghasilkan satu kotak penerima dan satu kotak pengirim untuk setiap surat. Catatan pekerjaan membedakan PDF dibuat, pencetakan diminta, dan cetak dikonfirmasi pengguna.
 
-## Billing dan tanda terima
+## Billing, kwitansi, dan tanda terima
 
-1. Buka **Billing & tanda terima** dan unggah kertas kerja `.xlsx`. Siapkan kolom **Debitur**, **Nomor Invoice**, dan **Total Invoice** atau **Total tagihan**. Nominal perlu bertipe angka. Kolom **Nama Klinik**, **Bulan Layanan**, **Tahun Pelayanan**, **Alamat**, dan **Telp** bersifat opsional.
-2. Pilih invoice dan klik **Buat pratinjau**. Template bawaan berisi kwitansi ukuran 210 × 140 mm dan tanda terima A4. Isi data penerbit dan penandatangan jika diperlukan. Gunakan periode layanan di pengaturan untuk baris yang kolom periodenya kosong.
-3. Unggah gambar stempel atau tanda tangan PNG/JPG jika diperlukan. Unduh DOCX untuk dicetak dari Word, atau unduh ZIP untuk invoice terpilih maupun seluruh invoice valid dalam sheet. ZIP memuat pasangan dokumen per invoice dan salinan kertas kerja.
+1. Buka **Billing & tanda terima** dan unggah kertas kerja `.xlsx`. Siapkan kolom **Debitur**, **Nomor Invoice**, dan **Total Invoice** atau **Total tagihan**. Nominal perlu bertipe angka. Pratinjau langsung muncul untuk invoice yang dipilih. Gunakan **Unduh contoh Excel** untuk melihat kolom yang didukung.
+2. Pilih **Billing**, **Kwitansi**, atau **Tanda terima**. Gunakan **Cetak** untuk membuka lembar A4 portrait, lalu klik **Cetak / Simpan PDF**. Kwitansi disusun dua per lembar, satu di atas dan satu di bawah. Billing dan tanda terima memakai satu lembar per invoice. Terapkan 100% pada pengaturan printer dan matikan header atau footer bawaan browser bila aktif.
+3. Pilih seluruh invoice valid, invoice pada pratinjau, atau rentang nomor urut seperti `1-3, 7`. Gunakan **Simpan paket PDF** untuk menyatukan tanda terima, kwitansi, lalu billing dalam satu PDF. Setiap dokumen menempati satu halaman A4 dan setiap invoice menambahkan tiga halaman. Pilih **Simpan sebagai PDF** di dialog cetak. Nomor urut mengikuti daftar invoice yang valid di layar. **Unduh ZIP dan Excel** menyimpan DOCX per invoice dan salinan kertas kerja bertanggal untuk pilihan yang sama.
 
-Tanggal awal mengikuti hari di WIB. Pada salinan Excel, tanggal ini mengisi sel kosong di kolom **Tanggal Invoice** untuk invoice yang disertakan dalam ZIP. Aplikasi mempertahankan tanggal yang sudah terisi dan membuat kolom tanggal jika belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa sebelum mencetak. Satu ZIP mendukung hingga 500 invoice.
+**Buku Alamat** menyimpan master pengirim dan penerima. Pilih pengirim sebagai alamat penerbit atau gunakan kolom **Alamat** dan **Telp** pada Excel. Alamat penerima diambil dari Buku Alamat ketika nama atau alias cocok dengan tepat pada satu entri penerima, dengan huruf besar dan tanda baca diabaikan. Kolom **Nama Klinik** mengisi outlet. Teks penerbit, alamat, atau rekening yang diketik langsung pada template Word tetap dicetak sesuai template.
 
-Buat template sendiri di Word atau mulai dari **Unduh template**. Letakkan `{Debitur}`, `{NomorInvoice}`, `{Tanggal}` atau `{TanggalTerbit}`, dan `{Jumlah}` pada posisi data masing-masing, lalu unggah DOCX yang sudah disiapkan. Untuk membubuhkan gambar, tempatkan `{@Bubuhan}` pada paragraf tersendiri di badan dokumen. Daftar tag tambahan tersedia di pengaturan template. Excel, DOCX, stempel, dan tanda tangan diproses di browser.
+**Buku Alamat → Cost center** menyimpan penerbit, kontak penagihan, rekening, dan termin per unit dalam master yang sama dengan Penerima dan Pengirim. Gunakan **Kelola Buku Alamat** dari Billing untuk membuka kode invoice yang sedang dipratinjau. Kolom **Cost Center** menjadi sumber utama. Jika kosong, aplikasi mengambil kode seperti **KF.0007** dari **Nama Klinik**, lalu memakai nama klinik lengkap bila tidak ada kode. Satu batch bisa memakai penerbit dan penagih yang berbeda untuk tiap invoice. Alamat penerbit dari master cost center didahulukan daripada penerbit umum di Billing.
+
+Tanggal jatuh tempo mengikuti Excel. Jika kosong, invoice memakai termin dari master cost center jika diatur. Nominal yang dicetak mengikuti **Total Invoice**. Kolom **Pajak** dapat ditampilkan sebagai informasi tanpa mengubah total dari Excel.
+
+Tanggal awal mengikuti hari di WIB. Salinan Excel mengisi tanggal kosong untuk invoice terpilih dan mempertahankan tanggal yang sudah terisi. Aplikasi membuat kolom **Tanggal Invoice** bila belum ada. Baris dengan invoice ganda atau data tidak lengkap ditampilkan untuk diperiksa. Maksimal 500 invoice dapat dicetak atau diekspor per batch.
+
+Buka **Template, stempel, dan pengaturan lain** untuk menambah DOCX ke koleksi template yang disimpan di browser atau menambahkan gambar stempel dan tanda tangan. Pilih template tersimpan atau bawaan untuk setiap jenis dokumen. Gunakan `{Debitur}`, `{NomorInvoice}`, `{Tanggal}` atau `{TanggalTerbit}`, dan `{Jumlah}` pada template. Letakkan `{@Bubuhan}` pada paragraf tersendiri di badan dokumen. Gunakan `{AlamatPenerbit}`, `{TeleponPenerbit}`, `{AlamatPenerima}`, dan `{TeleponPenerima}` untuk nilai dari master alamat. Tag `{CostCenter}`, `{Penagih}`, `{TeleponPenagih}`, `{EmailPenagih}`, dan `{JatuhTempo}` tersedia untuk billing. Template bawaan dan tag tambahan tersedia di panel yang sama.
 
 ## Seed privat
 
@@ -50,4 +56,4 @@ npm start
 
 Dengan server berjalan, jalankan `npm run test:smart-mailing:browser` untuk menguji alur impor, template, PDF, mock AI, backup dan pemakaian offline. Screenshot uji berada di `test-artifacts/smart-mailing/` dan dibuat dengan data uji. Atur `SMOKE_URL` jika server menggunakan port lain.
 
-Jalankan `node tests/billing-smoke.mjs` dengan Vite aktif untuk memeriksa tanggal Excel, template Word, bubuhan gambar, dan ekspor satu invoice atau satu batch.
+Jalankan `node tests/billing-smoke.mjs` dengan Vite aktif untuk memeriksa tanggal Excel, template Word, bubuhan gambar, master alamat, serta tata letak cetak A4 portrait.

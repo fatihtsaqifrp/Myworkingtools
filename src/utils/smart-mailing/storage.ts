@@ -1,5 +1,5 @@
 import {
-  ADDRESS_FIELDS, ELEMENT_KINDS, MODES, addressKey, freshState, id,
+  ADDRESS_FIELDS, ELEMENT_KINDS, MODES, addressKey, costCenterKey, freshState, id,
   type Address, type AddressFile, type AssetMetadata, type Binding, type JobSnapshot,
   type MailingState, type Paper, type Source, type Template, type Typography,
 } from './model.ts';
@@ -98,6 +98,12 @@ export function migrateMailingState(value: unknown): MailingState {
   if (!object(value) || value.version !== 1) throw new Error('Unsupported Smart Mailing storage version.');
   const settings = value.settings;
   if (!list(value.addresses, 10_000, validAddress) || !hasUniqueIds(value.addresses as Address[])
+    || (value.costCenters !== undefined && (!object(value.costCenters)
+      || !Object.entries(value.costCenters).every(([id, entry]) => object(entry)
+        && key(entry.code) && costCenterKey(String(entry.code)) === id
+        && str(entry.issuerId, 500) && str(entry.collectorId, 500)
+        && (entry.termDays === null || integer(entry.termDays, 0, 365))
+        && (entry.bank === undefined || str(entry.bank, 160)))))
     || !list(value.groups, 1000, (group) => object(group) && key(group.id) && key(group.name) && list(group.addressIds, 10_000, key))
     || !list(value.templates, 1000, validTemplate) || !hasUniqueIds(value.templates as Template[])
     || !object(settings) || !['senderId', 'templateId', 'defaultSenderId', 'defaultTemplateId'].every((field) => str(settings[field], 500))

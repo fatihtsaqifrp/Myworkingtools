@@ -6,7 +6,7 @@ export function useMailingText() {
   const en = useContext(MailingLanguage);
   return { en, t: (id: string, english: string) => en ? english : id };
 }
-export function useDebounced(value: string, delay = 160) {
+export function useDebounced<T>(value: T, delay = 160) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(value), delay);

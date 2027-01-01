@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { Document, Packer, Paragraph } from 'docx';
+import { Document, Packer, Paragraph, SectionType, Table, TableCell, TableRow, WidthType } from 'docx';
+import { PDFDocument } from 'pdf-lib';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { freshState, newAddress } from '../src/utils/smart-mailing/model.ts';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 
 const workbook = XLSX.utils.book_new();
 const worksheet = XLSX.utils.aoa_to_sheet([
   ['Rekap Billing'],
-  ['Debitur', 'Nomor Invoice', 'Total Invoice', 'Tanggal Invoice', 'Nama Klinik', 'BULAN LAYANAN', 'TAHUN PELAYANAN'],
-  ['PT Contoh Satu', 'INV/2026/01', 420000, null, 'Klinik QA', 'Desember', 2026],
-  ['PT Contoh Dua', 'INV/2026/02', 95000.5, new Date('2026-12-16T00:00:00Z'), 'Klinik QA'],
+  ['Debitur', 'Nomor Invoice', 'Total Invoice', 'Tanggal Invoice', 'Nama Klinik', 'BULAN LAYANAN', 'TAHUN PELAYANAN', 'Cost Center', 'Jatuh Tempo', 'Jumlah Pasien', 'Pajak'],
+  ['PT Contoh Satu', 'INV/2026/01', 420000, null, 'Klinik QA', 'Desember', 2026, 'QA-001', null, 10, 46200],
+  ['PT Contoh Dua', 'INV/2026/02', 95000.5, new Date('2026-12-16T00:00:00Z'), 'Klinik QA', null, null, 'QA-002', new Date('2027-01-16T00:00:00Z'), 3, 10000],
   ['PT Tanpa Nominal', 'INV/2026/03'],
   ['PT Ganda', 'INV/2026/04', 500],
   ['PT Ganda Lagi', 'INV/2026/04', 500],
+  ['PT Contoh Tiga', 'INV/2026/05', 110000, null, 'KLINIK KF.0007 - JUANDA'],
 ]);
 worksheet.C3 = { t: 'n', v: 420000, f: '210000*2' };
 XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['Petunjuk']]), 'Info');
@@ -26,10 +30,52 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => localStorage.setItem('fwt-language', 'id'));
+  const issuer = newAddress('sender');
+  issuer.fields = { companyName: 'Penerbit Master QA', address: 'Jl. Sumber Master 12', city: 'Bogor' };
+  const recipient = newAddress('recipient');
+  recipient.fields = { companyName: 'Nama Resmi QA', alias: 'PT Contoh Satu', address: 'Jl. Penerima Master 19' };
+  const issuerTwo = newAddress('sender');
+  issuerTwo.fields = { companyName: 'Penerbit Cost Center QA', address: 'Jl. Cost Center 7', city: 'Depok' };
+  const collector = newAddress('sender');
+  collector.fields = { companyName: 'Tim Piutang QA', pic: 'Petugas Piutang Satu', email: 'ar1@example.test', phone: '08100000001' };
+  const collectorTwo = newAddress('sender');
+  collectorTwo.fields = { companyName: 'Tim Piutang Kedua QA', pic: 'Petugas Piutang Dua', email: 'ar2@example.test', phone: '08100000002' };
+  const mailing = freshState();
+  mailing.addresses = [issuer, recipient, issuerTwo, collector, collectorTwo];
+  mailing.settings.defaultSenderId = issuer.id;
+  await page.addInitScript((data) => {
+    localStorage.setItem('fwt-language', 'id');
+    const key = 'smart-mailing:v1:workspace';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data));
+    const open = window.open.bind(window);
+    window.open = (...args) => {
+      const tab = open(...args);
+      if (tab) tab.print = () => { tab.document.body.dataset.printRequested = 'true'; };
+      return tab;
+    };
+  }, mailing);
   await page.goto(process.env.SMOKE_URL ?? 'http://127.0.0.1:5173/');
   await page.locator('input[type="search"]').first().fill('Smart Mailing');
+  await page.evaluate(({ sender, handler }) => new Promise((resolve, reject) => {
+    const db = indexedDB.open('smart-mailing-billing-master', 1);
+    db.onupgradeneeded = () => db.result.createObjectStore('master');
+    db.onerror = () => reject(db.error);
+    db.onsuccess = () => {
+      const transaction = db.result.transaction('master', 'readwrite');
+      transaction.objectStore('master').put({
+        centers: { 'QA-001': { code: 'QA-001', issuerId: sender, collectorId: handler, termDays: 12, bank: 'Rekening lama QA' } },
+        templates: [],
+        chosen: {},
+      }, 'library');
+      transaction.oncomplete = () => { db.result.close(); resolve(); };
+      transaction.onabort = () => { db.result.close(); reject(transaction.error); };
+    };
+  }), { sender: issuer.id, handler: collector.id });
   await page.getByRole('button').filter({ hasText: 'Smart Mailing' }).first().click();
+  await page.getByRole('button', { name: 'Buku alamat', exact: true }).click();
+  await page.getByRole('button', { name: 'Cost center', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit QA-001', exact: true }).click();
+  assert.equal(await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).inputValue(), 'Rekening lama QA');
   await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
 
   const upload = page.getByLabel('Kertas kerja Excel (.xlsx)');
@@ -37,12 +83,7 @@ try {
   const invoice = page.getByLabel('Invoice untuk pratinjau');
   const file = (name, buffer) => ({ name, buffer, mimeType: 'application/octet-stream' });
   const preview = async () => {
-    await page.getByRole('button', { name: 'Buat pratinjau', exact: true }).click();
-    const heading = page.getByRole('heading', { name: 'Pratinjau dokumen' });
-    const issue = page.locator('.smail').getByRole('alert');
-    await heading.or(issue).waitFor();
-    if (await issue.isVisible()) assert.fail(await issue.innerText());
-    await page.locator('section.billing-document').first().waitFor();
+    await page.locator('.smail-billing-preview[aria-busy="false"] section.billing-document').first().waitFor();
   };
   const archive = async (name) => {
     const download = page.waitForEvent('download');
@@ -69,17 +110,56 @@ try {
   assert.match(await date.inputValue(), /^\d{4}-\d{2}-\d{2}$/);
   await upload.setInputFiles(file('billing.xlsx', original));
   await invoice.locator('option').nth(1).waitFor({ state: 'attached' });
-  assert.equal(await invoice.locator('option').count(), 2);
+  assert.equal(await invoice.locator('option').count(), 3);
+  assert.equal(await page.getByRole('combobox', { name: /^Alamat penerbit/ }).inputValue(), issuer.id);
   await page.getByText('5, 6, 7', { exact: false }).waitFor();
+  const excelDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Unduh contoh Excel', exact: true }).click();
+  const seedBook = XLSX.read(await readFile(await (await excelDownload).path()));
+  assert.equal(seedBook.Sheets.Penagihan.A1.v, 'Cost Center');
+  const openMaster = () => page.getByRole('button', { name: 'Kelola Buku Alamat', exact: true }).click();
+  const backToBilling = () => page.getByRole('button', { name: 'Kembali ke Billing', exact: true }).click();
+  await openMaster();
+  assert.equal(await page.getByLabel(/^Kode atau nama cost center/).inputValue(), 'QA-001');
+  const issuerSelect = page.getByRole('combobox', { name: /^Penerbit untuk cost center/ });
+  const collectorSelect = page.getByRole('combobox', { name: /^Kontak penagihan untuk cost center/ });
+  const days = page.getByLabel(/^Termin/);
+  async function saveCenter(sender, handler, term, account) {
+    await issuerSelect.selectOption(sender);
+    await collectorSelect.selectOption(handler);
+    await days.fill(term);
+    await page.getByLabel('Rekening penagihan (opsional)', { exact: true }).fill(account);
+    await page.getByRole('button', { name: 'Simpan cost center', exact: true }).click();
+    await page.getByText('Master cost center tersimpan.', { exact: true }).waitFor();
+  }
+  await saveCenter(issuer.id, collector.id, '14', 'Rekening QA 001');
+  await backToBilling();
+  await invoice.selectOption('1');
+  await openMaster();
+  assert.equal(await page.getByLabel(/^Kode atau nama cost center/).inputValue(), 'QA-002');
+  await saveCenter(issuerTwo.id, collectorTwo.id, '7', 'Rekening QA 002');
+  assert.equal(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('smart-mailing:v1:workspace')).costCenters['QA-002'].termDays), 7);
+  await backToBilling();
+  await invoice.selectOption('0');
   await date.fill('2027-01-05');
   await preview();
-  const single = await archive('Unduh ZIP invoice ini');
+  const selection = page.getByRole('combobox', { name: /^Invoice untuk diproses/ });
+  await selection.selectOption('current');
+  const single = await archive('Unduh ZIP dan Excel');
   const signedLater = await wordZip(single, '001_INV-2026-01/kwitansi.docx');
   const receipt = await assertMarks(signedLater, 0);
   assert.match(receipt, /PT Contoh Satu/);
   assert.match(receipt, /Desember 2026/);
   assert.match(receipt, /5 Januari 2027/);
   assert.match(receipt, /Rp 420\.000/);
+  assert.match(receipt, /Jl\. Sumber Master 12/);
+  const acknowledgment = await wordZip(single, '001_INV-2026-01/tanda-terima.docx');
+  assert.match(await acknowledgment.file('word/document.xml').async('string'), /Jl\. Penerima Master 19/);
+  await invoice.selectOption('2');
+  await page.getByText('Outlet dari Excel — KLINIK KF.0007 - JUANDA', { exact: true }).waitFor();
+  await invoice.selectOption('0');
+  await page.getByText('Template, stempel, dan pengaturan lain', { exact: true }).click();
 
   const markedImage = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -96,8 +176,9 @@ try {
   await page.getByText('stamp.png', { exact: true }).waitFor();
   await page.getByLabel('Tanda tangan (PNG/JPG)').setInputFiles(file('signature.png', image));
   await page.getByText('signature.png', { exact: true }).waitFor();
-  const batch = await archive('Unduh ZIP semua (2)');
-  assert.equal(Object.keys(batch.files).filter((name) => name.endsWith('.docx')).length, 4);
+  await selection.selectOption('all');
+  const batch = await archive('Unduh ZIP dan Excel');
+  assert.equal(Object.keys(batch.files).filter((name) => name.endsWith('.docx')).length, 9);
   for (const path of Object.keys(batch.files).filter((name) => name.endsWith('.docx'))) {
     const text = await assertMarks(await wordZip(batch, path), 2);
     if (path.startsWith('002')) {
@@ -105,6 +186,21 @@ try {
       assert.match(text, /Rp 95\.000,50/);
     }
   }
+  const firstBill = await wordZip(batch, '001_INV-2026-01/billing.docx');
+  const firstBillText = await firstBill.file('word/document.xml').async('string');
+  assert.match(firstBillText, /Petugas Piutang Satu/);
+  assert.match(firstBillText, /ar1@example\.test/);
+  assert.match(firstBillText, /Rekening QA 001/);
+  assert.match(firstBillText, /19 Januari 2027/);
+  assert.match(firstBillText, /Rp 46\.200/);
+  const secondBill = await wordZip(batch, '002_INV-2026-02/billing.docx');
+  const secondBillText = await secondBill.file('word/document.xml').async('string');
+  assert.match(secondBillText, /Petugas Piutang Dua/);
+  assert.match(secondBillText, /ar2@example\.test/);
+  assert.match(secondBillText, /Rekening QA 002/);
+  assert.match(secondBillText, /Jl\. Cost Center 7/);
+  assert.match(secondBillText, /Jatuh tempo: 16 Januari 2027/);
+  assert.doesNotMatch(secondBillText, /Petugas Piutang Satu/);
   const sheetBytes = await batch.file('kertas-kerja-bertanggal.xlsx').async('uint8array');
   const dated = XLSX.read(sheetBytes, { cellDates: true });
   assert.deepEqual(dated.SheetNames, ['Info', 'Penagihan']);
@@ -116,23 +212,131 @@ try {
   const datedZip = await JSZip.loadAsync(sheetBytes);
   assert.equal(await datedZip.file('xl/worksheets/sheet1.xml').async('string'), await originalZip.file('xl/worksheets/sheet1.xml').async('string'));
 
-  await page.getByText('Opsional: atur penerbit dan template Word', { exact: true }).click();
   const templateInput = page.getByLabel('Template Kwitansi (.docx)', { exact: true });
   const template = async (paragraphs) => Packer.toBuffer(new Document({
     sections: [{ children: paragraphs.map((text) => new Paragraph(text)) }],
   }));
   await templateInput.setInputFiles(file('statis.docx', await template(['Contoh statis'])));
-  await page.getByRole('button', { name: 'Buat pratinjau', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'Lengkapi tag template Word' }).waitFor();
   await templateInput.setInputFiles(file('custom.docx', await template([
     'Layout QA {Debitur}', '{NomorInvoice}', '{Jumlah}', '{Tanggal}', '{@Bubuhan}',
   ])));
   await page.setViewportSize({ width: 390, height: 800 });
   await preview();
-  const custom = await archive('Unduh ZIP invoice ini');
+  await selection.selectOption('current');
+  const custom = await archive('Unduh ZIP dan Excel');
   assert.match(await assertMarks(await wordZip(custom, '001_INV-2026-01/kwitansi.docx'), 2), /Layout QA/);
+  const wide = await Packer.toBuffer(new Document({
+    sections: [{ children: [new Table({
+      width: { size: 14300, type: WidthType.DXA },
+      columnWidths: [7900, 6400],
+      rows: [new TableRow({ children: [
+        new TableCell({ children: [new Paragraph('{Debitur}'), new Paragraph('{Jumlah}')] }),
+        new TableCell({ children: [
+          new Paragraph('{NomorInvoice}'),
+          new Paragraph('{Tanggal}'),
+          new Paragraph('{@Bubuhan}'),
+          new Paragraph({ text: 'Nama Penandatangan Dokumen Contoh untuk Cetak', indent: { left: 2100, right: 2200 } }),
+        ] }),
+      ] })],
+    })] }],
+  }));
+  const continuous = await Packer.toBuffer(new Document({
+    sections: [
+      { children: [new Paragraph('{Debitur}'), new Paragraph('{NomorInvoice}'), new Paragraph('{Tanggal}'), new Paragraph('{Jumlah}'), new Paragraph('{@Bubuhan}')] },
+      { properties: { type: SectionType.CONTINUOUS }, children: [new Paragraph('Catatan pengembalian QA')] },
+    ],
+  }));
+  await templateInput.setInputFiles(file('lebar.docx', wide));
+  await page.getByLabel('Template Tanda terima (.docx)', { exact: true }).setInputFiles(file('kontinu.docx', continuous));
+  await selection.selectOption('all');
+  async function pdfPages(buttonName, expectedCount, packet = false) {
+    const popupEvent = page.waitForEvent('popup');
+    await page.getByRole('button', { name: buttonName, exact: true }).click();
+    const popup = await popupEvent;
+    await popup.waitForFunction(() => document.querySelector('header button')?.disabled === false);
+    assert.equal(await popup.locator('.billing-print-sheet').count(), expectedCount);
+    if (packet) {
+      await popup.locator('body[data-print-requested="true"]').waitFor();
+      assert.equal(await popup.locator('.billing-print-sheet[data-receipts]').count(), 0);
+      assert.equal(await popup.locator('.billing-print-slot').count(), expectedCount);
+    }
+    const bytes = await popup.pdf({ preferCSSPageSize: true, printBackground: true });
+    await popup.close();
+    const pdf = await PDFDocument.load(bytes);
+    assert.equal(pdf.getPageCount(), expectedCount);
+    for (const pdfPage of pdf.getPages()) {
+      assert.ok(Math.abs(pdfPage.getWidth() - 595.28) < 1);
+      assert.ok(Math.abs(pdfPage.getHeight() - 841.89) < 1);
+    }
+    const task = getDocument({ data: Uint8Array.from(bytes), useSystemFonts: true });
+    try {
+      const doc = await task.promise;
+      return await Promise.all(Array.from({ length: doc.numPages }, async (_, index) => {
+        const p = await doc.getPage(index + 1);
+        return (await p.getTextContent()).items;
+      }));
+    } finally {
+      await task.destroy();
+    }
+  }
+  async function printedPages(label, expectedCount) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await preview();
+    return pdfPages(`Cetak ${label}`, expectedCount);
+  }
+  const receipts = await printedPages('Kwitansi', 2);
+  assert.ok(receipts[0].some((item) => item.str === 'INV/2026/01' && item.transform[5] > 420));
+  assert.ok(receipts[0].some((item) => item.str === 'Nama Penandatangan Dokumen Contoh untuk Cetak'));
+  assert.ok(receipts[0].some((item) => item.str === 'INV/2026/02' && item.transform[5] < 420));
+  assert.ok(receipts[1].some((item) => item.str === 'INV/2026/05' && item.transform[5] > 420));
+  const acknowledgments = await printedPages('Tanda terima', 3);
+  for (const [index, number] of ['01', '02', '05'].entries()) {
+    assert.ok(acknowledgments[index].some((item) => item.str === `INV/2026/${number}`));
+    assert.ok(acknowledgments[index].some((item) => item.str === 'Catatan pengembalian QA'));
+  }
+  await selection.selectOption('range');
+  await page.getByLabel('Rentang nomor urut', { exact: true }).fill('2-3');
+  const range = await printedPages('Kwitansi', 1);
+  assert.ok(range[0].some((item) => item.str === 'INV/2026/02'));
+  assert.ok(range[0].some((item) => item.str === 'INV/2026/05'));
+  assert.ok(!range[0].some((item) => item.str === 'INV/2026/01'));
+  await selection.selectOption('all');
+  const billing = await printedPages('Billing', 3);
+  assert.ok(billing[0].some((item) => item.str === 'Petugas Piutang Satu'));
+  assert.ok(billing[1].some((item) => item.str === 'Petugas Piutang Dua'));
+
+  await selection.selectOption('current');
+  const packet = await pdfPages('Simpan paket PDF', 3, true);
+  assert.ok(packet[0].some((item) => item.str === 'Catatan pengembalian QA'));
+  assert.ok(packet[1].some((item) => item.str === 'INV/2026/01'));
+  assert.ok(packet[2].some((item) => item.str === 'INVOICE'));
+  assert.ok(packet.every((items) => items.some((item) => item.str?.includes('PT Contoh Satu'))));
+
+  await selection.selectOption('range');
+  await page.getByLabel('Rentang nomor urut', { exact: true }).fill('2-3');
+  const packetRange = await pdfPages('Simpan paket PDF', 6, true);
+  for (const [index, number] of ['02', '05'].entries()) {
+    const [delivery, receipt, invoicePage] = packetRange.slice(index * 3, index * 3 + 3);
+    assert.ok(delivery.some((item) => item.str === 'Catatan pengembalian QA'));
+    assert.ok(receipt.some((item) => item.str === `INV/2026/${number}`));
+    assert.ok(invoicePage.some((item) => item.str === 'INVOICE'));
+    assert.ok([delivery, receipt, invoicePage].every((items) =>
+      items.some((item) => item.str?.includes(`INV/2026/${number}`))));
+  }
+
+  await page.reload();
+  await page.locator('input[type="search"]').first().fill('Smart Mailing');
+  await page.getByRole('button').filter({ hasText: 'Smart Mailing' }).first().click();
+  await page.getByRole('button', { name: 'Billing & tanda terima', exact: true }).click();
+  await page.getByLabel('Kertas kerja Excel (.xlsx)').setInputFiles(file('billing.xlsx', original));
+  await page.getByText('Cost center — QA-001 · Penagih Petugas Piutang Satu', { exact: true }).waitFor();
+  await page.getByText('Template, stempel, dan pengaturan lain', { exact: true }).click();
+  const stored = page.getByRole('combobox', { name: /^Template Kwitansi/ });
+  await stored.locator('option').filter({ hasText: 'lebar.docx' }).waitFor({ state: 'attached' });
+  assert.equal(await stored.locator('option:checked').innerText(), 'lebar.docx');
   assert.deepEqual(errors, []);
-  console.log('Billing smoke passed for date fill, preserved workbook, both templates, marks and batch ZIP.');
+  console.log('Billing smoke passed for all three documents, cost centers, saved templates, date fill, A4 batch printing and ordered PDF packets.');
 } finally {
   await browser.close();
 }
